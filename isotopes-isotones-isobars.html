@@ -1,0 +1,908 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Isotopes, isotones and isobars</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="atlas.css">
+<style>
+.top { margin: 22px 0 18px; }
+.kicker { margin: 0 0 4px; font: 600 12px/1.4 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--disc); }
+h1 { margin: 0; font-family: var(--font-display); font-stretch: 85%; font-weight: 700; font-size: clamp(30px, 4.6vw, 46px); line-height: 1.05; letter-spacing: -0.01em; text-wrap: balance; }
+.lede { margin: 8px 0 0; max-width: 66ch; color: var(--ink-2); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 980px) {
+  .layout { grid-template-columns: 330px minmax(0, 1fr); align-items: start; }
+  .controls { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto; }
+}
+.stack { display: grid; gap: 16px; min-width: 0; }
+.duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.duo > * { min-width: 0; }
+.field { display: grid; gap: 6px; margin-bottom: 18px; }
+.field > label, .field > .lab { font-weight: 500; font-size: 14px; }
+.field .seg { width: 100%; }
+.field .seg button { flex: 1 1 0; }
+.hint { font-size: 12.5px; color: var(--ink-2); margin: 0; }
+select { width: 100%; font: 500 14px/1.3 var(--font-body); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.vrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; }
+.num { display: inline-flex; align-items: baseline; gap: 6px; }
+.num input { width: 70px; text-align: right; font: 500 14px/1.2 var(--font-mono); padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.slider { -webkit-appearance: none; appearance: none; grid-column: 1 / -1; width: 100%; height: 26px; background: transparent; margin: 0; cursor: pointer; display: block; }
+.slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; border-radius: 4px; }
+.vpre { display: flex; flex-wrap: wrap; gap: 6px; }
+.pb { flex: 1 1 52px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 4px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px/1.2 var(--font-body); }
+.pb small { font: 500 11px var(--font-mono); color: var(--ink-2); }
+.pb[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pb:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.togs { display: flex; flex-wrap: wrap; gap: 6px; }
+.togs .btn { flex: 1 1 130px; }
+.playrow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; }
+
+.stage { background: radial-gradient(ellipse 70% 95% at 50% 42%, #1c2d38 0, #070C10 100%); border-radius: 10px; border: 1px solid #1c2a33; overflow: hidden; }
+.stage svg, .plot svg { display: block; }
+.stage text, .plot text { font-family: var(--font-mono); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0 0 10px; }
+.chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; font: 500 12.5px/1.6 var(--font-mono); background: var(--panel-2); white-space: nowrap; }
+.chip b { font-weight: 600; color: var(--disc); }
+.kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 0 24px; margin: 10px 0 0; }
+.kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.kv dt { color: var(--ink-2); }
+.kv dd { margin: 0; font: 500 14px var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.sub-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 10px; }
+.sub-tools .field { margin: 0; flex: 1 1 200px; }
+.sub-tools .field.sm { flex: 0 1 120px; }
+.exp { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.exp li { padding-top: 14px; border-top: 1px solid var(--line); }
+.exp li:first-child { padding-top: 0; border-top: 0; }
+.exp p { margin: 0 0 4px; }
+.tablewrap table { min-width: 520px; }
+.tablewrap table.fsheet { min-width: 0; }
+tr.pick td { cursor: default; }
+tr.hl td { background: var(--accent-soft); }
+.theory .eq { overflow-x: auto; }
+.theory h3 small { font: 400 13px var(--font-body); color: var(--ink-2); }
+.warn { color: var(--vr); }
+.trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; }
+.trio > * { min-width: 0; }
+.cv { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: pan-y; }
+.cvwrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.cvwrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; font-size: 13px; color: var(--ink-2); align-items: center; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.legend .wheel { width: 90px; height: 12px; border-radius: 6px; display: inline-block; vertical-align: -2px; margin: 0 6px; background: linear-gradient(90deg, hsl(0,80%,60%), hsl(60,80%,55%), hsl(120,70%,50%), hsl(180,75%,50%), hsl(240,80%,65%), hsl(300,75%,60%), hsl(360,80%,60%)); }
+.eqline { margin: 12px 0 0; padding: 10px 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; font: 500 14px/1.6 var(--font-mono); text-align: center; overflow-x: auto; }
+.eqline b { color: var(--disc); }
+.mini { font-size: 12.5px; color: var(--ink-2); margin: 6px 0 0; text-align: center; }
+.mseg { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; width: 100%; }
+.mseg button { flex: 1 1 34px; font: 500 12px/1.2 var(--font-body); padding: 8px 4px; min-height: 36px; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; margin: 0 -1px -1px 0; }
+.mseg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.mseg button:focus-visible { outline: 2px solid var(--disc); outline-offset: -2px; }
+.tabrow { margin-bottom: 12px; }
+.trans td, .trans th { white-space: nowrap; }
+@media (max-width: 640px) { .fsheet td:last-child { white-space: normal; overflow-wrap: anywhere; } .fsheet td:first-child { width: 38%; } }
+
+.scene { width: 100%; display: block; border-radius: 10px; touch-action: pan-y; cursor: grab; }
+.scenewrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.scenewrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.ebar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); margin: 10px 0 4px; font: 600 12px/26px var(--font-mono); color: #07121a; }
+.ebar > div { white-space: nowrap; overflow: hidden; text-align: center; transition: none; }
+.lisgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start; }
+.lisgrid > * { min-width: 0; }
+.pillrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.pillrow .btn { padding: 6px 10px; min-height: 34px; font-size: 12.5px; }
+.state { margin: 6px 0 0; padding: 6px 10px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--line); font-size: 13px; }
+.medgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.medgrid .pb { flex: none; min-height: 52px; }
+.medgrid .pb[disabled] { opacity: 0.4; cursor: not-allowed; }
+.seg button[disabled] { opacity: 0.4; cursor: not-allowed; }
+.explain { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid var(--disc); background: var(--panel-2); border-radius: 0 8px 8px 0; font-size: 14px; }
+.sptab tr.sel td { background: var(--accent-soft); font-weight: 600; }
+.sptab { min-width: 640px; }
+.sptab td, .sptab th { text-align: left; vertical-align: top; }
+.sptab td:nth-child(3) { font-family: var(--font-mono); white-space: nowrap; }
+.sptab td:nth-child(1) { white-space: nowrap; }
+.sptab td:nth-child(2), .sptab td:nth-child(4) { white-space: normal; }
+
+.chk { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); color: var(--ink); }
+.phbox { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; margin: 0 0 10px; font: 500 13px/1.3 var(--font-mono); }
+.phbox > div { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); }
+.phbox > span { align-self: center; color: var(--ink-2); font-weight: 600; }
+.phbox b { display: block; font-size: 15px; }
+.phbox small { display: block; font: 500 11px var(--font-body); color: var(--ink-2); }
+.pb1 { border-left: 4px solid #FFB347 !important; } .pb2 { border-left: 4px solid #4FD1E0 !important; } .pb3 { border-left: 4px solid #FF86B4 !important; } .pb4 { border-left: 4px solid var(--disc) !important; }
+.phgrid { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 700px) { .phgrid { grid-template-columns: minmax(0, 1fr); } }
+.d3 { touch-action: pan-y; cursor: grab; }
+.togs .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pre { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.pre .btn { padding: 5px 10px; min-height: 32px; font-size: 12.5px; }
+
+.wsel { display: flex; flex-wrap: wrap; gap: 6px; }
+.wsel button { flex: 1 1 60px; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px var(--font-body); }
+.wsel button i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.wsel button.off i { opacity: 0.25; }
+.wsel button.off { color: var(--ink-2); font-weight: 500; }
+.wsel button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.wsel button:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.swrow { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.swrow input { width: 18px; height: 18px; accent-color: var(--disc); }
+.wlist { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font: 500 13px/1.5 var(--font-mono); }
+.wlist li { display: flex; gap: 8px; align-items: baseline; }
+.wlist i { flex: none; width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.wlist li.off { opacity: 0.4; }
+.cohgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px 18px; margin: 12px 0 0; }
+.cohgrid .field { margin: 0; }
+.bar2 { display: grid; gap: 6px; margin: 12px 0 0; font: 500 12.5px var(--font-mono); }
+.bar2 > div { display: grid; grid-template-columns: 150px minmax(0, 1fr) 70px; gap: 8px; align-items: center; }
+.bar2 .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.bar2 .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.bar2 .tr u { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ink); }
+@media (max-width: 520px) { .bar2 > div { grid-template-columns: 110px minmax(0, 1fr) 56px; } }
+
+details.grp { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 10px; }
+details.grp > summary { cursor: pointer; font: 600 12px var(--font-display); font-stretch: 90%; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); list-style: none; display: flex; justify-content: space-between; padding: 4px 0 10px; }
+details.grp > summary::after { content: '+'; font-weight: 700; }
+details.grp[open] > summary::after { content: '−'; }
+details.grp > summary::-webkit-details-marker { display: none; }
+.swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1px solid #0003; }
+.vb { display: grid; gap: 8px; margin: 6px 0 0; font: 500 13px var(--font-mono); }
+.vb > div { display: grid; grid-template-columns: 190px minmax(0, 1fr) 62px; gap: 8px; align-items: center; }
+.vb .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.vb .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.vb > div.tot { padding-top: 8px; border-top: 1px solid var(--line); font-weight: 600; }
+@media (max-width: 560px) { .vb > div { grid-template-columns: 120px minmax(0, 1fr) 54px; font-size: 12px; } }
+.mdl { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 0 0 10px; }
+.mdl .field { margin: 0; flex: 1 1 220px; }
+.phgrid.pg2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 700px) { .phgrid.pg2 { grid-template-columns: minmax(0, 1fr); } }
+
+.stages { margin: 0 0 16px; }
+.dsteps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.dstep { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: start; }
+.dn { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--disc); color: #fff; font: 700 13px var(--font-body); margin-top: 2px; }
+.dstep p { margin: 0 0 4px; }
+.dstep .eqline { text-align: left; margin: 6px 0 0; font-size: 13.5px; }
+.live { color: var(--disc); font-weight: 600; }
+.ok { color: var(--ok); font-weight: 600; }
+.predict { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.predict input { width: 110px; font: 500 14px/1.2 var(--font-mono); padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.sgn { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 8px 0 0; font-size: 13px; color: var(--ink-2); }
+.sgn b { color: var(--ink); }
+
+.brow { display: grid; grid-template-columns: 22px 1fr; gap: 6px 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.brow:first-child { border-top: 0; }
+.dotb { width: 18px; height: 18px; border-radius: 50%; display: inline-block; box-shadow: 0 0 8px currentColor; }
+.brow .num { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.brow .num input[type=text] { width: 86px; }
+.brow .rm { margin-left: auto; min-width: 32px; padding: 2px 8px; }
+.brow .slider { grid-column: 1 / -1; }
+.cvwrap canvas { touch-action: none; cursor: grab; }
+table.mini { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.mini th, table.mini td { padding: 6px 8px; border-top: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.mini th:first-child, table.mini td:first-child { text-align: left; }
+table.mini th { font: 600 11.5px var(--font-body); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); border-top: 0; }
+table.mini.lc th { text-transform: none; letter-spacing: 0; font-size: 12px; }
+table.mini td.mono { font-family: var(--font-mono); }
+.tw { overflow-x: auto; }
+.subh { margin: 14px 0 6px; font: 600 12px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.subh:first-child { margin-top: 0; }
+.gtools { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 10px; }
+.gtools .mseg { width: auto; flex: 1 1 260px; }
+.gtools select { width: auto; min-width: 110px; }
+.tmrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin: 6px 0 0; font-size: 14px; }
+.tmrow input { width: 80px; font: 500 14px var(--font-mono); padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.pre { margin: 0 0 14px; }
+@media (max-width: 560px) { table.mini { font-size: 11.5px; } table.mini th, table.mini td { padding: 5px 4px; white-space: normal; } }
+
+.cs { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line); padding: 0; cursor: pointer; position: relative; box-shadow: inset 0 -4px 6px rgba(0,0,0,.28), inset 0 3px 4px rgba(255,255,255,.35); }
+.cs[aria-pressed="true"] { border-color: var(--ink); outline: 2px solid var(--disc); outline-offset: 1px; }
+.cs:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.cs.nonec { background: repeating-linear-gradient(45deg, transparent 0 4px, var(--line) 4px 5px); box-shadow: none; }
+.bandrow { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 6px 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.bandrow:first-child { border-top: 0; }
+.bandrow > b { font-size: 13px; font-weight: 600; }
+.bandrow > b small { display: block; font: 500 11.5px var(--font-mono); color: var(--ink-2); }
+.swlist { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 560px) { .bandrow { grid-template-columns: minmax(0, 1fr); } }
+.inrow { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; margin: 0 0 12px; }
+.inrow .field { margin: 0; flex: 1 1 150px; }
+.inrow input[type=text] { width: 100%; font: 500 15px/1.2 var(--font-mono); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.bigval { font: 700 clamp(26px, 5vw, 38px)/1.1 var(--font-display); font-stretch: 85%; letter-spacing: -0.01em; }
+.bigval small { font: 500 clamp(14px, 2.4vw, 18px) var(--font-mono); color: var(--ink-2); margin-left: 8px; }
+.resrow { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: baseline; margin: 12px 0 4px; }
+.good { color: var(--ok); font-weight: 600; } .bad { color: var(--vr); font-weight: 600; }
+.stage svg text { font-family: var(--font-mono); }
+.stage > svg { max-width: 900px; margin: 0 auto; }
+.stage .key { color: #c6d6dd; }
+.explain:empty { display: none; }
+.kv.txt { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+.kv.txt > div { flex-direction: column; align-items: flex-start; gap: 2px; }
+.kv.txt dd { text-align: left; font: 400 14px/1.4 var(--font-body); }
+#btab th:nth-child(2), #btab td:nth-child(2), #btab th:nth-child(3), #btab td:nth-child(3) { text-align: left; }
+.key { margin: 10px 14px 12px; padding-left: 22px; font-size: 13.5px; color: var(--ink-2); } .key li { margin: 2px 0; } .key li::marker { color: var(--disc); font-weight: 700; }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); }
+
+.ctls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 10px 22px; margin: 0 0 10px; }
+.three { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 10px; margin: 10px 0; }
+.three > div { padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }
+.three small { display: block; font: 600 11px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.three b { display: block; font: 600 17px var(--font-display); font-stretch: 90%; margin-top: 2px; }
+.three i { display: block; font-style: normal; font-size: 12.5px; color: var(--ink-2); margin-top: 2px; }
+.sky { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: manipulation; }
+.tgl { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.cvwrap.scrollx { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.stage + .stage { margin-top: 10px; }
+.scrollnote { display: none; margin: 6px 0 0; }
+.tw { overflow-x: auto; }
+@media (max-width: 760px) {
+  #cv1, #cv2, #cv3, #cv4, #cv5, #cv6 { width: 760px; max-width: none; }
+  .scrollnote { display: block; }
+}
+.insp { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
+.insp .irow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.insp .ilab { font: 600 13px var(--font-body); color: var(--ink); min-width: 160px; }
+.insp .ifld { display: inline-flex; align-items: center; gap: 6px; font: 500 12.5px var(--font-body); color: var(--ink-2); }
+.insp .ifld input[type=text] { font: 500 13px var(--font-mono, monospace); padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.insp input.slider { flex: 1 1 160px; max-width: 300px; }
+.insp .btn:disabled { opacity: 0.45; cursor: default; }
+.insp { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
+.insp .irow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.insp .ilab { font: 600 13px var(--font-body); color: var(--ink); min-width: 160px; }
+.insp .ifld { display: inline-flex; align-items: center; gap: 6px; font: 500 12.5px var(--font-body); color: var(--ink-2); }
+.insp .ifld input[type=text] { font: 500 13px var(--font-mono, monospace); padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.insp input.slider { flex: 1 1 160px; max-width: 300px; }
+.insp .btn:disabled { opacity: 0.45; cursor: default; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="simulate" class="at-sec" style="margin-top:0">
+  <header class="top">
+    <p class="kicker">Modern Physics · Nuclei</p>
+    <h1>Isotopes, isotones and isobars</h1>
+    <p class="lede">Every nucleus is a count of protons and a count of neutrons. Plot them against each other and the families appear: isotopes along a row, isotones down a column, isobars along a diagonal. Four panels take you from that chart to the atomic mass in the periodic table, the size and density of a nucleus, and the question of which isobar is stable.</p>
+  </header>
+
+  <div class="stack" style="margin-top:16px">
+
+    <section class="panel" aria-labelledby="h-1">
+      <div class="ph"><h2 id="h-1" class="eyebrow">1 · The chart of nuclides</h2></div>
+      <div class="gtools"><div class="mseg" id="k1m" style="flex:1 1 420px"></div></div>
+      <div class="ctls" id="k1sl"></div>
+      <div class="three" id="k1big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv1" aria-label="Chart of nuclides: neutron number across, proton number up, stable nuclei in teal and a few radioactive ones in orange; the chosen family is highlighted"></canvas></div></div>
+      <p class="hint scrollnote">The chart is wide: slide it sideways.</p>
+      <dl class="kv txt" id="kv1"></dl>
+      <p class="explain" id="ex1"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-2">
+      <div class="ph"><h2 id="h-2" class="eyebrow">2 · Isotopes in a sample: the relative atomic mass</h2></div>
+      <div class="gtools"><div class="mseg" id="k2m" style="flex:1 1 420px"></div></div>
+      <div class="ctls" id="k2sl"></div>
+      <div class="three" id="k2big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv2" aria-label="Bar chart of the abundance of each isotope of the chosen element"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv2"></dl>
+      <p class="explain" id="ex2"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-3">
+      <div class="ph"><h2 id="h-3" class="eyebrow">3 · The size and the density of a nucleus</h2></div>
+      <div class="ctls" id="k3sl"></div>
+      <div class="three" id="k3big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv3" aria-label="Nuclear radius against mass number, and nuclear density against mass number, which is a flat line"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv3"></dl>
+      <div class="tw" id="tab3" style="margin-top:10px"></div>
+      <p class="explain">Nuclei are packed like drops of a liquid: each nucleon takes up about the same volume, so the volume grows in proportion to A and the radius as <b>R = r0 A^(1/3)</b>. The mass also grows in proportion to A, so the <b>density does not depend on A at all</b>: every nucleus, from helium to uranium, has about the same density.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-4">
+      <div class="ph"><h2 id="h-4" class="eyebrow">4 · Which isobar is stable? Binding energy</h2></div>
+      <div class="ctls" id="k4sl"></div>
+      <div class="three" id="k4big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv4" aria-label="Binding energy per nucleon of the isobars of one mass number, and binding energy per nucleon against mass number"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <div class="tw" id="tab4" style="margin-top:10px"></div>
+      <p class="explain" id="ex4"></p>
+    </section>
+
+  </div>
+</section>
+
+<section id="theory" class="at-sec">
+  <div class="at-sec-h"><h2>Theory</h2><span>Nuclide notation, the three families, atomic mass, nuclear size and binding energy</span></div>
+  <div class="panel theory"><div class="col">
+    <div class="callout" style="margin-top:0"><b>How to read this section.</b> It goes with the four panels above. The names, the counting rules and the formulae are standard; the abundances, the isotopic masses and the coefficients of the binding-energy formula are listed in Credits, with the ones that are from memory or chosen.</div>
+
+    <h3>1. Describing a nucleus (panel 1)</h3>
+    <p>A nucleus is made of <b>protons</b> and <b>neutrons</b>, together called <b>nucleons</b>. Three whole numbers describe it:</p>
+    <ul>
+      <li><b>Z</b>, the proton number or atomic number. It fixes the element, because it fixes the number of electrons of the neutral atom and so its chemistry.</li>
+      <li><b>N</b>, the neutron number.</li>
+      <li><b>A</b>, the mass number, the number of nucleons.</li>
+    </ul>
+    <div class="eq key">A = Z + N<span class="why">So the neutron number is N = A − Z. A nuclide is written as Cl-37 (symbol, hyphen, A): Z comes from the symbol.</span></div>
+    <p>A <b>nuclide</b> is one kind of nucleus with given Z and N. The chart of panel 1 puts N across and Z up, one square for each nuclide. The stable ones lie in a narrow band. For light nuclei the band follows N = Z; for heavier ones it bends towards more neutrons than protons, because the protons repel each other and extra neutrons add attraction without adding repulsion.</p>
+
+    <h3>2. Isotopes, isotones and isobars (panel 1)</h3>
+    <ul>
+      <li><b>Isotopes</b>: the same Z, different N (and so different A). Same element, same chemistry. Cl-35 and Cl-37; hydrogen-1, deuterium (H-2) and tritium (H-3). On the chart: a row.</li>
+      <li><b>Isotones</b>: the same N, different Z. Different elements. S-36, Cl-37, Ar-38, K-39 and Ca-40 all have N = 20. On the chart: a column.</li>
+      <li><b>Isobars</b>: the same A, different Z. Different elements, almost the same mass. Ar-40, K-40 and Ca-40. On the chart: a diagonal, because Z + N is constant.</li>
+    </ul>
+    <div class="callout"><b>A way to remember them.</b> Isotopes: same <b>p</b>rotons (the "p" in isotoPes). Isotones: same <b>n</b>eutrons (the "n" in isotoNes). Isobars: same mass number (bars of the same weight).</div>
+    <p>A nucleus can also stay in an excited state for a long time. A long-lived excited state of the same Z and N is called an <b>isomer</b>; it is not a different nuclide on the chart.</p>
+
+    <h3>3. Isotopes and the atomic mass (panel 2)</h3>
+    <p>Isotopes of an element behave the same in chemical reactions, so they are found mixed together in nature in nearly fixed proportions. The <b>relative atomic mass</b> in the periodic table is the weighted average of the isotopic masses, each weighted by its abundance:</p>
+    <div class="eq key">M = (f₁ m₁ + f₂ m₂ + …) ÷ (f₁ + f₂ + …)<span class="why">f is the abundance (as a percentage or a fraction) and m the mass of that isotope in atomic mass units, u. The masses are measured with a mass spectrometer, which also gives the abundances.</span></div>
+    <p>One atomic mass unit is one twelfth of the mass of a carbon-12 atom, so the mass of C-12 is exactly 12 u. The mass of any other isotope is close to its mass number A but not equal to it. Chlorine is 75.76 % Cl-35 and 24.24 % Cl-37, so M = 35.45 u although no chlorine atom has that mass.</p>
+    <p>If you know the average and the two isotopic masses you can find the abundances: with only two isotopes, f₂ = (M − m₁) ÷ (m₂ − m₁).</p>
+
+    <h3>4. The size and the density of a nucleus (panel 3)</h3>
+    <p>Scattering experiments show that the radius of a nucleus follows a simple rule:</p>
+    <div class="eq key">R = r₀ A^(1/3)<span class="why">r₀ is about 1.2 fm (1 fm = 10⁻¹⁵ m). So R grows slowly: multiply A by 8 and R only doubles.</span></div>
+    <p>The volume is V = (4/3) π R³ = (4/3) π r₀³ A, proportional to A. The mass is about A u. So the density is</p>
+    <div class="eq">ρ = A u ÷ [(4/3) π r₀³ A] = 3u ÷ (4 π r₀³)<span class="why">A cancels: the density is the same for all nuclei, about 2.3 × 10¹⁷ kg/m³, which is about 10¹⁴ times the density of rock. A cubic centimetre of nuclear matter would weigh hundreds of millions of tonnes.</span></div>
+
+    <h3>5. Binding energy and the most stable isobar (panel 4)</h3>
+    <p>A nucleus has less mass than its separate nucleons. The difference, times c², is the <b>binding energy</b> B: the energy needed to pull the nucleus apart. The <b>binding energy per nucleon</b>, B/A, tells how tightly the nucleons are held. It rises quickly for light nuclei, is highest (about 8.7 MeV) near A = 56 to 62, and falls slowly for heavy nuclei.</p>
+    <p>A good fit is the <b>semi-empirical formula</b> of the liquid-drop picture:</p>
+    <div class="eq">B = aV A − aS A^(2/3) − aC Z(Z − 1) ÷ A^(1/3) − aA (A − 2Z)² ÷ A + δ<span class="why">Volume term (each nucleon attracts its neighbours), surface term (nucleons at the surface have fewer neighbours), Coulomb term (protons repel), asymmetry term (N and Z want to be equal) and pairing term δ.</span></div>
+    <p>The pairing term is +aP ÷ √A for an even-even nucleus (Z and N both even), −aP ÷ √A for an odd-odd one and 0 for odd A. For one fixed A, the isobars have different Z, and B changes with Z along a curve shaped like a hill. The isobar at the top of the hill is the most stable one. A nucleus on one side moves up the hill by changing a neutron into a proton (β⁻ decay) and on the other side by changing a proton into a neutron (β⁺ decay or electron capture).</p>
+    <ul>
+      <li>For odd A there is one smooth hill, so usually one stable isobar.</li>
+      <li>For even A the even-even isobars lie on a higher hill than the odd-odd ones, so two or three isobars can be stable.</li>
+    </ul>
+    <p>Light nuclei gain by fusing (moving up the curve of B/A) and the heaviest gain by splitting (fission): both release energy, and iron-group nuclei are the end of the road.</p>
+  </div></div>
+</section>
+
+<section id="formulae" class="at-sec">
+  <div class="at-sec-h"><h2>Formulae</h2><span>Everything from the theory, ready for use</span></div>
+  <div class="panel"><div class="col">
+    <div class="tw">
+      <table class="fsheet">
+        <thead><tr><th>Quantity</th><th>Formula</th></tr></thead>
+        <tbody>
+          <tr class="grp"><td colspan="2">Describing a nucleus</td></tr>
+          <tr><td>Mass number</td><td>A = Z + N</td></tr>
+          <tr><td>Neutron number</td><td>N = A − Z</td></tr>
+          <tr><td>Isotopes</td><td>same Z (a row of the chart)</td></tr>
+          <tr><td>Isotones</td><td>same N (a column)</td></tr>
+          <tr><td>Isobars</td><td>same A (a diagonal)</td></tr>
+          <tr class="grp"><td colspan="2">Atomic mass</td></tr>
+          <tr><td>Relative atomic mass</td><td>M = Σ (f m) ÷ Σ f</td></tr>
+          <tr><td>Two isotopes, abundance of the second</td><td>f₂ = (M − m₁) ÷ (m₂ − m₁)</td></tr>
+          <tr><td>Atomic mass unit</td><td>1 u = 1.66054 × 10⁻²⁷ kg (one twelfth of the mass of C-12)</td></tr>
+          <tr class="grp"><td colspan="2">Size and density</td></tr>
+          <tr><td>Nuclear radius</td><td>R = r₀ A^(1/3), r₀ ≈ 1.2 fm</td></tr>
+          <tr><td>Nuclear volume</td><td>V = (4/3) π R³ = (4/3) π r₀³ A</td></tr>
+          <tr><td>Nuclear density</td><td>ρ = 3u ÷ (4 π r₀³) ≈ 2.3 × 10¹⁷ kg/m³, independent of A</td></tr>
+          <tr><td>Ratio of two radii</td><td>R₂ ÷ R₁ = (A₂ ÷ A₁)^(1/3)</td></tr>
+          <tr class="grp"><td colspan="2">Binding energy</td></tr>
+          <tr><td>Binding energy</td><td>B = (Z mp + N mn − m(nucleus)) c²</td></tr>
+          <tr><td>Per nucleon</td><td>B ÷ A</td></tr>
+          <tr><td>Semi-empirical formula</td><td>B = aV A − aS A^(2/3) − aC Z(Z − 1) ÷ A^(1/3) − aA (A − 2Z)² ÷ A + δ</td></tr>
+          <tr><td>Pairing term δ</td><td>+aP ÷ √A (Z, N even); −aP ÷ √A (Z, N odd); 0 (A odd)</td></tr>
+          <tr><td>Coefficients used on this page (MeV)</td><td>aV = 15.8, aS = 18.3, aC = 0.714, aA = 23.2, aP = 12.0</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div></div>
+</section>
+
+<section id="practice" class="at-sec">
+  <div class="at-sec-h"><h2>Practice</h2><span>Work them out, click the answer, or set the simulation above</span></div>
+  <div class="panel"><div id="quiz"></div></div>
+</section>
+
+<section id="credits" class="at-sec">
+  <div class="at-sec-h"><h2>Credits and sources</h2><span>What is used, where it comes from, and what is mine</span></div>
+  <div class="panel"><div class="col">
+    <ul>
+      <li><b>Physics.</b> The definitions of isotopes, isotones and isobars, the weighted average for the atomic mass, the radius rule R = r₀ A^(1/3) and the liquid-drop (semi-empirical) binding energy formula are standard results of nuclear physics.</li>
+      <li><b>From memory.</b> The list of stable nuclides for Z = 1 to 20 and the few radioactive ones drawn (H-3, Be-7, Be-10, C-14, Na-22, Cl-36, K-40); the natural abundances and the isotopic masses of Li, B, C, Ne, Mg, Cl, Cu, Br and Ag; the atomic mass unit; r₀ = 1.2 fm. Ca-48 (N = 28) is practically stable but lies off the chart; K-40 is drawn as radioactive (its half-life is over a billion years). Check any value you rely on against a data table.</li>
+      <li><b>Model values that I chose.</b> The five coefficients of the binding-energy formula (aV = 15.8, aS = 18.3, aC = 0.714, aA = 23.2, aP = 12.0 MeV) are typical textbook values and were not fitted by me. The ranges of the sliders and the starting values are mine.</li>
+      <li><b>Limits of the model.</b> The formula is a smooth fit: it is poor for the lightest nuclei (it gives He-4 only 5.5 MeV per nucleon where the measured value is about 7.1), it ignores shell effects (the magic numbers) and it can name a neighbouring isobar where the real nuclide is stable. The density uses the mass number A in place of the exact nuclear mass. The chart shows nuclides up to Z = 20 and N = 26 only.</li>
+    </ul>
+  </div></div>
+</section>
+
+</div>
+<script src="atlas.js"></script>
+<script>
+/* model.js: the models of the Isotopes, isotones and isobars page (kept apart from the drawing so that the tests can reach them) */
+(function (root) {
+  'use strict';
+  var NM = {};
+  NM.SYM = ['', 'H', 'He', 'Li', 'Be', 'B', 'C', 'N', 'O', 'F', 'Ne', 'Na', 'Mg', 'Al', 'Si', 'P', 'S', 'Cl', 'Ar', 'K', 'Ca'];
+  NM.NAME = ['', 'hydrogen', 'helium', 'lithium', 'beryllium', 'boron', 'carbon', 'nitrogen', 'oxygen', 'fluorine', 'neon', 'sodium', 'magnesium', 'aluminium', 'silicon', 'phosphorus', 'sulfur', 'chlorine', 'argon', 'potassium', 'calcium'];
+  NM.ZMAX = 20; NM.NMAX = 26;
+  NM.STABLE = { 1: [1, 2], 2: [3, 4], 3: [6, 7], 4: [9], 5: [10, 11], 6: [12, 13], 7: [14, 15], 8: [16, 17, 18], 9: [19], 10: [20, 21, 22], 11: [23], 12: [24, 25, 26], 13: [27], 14: [28, 29, 30], 15: [31], 16: [32, 33, 34, 36], 17: [35, 37], 18: [36, 38, 40], 19: [39, 41], 20: [40, 42, 43, 44, 46] };
+  NM.RADIO = [[1, 3], [4, 7], [4, 10], [6, 14], [11, 22], [17, 36], [19, 40]];
+  NM.ALL = [];
+  Object.keys(NM.STABLE).forEach(function (z) { NM.STABLE[z].forEach(function (a) { NM.ALL.push({ Z: +z, A: a, N: a - z, kind: 's' }); }); });
+  NM.RADIO.forEach(function (r) { NM.ALL.push({ Z: r[0], A: r[1], N: r[1] - r[0], kind: 'r' }); });
+  NM.at = function (Z, N) { for (var i = 0; i < NM.ALL.length; i++) if (NM.ALL[i].Z === Z && NM.ALL[i].N === N) return NM.ALL[i]; return null; };
+  NM.name = function (Z, A) { return (NM.SYM[Z] || '?') + '-' + A; };
+  NM.isotopes = function (Z) { return NM.ALL.filter(function (n) { return n.Z === Z; }).sort(function (a, b) { return a.A - b.A; }); };
+  NM.isotones = function (N) { return NM.ALL.filter(function (n) { return n.N === N; }).sort(function (a, b) { return a.Z - b.Z; }); };
+  NM.isobars = function (A) { return NM.ALL.filter(function (n) { return n.A === A; }).sort(function (a, b) { return a.Z - b.Z; }); };
+  NM.nStable = function (list) { return list.filter(function (n) { return n.kind === 's'; }).length; };
+
+  /* natural abundances (percent) and isotopic masses (u): from memory, see Credits */
+  NM.EL = {
+    Li: { Z: 3, iso: [{ A: 6, m: 6.01512, f: 7.59 }, { A: 7, m: 7.01600, f: 92.41 }] },
+    B: { Z: 5, iso: [{ A: 10, m: 10.01294, f: 19.9 }, { A: 11, m: 11.00931, f: 80.1 }] },
+    C: { Z: 6, iso: [{ A: 12, m: 12.00000, f: 98.93 }, { A: 13, m: 13.00335, f: 1.07 }] },
+    Ne: { Z: 10, iso: [{ A: 20, m: 19.99244, f: 90.48 }, { A: 21, m: 20.99385, f: 0.27 }, { A: 22, m: 21.99139, f: 9.25 }] },
+    Mg: { Z: 12, iso: [{ A: 24, m: 23.98504, f: 78.99 }, { A: 25, m: 24.98584, f: 10.00 }, { A: 26, m: 25.98259, f: 11.01 }] },
+    Cl: { Z: 17, iso: [{ A: 35, m: 34.96885, f: 75.76 }, { A: 37, m: 36.96590, f: 24.24 }] },
+    Cu: { Z: 29, iso: [{ A: 63, m: 62.92960, f: 69.15 }, { A: 65, m: 64.92779, f: 30.85 }] },
+    Br: { Z: 35, iso: [{ A: 79, m: 78.91834, f: 50.69 }, { A: 81, m: 80.91629, f: 49.31 }] },
+    Ag: { Z: 47, iso: [{ A: 107, m: 106.90509, f: 51.839 }, { A: 109, m: 108.90476, f: 48.161 }] }
+  };
+  NM.ELORDER = ['Li', 'B', 'C', 'Ne', 'Mg', 'Cl', 'Cu', 'Br', 'Ag'];
+  NM.ELNAME = { Li: 'Lithium', B: 'Boron', C: 'Carbon', Ne: 'Neon', Mg: 'Magnesium', Cl: 'Chlorine', Cu: 'Copper', Br: 'Bromine', Ag: 'Silver' };
+  /* the relative atomic mass from percentages f (default: the natural ones); exact masses or mass numbers */
+  NM.avg = function (el, f, useA) {
+    var I = NM.EL[el].iso, s = 0, t = 0;
+    I.forEach(function (x, i) { var w = f ? f[i] : x.f; s += w * (useA ? x.A : x.m); t += w; });
+    return s / t;
+  };
+
+  /* nuclear size: R = r0 A^(1/3); density from the mass A u in that volume */
+  NM.UMASS = 1.66054e-27;
+  NM.R = function (A, r0) { return r0 * Math.pow(A, 1 / 3); };
+  NM.rho = function (r0) { return 3 * NM.UMASS / (4 * Math.PI * Math.pow(r0 * 1e-15, 3)); };
+
+  /* semi-empirical binding energy (MeV): coefficients chosen, see Credits */
+  NM.AV = 15.8; NM.AS = 18.3; NM.AC = 0.714; NM.AA = 23.2; NM.AP = 12.0;
+  NM.B = function (A, Z) {
+    var N = A - Z, d = 0;
+    if (Z % 2 === 0 && N % 2 === 0) d = NM.AP / Math.sqrt(A); else if (Z % 2 === 1 && N % 2 === 1) d = -NM.AP / Math.sqrt(A);
+    return NM.AV * A - NM.AS * Math.pow(A, 2 / 3) - NM.AC * Z * (Z - 1) / Math.pow(A, 1 / 3) - NM.AA * Math.pow(A - 2 * Z, 2) / A + d;
+  };
+  NM.bestZ = function (A) { var bz = 1, bb = -1e9; for (var z = 1; z < A; z++) { var b = NM.B(A, z); if (b > bb) { bb = b; bz = z; } } return bz; };
+  NM.BA = function (A) { return NM.B(A, NM.bestZ(A)) / A; };
+
+  root.NM = NM;
+  if (typeof module !== 'undefined') module.exports = NM;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* ui.js: the four panels of the Isotopes, isotones and isobars page */
+(function () {
+  'use strict';
+  var NM = window.NM, MINUS = '−', PI = Math.PI;
+  var $ = function (id) { return document.getElementById(id); };
+  var FONT = '"IBM Plex Mono", ui-monospace, monospace', GRID = 'rgba(160,190,205,0.16)', TXT = 'rgba(190,210,220,0.9)', BG = '#070C10';
+  var COL = { stable: '#3CC4D4', radio: '#F0A25A', sel: '#FFFFFF', iso: '#FF86B4', tone: '#8CAEFF', bar: '#6FD07E', ee: '#3CC4D4', oo: '#F0A25A', odd: '#A892FF', warn: '#FFB347' };
+  var START = { Z: 17, N: 20, mode: 'isotope', el: 'Cl', p2: null, A3: 56, r0: 1.2, A4: 40 };
+  function copy(o) { return JSON.parse(JSON.stringify(o)); }
+  var s = copy(START);
+  var panels = [], sliders = [];
+  function f1(v) { return (Math.round(v * 10) / 10).toFixed(1); }
+  function f2(v) { return (Math.round(v * 100) / 100).toFixed(2); }
+  function sci(v, d) { var e = Math.floor(Math.log10(Math.abs(v))), m = v / Math.pow(10, e); return m.toFixed(d == null ? 2 : d) + ' × 10' + sup(e); }
+  function sup(n) { var m = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻' }; return String(n).split('').map(function (c) { return m[c]; }).join(''); }
+
+  /* ---------- small builders ---------- */
+  function slider(host, o) {
+    var id = 'sl' + sliders.length, w = document.createElement('div'); w.className = 'field'; w.style.margin = '0';
+    var l = document.createElement('label'); l.setAttribute('for', id);
+    var i = document.createElement('input'); i.type = 'range'; i.className = 'slider'; i.id = id; i.style.gridColumn = 'auto';
+    i.min = o.min; i.max = o.max; i.step = o.step;
+    i.addEventListener('input', function () { o.set(+i.value); draw(); });
+    w.appendChild(l); w.appendChild(i); host.appendChild(w);
+    sliders.push({ sync: function () { var v = o.get(); i.value = v; l.innerHTML = o.label + ': <b>' + o.fmt(v) + '</b>'; w.hidden = o.show ? !o.show() : false; } });
+  }
+  function mseg(host, items, get, set, label) {
+    host.setAttribute('role', 'group'); host.setAttribute('aria-label', label);
+    var bs = items.map(function (it) {
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = it[1];
+      b.addEventListener('click', function () { set(it[0]); draw(); });
+      host.appendChild(b); return [it[0], b];
+    });
+    panels.push(function () { bs.forEach(function (x) { x[1].setAttribute('aria-pressed', String(get() === x[0])); }); });
+  }
+  function cv(id, w, h) {
+    var c = $(id), d = Math.min(2, window.devicePixelRatio || 1);
+    c.width = Math.round(w * d); c.height = Math.round(h * d);
+    var x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0);
+    return { c: c, x: x, w: w, h: h };
+  }
+  function txt(x, str, px, py, col, al, size, bold) {
+    x.font = (bold ? '600 ' : '500 ') + (size || 11) + 'px ' + FONT; x.fillStyle = col || TXT; x.textAlign = al || 'left'; x.textBaseline = 'middle'; x.fillText(str, px, py);
+  }
+  function boxes(host, arr) { host.innerHTML = arr.map(function (b) { return '<div><small>' + b[0] + '</small><b>' + b[1] + '</b><i>' + b[2] + '</i></div>'; }).join(''); }
+  function kv(host, rows) { host.innerHTML = rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join(''); }
+  function listTxt(list) { return list.length ? list.map(function (n) { return NM.name(n.Z, n.A) + (n.kind === 'r' ? '*' : ''); }).join(', ') : 'none on the chart'; }
+
+  /* ---------- panel 1: the chart of nuclides ---------- */
+  var CELL = 24, X0 = 46, Y0 = 14, W1 = X0 + (NM.NMAX + 1) * CELL + 14, H1 = Y0 + NM.ZMAX * CELL + 44;
+  function cx(N) { return X0 + N * CELL; }
+  function cy(Z) { return Y0 + (NM.ZMAX - Z) * CELL; }
+  function draw1() {
+    var C = cv('cv1', W1, H1), x = C.x, Z = s.Z, N = s.N, A = Z + N, i, k;
+    x.fillStyle = BG; x.fillRect(0, 0, W1, H1);
+    /* family bands */
+    if (s.mode === 'isotope') { x.fillStyle = 'rgba(255,134,180,0.16)'; x.fillRect(cx(0), cy(Z), (NM.NMAX + 1) * CELL, CELL); }
+    if (s.mode === 'isotone') { x.fillStyle = 'rgba(140,174,255,0.16)'; x.fillRect(cx(N), cy(NM.ZMAX), CELL, NM.ZMAX * CELL); }
+    if (s.mode === 'isobar') { x.fillStyle = 'rgba(111,208,126,0.18)'; for (k = 1; k <= NM.ZMAX; k++) { var n2 = A - k; if (n2 >= 0 && n2 <= NM.NMAX) x.fillRect(cx(n2), cy(k), CELL, CELL); } }
+    /* grid */
+    x.strokeStyle = GRID; x.lineWidth = 1;
+    for (i = 0; i <= NM.NMAX + 1; i++) { x.beginPath(); x.moveTo(cx(i) + 0.5, cy(NM.ZMAX)); x.lineTo(cx(i) + 0.5, cy(0)); x.stroke(); }
+    for (i = 0; i <= NM.ZMAX; i++) { x.beginPath(); x.moveTo(cx(0), cy(i) + 0.5 + CELL * 0); x.lineTo(cx(NM.NMAX + 1), cy(i) + 0.5 + CELL * 0); x.stroke(); }
+    /* N = Z line */
+    x.setLineDash([5, 5]); x.strokeStyle = 'rgba(255,255,255,0.35)'; x.beginPath(); x.moveTo(cx(0), cy(0)); x.lineTo(cx(NM.ZMAX), cy(NM.ZMAX)); x.stroke(); x.setLineDash([]);
+    /* nuclides */
+    var fam = s.mode === 'isotope' ? NM.isotopes(Z) : s.mode === 'isotone' ? NM.isotones(N) : NM.isobars(A);
+    NM.ALL.forEach(function (n) {
+      var px = cx(n.N), py = cy(n.Z), inF = fam.indexOf(n) >= 0;
+      if (n.kind === 's') { x.fillStyle = COL.stable; x.fillRect(px + 1, py + 1, CELL - 1, CELL - 1); }
+      else { x.fillStyle = 'rgba(240,162,90,0.28)'; x.fillRect(px + 1, py + 1, CELL - 1, CELL - 1); x.strokeStyle = COL.radio; x.lineWidth = 2; x.strokeRect(px + 2, py + 2, CELL - 3, CELL - 3); }
+      txt(x, NM.SYM[n.Z], px + CELL / 2 + 0.5, py + CELL / 2 + 4, n.kind === 's' ? '#04161A' : '#FFD9B0', 'center', 10, true);
+      txt(x, String(n.A), px + 3, py + 7, n.kind === 's' ? '#04161A' : '#FFD9B0', 'left', 7);
+      if (inF) { x.strokeStyle = s.mode === 'isotope' ? COL.iso : s.mode === 'isotone' ? COL.tone : COL.bar; x.lineWidth = 2.5; x.strokeRect(px + 0.5, py + 0.5, CELL, CELL); }
+    });
+    /* the selected cell */
+    x.strokeStyle = COL.sel; x.lineWidth = 2; x.strokeRect(cx(N) - 0.5, cy(Z) - 0.5, CELL + 2, CELL + 2);
+    /* axes */
+    for (i = 0; i <= NM.NMAX; i += 2) txt(x, String(i), cx(i) + CELL / 2, cy(0) + 12, TXT, 'center', 10);
+    for (i = 2; i <= NM.ZMAX; i += 2) txt(x, String(i), X0 - 8, cy(i) + CELL / 2, TXT, 'right', 10);
+    txt(x, '1', X0 - 8, cy(1) + CELL / 2, TXT, 'right', 10);
+    txt(x, 'neutron number N', cx(0) + (NM.NMAX + 1) * CELL / 2, H1 - 10, TXT, 'center', 11, true);
+    x.save(); x.translate(12, cy(NM.ZMAX) + NM.ZMAX * CELL / 2); x.rotate(-PI / 2); txt(x, 'proton number Z', 0, 0, TXT, 'center', 11, true); x.restore();
+    /* key */
+    x.fillStyle = COL.stable; x.fillRect(cx(0) + 4, cy(20) + 4, 10, 10); txt(x, 'stable', cx(0) + 19, cy(20) + 10, TXT, 'left', 10);
+    x.strokeStyle = COL.radio; x.lineWidth = 2; x.strokeRect(cx(0) + 5, cy(20) + 21, 9, 9); txt(x, 'radioactive (*)', cx(0) + 19, cy(20) + 26, TXT, 'left', 10);
+    x.setLineDash([4, 3]); x.strokeStyle = 'rgba(255,255,255,0.6)'; x.beginPath(); x.moveTo(cx(0) + 4, cy(20) + 42); x.lineTo(cx(0) + 14, cy(20) + 42); x.stroke(); x.setLineDash([]); txt(x, 'N = Z', cx(0) + 19, cy(20) + 42, TXT, 'left', 10);
+    C.c.onclick = function (e) {
+      var r = C.c.getBoundingClientRect(), px = (e.clientX - r.left) * W1 / r.width, py = (e.clientY - r.top) * H1 / r.height;
+      var n = Math.floor((px - X0) / CELL), z = NM.ZMAX - Math.floor((py - Y0) / CELL);
+      if (n >= 0 && n <= NM.NMAX && z >= 1 && z <= NM.ZMAX) { s.N = n; s.Z = z; draw(); }
+    };
+  }
+  function text1() {
+    var Z = s.Z, N = s.N, A = Z + N, nuc = NM.at(Z, N), iso = NM.isotopes(Z), tone = NM.isotones(N), bar = NM.isobars(A);
+    var st = nuc ? (nuc.kind === 's' ? 'stable' : 'radioactive') : 'not on this chart (unstable or off the edge)';
+    boxes($('k1big'), [['Protons Z', String(Z), 'the atomic number: it makes the element ' + NM.NAME[Z]], ['Neutrons N', String(N), 'N = A ' + MINUS + ' Z'], ['Nucleons A', String(A), 'the mass number, A = Z + N']]);
+    kv($('kv1'), [
+      ['The nuclide', NM.name(Z, A) + ' (' + st + ')'],
+      ['Isotopes of ' + NM.NAME[Z] + ' (same Z = ' + Z + ')', listTxt(iso)],
+      ['Isotones (same N = ' + N + ')', listTxt(tone)],
+      ['Isobars (same A = ' + A + ')', listTxt(bar)],
+      ['Stable ones in each family', NM.nStable(iso) + ' isotopes · ' + NM.nStable(tone) + ' isotones · ' + NM.nStable(bar) + ' isobars'],
+      ['Neutron excess N ' + MINUS + ' Z', String(N - Z)]
+    ]);
+    var fam = s.mode === 'isotope' ? 'Isotopes have the <b>same Z</b> and different N: one row of the chart, the same element and the same chemistry.' : s.mode === 'isotone' ? 'Isotones have the <b>same N</b> and different Z: one column of the chart, different elements.' : 'Isobars have the <b>same A</b> and different Z and N: one diagonal of the chart (Z + N is constant), different elements.';
+    $('ex1').innerHTML = fam + ' Click a square, or use the sliders. A starred nuclide is radioactive; a few are shown so that the isobar and isotone families are complete.';
+  }
+
+  /* ---------- panel 2: abundances and the average atomic mass ---------- */
+  function fracs() { var e = NM.EL[s.el]; if (s.p2 !== null && e.iso.length === 2) return [s.p2, 100 - s.p2]; return null; }
+  function draw2() {
+    var e = NM.EL[s.el], f = fracs(), n = e.iso.length, W = 700, H = 300, C = cv('cv2', W, H), x = C.x, L = 56, R = 20, T = 28, B = 52, bw = Math.min(110, (W - L - R) / n * 0.55);
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    var ymax = 100, i;
+    for (i = 0; i <= 4; i++) { var yy = T + (H - T - B) * (1 - i / 4); x.strokeStyle = GRID; x.lineWidth = 1; x.beginPath(); x.moveTo(L, yy + 0.5); x.lineTo(W - R, yy + 0.5); x.stroke(); txt(x, String(i * 25), L - 8, yy, TXT, 'right', 10); }
+    txt(x, 'abundance %', 8, T - 12, TXT, 'left', 11, true);
+    e.iso.forEach(function (it, k) {
+      var cxk = L + (W - L - R) * (k + 0.5) / n, w = f ? f[k] : it.f, h = (H - T - B) * w / ymax;
+      x.fillStyle = k === 0 ? '#FF86B4' : k === 1 ? '#8CAEFF' : '#6FD07E'; x.fillRect(cxk - bw / 2, H - B - h, bw, h);
+      txt(x, (Math.round(w * 100) / 100) + ' %', cxk, H - B - h - 10, '#fff', 'center', 12, true);
+      txt(x, NM.SYM[e.Z] + '-' + it.A, cxk, H - B + 16, '#fff', 'center', 13, true);
+      txt(x, f1(it.m) === '' ? '' : it.m.toFixed(5) + ' u', cxk, H - B + 34, TXT, 'center', 11);
+    });
+    var m = NM.avg(s.el, f);
+    /* average marker on a mass axis in the upper part is shown in the numbers, not drawn */
+    txt(x, 'average = ' + m.toFixed(3) + ' u', W - R, T - 12, '#FFB347', 'right', 13, true);
+  }
+  function text2() {
+    var e = NM.EL[s.el], f = fracs(), m = NM.avg(s.el, f), mA = NM.avg(s.el, f, true), nat = NM.avg(s.el, null);
+    boxes($('k2big'), [['Relative atomic mass', m.toFixed(3) + ' u', 'Σ (abundance × isotopic mass) ÷ 100'], ['Using mass numbers only', mA.toFixed(2), 'Σ (abundance × A) ÷ 100 (close, but not equal)'], ['Natural mixture gives', nat.toFixed(3) + ' u', f ? 'you have changed the mixture' : 'this is the value in the periodic table']]);
+    var terms = e.iso.map(function (it, k) { return (f ? f[k] : it.f) + ' × ' + it.m.toFixed(5); }).join(' + ');
+    $('ex2').innerHTML = '<b>' + NM.ELNAME[s.el] + '.</b> M = (' + terms + ') ÷ 100 = <b>' + m.toFixed(3) + ' u</b>. A sample is a mixture, so the relative atomic mass is a weighted average, and it is not a whole number even though every nucleus has a whole number of nucleons.';
+    kv($('kv2'), e.iso.map(function (it, k) { return [NM.SYM[e.Z] + '-' + it.A + ' (Z = ' + e.Z + ', N = ' + (it.A - e.Z) + ')', (f ? f[k] : it.f) + ' % at ' + it.m.toFixed(5) + ' u']; }));
+  }
+
+  /* ---------- panel 3: nuclear size and density ---------- */
+  function draw3() {
+    var W = 700, H = 300, C = cv('cv3', W, H), x = C.x, A = s.A3, r0 = s.r0, i;
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    var pw = 300, L1 = 54, L2 = 390, T = 34, B = 44, ph = H - T - B;
+    function frame(L, title, ymax, yl, fmt) {
+      x.strokeStyle = GRID; x.lineWidth = 1;
+      for (var g = 0; g <= 4; g++) { var yy = T + ph * (1 - g / 4); x.beginPath(); x.moveTo(L, yy + 0.5); x.lineTo(L + pw, yy + 0.5); x.stroke(); txt(x, fmt(ymax * g / 4), L - 6, yy, TXT, 'right', 10); }
+      for (var a = 0; a <= 250; a += 50) { var xx = L + pw * a / 250; x.beginPath(); x.moveTo(xx + 0.5, T); x.lineTo(xx + 0.5, T + ph); x.stroke(); txt(x, String(a), xx, T + ph + 12, TXT, 'center', 10); }
+      txt(x, 'mass number A', L + pw / 2, H - 8, TXT, 'center', 11); txt(x, title, L, T - 16, '#fff', 'left', 12, true);
+    }
+    frame(L1, 'radius R (fm)', 8, '', function (v) { return String(Math.round(v * 10) / 10); });
+    x.strokeStyle = '#FF86B4'; x.lineWidth = 2.5; x.beginPath();
+    for (i = 1; i <= 250; i++) { var px = L1 + pw * i / 250, py = T + ph * (1 - NM.R(i, r0) / 8); if (i === 1) x.moveTo(px, py); else x.lineTo(px, py); } x.stroke();
+    var mx = L1 + pw * A / 250, my = T + ph * (1 - Math.min(NM.R(A, r0), 8) / 8);
+    x.fillStyle = '#fff'; x.beginPath(); x.arc(mx, my, 5.5, 0, 2 * PI); x.fill();
+    frame(L2, 'density (10¹⁷ kg/m³)', 4, '', function (v) { return String(Math.round(v * 10) / 10); });
+    var rho = NM.rho(r0) / 1e17;
+    x.strokeStyle = '#8CAEFF'; x.lineWidth = 2.5; x.beginPath(); x.moveTo(L2, T + ph * (1 - rho / 4)); x.lineTo(L2 + pw, T + ph * (1 - rho / 4)); x.stroke();
+    x.fillStyle = '#fff'; x.beginPath(); x.arc(L2 + pw * A / 250, T + ph * (1 - rho / 4), 5.5, 0, 2 * PI); x.fill();
+    txt(x, 'the same for every nucleus', L2 + pw - 4, T + ph * (1 - rho / 4) - 12, '#8CAEFF', 'right', 11);
+  }
+  var EX3 = [['H-1', 1], ['He-4', 4], ['C-12', 12], ['Fe-56', 56], ['Pb-208', 208], ['U-238', 238]];
+  function text3() {
+    var A = s.A3, r0 = s.r0, R = NM.R(A, r0), V = 4 / 3 * PI * Math.pow(R, 3), mass = A * NM.UMASS, rho = NM.rho(r0);
+    boxes($('k3big'), [['Radius R', f2(R) + ' fm', 'R = r0 × A^(1/3), 1 fm = 10' + sup(-15) + ' m'], ['Volume', f1(V) + ' fm³', 'V = (4/3) π R³, proportional to A'], ['Density', sci(rho) + ' kg/m³', 'mass A u ÷ volume: the same for all A']]);
+    kv($('kv3'), [
+      ['Mass of the nucleus (A u)', sci(mass) + ' kg'],
+      ['Mass of one cubic centimetre of nuclear matter', sci(rho * 1e-6 / 1000, 2) + ' tonnes'],
+      ['Compared with water (1000 kg/m³)', sci(rho / 1000, 2) + ' times as dense'],
+      ['If A is multiplied by 8, R is multiplied by', '2 (since 8^(1/3) = 2)']
+    ]);
+    $('tab3').innerHTML = '<table class="mini"><thead><tr><th>Nucleus</th><th>A</th><th>R (fm)</th><th></th></tr></thead><tbody>' + EX3.map(function (e) { return '<tr><td>' + e[0] + '</td><td>' + e[1] + '</td><td>' + f2(NM.R(e[1], r0)) + '</td><td><button type="button" class="btn" data-a="' + e[1] + '">Show</button></td></tr>'; }).join('') + '</tbody></table>';
+    Array.prototype.forEach.call($('tab3').querySelectorAll('button'), function (b) { b.addEventListener('click', function () { s.A3 = +b.dataset.a; draw(); }); });
+  }
+
+  /* ---------- panel 4: binding energy and the most stable isobar ---------- */
+  function par(A, Z) { var N = A - Z; return (Z % 2 === 0 && N % 2 === 0) ? 'ee' : (Z % 2 === 1 && N % 2 === 1) ? 'oo' : 'odd'; }
+  function draw4() {
+    var W = 700, H = 320, C = cv('cv4', W, H), x = C.x, A = s.A4, bz = NM.bestZ(A), i;
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    var pw = 300, L1 = 54, L2 = 390, T = 34, B = 48, ph = H - T - B;
+    /* left: B/A against Z for this A */
+    var z0 = Math.max(1, bz - 8), z1 = Math.min(A - 1, bz + 8), best = NM.B(A, bz) / A, ymin = best, ymax = best + 0.1;
+    for (var zz = z0; zz <= z1; zz++) ymin = Math.min(ymin, NM.B(A, zz) / A);
+    ymin -= 0.1;
+    txt(x, 'B/A of the isobars with A = ' + A + ' (MeV)', L1, T - 16, '#fff', 'left', 12, true);
+    for (i = 0; i <= 4; i++) { var yy = T + ph * (1 - i / 4); x.strokeStyle = GRID; x.lineWidth = 1; x.beginPath(); x.moveTo(L1, yy + 0.5); x.lineTo(L1 + pw, yy + 0.5); x.stroke(); txt(x, (ymin + (ymax - ymin) * i / 4).toFixed(2), L1 - 6, yy, TXT, 'right', 10); }
+    for (var z = z0; z <= z1; z++) {
+      var px = L1 + pw * (z - z0 + 0.5) / (z1 - z0 + 1), v = NM.B(A, z) / A, py = T + ph * (1 - (v - ymin) / (ymax - ymin));
+      if (z % 2 === 0 || z === bz) txt(x, String(z), px, T + ph + 12, z === bz ? '#fff' : TXT, 'center', 10, z === bz);
+      if (py > T + ph) py = T + ph;
+      x.fillStyle = COL[par(A, z)]; x.beginPath(); x.arc(px, py, z === bz ? 6.5 : 4.5, 0, 2 * PI); x.fill();
+      if (z === bz) { x.strokeStyle = '#fff'; x.lineWidth = 2; x.stroke(); }
+    }
+    txt(x, 'proton number Z', L1 + pw / 2, H - 22, TXT, 'center', 11);
+    x.fillStyle = COL.ee; x.fillRect(L1, H - 14, 9, 9); txt(x, 'Z, N even', L1 + 13, H - 9, TXT, 'left', 10);
+    x.fillStyle = COL.oo; x.fillRect(L1 + 86, H - 14, 9, 9); txt(x, 'Z, N odd', L1 + 99, H - 9, TXT, 'left', 10);
+    x.fillStyle = COL.odd; x.fillRect(L1 + 168, H - 14, 9, 9); txt(x, 'A odd', L1 + 181, H - 9, TXT, 'left', 10);
+    /* right: B/A of the most stable isobar against A */
+    txt(x, 'B/A against A (most stable isobar)', L2, T - 16, '#fff', 'left', 12, true);
+    for (i = 0; i <= 4; i++) { var y2 = T + ph * (1 - i / 4); x.strokeStyle = GRID; x.beginPath(); x.moveTo(L2, y2 + 0.5); x.lineTo(L2 + pw, y2 + 0.5); x.stroke(); txt(x, String(i * 2.5), L2 - 6, y2, TXT, 'right', 10); }
+    for (var a = 0; a <= 250; a += 50) { var xx = L2 + pw * a / 250; x.strokeStyle = GRID; x.beginPath(); x.moveTo(xx + 0.5, T); x.lineTo(xx + 0.5, T + ph); x.stroke(); txt(x, String(a), xx, T + ph + 12, TXT, 'center', 10); }
+    x.strokeStyle = '#FF86B4'; x.lineWidth = 2.5; x.beginPath();
+    for (var q = 4; q <= 250; q++) { var qx = L2 + pw * q / 250, qy = T + ph * (1 - NM.BA(q) / 10); if (q === 4) x.moveTo(qx, qy); else x.lineTo(qx, qy); } x.stroke();
+    x.fillStyle = '#fff'; x.beginPath(); x.arc(L2 + pw * A / 250, T + ph * (1 - NM.BA(A) / 10), 5.5, 0, 2 * PI); x.fill();
+    txt(x, 'mass number A', L2 + pw / 2, H - 22, TXT, 'center', 11);
+  }
+  function text4() {
+    var A = s.A4, bz = NM.bestZ(A), b = NM.B(A, bz), rows = '';
+    var zlo = Math.max(1, bz - 3), zhi = Math.min(A - 1, bz + 3);
+    for (var z = zlo; z <= zhi; z++) {
+      var ty = par(A, z) === 'ee' ? 'even-even' : par(A, z) === 'oo' ? 'odd-odd' : 'odd A';
+      var dec = z === bz ? 'most stable' : z < bz ? 'β⁻ decay (n → p) towards Z = ' + bz : 'β⁺ or capture (p → n) towards Z = ' + bz;
+      rows += '<tr' + (z === bz ? ' class="hl"' : '') + '><td>' + NM.name(z, A) + '</td><td>' + z + '</td><td>' + ty + '</td><td>' + NM.B(A, z).toFixed(1) + '</td><td>' + (NM.B(A, z) / A).toFixed(3) + '</td><td style="text-align:left">' + dec + '</td></tr>';
+    }
+    boxes($('k4big'), [['Most stable isobar', 'Z = ' + bz, NM.name(bz, A) + ' in this model'], ['Binding energy B', b.toFixed(1) + ' MeV', 'for ' + NM.name(bz, A)], ['Binding energy per nucleon', (b / A).toFixed(3) + ' MeV', 'B ÷ A: the larger, the tighter bound']]);
+    $('tab4').innerHTML = '<div class="tw"><table class="mini"><thead><tr><th>Isobar</th><th>Z</th><th>Type</th><th>B (MeV)</th><th>B/A (MeV)</th><th style="text-align:left">What it does</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+    var ctx = A % 2 === 1 ? 'For an odd A the isobars lie on <b>one smooth curve</b>, so one isobar (rarely two) is stable.' : 'For an even A the even-even isobars lie <b>above</b> and the odd-odd ones <b>below</b>, so there can be two or three stable isobars side by side.';
+    $('ex4').innerHTML = ctx + ' The curve on the right rises steeply for light nuclei, peaks near A = 60 and then falls slowly: that is why fusion of light nuclei and fission of heavy ones both release energy.';
+  }
+
+  /* ---------- everything ---------- */
+  function draw() {
+    sliders.forEach(function (r) { r.sync(); });
+    panels.forEach(function (p) { p(); });
+    draw1(); text1(); draw2(); text2(); draw3(); text3(); draw4(); text4();
+  }
+  function build() {
+    mseg($('k1m'), [['isotope', 'Isotopes (same Z)'], ['isotone', 'Isotones (same N)'], ['isobar', 'Isobars (same A)']], function () { return s.mode; }, function (v) { s.mode = v; }, 'Family to highlight');
+    slider($('k1sl'), { label: 'Protons Z', min: 1, max: NM.ZMAX, step: 1, get: function () { return s.Z; }, set: function (v) { s.Z = v; }, fmt: String });
+    slider($('k1sl'), { label: 'Neutrons N', min: 0, max: NM.NMAX, step: 1, get: function () { return s.N; }, set: function (v) { s.N = v; }, fmt: String });
+    mseg($('k2m'), NM.ELORDER.map(function (e) { return [e, e]; }), function () { return s.el; }, function (v) { s.el = v; s.p2 = null; }, 'Element');
+    slider($('k2sl'), { label: 'Abundance of the lighter isotope', min: 0, max: 100, step: 0.1, get: function () { var f = fracs(); return f ? f[0] : NM.EL[s.el].iso[0].f; }, set: function (v) { s.p2 = Math.round(v * 10) / 10; }, fmt: function (v) { return v.toFixed(1) + ' %'; }, show: function () { return NM.EL[s.el].iso.length === 2; } });
+    var nb = document.createElement('button'); nb.type = 'button'; nb.className = 'btn'; nb.textContent = 'Back to the natural mixture'; nb.addEventListener('click', function () { s.p2 = null; draw(); }); $('k2sl').appendChild(nb);
+    slider($('k3sl'), { label: 'Mass number A', min: 1, max: 250, step: 1, get: function () { return s.A3; }, set: function (v) { s.A3 = v; }, fmt: String });
+    slider($('k3sl'), { label: 'Radius constant r0', min: 1.0, max: 1.5, step: 0.01, get: function () { return s.r0; }, set: function (v) { s.r0 = v; }, fmt: function (v) { return v.toFixed(2) + ' fm'; } });
+    slider($('k4sl'), { label: 'Mass number A', min: 4, max: 250, step: 1, get: function () { return s.A4; }, set: function (v) { s.A4 = v; }, fmt: String });
+    draw();
+  }
+  window.NUC = {
+    set: function (o) { Object.keys(o).forEach(function (k) { s[k] = o[k]; }); draw(); },
+    reset: function () { s = copy(START); draw(); },
+    snap: function () { return copy(s); },
+    M: NM
+  };
+  build();
+  window.addEventListener('resize', function () { });
+})();
+
+</script>
+<script>
+/* problems.js: practice problems of the Isotopes, isotones and isobars page (mcq, num, task) */
+(function () {
+  'use strict';
+  var NUC = window.NUC, NM = NUC.M;
+  function Q(id, group, q, opts, explain, hint) { return { id: id, group: group, kind: 'mcq', q: q, options: opts, answer: 0, explain: explain, hint: hint }; }
+  function N(id, group, unit, answer, rel, q, hint, explain) { return { id: id, group: group, kind: 'num', unit: unit, answer: answer, rel: rel, abs: 0, q: q, hint: hint, explain: explain }; }
+  function T(id, group, q, setup, hint, check) { return { id: id, group: group, kind: 'task', q: q, setupLabel: 'Set up the panels', setup: setup, hint: hint, check: check }; }
+  function no(m) { return { ok: false, msg: m }; }
+  function yes(m) { return { ok: true, msg: m }; }
+  function ld(o) { return function () { NUC.reset(); if (o) NUC.set(o); }; }
+  function S() { return NUC.snap(); }
+  function f1(v) { return (Math.round(v * 10) / 10).toString(); }
+  function f2(v) { return (Math.round(v * 100) / 100).toString(); }
+  function f3(v) { return (Math.round(v * 1000) / 1000).toString(); }
+
+  var P = [
+    /* ---------- multiple choice ---------- */
+    Q('a1', 'Theory', 'Which pair of nuclides are <b>isotopes</b> of one element?', ['Cl-35 and Cl-37', 'Ar-40 and K-40', 'S-36 and Ar-38', 'C-14 and N-14'],
+      'Isotopes have the same proton number Z and different neutron numbers. Cl-35 and Cl-37 both have Z = 17. Ar-40 and K-40 are isobars (same A), S-36 and Ar-38 are isotones (same N = 20) and C-14 and N-14 are isobars.',
+      'Look for two nuclides with the same chemical symbol.'),
+    Q('a2', 'Theory', 'Which pair of nuclides are <b>isobars</b>?', ['Ar-40 and K-40', 'Cl-35 and Cl-37', 'S-36 and Ar-38', 'Na-22 and Na-23'],
+      'Isobars have the same mass number A. Ar-40 and K-40 both have A = 40. Cl-35 and Cl-37 are isotopes, S-36 and Ar-38 are isotones and Na-22 and Na-23 are isotopes.',
+      'Isobars: the same number of nucleons, A.'),
+    Q('a3', 'Theory', 'Which pair of nuclides are <b>isotones</b>?', ['S-36 and Ar-38', 'C-12 and C-14', 'C-14 and N-14', 'Mg-24 and Mg-26'],
+      'Isotones have the same neutron number N = A − Z. S-36 has N = 36 − 16 = 20 and Ar-38 has N = 38 − 18 = 20. C-12 and C-14 and Mg-24 and Mg-26 are isotopes; C-14 and N-14 are isobars.',
+      'Work out N = A − Z for each nuclide in the pair.'),
+    Q('a4', 'Theory', 'On the chart of nuclides (N across, Z up), a set of <b>isotones</b> lies along:', ['a vertical line (constant N)', 'a horizontal line (constant Z)', 'a diagonal line (constant A)', 'the line N = Z'],
+      'Isotones have the same N, so they lie in one column of the chart. Isotopes lie in one row and isobars on one diagonal, where Z + N is constant.',
+      'Isotones have the same N, and N is plotted across.'),
+    Q('a5', 'Theory', 'Isotopes of an element have almost identical <b>chemical</b> properties because they have the same:', ['number of protons, and so of electrons in the neutral atom', 'mass number', 'number of neutrons', 'nuclear binding energy'],
+      'Chemistry is decided by the electrons, and a neutral atom has as many electrons as protons. Isotopes have the same Z and so the same electrons, although their masses and neutron numbers differ.',
+      'What do chemical reactions involve: the nucleus or the electrons?'),
+    Q('a6', 'Theory', 'Which of these is <b>always different</b> for two isotopes of the same element?', ['the number of neutrons', 'the atomic number', 'the number of electrons in the neutral atom', 'the chemical symbol'],
+      'Same element means the same Z, the same symbol and the same electron count. Isotopes differ in N, and therefore in A.',
+      'Which number does the word isotope allow to change?'),
+    Q('a7', 'Theory', 'The relative atomic mass of chlorine is 35.45, but no single chlorine atom has this mass. This is because:', ['the sample is a mixture of Cl-35 and Cl-37 and 35.45 is a weighted average', 'chlorine atoms have fractions of a neutron', 'the electrons add a fraction of a unit', 'the mass of a nucleus changes with temperature'],
+      'Natural chlorine is about 75.8 % Cl-35 and 24.2 % Cl-37. The average, weighted by abundance, is 35.45 u, and each atom is one or the other.',
+      'Think of an average class mark: no student need have got it.'),
+    Q('a8', 'Theory', 'The atomic mass unit u is defined as:', ['one twelfth of the mass of a carbon-12 atom', 'the mass of a proton', 'the mass of a hydrogen atom', 'one sixteenth of the mass of an oxygen-16 atom'],
+      'The mass of one C-12 atom is exactly 12 u by definition, so 1 u = 1.66054 × 10⁻²⁷ kg. A proton or a hydrogen atom is close to 1 u but not exactly equal to it.',
+      'Which isotope is the reference?'),
+    Q('a9', 'Theory', 'The <b>density</b> of nuclear matter, for different nuclei, is:', ['about the same for all nuclei, about 2 × 10¹⁷ kg/m³', 'much larger for heavy nuclei', 'much smaller for heavy nuclei', 'proportional to the mass number A'],
+      'Volume and mass are both proportional to A, so A cancels in the density: ρ = 3u ÷ (4 π r₀³), about 2.3 × 10¹⁷ kg/m³ for every nucleus.',
+      'Compare how the mass and the volume change with A.'),
+    Q('a10', 'Theory', 'The mass number of a nucleus is multiplied by 27. Its radius is multiplied by:', ['3', '27', '9', '1/3'],
+      'R = r₀ A^(1/3), so R is multiplied by 27^(1/3) = 3.',
+      'R is proportional to the cube root of A.'),
+    Q('a11', 'Theory', 'Nuclear matter is about how many times as dense as water?', ['10¹⁴', '10³', '10⁶', '10⁹'],
+      'Water has a density of 1000 kg/m³ and nuclear matter about 2.3 × 10¹⁷ kg/m³, so the ratio is about 2 × 10¹⁴, of the order of 10¹⁴.',
+      'Divide 2 × 10¹⁷ by 10³.'),
+    Q('a12', 'Theory', 'The binding energy per nucleon is greatest for nuclei near:', ['A = 56 to 62 (the iron group)', 'A = 4 (helium)', 'A = 238 (uranium)', 'A = 1 (hydrogen)'],
+      'B/A rises quickly for light nuclei, reaches its largest value of about 8.8 MeV near A = 56 to 62 and falls slowly for heavy nuclei. The iron-group nuclei are the most tightly bound.',
+      'Look at the pink curve on the right of panel 4.'),
+    Q('a13', 'Theory', 'Energy can be released by joining two light nuclei (fusion) and by splitting a very heavy nucleus (fission) because:', ['in both cases the products have a larger binding energy per nucleon', 'in both cases the number of nucleons increases', 'in both cases the protons are removed', 'in both cases the neutrons become protons'],
+      'Moving towards the peak of the B/A curve at A ≈ 60, from either side, makes the nucleons more tightly bound. The energy difference is released.',
+      'Which way along the B/A curve does each process move?'),
+    Q('a14', 'Theory', 'For one fixed odd mass number A, how many stable isobars are there usually?', ['one', 'two or three', 'none', 'as many as there are isotopes'],
+      'For odd A there is no pairing term, so the binding energy follows one smooth hill against Z, and only the isobar at the top is stable (rarely two neighbours).',
+      'How many hills does the odd-A curve have?'),
+    Q('a15', 'Theory', 'For an even mass number A, more than one stable isobar is possible because:', ['even-even isobars lie on a higher hill than odd-odd ones, so neighbours of the same type can both be stable', 'there are twice as many neutrons', 'odd-odd nuclei are always the most stable', 'isobars of even A have the same Z'],
+      'The pairing term raises the binding energy of even-even nuclei and lowers it for odd-odd ones. Two even-even isobars two units of Z apart can both be stable, with an odd-odd isobar between them.',
+      'Look at the two colours of points in panel 4 for an even A.'),
+    Q('a16', 'Theory', 'Heavy stable nuclei have more neutrons than protons (N > Z) because:', ['extra neutrons add attraction without adding electric repulsion', 'neutrons are lighter than protons', 'neutrons are charged', 'protons cannot exist in heavy nuclei'],
+      'The strong force attracts every nucleon, but only the protons repel one another electrically. As Z grows, more neutrons are needed to hold the nucleus together.',
+      'Which particles repel each other, and which do not?'),
+    Q('a17', 'Theory', 'An isobar has <b>too many protons</b> for its mass number (Z above the most stable value). It moves towards stability by:', ['changing a proton into a neutron (β⁺ decay or electron capture)', 'changing a neutron into a proton (β⁻ decay)', 'absorbing a proton', 'losing electrons'],
+      'Z is too high, so Z must go down by 1 at a time while A stays the same: p → n. A nucleus with too many neutrons does the opposite, n → p, which is β⁻ decay.',
+      'The mass number does not change in these decays.'),
+    Q('a18', 'Theory', 'Tritium is H-3. How many protons and neutrons does its nucleus contain?', ['1 proton and 2 neutrons', '3 protons and 0 neutrons', '2 protons and 1 neutron', '1 proton and 3 neutrons'],
+      'All hydrogen nuclei have Z = 1. For H-3, A = 3, so N = 3 − 1 = 2.',
+      'N = A − Z, and Z = 1 for hydrogen.'),
+    Q('a19', 'Theory', 'A neutral atom of Mg-26 (Z = 12) contains:', ['12 protons, 14 neutrons and 12 electrons', '12 protons, 26 neutrons and 12 electrons', '14 protons, 12 neutrons and 14 electrons', '26 protons, 12 neutrons and 12 electrons'],
+      'Z = 12 protons; N = A − Z = 26 − 12 = 14 neutrons; a neutral atom has as many electrons as protons, 12.',
+      'N = A − Z, and electrons = protons for a neutral atom.'),
+    Q('a20', 'Theory', 'K-40 has an odd number of protons and an odd number of neutrons, yet Ar-40 and Ca-40, its isobars, are stable. What does the K-40 nucleus tend to do?', ['decay, by β⁻ to Ca-40 or by β⁺ or capture to Ar-40', 'stay unchanged for ever', 'gain a neutron and become K-41', 'lose two protons and become Cl-38'],
+      'Both neighbours (Ar-40 and Ca-40) are even-even and more tightly bound than odd-odd K-40, so K-40 can move to either one. It is radioactive, with a half-life of over a billion years.',
+      'Compare the binding of the odd-odd isobar with its even-even neighbours in panel 4.'),
+
+    /* ---------- numerical ---------- */
+    N('n1', 'Theory', '', 146, 0.005, 'How many neutrons are there in a nucleus of uranium-238 (Z = 92)?', 'N = A − Z.', 'N = A − Z = 238 − 92 = 146.'),
+    N('n2', 'Theory', '', 26, 0.005, 'How many neutrons are there in a nucleus of Ca-46 (Z = 20)?', 'N = A − Z.', 'N = A − Z = 46 − 20 = 26.'),
+    N('n3', 'Theory', '', 63, 0.005, 'A nucleus has 29 protons and 34 neutrons. What is its mass number?', 'A = Z + N.', 'A = Z + N = 29 + 34 = 63 (it is copper-63).'),
+    N('n4', 'Theory', '', 19, 0.005, 'Cl-37 has N = 20. An isotone of it has mass number 39. What is the atomic number of this isotone?', 'Same N, so Z = A − N.', 'Z = A − N = 39 − 20 = 19 (it is K-39).'),
+    N('n5', 'Theory', '', 44, 0.005, 'By how many does the number of neutrons exceed the number of protons in Pb-208 (Z = 82)?', 'N − Z with N = A − Z.', 'N = 208 − 82 = 126, so N − Z = 126 − 82 = 44.'),
+    N('n6', 'Theory', 'u', 35.453, 0.0005, 'Chlorine is 75.76 % Cl-35 (34.96885 u) and 24.24 % Cl-37 (36.96590 u). Find its relative atomic mass.', 'M = Σ (f m) ÷ 100.',
+      'M = (75.76 × 34.96885 + 24.24 × 36.96590) ÷ 100 = (2649.3 + 896.0) ÷ 100 = 35.453 u.'),
+    N('n7', 'Theory', 'u', 24.305, 0.0003, 'Magnesium is 78.99 % Mg-24 (23.98504 u), 10.00 % Mg-25 (24.98584 u) and 11.01 % Mg-26 (25.98259 u). Find its relative atomic mass.', 'Weight each mass by its percentage and divide by 100.',
+      'M = (78.99 × 23.98504 + 10.00 × 24.98584 + 11.01 × 25.98259) ÷ 100 = (1894.6 + 249.9 + 286.1) ÷ 100 = 24.305 u.'),
+    N('n8', 'Theory', 'u', 63.546, 0.0003, 'Copper is 69.15 % Cu-63 (62.92960 u) and 30.85 % Cu-65 (64.92779 u). Find its relative atomic mass.', 'M = Σ (f m) ÷ 100.',
+      'M = (69.15 × 62.92960 + 30.85 × 64.92779) ÷ 100 = (4351.5 + 2003.0) ÷ 100 = 63.546 u.'),
+    N('n9', 'Theory', '%', 80.0, 0.01, 'Boron has two isotopes, B-10 (10.013 u) and B-11 (11.009 u), and a relative atomic mass of 10.81 u. What percentage is B-11?', 'f₂ = (M − m₁) ÷ (m₂ − m₁).',
+      'f₂ = (10.81 − 10.013) ÷ (11.009 − 10.013) = 0.797 ÷ 0.996 = 0.800 = 80.0 %.'),
+    N('n10', 'Theory', '%', 49.3, 0.01, 'Bromine has two isotopes, Br-79 (78.918 u) and Br-81 (80.916 u), and a relative atomic mass of 79.904 u. What percentage is Br-81?', 'f₂ = (M − m₁) ÷ (m₂ − m₁).',
+      'f₂ = (79.904 − 78.918) ÷ (80.916 − 78.918) = 0.986 ÷ 1.998 = 0.493 = 49.3 %.'),
+    N('n11', 'Theory', 'fm', 3.6, 0.01, 'Take r₀ = 1.2 fm. Find the radius of an Al-27 nucleus.', 'R = r₀ A^(1/3), and 27^(1/3) = 3.',
+      'R = 1.2 × 27^(1/3) = 1.2 × 3 = 3.6 fm.'),
+    N('n12', 'Theory', 'fm', 7.11, 0.01, 'Take r₀ = 1.2 fm. Find the radius of a Pb-208 nucleus.', 'R = r₀ A^(1/3); 208^(1/3) = 5.925.',
+      'R = 1.2 × 208^(1/3) = 1.2 × 5.925 = 7.11 fm.'),
+    N('n13', 'Theory', '', 3.90, 0.01, 'How many times is the radius of a U-238 nucleus the radius of a He-4 nucleus?', 'R₂ ÷ R₁ = (A₂ ÷ A₁)^(1/3).',
+      'R₂ ÷ R₁ = (238 ÷ 4)^(1/3) = 59.5^(1/3) = 3.90.'),
+    N('n14', 'Theory', '', 125, 0.01, 'With r₀ = 1.2 fm a nucleus has a radius of 6.0 fm. What is its mass number?', 'A^(1/3) = R ÷ r₀, then cube it.',
+      'A^(1/3) = 6.0 ÷ 1.2 = 5, so A = 5³ = 125.'),
+    N('n15', 'Theory', '× 10¹⁷ kg/m³', 2.29, 0.02, 'Take r₀ = 1.2 fm and 1 u = 1.66 × 10⁻²⁷ kg. Find the density of nuclear matter, in units of 10¹⁷ kg/m³.', 'ρ = 3u ÷ (4 π r₀³), with r₀ in metres.',
+      'ρ = 3 × 1.66 × 10⁻²⁷ ÷ [4 π (1.2 × 10⁻¹⁵)³] = 4.98 × 10⁻²⁷ ÷ (2.171 × 10⁻⁴⁵) = 2.29 × 10¹⁷ kg/m³.'),
+    N('n16', 'Theory', '× 10⁸ tonnes', 2.29, 0.02, 'A cubic centimetre of nuclear matter (ρ = 2.29 × 10¹⁷ kg/m³) has what mass, in units of 10⁸ tonnes? (1 tonne = 1000 kg.)', 'Convert 1 cm³ to m³ first.',
+      'm = ρ V = 2.29 × 10¹⁷ × 10⁻⁶ = 2.29 × 10¹¹ kg = 2.29 × 10⁸ tonnes.'),
+    N('n17', 'Practical', '', function () { return NM.bestZ(64); }, 0.005, 'In panel 4 set A = 64. What is the proton number Z of the most stable isobar in the model?', 'Look for the highlighted largest point on the left plot.',
+      function () { return 'At A = 64 the top of the hill is at Z = ' + NM.bestZ(64) + ', where B = ' + f1(NM.B(64, NM.bestZ(64))) + ' MeV.'; }),
+    N('n18', 'Practical', 'MeV', function () { return NM.B(56, 26) / 56; }, 0.005, 'In the binding-energy formula of panel 4 (aV = 15.8, aS = 18.3, aC = 0.714, aA = 23.2, aP = 12.0 MeV) find B/A for Fe-56 (Z = 26).', 'Put A = 56, Z = 26, N = 30 into each term; the nucleus is even-even.',
+      function () {
+        var A = 56, Z = 26, v = 15.8 * A, s = 18.3 * Math.pow(A, 2 / 3), c = 0.714 * Z * (Z - 1) / Math.pow(A, 1 / 3), a = 23.2 * Math.pow(A - 2 * Z, 2) / A, d = 12 / Math.sqrt(A);
+        return 'B = ' + f1(v) + ' − ' + f1(s) + ' − ' + f1(c) + ' − ' + f1(a) + ' + ' + f2(d) + ' = ' + f1(v - s - c - a + d) + ' MeV, so B/A = ' + f1(v - s - c - a + d) + ' ÷ 56 = ' + f3(NM.B(56, 26) / 56) + ' MeV.';
+      }),
+    N('n19', 'Practical', 'MeV', function () { return NM.B(40, 18); }, 0.01, 'Use panel 4 with A = 40. What is the binding energy B of Ar-40 in the model?', 'Read it from the box or the table for Z = 18.',
+      function () { return 'The table row for Ar-40 (Z = 18) gives B = ' + f1(NM.B(40, 18)) + ' MeV, which is ' + f3(NM.B(40, 18) / 40) + ' MeV per nucleon.'; }),
+
+    /* ---------- set the simulation ---------- */
+    T('t1', 'Practical', 'In panel 1 choose <b>Isotopes</b> and select the nuclide <b>Ca-44</b> (Z = 20, N = 24).', ld(),
+      'Z = 20 and N = 24 gives A = 44.',
+      function () { var s = S(); if (s.mode !== 'isotope') return no('Choose Isotopes (same Z).'); if (s.Z !== 20 || s.N !== 24) return no('You have ' + NM.name(s.Z, s.Z + s.N) + ' selected; set Z = 20 and N = 24.'); return yes('Ca-44, one of five stable isotopes of calcium on the chart.'); }),
+    T('t2', 'Practical', 'In panel 1 choose <b>Isotones</b> and select the column <b>N = 20</b>. Five stable isotones appear in it.', ld(),
+      'Isotones have the same neutron number, so keep N = 20 and let Z change.',
+      function () { var s = S(); if (s.mode !== 'isotone') return no('Choose Isotones (same N).'); if (s.N !== 20) return no('Set the neutron number N to 20.'); return yes('S-36, Cl-37, Ar-38, K-39 and Ca-40 are the five stable isotones with N = 20.'); }),
+    T('t3', 'Practical', 'In panel 1 choose <b>Isobars</b> and select any nuclide with <b>mass number 40</b>.', ld(),
+      'Z + N must equal 40.',
+      function () { var s = S(); if (s.mode !== 'isobar') return no('Choose Isobars (same A).'); if (s.Z + s.N !== 40) return no('Your mass number is ' + (s.Z + s.N) + '; make Z + N = 40.'); return yes('A = 40 has three isobars on the chart: Ar-40, K-40 (radioactive) and Ca-40.'); }),
+    T('t4', 'Practical', 'In panel 1 select the nuclide with <b>6 protons and 8 neutrons</b>. Is it stable?', ld(),
+      'Z = 6 is carbon; A = 6 + 8 = 14.',
+      function () { var s = S(); if (s.Z !== 6 || s.N !== 8) return no('Set Z = 6 and N = 8.'); return yes('C-14 is radioactive: its square has an orange outline (it is used in radiocarbon dating).'); }),
+    T('t5', 'Practical', 'In panel 1 choose <b>Isotopes</b> and select the element that has <b>exactly four stable isotopes</b> on the chart.', ld(),
+      'Look for a row with four teal squares: sulfur, Z = 16.',
+      function () { var s = S(); if (s.mode !== 'isotope') return no('Choose Isotopes (same Z).'); var n = NM.nStable(NM.isotopes(s.Z)); if (n !== 4) return no(NM.NAME[s.Z] + ' has ' + n + ' stable isotopes on the chart, not 4.'); return yes('Sulfur: S-32, S-33, S-34 and S-36.'); }),
+    T('t6', 'Practical', 'In panel 1 choose <b>Isobars</b> and find a mass number for which <b>exactly three nuclides</b> are drawn on the chart.', ld(),
+      'A = 36 and A = 40 both have three.',
+      function () { var s = S(); if (s.mode !== 'isobar') return no('Choose Isobars (same A).'); var n = NM.isobars(s.Z + s.N).length; if (n !== 3) return no('A = ' + (s.Z + s.N) + ' has ' + n + ' nuclide(s) on the chart; look for 3.'); return yes('A = ' + (s.Z + s.N) + ' has three isobars on the chart.'); }),
+    T('t7', 'Practical', 'In panel 2 choose <b>Cl</b> and set the mixture so that the relative atomic mass is <b>36.0 u</b> (within 0.02 u).', ld({ el: 'Cl' }),
+      'Move the slider until the average reads 36.0; Cl-37 must make up more than half.',
+      function () { var s = S(); if (s.el !== 'Cl') return no('Choose chlorine (Cl).'); var m = NM.avg('Cl', s.p2 === null ? null : [s.p2, 100 - s.p2]); if (Math.abs(m - 36.0) > 0.02) return no('The average is ' + f3(m) + ' u; it should be 36.0 u.'); return yes('About 48.4 % Cl-35 and 51.6 % Cl-37 gives 36.0 u.'); }),
+    T('t8', 'Practical', 'In panel 2 choose <b>Cu</b> and set the mixture so that the relative atomic mass is <b>64.0 u</b> (within 0.02 u).', ld({ el: 'Cu' }),
+      'The average lies between 62.93 and 64.93; 64.0 is a little under halfway to the heavier one.',
+      function () { var s = S(); if (s.el !== 'Cu') return no('Choose copper (Cu).'); var m = NM.avg('Cu', s.p2 === null ? null : [s.p2, 100 - s.p2]); if (Math.abs(m - 64.0) > 0.02) return no('The average is ' + f3(m) + ' u; it should be 64.0 u.'); return yes('About 46.4 % Cu-63 and 53.6 % Cu-65 gives 64.0 u.'); }),
+    T('t9', 'Practical', 'In panel 2 choose <b>B</b> and make the two isotopes <b>equally abundant</b> (50 % each). Read the relative atomic mass.', ld({ el: 'B' }),
+      'Set the lighter isotope to 50 %; the average is then the mean of the two masses.',
+      function () { var s = S(); if (s.el !== 'B') return no('Choose boron (B).'); if (s.p2 === null || Math.abs(s.p2 - 50) > 0.2) return no('Set the abundance of the lighter isotope to 50 %.'); return yes('M = (10.01294 + 11.00931) ÷ 2 = 10.511 u, much lower than the natural 10.811 u because natural boron is mostly B-11.'); }),
+    T('t10', 'Practical', 'In panel 3 keep r₀ = 1.20 fm and set the mass number so that the nuclear radius is <b>4.8 fm</b>.', ld({ r0: 1.2, A3: 20 }),
+      'R = r₀ A^(1/3), so A^(1/3) = 4.8 ÷ 1.2 = 4.',
+      function () { var s = S(); if (Math.abs(s.r0 - 1.2) > 0.005) return no('Keep r₀ = 1.20 fm.'); var R = NM.R(s.A3, s.r0); if (Math.abs(R - 4.8) > 0.05) return no('R = ' + f2(R) + ' fm now; it should be 4.8 fm.'); return yes('A = 64 gives R = 4.8 fm.'); }),
+    T('t11', 'Practical', 'In panel 3 keep r₀ = 1.20 fm and set A so that the radius is <b>6.0 fm</b>.', ld({ r0: 1.2, A3: 20 }),
+      'A^(1/3) = 6.0 ÷ 1.2 = 5, so A = 125.',
+      function () { var s = S(); if (Math.abs(s.r0 - 1.2) > 0.005) return no('Keep r₀ = 1.20 fm.'); var R = NM.R(s.A3, s.r0); if (Math.abs(R - 6.0) > 0.04) return no('R = ' + f2(R) + ' fm now; it should be 6.0 fm.'); return yes('A = 125 gives R = 6.0 fm.'); }),
+    T('t12', 'Practical', 'In panel 3 set the mass number to <b>100</b> and change r₀ until the radius is <b>5.8 fm</b> (within 0.05 fm).', ld({ A3: 50, r0: 1.2 }),
+      '100^(1/3) = 4.64, so r₀ = 5.8 ÷ 4.64.',
+      function () { var s = S(); if (s.A3 !== 100) return no('Set A = 100.'); var R = NM.R(100, s.r0); if (Math.abs(R - 5.8) > 0.05) return no('R = ' + f2(R) + ' fm now; it should be 5.8 fm.'); return yes('r₀ = 1.25 fm gives R = 5.8 fm for A = 100. Note the density now changes with r₀, not with A.'); }),
+    T('t13', 'Practical', 'In panel 4 set A so that the most stable isobar is <b>iron</b> (Z = 26). Any such A will do.', ld({ A4: 100 }),
+      'Iron-group nuclei have A near 56.',
+      function () { var s = S(), z = NM.bestZ(s.A4); if (z !== 26) return no('For A = ' + s.A4 + ' the top of the hill is at Z = ' + z + '; look for Z = 26.'); return yes('A = ' + s.A4 + ' has its most stable isobar at Z = 26 (iron) in the model.'); }),
+    T('t14', 'Practical', 'In panel 4 set A so that the most stable isobar is <b>tin</b> (Z = 50).', ld({ A4: 100 }),
+      'Heavy nuclei need more neutrons than protons, so A is a little more than 2 × 50.',
+      function () { var s = S(), z = NM.bestZ(s.A4); if (z !== 50) return no('For A = ' + s.A4 + ' the top of the hill is at Z = ' + z + '; look for Z = 50.'); return yes('A = ' + s.A4 + ' has its most stable isobar at Z = 50 (tin) in the model.'); }),
+    T('t15', 'Practical', 'In panel 4 find a mass number between 50 and 70 where the binding energy per nucleon of the most stable isobar is <b>at least 8.78 MeV</b>.', ld({ A4: 40 }),
+      'The curve is flat near its top; the even-even nuclei sit a little higher, and only two values in this range reach 8.78 MeV.',
+      function () { var s = S(), v = NM.BA(s.A4); if (s.A4 < 50 || s.A4 > 70) return no('Choose A between 50 and 70.'); if (v < 8.78) return no('At A = ' + s.A4 + ' B/A = ' + f3(v) + ' MeV; look for 8.78 or more.'); return yes('A = ' + s.A4 + ' gives B/A = ' + f3(v) + ' MeV: the very top of the curve.'); })
+  ];
+  window.NUCP = P;
+})();
+
+</script>
+<script>
+(function () {
+  var A = window.Atlas;
+  A.top('nuc1', [['simulate', 'Simulate'], ['theory', 'Theory'], ['formulae', 'Formulae'], ['practice', 'Practice']]);
+  A.quiz(document.getElementById('quiz'), { module: 'nuc1', problems: window.NUCP });
+})();
+</script>
+</body></html>

@@ -42,7 +42,7 @@
     ] },
     { key: 'modern', title: 'Modern Physics', blurb: 'Atoms, nuclei and the quantum world', glyph: G.modern, groups: [
       { title: 'Atoms', items: [{ t: 'Semi-classical model (Bohr)', sims: [{ t: 'Hydrogen-like spectra in a discharge tube', id: 'bohr', file: 'bohr-spectra.html', problems: 14 }] }, { t: 'Wilson–Sommerfeld model', sims: [{ t: 'Elliptical orbits and fine structure', id: 'ws', file: 'wilson-sommerfeld.html', problems: 22 }] }, { t: 'Schrödinger model', sims: [{ t: 'Orbitals from the wave equation', id: 'schro', file: 'schrodinger.html', problems: 29 }] }] },
-      { title: 'Nuclei', items: ['Isotopes, isotones and isobars', 'Radioactive decay law', 'Generational decay: parent, first daughter, second daughter and beyond', 'Radioactive decay by random number generator'] },
+      { title: 'Nuclei', items: [{ t: 'Isotopes, isotones and isobars', sims: [{ t: 'The chart of nuclides, isotopes in a sample, nuclear size and density, and the most stable isobar', id: 'nuc1', file: 'isotopes-isotones-isobars.html', problems: 54 }] }, 'Radioactive decay law', 'Generational decay: parent, first daughter, second daughter and beyond', 'Radioactive decay by random number generator'] },
       { title: 'Dual nature of radiation and matter', items: ['Photoelectric effect', 'Compton effect', 'Superposition principle', { t: 'de Broglie’s experiment and the wave picture of a particle', sims: [{ t: 'Matter waves through slits: electrons to nanoparticles', id: 'matter', file: 'matter-wave-interference.html', problems: 37 }] }, 'Particle in a box'] }
     ] },
     { key: 'astronomy', title: 'Astronomy', blurb: 'The Sun, Earth and Moon, the sky and the solar system', glyph: G.astronomy, groups: [
