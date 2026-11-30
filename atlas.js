@@ -425,7 +425,7 @@
   /* ---------- site settings, brand mark, visitor counter ---------- */
   var CONFIG = {
     site: 'physicslabsimulator.github.io/Physics-Atlas',            /* the public address, e.g. 'username.github.io/physics-atlas'; shown in the corner mark once set */
-    counter: null        /* a visitor-counter script, e.g. { src: 'https://.../count.js', attrs: { 'data-site': '...' } }; none for now */
+    counter: { src: 'https://gc.zgo.at/count.js', attrs: { 'data-goatcounter': 'https://physicsatlas.goatcounter.com/count' } }        /* a visitor-counter script, e.g. { src: 'https://.../count.js', attrs: { 'data-site': '...' } }; none for now */
   };
   function brandMark() {
     if (document.querySelector('.at-brandmark')) return;
