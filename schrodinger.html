@@ -1,0 +1,1391 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Schrödinger Model</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="atlas.css">
+<style>
+.top { margin: 22px 0 18px; }
+.kicker { margin: 0 0 4px; font: 600 12px/1.4 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--disc); }
+h1 { margin: 0; font-family: var(--font-display); font-stretch: 85%; font-weight: 700; font-size: clamp(30px, 4.6vw, 46px); line-height: 1.05; letter-spacing: -0.01em; text-wrap: balance; }
+.lede { margin: 8px 0 0; max-width: 66ch; color: var(--ink-2); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 980px) {
+  .layout { grid-template-columns: 330px minmax(0, 1fr); align-items: start; }
+  .controls { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto; }
+}
+.stack { display: grid; gap: 16px; min-width: 0; }
+.duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.duo > * { min-width: 0; }
+.field { display: grid; gap: 6px; margin-bottom: 18px; }
+.field > label, .field > .lab { font-weight: 500; font-size: 14px; }
+.field .seg { width: 100%; }
+.field .seg button { flex: 1 1 0; }
+.hint { font-size: 12.5px; color: var(--ink-2); margin: 0; }
+select { width: 100%; font: 500 14px/1.3 var(--font-body); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.vrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; }
+.num { display: inline-flex; align-items: baseline; gap: 6px; }
+.num input { width: 70px; text-align: right; font: 500 14px/1.2 var(--font-mono); padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.slider { -webkit-appearance: none; appearance: none; grid-column: 1 / -1; width: 100%; height: 26px; background: transparent; margin: 0; cursor: pointer; display: block; }
+.slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; border-radius: 4px; }
+.vpre { display: flex; flex-wrap: wrap; gap: 6px; }
+.pb { flex: 1 1 52px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 4px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px/1.2 var(--font-body); }
+.pb small { font: 500 11px var(--font-mono); color: var(--ink-2); }
+.pb[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pb:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.togs { display: flex; flex-wrap: wrap; gap: 6px; }
+.togs .btn { flex: 1 1 130px; }
+.playrow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; }
+
+.stage { background: #070C10; border-radius: 10px; border: 1px solid #1c2a33; overflow: hidden; }
+.stage svg, .plot svg { display: block; }
+.stage text, .plot text { font-family: var(--font-mono); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0 0 10px; }
+.chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; font: 500 12.5px/1.6 var(--font-mono); background: var(--panel-2); white-space: nowrap; }
+.chip b { font-weight: 600; color: var(--disc); }
+.kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 0 24px; margin: 10px 0 0; }
+.kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.kv dt { color: var(--ink-2); }
+.kv dd { margin: 0; font: 500 14px var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.sub-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 10px; }
+.sub-tools .field { margin: 0; flex: 1 1 200px; }
+.sub-tools .field.sm { flex: 0 1 120px; }
+.exp { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.exp li { padding-top: 14px; border-top: 1px solid var(--line); }
+.exp li:first-child { padding-top: 0; border-top: 0; }
+.exp p { margin: 0 0 4px; }
+.tablewrap table { min-width: 520px; }
+tr.pick td { cursor: default; }
+tr.hl td { background: var(--accent-soft); }
+.theory .eq { overflow-x: auto; }
+.theory h3 small { font: 400 13px var(--font-body); color: var(--ink-2); }
+.warn { color: var(--vr); }
+.trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; }
+.trio > * { min-width: 0; }
+.cv { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: pan-y; }
+.cvwrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.cvwrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; font-size: 13px; color: var(--ink-2); align-items: center; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.legend .wheel { width: 90px; height: 12px; border-radius: 6px; display: inline-block; vertical-align: -2px; margin: 0 6px; background: linear-gradient(90deg, hsl(0,80%,60%), hsl(60,80%,55%), hsl(120,70%,50%), hsl(180,75%,50%), hsl(240,80%,65%), hsl(300,75%,60%), hsl(360,80%,60%)); }
+.eqline { margin: 12px 0 0; padding: 10px 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; font: 500 14px/1.6 var(--font-mono); text-align: center; overflow-x: auto; }
+.eqline b { color: var(--disc); }
+.mini { font-size: 12.5px; color: var(--ink-2); margin: 6px 0 0; text-align: center; }
+.mseg { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; width: 100%; }
+.mseg button { flex: 1 1 34px; font: 500 12px/1.2 var(--font-body); padding: 8px 4px; min-height: 36px; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; margin: 0 -1px -1px 0; }
+.mseg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.mseg button:focus-visible { outline: 2px solid var(--disc); outline-offset: -2px; }
+.tabrow { margin-bottom: 12px; }
+.trans td, .trans th { white-space: nowrap; }
+@media (max-width: 640px) { .fsheet td:last-child { white-space: normal; overflow-wrap: anywhere; } .fsheet td:first-child { width: 38%; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="simulate" class="at-sec" style="margin-top:0">
+  <header class="top">
+    <p class="kicker">Modern physics · Atoms · Schrödinger model</p>
+    <h1>Orbitals from the Wave Equation</h1>
+    <p class="lede">Bohr gave the electron circles and Sommerfeld gave it ellipses. Schrödinger gave it a wave. Fit waves into a box and onto a ring, then watch the same idea build the 1s, 2p and 3d clouds of hydrogen, factor by factor.</p>
+  </header>
+
+  <div class="layout">
+    <aside class="panel controls" aria-label="Controls">
+      <p class="eyebrow">Hydrogen-like atom</p>
+
+      <div class="field">
+        <label for="in-z">Nuclear charge Z</label>
+        <div class="vrow">
+          <span class="hint" id="zname"></span>
+          <div class="num"><input id="in-z" type="text" inputmode="numeric" autocomplete="off" aria-label="Nuclear charge Z"></div>
+          <input id="sl-z" class="slider" type="range" min="1" max="92" step="1" aria-label="Nuclear charge slider">
+        </div>
+        <div class="vpre" id="zpre" role="group" aria-label="Quick choices for Z"></div>
+        <p class="hint">Z changes sizes and energies only. The shapes never depend on Z.</p>
+      </div>
+
+      <div class="field">
+        <span class="lab" id="lab-n">Principal quantum number n</span>
+        <div class="seg" id="nseg" role="group" aria-labelledby="lab-n"></div>
+      </div>
+      <div class="field">
+        <span class="lab" id="lab-l">Orbital quantum number ℓ</span>
+        <div class="mseg" id="lseg" role="group" aria-labelledby="lab-l"></div>
+        <p class="hint">ℓ = 0, 1, 2, 3 are called s, p, d, f. ℓ runs from 0 to n − 1.</p>
+      </div>
+      <div class="field">
+        <span class="lab" id="lab-m">Magnetic quantum number m</span>
+        <div class="mseg" id="mseg" role="group" aria-labelledby="lab-m"></div>
+        <p class="hint">m runs from −ℓ to +ℓ, which is 2ℓ + 1 values.</p>
+      </div>
+      <div class="field">
+        <span class="lab" id="lab-f">Form of the orbital</span>
+        <div class="seg" id="fseg" role="group" aria-labelledby="lab-f">
+          <button type="button" data-f="real" aria-pressed="true">Real (p<sub>x</sub>, d<sub>xy</sub>, …)</button>
+          <button type="button" data-f="complex" aria-pressed="false">Complex (e<sup>imφ</sup>)</button>
+        </div>
+        <p class="hint" id="fhint"></p>
+      </div>
+      <div class="field">
+        <label for="sel-pl">Slice plane for the cross-section</label>
+        <select id="sel-pl"><option value="xz">xz plane (y = 0)</option><option value="xy">xy plane (z = 0)</option><option value="yz">yz plane (x = 0)</option><option value="dg">diagonal plane (x = y)</option></select>
+      </div>
+      <div class="field">
+        <span class="lab">Show</span>
+        <div class="togs">
+          <button type="button" class="btn" id="t-bohr" aria-pressed="true">Bohr radius ring</button>
+          <button type="button" class="btn" id="t-spin" aria-pressed="true">Turn the 3D cloud</button>
+        </div>
+      </div>
+      <div class="field" style="margin-bottom:0">
+        <span class="lab">Motion</span>
+        <button type="button" class="btn primary" id="play" aria-pressed="true">Pause</button>
+        <p class="hint">Runs the waves in picture 1 and the turning cloud in picture 2.</p>
+      </div>
+    </aside>
+
+    <div class="stack">
+
+      <section class="panel" aria-labelledby="h-w">
+        <div class="ph"><h2 id="h-w" class="eyebrow">1 · Waves that fit: where quantum numbers come from</h2></div>
+        <div class="seg tabrow" id="tabseg" role="group" aria-label="Choose an example">
+          <button type="button" data-tab="box" aria-pressed="true">Wave in a box</button>
+          <button type="button" data-tab="ring" aria-pressed="false">Wave round a ring</button>
+        </div>
+
+        <div id="boxpane">
+          <div class="chips" id="boxchips"></div>
+          <div class="trio">
+            <div><p class="mini" style="margin:0 0 4px">Wave function ψ(x)</p><div class="plot" id="bpsi" role="img" aria-label="Standing wave in a box"></div></div>
+            <div><p class="mini" style="margin:0 0 4px">Probability density |ψ|²</p><div class="plot" id="bprob" role="img" aria-label="Probability density in a box"></div></div>
+            <div><p class="mini" style="margin:0 0 4px">Energy levels, E = n²E₁</p><div class="plot" id="blev" role="img" aria-label="Energy levels of a particle in a box"></div></div>
+          </div>
+          <p class="note">Only waves that fit between the walls, with ψ = 0 at both walls, are allowed. That single condition gives whole numbers n and the energies n²E₁. Click a level to choose n. Animation speeds are not to scale.</p>
+        </div>
+
+        <div id="ringpane" hidden>
+          <div class="sub-tools">
+            <div class="field"><label for="sl-ring">Number of wavelengths round the ring</label><input id="sl-ring" class="slider" type="range" min="50" max="600" step="5" style="grid-column:auto"></div>
+            <div class="field sm" style="flex:0 1 200px"><span class="lab">Snap to a whole number</span><button type="button" class="btn" id="snap">Snap</button></div>
+          </div>
+          <div class="chips" id="ringchips"></div>
+          <div class="duo">
+            <div class="stage"><div id="ring" role="img" aria-label="Wave round a ring"></div></div>
+            <div><p class="mini" style="margin:0 0 4px">The same wave unrolled, from φ = 0 to 2π</p><div class="plot" id="unroll" role="img" aria-label="Unrolled wave with its two ends"></div></div>
+          </div>
+          <p class="note" id="ringnote"></p>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="h-o">
+        <div class="ph"><h2 id="h-o" class="eyebrow">2 · The orbital: a slice and the whole cloud</h2></div>
+        <div class="chips" id="orbchips"></div>
+        <div class="duo">
+          <div><div class="cvwrap" id="sliceWrap"><canvas class="cv" id="cv-slice" aria-label="Cross-section of the orbital"></canvas><span class="tag" id="slicetag"></span></div></div>
+          <div><div class="cvwrap" id="cloudWrap"><canvas class="cv" id="cv-cloud" aria-label="Three-dimensional cloud of dots, rotatable"></canvas><span class="tag">drag sideways to turn</span></div>
+            <div class="field" style="margin:8px 0 0"><label for="sl-el">Tilt of the 3D view</label><input id="sl-el" class="slider" type="range" min="0" max="90" step="1" style="grid-column:auto"></div></div>
+        </div>
+        <p class="legend" id="legend"></p>
+        <p class="note" id="orbnote"></p>
+      </section>
+
+      <section class="panel" aria-labelledby="h-f">
+        <div class="ph"><h2 id="h-f" class="eyebrow">3 · The shape is a product of three simple factors</h2></div>
+        <div class="trio">
+          <div><p class="mini" style="margin:0 0 4px"><b>R(r)</b> sets the size and the spherical shells</p><div class="plot" id="fR" role="img" aria-label="Radial factor"></div></div>
+          <div><p class="mini" style="margin:0 0 4px"><b>Θ(θ)</b> sets the lobes up and down</p><div class="plot" id="fT" role="img" aria-label="Polar angle factor"></div></div>
+          <div><p class="mini" style="margin:0 0 4px"><b>Φ(φ)</b> sets the lobes round the z-axis</p><div class="plot" id="fP" role="img" aria-label="Azimuthal factor"></div></div>
+        </div>
+        <p class="eqline" id="prod"></p>
+        <dl class="kv" id="factkv"></dl>
+        <p class="note">Blue and amber are the two signs of the wave function (a sign is a phase, not a charge). A place where the colour changes is a node, where ψ = 0 and the electron is never found.</p>
+      </section>
+
+      <section class="panel" aria-labelledby="h-r">
+        <div class="ph"><h2 id="h-r" class="eyebrow">4 · How far from the nucleus? Cloud against orbit</h2>
+          <div class="tools"><button type="button" class="btn" id="t-ws" aria-pressed="false">Sommerfeld orbit</button><button type="button" class="btn" id="t-R" aria-pressed="false">Show R(r)</button></div></div>
+        <div class="duo">
+          <div><p class="mini" style="margin:0 0 4px">Probability of finding the electron at distance r (shell of thickness dr)</p><div class="plot" id="rad" role="img" aria-label="Radial probability"></div></div>
+          <div><p class="mini" style="margin:0 0 4px">Effective potential and the classically allowed region</p><div class="plot" id="veff" role="img" aria-label="Effective potential"></div></div>
+        </div>
+        <dl class="kv" id="radkv"></dl>
+        <p class="note">Distances are in units of a₀/Z. The yellow line is Bohr's radius n²a₀/Z. With the Sommerfeld button on, the shaded band is the range of distances covered by Sommerfeld's ellipse with k = ℓ + 1.</p>
+      </section>
+
+      <section class="panel" aria-labelledby="h-e">
+        <div class="ph"><h2 id="h-e" class="eyebrow">5 · Energy levels, counting and allowed jumps</h2></div>
+        <div class="plot" id="lev" role="img" aria-label="Energy levels by n and ℓ"></div>
+        <p class="note">Click a level. Lines go to the lower levels it can reach with Δℓ = ±1. In hydrogen all the ℓ values of one n have the same energy, so there are n² states (2n² with spin) at level n.</p>
+        <div class="tablewrap" style="margin-top:12px"><table id="trtab" class="trans">
+          <thead><tr><th>Jump</th><th>Wavelength</th><th>Region</th></tr></thead><tbody></tbody>
+        </table></div>
+      </section>
+
+      <section class="panel" aria-labelledby="h-exp">
+        <div class="ph"><h2 id="h-exp" class="eyebrow">Things to try</h2></div>
+        <ol class="exp">
+          <li><p><b>Why integers?</b> In picture 1 pick the ring and drag the slider to 2.5 wavelengths. The wave cannot join up with itself. Snap to 2 or 3 and it fits. This is the whole origin of m.</p></li>
+          <li><p><b>Build the p orbital.</b> Choose n = 2, ℓ = 1, m = 0. In picture 3 the Θ factor has two lobes with a node between them (cos θ = 0). The Φ factor is a plain circle, so the cloud is two lobes round the z-axis.</p></li>
+          <li><p><b>Count the nodes.</b> Try 3s, 3p and 3d. The radial nodes are n − ℓ − 1 and the angular nodes are ℓ. The total is always n − 1.</p></li>
+          <li><p><b>Real or complex?</b> Select ℓ = 1, m = 1. In the real form you get the dumbbell p<sub>x</sub>. In the complex form you get a doughnut in which the colour (the phase) turns once round the axis.</p></li>
+          <li><p><b>Orbit against cloud.</b> Choose 1s and switch on the Sommerfeld orbit in picture 4. The electron is found beyond the Bohr radius about 68% of the time. Now pick 2p: the peak of the cloud sits exactly on Bohr's radius 4a₀, since ℓ = n − 1.</p></li>
+        </ol>
+      </section>
+    </div>
+  </div>
+</section>
+
+<section id="theory" class="at-sec">
+  <div class="at-sec-h"><h2>Theory</h2><span>From a standing wave to the shapes of orbitals, every step</span></div>
+  <div class="panel theory"><div class="col">
+    <div class="callout" style="margin-top:0"><b>How to read this section.</b> This is the deepest module so far, and it is not in the school syllabus. The plan is simple: (1) an electron behaves as a wave, (2) a wave must fit its surroundings, (3) fitting a wave into a box gives whole numbers, and (4) doing the same in three dimensions around a nucleus gives the quantum numbers n, ℓ, m and the shapes of the orbitals. Each section here matches a picture in the simulation. Work through them in order, and keep the pictures open next to the algebra.</div>
+
+    <h3>1. What Bohr and Sommerfeld left unexplained</h3>
+    <ul>
+      <li>Why should only certain orbits be allowed? Bohr and Sommerfeld simply <i>imposed</i> a rule, ∮ p dq = nh.</li>
+      <li>Their ground state has angular momentum ħ, but experiments show that the ground state of hydrogen has <b>no</b> orbital angular momentum.</li>
+      <li>A definite orbit means knowing position and momentum together, which cannot be done (Heisenberg's uncertainty principle).</li>
+      <li>They cannot give the intensities of lines, or atoms with more than one electron.</li>
+    </ul>
+    <p>De Broglie's idea (1924) pointed the way: if an electron is a wave of wavelength λ = h/p, the quantum rule is just a standing-wave condition. Schrödinger (1926) turned this into an equation.</p>
+
+    <h3>2. From a standing wave to Schrödinger's equation</h3>
+    <p>Take a particle moving along x where the potential energy V is constant. Its energy is E = p²/2m + V, so its momentum is p = √(2m(E − V)). The de Broglie wavelength is λ = h/p, and the wave number is k = 2π/λ = p/ħ. A standing wave with this wavelength is</p>
+    <div class="eq">ψ(x) = A sin(kx) ⟹ <span class="fr"><span>d²ψ</span><span>dx²</span></span> = −k² ψ = −<span class="fr"><span>p²</span><span>ħ²</span></span> ψ = −<span class="fr"><span>2m (E − V)</span><span>ħ²</span></span> ψ</div>
+    <p>Rearranging gives</p>
+    <div class="eq key">− <span class="fr"><span>ħ²</span><span>2m</span></span> <span class="fr"><span>d²ψ</span><span>dx²</span></span> + V ψ = E ψ</div>
+    <p>This is the <b>time-independent Schrödinger equation</b> in one dimension. Schrödinger took it as the equation for any V(x), not only for constant V. In three dimensions d²/dx² becomes the Laplacian ∇² = ∂²/∂x² + ∂²/∂y² + ∂²/∂z²:</p>
+    <div class="eq key">− <span class="fr"><span>ħ²</span><span>2m</span></span> ∇²ψ + V ψ = E ψ</div>
+    <p>In words: kinetic energy (the curvature of the wave) plus potential energy equals the total energy. We do not <i>prove</i> the equation; we accept it because its answers, as you will see, agree with experiments.</p>
+    <p><b>What ψ means.</b> Max Born (1926): the probability of finding the particle in a small volume dV is |ψ|² dV. So ψ must satisfy these conditions:</p>
+    <ul>
+      <li>∫|ψ|² dV = 1 over all space (the particle is somewhere): <b>normalisation</b>.</li>
+      <li>ψ is finite, smooth (continuous with continuous slope) and has <b>one value</b> at each point.</li>
+    </ul>
+    <p>These conditions, not any extra rule, will produce all the whole numbers. The sign or phase of ψ cannot be measured directly. Only |ψ|² can, which is why a node is the only physical feature of a sign change.</p>
+
+    <h3>3. Warm-up 1: a particle in a box</h3>
+    <p>(Picture 1, "Wave in a box".) Let the particle move freely between x = 0 and x = L, with walls that it cannot pass. Inside, V = 0, and ψ = 0 at the walls (it cannot be outside). The equation is ψ″ = −k²ψ with k² = 2mE/ħ². The general solution is</p>
+    <div class="eq">ψ(x) = A sin(kx) + B cos(kx)</div>
+    <p>At x = 0: ψ = B = 0. At x = L: A sin(kL) = 0, and since A ≠ 0 we need sin(kL) = 0, so</p>
+    <div class="eq key">kL = nπ, &nbsp; n = 1, 2, 3, … &nbsp;⟹&nbsp; E<sub>n</sub> = <span class="fr"><span>ħ²k²</span><span>2m</span></span> = <span class="fr"><span>n² π² ħ²</span><span>2 m L²</span></span> = <span class="fr"><span>n² h²</span><span>8 m L²</span></span></div>
+    <p>Normalising, ∫₀<sup>L</sup> A² sin²(nπx/L) dx = A² L/2 = 1, so A = √(2/L):</p>
+    <div class="eq">ψ<sub>n</sub>(x) = √(2/L) sin(nπx/L), &nbsp; |ψ<sub>n</sub>|² = <span class="fr"><span>2</span><span>L</span></span> sin²(nπx/L)</div>
+    <ul>
+      <li><b>The quantum numbers came from the wave having to fit.</b> (The wave has n half-wavelengths: L = nλ/2.)</li>
+      <li>The state n has n − 1 <b>nodes</b> inside the box.</li>
+      <li>The lowest energy is not zero (n = 0 would mean no wave). This is the <b>zero-point energy</b>. For an electron in a box of width L = 0.1 nm, E₁ = 0.376/(0.1)² = 37.6 eV.</li>
+      <li>The probability is not uniform. For large n the oscillations are so fast that the average looks like the classical, uniform case.</li>
+    </ul>
+
+    <h3>4. Warm-up 2: a particle on a ring</h3>
+    <p>(Picture 1, "Wave round a ring".) Now let the particle move on a circle of radius r, described by the angle φ only. The kinetic energy operator becomes −(ħ²/2mr²) d²/dφ², so</p>
+    <div class="eq">− <span class="fr"><span>ħ²</span><span>2 m r²</span></span> <span class="fr"><span>d²Φ</span><span>dφ²</span></span> = E Φ ⟹ <span class="fr"><span>d²Φ</span><span>dφ²</span></span> = −μ² Φ, &nbsp; μ² = <span class="fr"><span>2 m r² E</span><span>ħ²</span></span></div>
+    <p>The solutions are Φ = e<sup>iμφ</sup> and e<sup>−iμφ</sup> (or cos μφ and sin μφ). The point φ = 2π is the same point as φ = 0, and ψ may have only one value there:</p>
+    <div class="eq key">Φ(φ + 2π) = Φ(φ) ⟹ e<sup>i·2πμ</sup> = 1 ⟹ μ = m = 0, ±1, ±2, …</div>
+    <p>This is the origin of the <b>magnetic quantum number</b> m. In the picture, a wave with 2.5 wavelengths cannot join up with itself, but a whole number does. The angular momentum is the operator L<sub>z</sub> = −iħ ∂/∂φ, so L<sub>z</sub> e<sup>imφ</sup> = mħ e<sup>imφ</sup>. Then, with wavelength λ = 2πr/m, the de Broglie relation p = h/λ gives L = pr = mħ. That is exactly Bohr's rule, now produced by the requirement of a single-valued wave rather than assumed.</p>
+
+    <h3>5. The hydrogen atom: setting up the equation</h3>
+    <p>The nucleus has charge +Ze and the electron has potential energy V(r) = −K/r, with K = Ze²/4πε₀. (We use the electron mass m; using the reduced mass would change the energies by 0.05%.) The equation is</p>
+    <div class="eq">− <span class="fr"><span>ħ²</span><span>2m</span></span> ∇²ψ − <span class="fr"><span>K</span><span>r</span></span> ψ = E ψ</div>
+    <p>Because V depends only on the distance r, spherical coordinates (r, θ, φ) are natural: r is the distance, θ the angle from the z-axis and φ the angle round it. In these coordinates</p>
+    <div class="eq">∇² = <span class="fr"><span>1</span><span>r²</span></span> <span class="fr"><span>∂</span><span>∂r</span></span> <b>(</b> r² <span class="fr"><span>∂</span><span>∂r</span></span> <b>)</b> + <span class="fr"><span>1</span><span>r² sin θ</span></span> <span class="fr"><span>∂</span><span>∂θ</span></span> <b>(</b> sin θ <span class="fr"><span>∂</span><span>∂θ</span></span> <b>)</b> + <span class="fr"><span>1</span><span>r² sin²θ</span></span> <span class="fr"><span>∂²</span><span>∂φ²</span></span></div>
+
+    <h3>6. Separation of variables</h3>
+    <p>Try a product solution, ψ(r, θ, φ) = R(r) Θ(θ) Φ(φ). Put it in the equation, multiply by −2mr²/ħ², and divide by RΘΦ:</p>
+    <div class="eq"><b>[</b> <span class="fr"><span>1</span><span>R</span></span> <span class="fr"><span>d</span><span>dr</span></span> <b>(</b> r² <span class="fr"><span>dR</span><span>dr</span></span> <b>)</b> + <span class="fr"><span>2 m r²</span><span>ħ²</span></span> <b>(</b> E + <span class="fr"><span>K</span><span>r</span></span> <b>)</b> <b>]</b> + <b>[</b> <span class="fr"><span>1</span><span>Θ sin θ</span></span> <span class="fr"><span>d</span><span>dθ</span></span> <b>(</b> sin θ <span class="fr"><span>dΘ</span><span>dθ</span></span> <b>)</b> + <span class="fr"><span>1</span><span>Φ sin²θ</span></span> <span class="fr"><span>d²Φ</span><span>dφ²</span></span> <b>]</b> = 0</div>
+    <p>The first bracket depends on r alone and the second on θ and φ alone. Their sum is zero for every r, θ and φ, so each one must be a constant. Call the constant λ and write the first bracket as +λ and the second as −λ. (We shall find that λ has to be ℓ(ℓ + 1).) Multiply the second equation by sin²θ:</p>
+    <div class="eq"><span class="fr"><span>sin θ</span><span>Θ</span></span> <span class="fr"><span>d</span><span>dθ</span></span> <b>(</b> sin θ <span class="fr"><span>dΘ</span><span>dθ</span></span> <b>)</b> + λ sin²θ + <span class="fr"><span>1</span><span>Φ</span></span> <span class="fr"><span>d²Φ</span><span>dφ²</span></span> = 0</div>
+    <p>Again the last term depends on φ alone and the rest on θ alone. So the last term equals a constant, which we call −m². We have split one equation in three variables into <b>three ordinary differential equations</b>:</p>
+    <div class="eq key">(Φ) &nbsp; d²Φ/dφ² = −m² Φ<br>
+    (Θ) &nbsp; <span class="fr"><span>1</span><span>sin θ</span></span> <span class="fr"><span>d</span><span>dθ</span></span> <b>(</b> sin θ <span class="fr"><span>dΘ</span><span>dθ</span></span> <b>)</b> + <b>[</b> λ − <span class="fr"><span>m²</span><span>sin²θ</span></span> <b>]</b> Θ = 0<br>
+    (R) &nbsp; <span class="fr"><span>1</span><span>r²</span></span> <span class="fr"><span>d</span><span>dr</span></span> <b>(</b> r² <span class="fr"><span>dR</span><span>dr</span></span> <b>)</b> + <b>[</b> <span class="fr"><span>2m</span><span>ħ²</span></span> <b>(</b> E + <span class="fr"><span>K</span><span>r</span></span> <b>)</b> − <span class="fr"><span>λ</span><span>r²</span></span> <b>]</b> R = 0</div>
+    <p>Each equation gives one quantum number. This is the heart of the model. The three factors are plotted separately in picture 3.</p>
+
+    <h3>7. The Φ equation: the same as the ring</h3>
+    <p>It is the ring equation of section 4, so</p>
+    <div class="eq key">Φ<sub>m</sub>(φ) = <span class="fr"><span>1</span><span>√(2π)</span></span> e<sup>imφ</sup>, &nbsp; m = 0, ±1, ±2, …</div>
+    <p>(The factor 1/√2π normalises it: ∫₀<sup>2π</sup>|Φ|² dφ = 1.) |Φ|² = 1/2π does not depend on φ, so a complex state is <b>symmetric about the z-axis</b>, and its phase turns m times round the axis.</p>
+
+    <h3>8. The Θ equation: where ℓ comes from</h3>
+    <p>Put x = cos θ. Then d/dθ = −sin θ d/dx, and the Θ equation becomes the <b>associated Legendre equation</b>:</p>
+    <div class="eq"><span class="fr"><span>d</span><span>dx</span></span> <b>[</b> (1 − x²) <span class="fr"><span>dΘ</span><span>dx</span></span> <b>]</b> + <b>[</b> λ − <span class="fr"><span>m²</span><span>1 − x²</span></span> <b>]</b> Θ = 0, &nbsp; −1 ≤ x ≤ 1</div>
+    <p>Look first at m = 0, which is (1 − x²)Θ″ − 2xΘ′ + λΘ = 0. Try a power series, Θ = Σ a<sub>j</sub> x<sup>j</sup>. Collecting the coefficient of x<sup>j</sup> gives (j + 2)(j + 1) a<sub>j+2</sub> − j(j − 1)a<sub>j</sub> − 2j a<sub>j</sub> + λ a<sub>j</sub> = 0, that is</p>
+    <div class="eq">a<sub>j+2</sub> = <span class="fr"><span>j(j + 1) − λ</span><span>(j + 1)(j + 2)</span></span> a<sub>j</sub></div>
+    <p>For large j the ratio a<sub>j+2</sub>/a<sub>j</sub> → 1 − 2/j, which means a<sub>j</sub> ~ 1/j and the series behaves like Σ x<sup>j</sup>/j = −ln(1 − x). That <b>blows up at x = ±1</b>, i.e. along the z-axis (θ = 0 and π), and ψ must be finite there. The only way out is for the series to <b>stop</b>: it ends if j(j + 1) = λ for some j. Call that value ℓ:</p>
+    <div class="eq key">λ = ℓ(ℓ + 1), &nbsp; ℓ = 0, 1, 2, 3, …</div>
+    <p>The solutions are polynomials, the <b>Legendre polynomials</b> P<sub>ℓ</sub>(x): P₀ = 1, P₁ = x, P₂ = (3x² − 1)/2, P₃ = (5x³ − 3x)/2. For m ≠ 0 the same argument gives P<sub>ℓ</sub><sup>m</sup>(x) = (1 − x²)<sup>|m|/2</sup> d<sup>|m|</sup>P<sub>ℓ</sub>/dx<sup>|m|</sup>, which is non-zero only if |m| ≤ ℓ:</p>
+    <div class="eq key">Θ<sub>ℓm</sub>(θ) = N<sub>ℓm</sub> P<sub>ℓ</sub><sup>|m|</sup>(cos θ), &nbsp; ℓ = 0, 1, 2, …, &nbsp; m = −ℓ, …, +ℓ</div>
+    <p>Θ has ℓ − |m| zeros between θ = 0 and π. Each zero is a <b>nodal cone</b> (a plane if θ = 90°). Together Θ and Φ are the <b>spherical harmonics</b> Y<sub>ℓm</sub> = ΘΦ. The first few:</p>
+    <div class="eq">Y₀₀ = <span class="fr"><span>1</span><span>√(4π)</span></span>, &nbsp; Y₁₀ = √<span class="rt"><span class="fr"><span>3</span><span>4π</span></span></span> cos θ, &nbsp; Y<sub>1,±1</sub> = ∓√<span class="rt"><span class="fr"><span>3</span><span>8π</span></span></span> sin θ e<sup>±iφ</sup>, &nbsp; Y₂₀ = √<span class="rt"><span class="fr"><span>5</span><span>16π</span></span></span> (3cos²θ − 1)</div>
+    <p><b>Angular momentum.</b> The equations say that the operator for the square of the angular momentum acts on Y<sub>ℓm</sub> as L² Y = ℓ(ℓ + 1)ħ² Y and L<sub>z</sub> Y = mħ Y. So</p>
+    <div class="eq key">|L| = √(ℓ(ℓ + 1)) ħ, &nbsp; L<sub>z</sub> = m ħ</div>
+    <p>This differs from Bohr's nħ and from Sommerfeld's kħ. Since |m| ≤ ℓ, L<sub>z</sub> is always smaller than |L|: the angular momentum vector can never point exactly along the z-axis. For ℓ = 0 the electron has <i>no</i> angular momentum and its cloud is a round ball.</p>
+
+    <h3>9. The radial equation: where n and the energy come from</h3>
+    <p>Set λ = ℓ(ℓ + 1) in (R), and write u(r) = rR(r). Since (1/r²) d/dr (r² dR/dr) = u″/r, the equation becomes</p>
+    <div class="eq">− <span class="fr"><span>ħ²</span><span>2m</span></span> u″ + <b>[</b> <span class="fr"><span>ℓ(ℓ + 1) ħ²</span><span>2 m r²</span></span> − <span class="fr"><span>K</span><span>r</span></span> <b>]</b> u = E u</div>
+    <p>This is a one-dimensional problem with an <b>effective potential</b> V<sub>eff</sub> = −K/r + ℓ(ℓ + 1)ħ²/2mr²: the attractive Coulomb well plus a repulsive "centrifugal barrier" (picture 4, right). Only for ℓ = 0 is there no barrier. The classical electron could not go outside the region where E &gt; V<sub>eff</sub>, but the wave leaks a little beyond it.</p>
+    <p>We seek bound states, E &lt; 0. Put κ = √(−2mE)/ħ, so that u″ = [κ² + ℓ(ℓ + 1)/r² − 2mK/(ħ²r)] u. Introduce ρ = 2κr and ν = mK/(ħ²κ):</p>
+    <div class="eq">u″(ρ) = <b>[</b> <span class="fr"><span>1</span><span>4</span></span> + <span class="fr"><span>ℓ(ℓ + 1)</span><span>ρ²</span></span> − <span class="fr"><span>ν</span><span>ρ</span></span> <b>]</b> u (derivative with respect to ρ)</div>
+    <p><b>Behaviour at the two ends.</b> For large ρ the equation is u″ ≈ u/4, so u ~ e<sup>−ρ/2</sup> (the other solution e<sup>+ρ/2</sup> would blow up). For small ρ it is u″ ≈ ℓ(ℓ + 1)u/ρ², so u ~ ρ<sup>ℓ+1</sup> (the other solution ρ<sup>−ℓ</sup> blows up). So write u = ρ<sup>ℓ+1</sup> e<sup>−ρ/2</sup> w(ρ). Let f = ρ<sup>ℓ+1</sup> e<sup>−ρ/2</sup>. Then f′/f = (ℓ+1)/ρ − 1/2 and f″/f = ℓ(ℓ+1)/ρ² − (ℓ+1)/ρ + 1/4, so u″ = f [w″ + 2(f′/f)w′ + (f″/f)w]. Substituting in the equation, the terms 1/4 and ℓ(ℓ+1)/ρ² cancel on both sides, leaving</p>
+    <div class="eq">ρ w″ + (2ℓ + 2 − ρ) w′ + (ν − ℓ − 1) w = 0</div>
+    <p>Now try w = Σ c<sub>j</sub> ρ<sup>j</sup>. The coefficient of ρ<sup>j</sup> gives c<sub>j+1</sub>(j + 1)(j + 2ℓ + 2) = (j + ℓ + 1 − ν) c<sub>j</sub>, so</p>
+    <div class="eq">c<sub>j+1</sub> = <span class="fr"><span>j + ℓ + 1 − ν</span><span>(j + 1)(j + 2ℓ + 2)</span></span> c<sub>j</sub></div>
+    <p>For large j the ratio is about 1/j, which is the series of e<sup>ρ</sup>. Then u ~ ρ<sup>ℓ+1</sup> e<sup>−ρ/2</sup> e<sup>ρ</sup> = ρ<sup>ℓ+1</sup> e<sup>+ρ/2</sup>, which <b>blows up</b> at large distance. Again the series must stop, which happens only when j + ℓ + 1 − ν = 0 for some whole number j = n<sub>r</sub> ≥ 0:</p>
+    <div class="eq key">ν = n<sub>r</sub> + ℓ + 1 ≡ n, &nbsp; n = 1, 2, 3, … &nbsp; with &nbsp; ℓ ≤ n − 1</div>
+    <p>So the <b>principal quantum number</b> n appears, and n<sub>r</sub> = n − ℓ − 1 is the number of radial nodes. Now the energy. From ν = mK/(ħ²κ) = n we get κ = mK/(ħ²n), and</p>
+    <div class="eq key">E<sub>n</sub> = − <span class="fr"><span>ħ²κ²</span><span>2m</span></span> = − <span class="fr"><span>m K²</span><span>2 ħ² n²</span></span> = − <span class="fr"><span>m Z² e⁴</span><span>32 π² ε₀² ħ² n²</span></span> = −13.6 <span class="fr"><span>Z²</span><span>n²</span></span> eV</div>
+    <p><b>The same energies as Bohr.</b> This is why the spectrum of hydrogen did not change. The polynomial w is the <b>associated Laguerre polynomial</b> L<sub>n−ℓ−1</sub><sup>2ℓ+1</sup>(ρ). In terms of the length a₀/Z, with ρ = 2Zr/(na₀), the first radial functions are:</p>
+    <div class="eq">R₁₀ = 2 (Z/a₀)<sup>3/2</sup> e<sup>−Zr/a₀</sup><br>
+    R₂₀ = <span class="fr"><span>1</span><span>2√2</span></span> (Z/a₀)<sup>3/2</sup> (2 − Zr/a₀) e<sup>−Zr/2a₀</sup><br>
+    R₂₁ = <span class="fr"><span>1</span><span>2√6</span></span> (Z/a₀)<sup>3/2</sup> (Zr/a₀) e<sup>−Zr/2a₀</sup></div>
+    <p>R₂₀ changes sign at Zr/a₀ = 2: a radial node. R₂₁ has none. This is the n − ℓ − 1 rule.</p>
+
+    <h3>10. All together: the quantum numbers</h3>
+    <div class="tablewrap" style="margin:8px 0"><table style="min-width:520px">
+      <thead><tr><th>Number</th><th>Comes from</th><th>Allowed values</th><th>Decides</th></tr></thead>
+      <tbody>
+        <tr><td>n</td><td>R equation (series must stop)</td><td>1, 2, 3, …</td><td>energy; size; n − ℓ − 1 radial nodes</td></tr>
+        <tr><td>ℓ</td><td>Θ equation (series must stop)</td><td>0, 1, …, n − 1</td><td>|L| = √(ℓ(ℓ+1)) ħ; ℓ angular nodes</td></tr>
+        <tr><td>m</td><td>Φ equation (single-valued)</td><td>−ℓ, …, +ℓ</td><td>L<sub>z</sub> = mħ; orientation</td></tr>
+      </tbody>
+    </table></div>
+    <p>For a given n there are ℓ = 0 to n − 1, and each ℓ has 2ℓ + 1 values of m, so the number of states is</p>
+    <div class="eq">Σ<sub>ℓ=0</sub><sup>n−1</sup> (2ℓ + 1) = n² &nbsp; (2n² with electron spin)</div>
+    <p>All n² states share the energy E<sub>n</sub>. That is the n² <b>degeneracy</b> of hydrogen. (Compare Sommerfeld's n orbits, which came only from different k.) The wave function is ψ<sub>nℓm</sub> = R<sub>nℓ</sub>(r) Θ<sub>ℓm</sub>(θ) Φ<sub>m</sub>(φ). The ground state, for example, is ψ₁₀₀ = (1/√π)(Z/a₀)<sup>3/2</sup> e<sup>−Zr/a₀</sup>. The total number of nodes is n − 1, split as n − ℓ − 1 spherical shells plus ℓ planes or cones.</p>
+
+    <h3>11. How the shapes arise</h3>
+    <p>The shape of the cloud is |R|² |Θ|² |Φ|². Nothing else is needed:</p>
+    <ul>
+      <li><b>s (ℓ = 0).</b> Θ and Φ are constants, so the cloud is a sphere, with n − 1 spherical shells separated by nodes.</li>
+      <li><b>p (ℓ = 1).</b> With m = 0, Θ ∝ cos θ. This is largest at θ = 0 and π (the two ends of the z-axis), has opposite signs on the two sides, and is zero at θ = 90°, the xy-plane. So there are <b>two lobes</b> of opposite sign. This is p<sub>z</sub>.</li>
+      <li><b>Real combinations.</b> The states m = +1 and m = −1 have the same energy, so their sum and difference are also solutions: (Y₁,₋₁ − Y₁₁)/√2 ∝ sin θ cos φ = x/r and (Y₁,₋₁ + Y₁₁)/(i√2) ∝ sin θ sin φ = y/r. These are the dumbbells p<sub>x</sub> and p<sub>y</sub>. (They are standing waves, with no net circulation.) The complex m = ±1 states are <b>doughnuts</b>.</li>
+      <li><b>d (ℓ = 2).</b> For m = 0, Θ ∝ 3cos²θ − 1, which is zero when cos²θ = 1/3, i.e. at <b>θ = 54.7°</b> and 125.3°: two nodal cones. It gives two lobes along z and a ring (belt) around the middle, with opposite sign: d<sub>z²</sub>. For |m| = 2 the real forms ∝ sin²θ cos 2φ and sin²θ sin 2φ have two perpendicular nodal planes and four lobes: d<sub>x²−y²</sub> and d<sub>xy</sub>.</li>
+      <li><b>Number of nodal surfaces.</b> Θ gives ℓ − |m| cones, and the real Φ gives |m| planes. Together there are ℓ angular nodes.</li>
+    </ul>
+
+    <h3>12. Probability: density against distance</h3>
+    <p>Two different questions have different answers. The <b>density</b> |ψ|² is the probability per unit volume at a point. The <b>radial probability</b> P(r) is the probability of finding the electron anywhere in a thin shell of radius r. The shell has volume 4πr² dr, so (when the angular part is integrated out, since ∫|Y|²dΩ = 1)</p>
+    <div class="eq key">P(r) dr = r² R(r)² dr</div>
+    <div class="callout"><b>Worked example: the 1s state.</b> With x = Zr/a₀, P = 4x² e<sup>−2x</sup>.
+      <br>• <b>Most probable distance.</b> dP/dx = 8x(1 − x)e<sup>−2x</sup> = 0 ⟹ x = 1, so r = a₀/Z, exactly Bohr's radius.
+      <br>• <b>Mean distance.</b> ⟨x⟩ = ∫ 4x³ e<sup>−2x</sup> dx = 4 × 3!/2⁴ = 1.5, so ⟨r⟩ = 1.5 a₀/Z, larger than the most probable value.
+      <br>• <b>Beyond Bohr's radius.</b> ∫<sub>1</sub><sup>∞</sup> 4x² e<sup>−2x</sup> dx = 4 × e<sup>−2</sup>(1/2 + 1/2 + 1/4) = 5e<sup>−2</sup> = 0.68. The electron is found <b>farther out than Bohr's orbit 68% of the time</b>.
+      <br>• The density |ψ|² itself is largest at the nucleus (r = 0), but P(r) is zero there, because the shell has no volume.
+    </div>
+    <p>For any state the mean distance is ⟨r⟩ = (a₀/2Z)[3n² − ℓ(ℓ + 1)]. For circular-like states ℓ = n − 1, R ∝ r<sup>n−1</sup>e<sup>−Zr/na₀</sup> and P ∝ r<sup>2n</sup> e<sup>−2Zr/na₀</sup>, which peaks at r = n² a₀/Z: <b>the peak of the cloud is exactly on the Bohr radius</b> (picture 4).</p>
+
+    <h3>13. Allowed jumps</h3>
+    <p>Photons carry one unit of angular momentum, so the atom can only jump between states with</p>
+    <div class="eq key">Δℓ = ±1, &nbsp; Δm = 0, ±1</div>
+    <p>This is the same rule as Sommerfeld's Δk = ±1. Because the energy depends only on n, the wavelengths are exactly Bohr's: 1/λ = RZ²(1/n₁² − 1/n₂²). For example 3d → 2p is allowed (Hα, red), but 3d → 2s is forbidden. Tiny splittings of the lines (fine structure) need relativity and electron spin, which Dirac supplied in 1928. In his theory the splitting depends on the total angular momentum j = ℓ ± ½, and Sommerfeld's formula turns out to be right with k = j + ½. That is why a wrong picture gave a right answer.</p>
+
+    <h3>14. Common traps</h3>
+    <ul>
+      <li><b>The electron does not run round the lobes.</b> An orbital is the shape of a standing wave. It tells us where the electron is likely to be found, not a path.</li>
+      <li><b>The two colours are signs (phases), not positive and negative charge.</b> Only |ψ|² can be measured.</li>
+      <li><b>The p<sub>x</sub> dumbbell is not the m = +1 state.</b> The real orbitals are sums of ±m states. The m = ±1 states are doughnuts with circulation.</li>
+      <li><b>ℓ = 0 means L = 0, not a tiny orbit.</b> It is a round cloud with no angular momentum.</li>
+      <li><b>|L| = √(ℓ(ℓ+1)) ħ, not ℓħ,</b> and L<sub>z</sub> = mħ never equals |L|.</li>
+      <li><b>Density is not radial probability.</b> The 1s density is biggest at the nucleus, but the electron is most likely found at a₀.</li>
+      <li><b>"90% surface" pictures are a convention.</b> The cloud has no sharp edge: it fades away exponentially and leaks beyond the classical turning point.</li>
+      <li><b>n alone fixes the energy only in hydrogen-like ions.</b> With two or more electrons, different ℓ in the same n have different energies.</li>
+    </ul>
+    <p><b>What comes next.</b> Adding electron spin and the Pauli exclusion principle (no two electrons share all four quantum numbers n, ℓ, m, m<sub>s</sub>) explains the periodic table: the n² (2n² with spin) counting above gives shells of 2, 8, 18, … electrons.</p>
+
+    <div class="tablewrap" style="margin:14px 0 8px"><table style="min-width:560px">
+      <thead><tr><th></th><th>Bohr</th><th>Wilson–Sommerfeld</th><th>Schrödinger</th></tr></thead>
+      <tbody>
+        <tr><td>Idea</td><td>circles, imposed rule</td><td>ellipses, imposed rule</td><td>waves, fit by boundary conditions</td></tr>
+        <tr><td>Quantum numbers</td><td>n</td><td>n, k</td><td>n, ℓ, m</td></tr>
+        <tr><td>Energy</td><td>−13.6Z²/n²</td><td>same (+ small relativistic shift)</td><td>same (+ small shift from spin and relativity)</td></tr>
+        <tr><td>Ground-state L</td><td>ħ</td><td>ħ</td><td>0</td></tr>
+        <tr><td>L</td><td>nħ</td><td>kħ</td><td>√(ℓ(ℓ+1)) ħ</td></tr>
+        <tr><td>States at level n</td><td>1</td><td>n</td><td>n²</td></tr>
+        <tr><td>Electron</td><td>a particle on a path</td><td>a particle on a path</td><td>a probability cloud</td></tr>
+      </tbody>
+    </table></div>
+  </div></div>
+</section>
+
+<section id="formulae" class="at-sec">
+  <div class="at-sec-h"><h2>Formula sheet</h2><span>n = 1, 2, …; ℓ = 0 to n − 1; m = −ℓ to +ℓ</span></div>
+  <div class="panel" style="padding:0">
+    <div class="tablewrap" style="margin:0;border:0">
+      <table class="fsheet">
+        <thead><tr><th>Physical quantity</th><th>Formula</th></tr></thead>
+        <tbody>
+          <tr class="grp"><td colspan="2">Waves and the equation</td></tr>
+          <tr><td>de Broglie wavelength</td><td>λ = h/p, k = 2π/λ = p/ħ</td></tr>
+          <tr><td>Time-independent Schrödinger equation</td><td>−(ħ²/2m) ∇²ψ + Vψ = Eψ</td></tr>
+          <tr><td>Probability</td><td>|ψ|² dV; ∫|ψ|² dV = 1</td></tr>
+          <tr><td>Conditions on ψ</td><td>finite, smooth, single-valued, normalised</td></tr>
+          <tr class="grp"><td colspan="2">Particle in a box (width L)</td></tr>
+          <tr><td>Wave function</td><td>ψ<sub>n</sub> = √(2/L) sin(nπx/L)</td></tr>
+          <tr><td>Energy</td><td>E<sub>n</sub> = n²h²/(8mL²) = n² E₁, n = 1, 2, 3, …</td></tr>
+          <tr><td>Wavelength and nodes</td><td>λ = 2L/n; n − 1 nodes</td></tr>
+          <tr><td>E₁ for an electron</td><td>0.376 eV nm² / L²</td></tr>
+          <tr class="grp"><td colspan="2">Particle on a ring</td></tr>
+          <tr><td>Wave function</td><td>Φ = e<sup>imφ</sup>/√(2π), m = 0, ±1, ±2, …</td></tr>
+          <tr><td>Angular momentum</td><td>L<sub>z</sub> = mħ; 2πr = mλ</td></tr>
+          <tr class="grp"><td colspan="2">Hydrogen-like atom</td></tr>
+          <tr><td>Wave function</td><td>ψ<sub>nℓm</sub> = R<sub>nℓ</sub>(r) Θ<sub>ℓm</sub>(θ) Φ<sub>m</sub>(φ)</td></tr>
+          <tr><td>Energy</td><td>E<sub>n</sub> = −13.6 Z²/n² eV (depends on n only)</td></tr>
+          <tr><td>Quantum numbers</td><td>n = 1, 2, …<br>ℓ = 0, 1, …, n − 1<br>m = −ℓ, …, +ℓ</td></tr>
+          <tr><td>Orbital names</td><td>ℓ = 0 s, 1 p, 2 d, 3 f, 4 g</td></tr>
+          <tr><td>Number of states</td><td>2ℓ + 1 per ℓ; n² per n (2n² with spin)</td></tr>
+          <tr><td>Orbital angular momentum</td><td>|L| = √(ℓ(ℓ+1)) ħ; L<sub>z</sub> = mħ</td></tr>
+          <tr><td>Radial nodes</td><td>n − ℓ − 1</td></tr>
+          <tr><td>Angular nodes</td><td>ℓ (cones: ℓ − |m|; planes: |m|)</td></tr>
+          <tr><td>Total nodes</td><td>n − 1</td></tr>
+          <tr class="grp"><td colspan="2">Radial part</td></tr>
+          <tr><td>Radial probability</td><td>P(r) dr = r² R² dr</td></tr>
+          <tr><td>1s function</td><td>R₁₀ = 2 (Z/a₀)<sup>3/2</sup> e<sup>−Zr/a₀</sup></td></tr>
+          <tr><td>Most probable distance, 1s</td><td>a₀/Z</td></tr>
+          <tr><td>Most probable distance, ℓ = n − 1</td><td>n² a₀/Z (Bohr radius)</td></tr>
+          <tr><td>Mean distance</td><td>⟨r⟩ = (a₀/2Z)[3n² − ℓ(ℓ+1)]</td></tr>
+          <tr><td>Effective potential</td><td>V<sub>eff</sub> = −Ze²/(4πε₀r) + ℓ(ℓ+1)ħ²/(2mr²)</td></tr>
+          <tr class="grp"><td colspan="2">Angular part</td></tr>
+          <tr><td>Y₀₀, Y₁₀</td><td>1/√(4π); √(3/4π) cos θ</td></tr>
+          <tr><td>Y₂₀</td><td>√(5/16π) (3cos²θ − 1)</td></tr>
+          <tr><td>p orbitals (real)</td><td>p<sub>z</sub> ∝ cos θ; p<sub>x</sub> ∝ sin θ cos φ; p<sub>y</sub> ∝ sin θ sin φ</td></tr>
+          <tr><td>d orbitals (real)</td><td>d<sub>z²</sub> ∝ 3cos²θ − 1; d<sub>xz</sub> ∝ sin θ cos θ cos φ;<br>d<sub>x²−y²</sub> ∝ sin²θ cos 2φ; d<sub>xy</sub> ∝ sin²θ sin 2φ</td></tr>
+          <tr><td>Nodal cone of d<sub>z²</sub></td><td>cos²θ = 1/3, θ = 54.7°</td></tr>
+          <tr class="grp"><td colspan="2">Spectrum</td></tr>
+          <tr><td>Selection rules</td><td>Δℓ = ±1, Δm = 0, ±1</td></tr>
+          <tr><td>Wavelength</td><td>1/λ = R Z² (1/n₁² − 1/n₂²), R = 1.097 × 10⁷ m⁻¹</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="practice" class="at-sec">
+  <div class="at-sec-h"><h2>Practice</h2><span>Work them out, click the answer, or set the simulation above</span></div>
+  <div class="panel"><div id="quiz"></div></div>
+</section>
+
+</div>
+
+<script src="atlas.js"></script>
+<script>
+(function () {
+  'use strict';
+  var MINUS = '−', TAU = 2 * Math.PI, PI = Math.PI;
+  function $(sel, root) { return (root || document).querySelector(sel); }
+  function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+  function clamp(x, a, b) { return Math.min(b, Math.max(a, x)); }
+  function num(t) { return parseFloat(String(t).replace(',', '.').replace(/−/g, '-')); }
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- constants and maths ---------- */
+  var A0PM = 52.9177210903, E0 = 13.605693123, RYD = 1.0973731568e7;
+  var SUPD = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+  var SYM = ('H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe Cs Ba La Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb Lu Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi Po At Rn Fr Ra Ac Th Pa U').split(' ');
+  function supNum(n) { return String(n).split('').map(function (c) { return SUPD.charAt(+c); }).join(''); }
+  function ionName(Z) { var c = Z - 1; return SYM[Z - 1] + (c === 0 ? '' : (c === 1 ? '⁺' : supNum(c) + '⁺')); }
+  function fact(n) { var r = 1, i; for (i = 2; i <= n; i++) r *= i; return r; }
+  function lag(k, a, x) {                       // generalised Laguerre L_k^(a)(x)
+    if (k === 0) return 1;
+    var L0 = 1, L1 = 1 + a - x, L2, i;
+    for (i = 1; i < k; i++) { L2 = ((2 * i + 1 + a - x) * L1 - (i + a) * L0) / (i + 1); L0 = L1; L1 = L2; }
+    return L1;
+  }
+  function Rnl(n, l, r) {                       // r in units of a0/Z; integral of R^2 r^2 dr = 1
+    var rho = 2 * r / n, N = Math.pow(2 / n, 1.5) * Math.sqrt(fact(n - l - 1) / (2 * n * fact(n + l)));
+    return N * Math.pow(rho, l) * Math.exp(-rho / 2) * lag(n - l - 1, 2 * l + 1, rho);
+  }
+  function Plm(l, m, x) {                       // associated Legendre, m >= 0, no Condon–Shortley phase
+    var pmm = 1, somx2 = Math.sqrt(Math.max(0, 1 - x * x)), fct = 1, i, ll;
+    for (i = 1; i <= m; i++) { pmm *= fct * somx2; fct += 2; }
+    if (l === m) return pmm;
+    var pmmp1 = x * (2 * m + 1) * pmm; if (l === m + 1) return pmmp1;
+    var pll = 0;
+    for (ll = m + 2; ll <= l; ll++) { pll = ((2 * ll - 1) * x * pmmp1 - (ll + m - 1) * pmm) / (ll - m); pmm = pmmp1; pmmp1 = pll; }
+    return pll;
+  }
+  function Nlm(l, m) { return Math.sqrt((2 * l + 1) / (4 * PI) * fact(l - m) / fact(l + m)); }
+  function Th(l, m, th) { var am = Math.abs(m); return Nlm(l, am) * Plm(l, am, Math.cos(th)); }   // polar factor
+  function Ph(m, form, ph) {                    // azimuthal factor: [re, im]
+    if (form === 'complex') return [Math.cos(m * ph) / Math.sqrt(TAU), Math.sin(m * ph) / Math.sqrt(TAU)];
+    if (m === 0) return [1 / Math.sqrt(TAU), 0];
+    return [(m > 0 ? Math.cos(m * ph) : Math.sin(-m * ph)) / Math.sqrt(PI), 0];
+  }
+  function Yang(l, m, form, th, ph) { var t = Th(l, m, th), p = Ph(m, form, ph); return [t * p[0], t * p[1]]; }
+  function psi(n, l, m, form, x, y, z) {
+    var r = Math.sqrt(x * x + y * y + z * z); if (r < 1e-9) r = 1e-9;
+    var th = Math.acos(clamp(z / r, -1, 1)), ph = Math.atan2(y, x), R = Rnl(n, l, r), Y = Yang(l, m, form, th, ph);
+    return [R * Y[0], R * Y[1], R];
+  }
+  var LET = 'spdfgh';
+  function orbName(n, l, m, form) {
+    var L = LET.charAt(l);
+    if (form === 'complex') return n + L + (l ? ' (m = ' + (m < 0 ? MINUS : '') + Math.abs(m) + ')' : '');
+    if (l === 0) return n + 's';
+    if (l === 1) return n + 'p<sub>' + (m === 0 ? 'z' : m > 0 ? 'x' : 'y') + '</sub>';
+    if (l === 2) return n + 'd<sub>' + ({ '0': 'z²', '1': 'xz', '-1': 'yz', '2': 'x²−y²', '-2': 'xy' }[String(m)]) + '</sub>';
+    return n + L + ' (m = ' + (m < 0 ? MINUS : '') + Math.abs(m) + ', ' + (m < 0 ? 'sin' : 'cos') + ')';
+  }
+  function plainName(n, l, m, form) { return orbName(n, l, m, form).replace(/<sub>/g, '').replace(/<\/sub>/g, ''); }
+
+  /* radial statistics on a fine grid */
+  var statCache = {};
+  function radStats(n, l) {
+    var key = n + ',' + l; if (statCache[key]) return statCache[key];
+    var rfull = 6 * n * n + 40, N = 5000, dr = rfull / N, i, P = new Array(N), r, cdf = 0, mean = 0, norm = 0, pk = 0, rpk = 0, rv = null;
+    for (i = 0; i < N; i++) { r = (i + 0.5) * dr; var R = Rnl(n, l, r); P[i] = r * r * R * R; norm += P[i] * dr; mean += r * P[i] * dr; if (P[i] > pk) { pk = P[i]; rpk = r; } }
+    for (i = 0; i < N; i++) { cdf += P[i] * dr; if (rv === null && cdf >= 0.995 * norm) rv = (i + 1) * dr; }
+    var o = { P: P, dr: dr, N: N, norm: norm, mean: mean / norm, peak: pk, rpeak: rpk, rv: Math.max(4, rv * 1.06) };
+    statCache[key] = o; return o;
+  }
+  function probBeyond(n, l, r0) {
+    var st = radStats(n, l), i, sum = 0;
+    for (i = 0; i < st.N; i++) if ((i + 0.5) * st.dr > r0) sum += st.P[i] * st.dr;
+    return sum / st.norm;
+  }
+  function veffTurn(n, l) {
+    var E = -1 / (2 * n * n), L = l * (l + 1), d = Math.sqrt(Math.max(0, 1 + 2 * E * L));
+    return { r1: (1 - d) / (-2 * E), r2: (1 + d) / (-2 * E), E: E };
+  }
+  function meanR(n, l) { return (3 * n * n - l * (l + 1)) / 2; }
+  function wsBand(n, l) { var k = l + 1, e = Math.sqrt(Math.max(0, 1 - k * k / (n * n))), a = n * n; return { r1: a * (1 - e), r2: a * (1 + e), a: a, b: n * k, e: e }; }
+  function nodesRadial(n, l) { return n - l - 1; }
+  function bruton(l) {
+    var r, g, b, f;
+    if (l < 380 || l > 750) return '#8a82a0';
+    if (l < 440) { r = -(l - 440) / 60; g = 0; b = 1; } else if (l < 490) { r = 0; g = (l - 440) / 50; b = 1; } else if (l < 510) { r = 0; g = 1; b = -(l - 510) / 20; }
+    else if (l < 580) { r = (l - 510) / 70; g = 1; b = 0; } else if (l < 645) { r = 1; g = -(l - 645) / 65; b = 0; } else { r = 1; g = 0; b = 0; }
+    f = l < 420 ? 0.3 + 0.7 * (l - 380) / 40 : l <= 700 ? 1 : 0.3 + 0.7 * (750 - l) / 50;
+    return 'rgb(' + [r, g, b].map(function (c) { return Math.round(255 * Math.pow(c * f, 0.8)); }).join(',') + ')';
+  }
+  function sig(x, d) {
+    if (x === 0) return '0';
+    var ax = Math.abs(x);
+    if (ax >= 1e5 || ax < 1e-3) { var ex = Math.floor(Math.log10(ax)), m = x / Math.pow(10, ex); return m.toFixed(d - 1).replace('-', MINUS) + ' × 10' + String(ex).split('').map(function (c) { return c === '-' ? '⁻' : SUPD.charAt(+c); }).join(''); }
+    return String(Number(x.toPrecision(d))).replace('-', MINUS);
+  }
+  function fmtLen(pm) { if (pm >= 1000) return sig(pm / 1000, 3) + ' nm'; if (pm >= 1) return sig(pm, 3) + ' pm'; return sig(pm * 1000, 3) + ' fm'; }
+  function axisLine(x1, y1, x2, y2) { return '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="var(--ink-2)" stroke-width="1.2"/>'; }
+  var POS = [255, 168, 66], NEG = [70, 165, 255];
+  function hsl2rgb(h, s, l) {
+    h = ((h % 360) + 360) % 360 / 360;
+    var a = s * Math.min(l, 1 - l), f = function (n) { var k = (n + h * 12) % 12; return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); };
+    return [Math.round(255 * f(0)), Math.round(255 * f(8)), Math.round(255 * f(4))];
+  }
+
+  /* ---------- state ---------- */
+  var s = { tab: 'box', bn: 3, rm: 2, Z: 1, n: 3, l: 1, m: 0, form: 'real', plane: 'xz', bohr: true, spin: !reduce, play: !reduce, ws: false, showR: false, yaw: 0.7, el: 30, t: 0, ringStand: false };
+  var raf = 0, last = 0;
+  var pts = null, cloudKey = '', sliceKey = '', sliceImg = null, rview = 6;
+
+  /* ---------- picture 1: box and ring ---------- */
+  var BOXW = 6;
+  function drawBoxStatic() {
+    var n = s.bn;
+    $('#boxchips').innerHTML = '<span class="chip">n = <b>' + n + '</b></span><span class="chip">λ = 2L/n = <b>' + sig(2 / n, 3) + ' L</b></span><span class="chip">nodes inside = <b>' + (n - 1) + '</b></span><span class="chip">E = n²E₁ = <b>' + (n * n) + ' E₁</b></span><span class="chip">E₁ = h²/8mL² = <b>0.376 eV nm²/L²</b></span>';
+    var el = $('#bpsi'), W = Math.floor(el.clientWidth);
+    if (W < 150) return;
+    var H = 230, ml = 14, mr = 14, mt = 16, mb = 28, pw = W - ml - mr, ph = H - mt - mb, y0 = mt + ph / 2;
+    var X = function (v) { return ml + v * pw; };
+    var o = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" aria-hidden="true">';
+    o += '<line x1="' + ml + '" x2="' + (ml + pw) + '" y1="' + y0 + '" y2="' + y0 + '" stroke="var(--ink-2)" stroke-width="1"/>';
+    o += '<line x1="' + ml + '" x2="' + ml + '" y1="' + mt + '" y2="' + (mt + ph) + '" stroke="var(--ink)" stroke-width="3"/><line x1="' + (ml + pw) + '" x2="' + (ml + pw) + '" y1="' + mt + '" y2="' + (mt + ph) + '" stroke="var(--ink)" stroke-width="3"/>';
+    var i, d1 = '', d2 = '', amp = ph * 0.42;
+    for (i = 0; i <= 160; i++) { var x = i / 160, v = Math.sin(n * PI * x); d1 += (i ? 'L' : 'M') + X(x).toFixed(1) + ',' + (y0 - v * amp).toFixed(1); d2 += (i ? 'L' : 'M') + X(x).toFixed(1) + ',' + (y0 + v * amp).toFixed(1); }
+    o += '<path d="' + d1 + '" fill="none" stroke="var(--ink-2)" stroke-width="1" stroke-dasharray="4 4" opacity="0.7"/><path d="' + d2 + '" fill="none" stroke="var(--ink-2)" stroke-width="1" stroke-dasharray="4 4" opacity="0.7"/>';
+    o += '<path id="bpath" d="' + d1 + '" fill="none" stroke="var(--disc)" stroke-width="2.8" stroke-linejoin="round"/>';
+    for (i = 1; i < n; i++) o += '<circle cx="' + X(i / n).toFixed(1) + '" cy="' + y0 + '" r="4" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.6"/>';
+    o += '<text x="' + ml + '" y="' + (H - 8) + '" font-size="10.5" fill="var(--ink-2)">0</text><text x="' + (ml + pw) + '" y="' + (H - 8) + '" font-size="10.5" text-anchor="end" fill="var(--ink-2)">L</text>';
+    o += '<text x="' + (ml + pw / 2) + '" y="' + (H - 8) + '" font-size="10.5" text-anchor="middle" fill="var(--ink-2)">position x   (○ = node)</text></svg>';
+    el.innerHTML = o;
+    M.box = { W: W, ml: ml, pw: pw, y0: y0, amp: amp };
+
+    el = $('#bprob'); W = Math.floor(el.clientWidth);
+    if (W >= 150) {
+      var pw2 = W - ml - mr, base = mt + ph, Y = function (v) { return base - v / 2.2 * ph; };
+      o = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" aria-hidden="true">';
+      var dd = 'M' + ml + ',' + base;
+      for (i = 0; i <= 200; i++) { var xx = i / 200; dd += 'L' + (ml + xx * pw2).toFixed(1) + ',' + Y(2 * Math.pow(Math.sin(n * PI * xx), 2)).toFixed(1); }
+      dd += 'L' + (ml + pw2) + ',' + base + 'Z';
+      o += '<path d="' + dd + '" fill="var(--accent-soft)" stroke="var(--disc)" stroke-width="2.4"/>';
+      o += '<line x1="' + ml + '" x2="' + (ml + pw2) + '" y1="' + Y(1).toFixed(1) + '" y2="' + Y(1).toFixed(1) + '" stroke="var(--vr)" stroke-width="1.6" stroke-dasharray="6 4"/>';
+      o += axisLine(ml, base, ml + pw2, base) + '<text x="' + (ml + pw2 / 2) + '" y="' + (H - 8) + '" font-size="10.5" text-anchor="middle" fill="var(--ink-2)">position x     (dashed = classical particle: same everywhere)</text>';
+      o += '<text x="' + ml + '" y="12" font-size="10.5" fill="var(--ink-2)">|ψ|² (in 1/L)</text></svg>';
+      el.innerHTML = o;
+    }
+    el = $('#blev'); W = Math.floor(el.clientWidth);
+    if (W >= 150) {
+      var top = 14, bot = H - 12, Yl = function (k) { return bot - (k * k / 36) * (bot - top); };
+      o = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" aria-hidden="true">';
+      var k;
+      for (k = 1; k <= BOXW; k++) {
+        var on = k === n, y = Yl(k);
+        o += '<g data-bn="' + k + '" style="cursor:pointer"><rect x="0" y="' + (y - 11).toFixed(1) + '" width="' + W + '" height="22" fill="transparent"/>' +
+             '<line x1="' + 44 + '" x2="' + (W - 70) + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '" stroke="' + (on ? 'var(--disc)' : 'var(--ink)') + '" stroke-width="' + (on ? 3.2 : 1.6) + '"/>' +
+             '<text x="38" y="' + (y + 4).toFixed(1) + '" text-anchor="end" font-size="11" fill="' + (on ? 'var(--disc)' : 'var(--ink)') + '" font-weight="' + (on ? 600 : 400) + '">n=' + k + '</text>' +
+             '<text x="' + (W - 64) + '" y="' + (y + 4).toFixed(1) + '" font-size="11" fill="' + (on ? 'var(--disc)' : 'var(--ink-2)') + '">' + (k * k) + 'E₁</text></g>';
+      }
+      o += '<line x1="44" x2="44" y1="' + top + '" y2="' + bot + '" stroke="var(--ink-2)"/></svg>';
+      el.innerHTML = o;
+    }
+  }
+  function updateBox() {
+    var p = document.getElementById('bpath'); if (!p || !M.box) return;
+    var n = s.bn, om = 1.2 + 0.08 * n * n, c = Math.cos(om * s.t), i, d = '', b = M.box;
+    for (i = 0; i <= 160; i++) { var x = i / 160; d += (i ? 'L' : 'M') + (b.ml + x * b.pw).toFixed(1) + ',' + (b.y0 - Math.sin(n * PI * x) * c * b.amp).toFixed(1); }
+    p.setAttribute('d', d);
+  }
+  function ringVal(mu, ph) { return Math.cos(mu * ph); }
+  function drawRingStatic() {
+    var mu = s.rm / 100 * 1, whole = Math.abs(mu - Math.round(mu)) < 0.026;
+    mu = s.rm / 100;
+    var wl = mu > 0 ? 1 / mu : Infinity;
+    $('#ringchips').innerHTML = '<span class="chip">wavelengths round the ring = <b>' + sig(mu, 3) + '</b></span>' +
+      '<span class="chip">2πr = μλ → λ = <b>' + sig(wl, 3) + ' × 2πr</b></span>' +
+      '<span class="chip">L<sub>z</sub> = μħ = <b>' + sig(mu, 3) + 'ħ</b></span>' +
+      '<span class="chip" style="' + (whole ? 'border-color:var(--ok);color:var(--ok)' : 'border-color:var(--bad);color:var(--bad)') + '">' + (whole ? 'fits: allowed' : 'does not fit: not allowed') + '</span>';
+    $('#ringnote').textContent = whole
+      ? 'The wave comes back to the same value and slope where it started. These are the allowed states, m = 0, 1, 2, … (Bohr\'s condition 2πr = mλ in wave language).'
+      : 'The ends of the wave do not meet. ψ would have two values at the same point on the ring, so this wave cannot be a state. Only whole numbers of wavelengths survive.';
+    var el = $('#ring'), W = Math.floor(el.clientWidth); if (W < 150) return;
+    var H = Math.min(W, 320), cx = W / 2, cy = H / 2, r0 = H * 0.3, amp = H * 0.1;
+    var o = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" aria-hidden="true">';
+    o += '<circle cx="' + cx + '" cy="' + cy + '" r="' + r0 + '" fill="none" stroke="#2a3b45" stroke-width="1" stroke-dasharray="3 4"/>';
+    o += '<path id="rpath" fill="none" stroke="#FF86B4" stroke-width="2.6" stroke-linejoin="round"/>';
+    o += '<line x1="' + (cx + r0 - amp - 6) + '" x2="' + (cx + r0 + amp + 18) + '" y1="' + cy + '" y2="' + cy + '" stroke="' + (whole ? '#4CC38A' : '#ff8a7a') + '" stroke-width="1.4" stroke-dasharray="3 3"/>';
+    o += '<circle id="rseam" cx="' + (cx + r0) + '" cy="' + cy + '" r="4.5" fill="' + (whole ? '#4CC38A' : '#ff8a7a') + '"/>';
+    o += '<text x="' + (cx + r0 + amp + 20) + '" y="' + (cy + 4) + '" fill="#c6d6dd" font-size="10.5">φ = 0 = 2π</text>';
+    o += '<text x="' + cx + '" y="' + (cy + 4) + '" fill="#c6d6dd" font-size="11" text-anchor="middle">ring of radius r</text></svg>';
+    el.innerHTML = o;
+    M.ring = { cx: cx, cy: cy, r0: r0, amp: amp, mu: mu, whole: whole };
+    drawUnroll();
+  }
+  function updateRing() {
+    var d = M.ring, p = document.getElementById('rpath'); if (!d || !p) return;
+    var i, path = '', ph0 = d.whole && !s.ringStand ? -s.t * 1.4 * Math.max(1, Math.round(d.mu)) * 0.5 : 0, N = 360;
+    var mu = d.mu;
+    for (i = 0; i <= N; i++) {
+      var ph = TAU * i / N, v = d.whole && s.ringStand === false ? Math.cos(mu * ph - (s.play ? s.t * 2.2 : 0)) : Math.cos(mu * ph) * (d.whole ? Math.cos(s.t * 2.2) : 1);
+      var rr = d.r0 + d.amp * v;
+      path += (i ? 'L' : 'M') + (d.cx + rr * Math.cos(ph)).toFixed(1) + ',' + (d.cy - rr * Math.sin(ph)).toFixed(1);
+    }
+    p.setAttribute('d', path);
+  }
+  function drawUnroll() {
+    var el = $('#unroll'), W = Math.floor(el.clientWidth); if (W < 150 || !M.ring) return;
+    var H = 250, ml = 14, mr = 14, mt = 20, mb = 30, pw = W - ml - mr, ph = H - mt - mb, y0 = mt + ph / 2, mu = M.ring.mu, whole = M.ring.whole;
+    var X = function (a) { return ml + a / TAU * pw; }, Y = function (v) { return y0 - v * ph * 0.42; };
+    var o = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" aria-hidden="true">', i, d = '';
+    o += axisLine(ml, y0, ml + pw, y0);
+    for (i = 0; i <= 300; i++) { var a = TAU * i / 300; d += (i ? 'L' : 'M') + X(a).toFixed(1) + ',' + Y(Math.cos(mu * a)).toFixed(1); }
+    o += '<path d="' + d + '" fill="none" stroke="var(--disc)" stroke-width="2.8"/>';
+    var vL = Math.cos(0), vR = Math.cos(mu * TAU);
+    o += '<line x1="' + ml + '" x2="' + ml + '" y1="' + mt + '" y2="' + (mt + ph) + '" stroke="var(--ink-2)" stroke-dasharray="4 4"/><line x1="' + (ml + pw) + '" x2="' + (ml + pw) + '" y1="' + mt + '" y2="' + (mt + ph) + '" stroke="var(--ink-2)" stroke-dasharray="4 4"/>';
+    var col = whole ? 'var(--ok)' : 'var(--bad)';
+    o += '<circle cx="' + ml + '" cy="' + Y(vL).toFixed(1) + '" r="5.5" fill="' + col + '"/><circle cx="' + (ml + pw) + '" cy="' + Y(vR).toFixed(1) + '" r="5.5" fill="' + col + '"/>';
+    if (!whole) o += '<line x1="' + (ml + pw - 10) + '" x2="' + (ml + pw - 10) + '" y1="' + Y(vL).toFixed(1) + '" y2="' + Y(vR).toFixed(1) + '" stroke="var(--bad)" stroke-width="2"/><text x="' + (ml + pw - 16) + '" y="' + (((Y(vL) + Y(vR)) / 2) + 4).toFixed(1) + '" text-anchor="end" font-size="11" fill="var(--bad)">jump</text>';
+    o += '<text x="' + ml + '" y="' + (H - 9) + '" font-size="10.5" fill="var(--ink-2)">φ = 0</text><text x="' + (ml + pw) + '" y="' + (H - 9) + '" font-size="10.5" text-anchor="end" fill="var(--ink-2)">φ = 2π</text><text x="' + (ml + pw / 2) + '" y="' + (H - 9) + '" font-size="10.5" text-anchor="middle" fill="var(--ink-2)">ψ = cos(μφ)</text></svg>';
+    el.innerHTML = o;
+  }
+
+  /* ---------- picture 2: slice and cloud ---------- */
+  function sizeCanvas(cv, wrap, ratio) {
+    var W = Math.floor(wrap.clientWidth), dpr = Math.min(2, window.devicePixelRatio || 1), H = Math.round(W * ratio);
+    if (W < 100) return null;
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+    cv.style.height = H + 'px';
+    var c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { c: c, W: W, H: H };
+  }
+  function colourFor(form, re, im, sgn) {
+    if (form === 'complex') { var hue = Math.atan2(im, re) * 180 / PI; return hsl2rgb(hue, 0.9, 0.58); }
+    return (re >= 0) ? POS : NEG;
+  }
+  function computeSlice() {
+    var key = [s.n, s.l, s.m, s.form, s.plane].join(), G = 190;
+    if (key === sliceKey) return; sliceKey = key;
+    var n = s.n, l = s.l, m = s.m, rv = radStats(n, l).rv; rview = rv;
+    var oc = document.createElement('canvas'); oc.width = G; oc.height = G;
+    var cx = oc.getContext('2d'), img = cx.createImageData(G, G), vals = new Float32Array(G * G), cols = new Array(G * G), i, j, mx = 0;
+    for (j = 0; j < G; j++) for (i = 0; i < G; i++) {
+      var u = ((i + 0.5) / G * 2 - 1) * rv, v = (1 - (j + 0.5) / G * 2) * rv, x = 0, y = 0, z = 0;
+      if (s.plane === 'xz') { x = u; z = v; } else if (s.plane === 'xy') { x = u; y = v; } else if (s.plane === 'dg') { x = u * 0.70711; y = x; z = v; } else { y = u; z = v; }
+      var p = psi(n, l, m, s.form, x, y, z), d = p[0] * p[0] + p[1] * p[1];
+      vals[j * G + i] = d; if (d > mx) mx = d;
+      cols[j * G + i] = colourFor(s.form, p[0], p[1]);
+    }
+    for (i = 0; i < G * G; i++) {
+      var I = mx > 1e-12 ? Math.pow(vals[i] / mx, 0.42) : 0, c = cols[i];
+      img.data[4 * i] = Math.round(7 + (c[0] - 7) * I); img.data[4 * i + 1] = Math.round(12 + (c[1] - 12) * I); img.data[4 * i + 2] = Math.round(16 + (c[2] - 16) * I); img.data[4 * i + 3] = 255;
+    }
+    cx.putImageData(img, 0, 0); sliceImg = { oc: oc, mx: mx, rv: rv, nodal: mx < 1e-12 };
+  }
+  function drawSlice() {
+    var cv = $('#cv-slice'), sz = sizeCanvas(cv, $('#sliceWrap'), 1); if (!sz || !sliceImg) return;
+    var c = sz.c, W = sz.W, H = sz.H, rv = sliceImg.rv, sc = W / (2 * rv);
+    c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+    c.fillStyle = '#070C10'; c.fillRect(0, 0, W, H);
+    c.drawImage(sliceImg.oc, 0, 0, W, H);
+    c.strokeStyle = 'rgba(198,214,221,0.28)'; c.lineWidth = 1; c.beginPath(); c.moveTo(0, H / 2); c.lineTo(W, H / 2); c.moveTo(W / 2, 0); c.lineTo(W / 2, H); c.stroke();
+    var ha = s.plane === 'yz' ? 'y' : (s.plane === 'dg' ? 'x = y' : 'x'), va = s.plane === 'xy' ? 'y' : 'z';
+    c.fillStyle = '#c6d6dd'; c.font = '500 11px IBM Plex Mono, monospace'; c.textAlign = 'right'; c.fillText(ha, W - 6, H / 2 - 6); c.textAlign = 'left'; c.fillText(va, W / 2 + 6, 14);
+    if (s.bohr) {
+      var rb = s.n * s.n * sc;
+      if (rb < W * 0.75) { c.strokeStyle = 'rgba(255,211,106,0.85)'; c.setLineDash([5, 5]); c.lineWidth = 1.4; c.beginPath(); c.arc(W / 2, H / 2, rb, 0, TAU); c.stroke(); c.setLineDash([]); c.fillStyle = '#ffd36a'; c.textAlign = 'left'; c.fillText('Bohr radius', W / 2 + rb * 0.7071 + 4, H / 2 - rb * 0.7071 - 4); }
+    }
+    var unitPm = A0PM / s.Z, target = rv * 0.5 * unitPm, steps = [1, 2, 5], pw = Math.pow(10, Math.floor(Math.log10(target))), L = pw; steps.forEach(function (q) { if (q * pw <= target) L = q * pw; });
+    var Lpx = L / unitPm * sc;
+    c.strokeStyle = '#c6d6dd'; c.lineWidth = 2; c.beginPath(); c.moveTo(W - 12 - Lpx, H - 16); c.lineTo(W - 12, H - 16); c.stroke();
+    c.fillStyle = '#c6d6dd'; c.textAlign = 'center'; c.fillText(fmtLen(L).replace(' ', ' '), W - 12 - Lpx / 2, H - 22);
+    $('#slicetag').textContent = plainName(s.n, s.l, s.m, s.form) + ' in the ' + ({ xz: 'xz', xy: 'xy', yz: 'yz', dg: 'diagonal (x = y)' }[s.plane]) + ' plane' + (sliceImg.nodal ? ': a node plane (ψ = 0)' : '');
+  }
+  function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function sampleCloud() {
+    var key = [s.n, s.l, s.m, s.form].join();
+    if (key === cloudKey) return; cloudKey = key;
+    var n = s.n, l = s.l, m = s.m, st = radStats(n, l), rnd = mulberry(1234 + n * 100 + l * 10 + m + 50), cdf = new Float64Array(st.N), c = 0, i;
+    for (i = 0; i < st.N; i++) { c += st.P[i]; cdf[i] = c; }
+    var tot = c, maxY = 0, a, b;
+    for (a = 0; a <= 60; a++) for (b = 0; b < 120; b++) { var Y = Yang(l, m, s.form, PI * a / 60, TAU * b / 120), d = Y[0] * Y[0] + Y[1] * Y[1]; if (d > maxY) maxY = d; }
+    var N = 5200, out = [], tries = 0, bins = s.form === 'complex' ? 24 : 2;
+    while (out.length < N && tries < 400000) {
+      tries++;
+      var th = Math.acos(2 * rnd() - 1), ph = TAU * rnd(), Yv = Yang(l, m, s.form, th, ph), dd = Yv[0] * Yv[0] + Yv[1] * Yv[1];
+      if (rnd() * maxY > dd) continue;
+      var u = rnd() * tot, lo = 0, hi = st.N - 1;
+      while (lo < hi) { var mid = (lo + hi) >> 1; if (cdf[mid] < u) lo = mid + 1; else hi = mid; }
+      var r = (lo + rnd()) * st.dr, R = Rnl(n, l, r), sgnR = R >= 0 ? 1 : -1, bin;
+      if (s.form === 'complex') {
+        var t = Th(l, m, th), phase = m * ph + (t * sgnR < 0 ? PI : 0); bin = Math.floor(((phase % TAU + TAU) % TAU) / TAU * 24) % 24;
+      } else bin = (Yv[0] * sgnR >= 0) ? 0 : 1;
+      out.push({ x: r * Math.sin(th) * Math.cos(ph), y: r * Math.sin(th) * Math.sin(ph), z: r * Math.cos(th), bin: bin });
+    }
+    out.sort(function (p, q) { return p.bin - q.bin; });
+    pts = { list: out, bins: bins, rv: st.rv };
+  }
+  function drawCloud() {
+    var cv = $('#cv-cloud'), sz = sizeCanvas(cv, $('#cloudWrap'), 1); if (!sz || !pts) return;
+    var c = sz.c, W = sz.W, H = sz.H, rv = pts.rv, R = rv * 0.95, sc = W * 0.46 / R;
+    c.fillStyle = '#070C10'; c.fillRect(0, 0, W, H);
+    var cy = Math.cos(s.yaw), sy = Math.sin(s.yaw), e = s.el * PI / 180, ce = Math.cos(e), se = Math.sin(e);
+    function proj(x, y, z) { var X1 = x * cy - y * sy, Y1 = x * sy + y * cy, Y2 = Y1 * ce - z * se, Z2 = Y1 * se + z * ce, k = 1 / (1 + Y2 / (5 * R)); return [W / 2 + X1 * sc * k, H / 2 - Z2 * sc * k, k]; }
+    var axes = [['x', 1, 0, 0, '#ff8a7a'], ['y', 0, 1, 0, '#6fd07e'], ['z', 0, 0, 1, '#8caeff']];
+    c.lineWidth = 1.2;
+    axes.forEach(function (a) { var p0 = proj(0, 0, 0), p1 = proj(a[1] * R * 0.98, a[2] * R * 0.98, a[3] * R * 0.98); c.strokeStyle = a[4]; c.globalAlpha = 0.55; c.beginPath(); c.moveTo(p0[0], p0[1]); c.lineTo(p1[0], p1[1]); c.stroke(); c.globalAlpha = 1; c.fillStyle = a[4]; c.font = '500 11px IBM Plex Mono, monospace'; c.fillText(a[0], p1[0] + 3, p1[1] - 3); });
+    c.globalCompositeOperation = 'lighter';
+    var list = pts.list, i, lastBin = -1, col;
+    for (i = 0; i < list.length; i++) {
+      var p = list[i];
+      if (p.bin !== lastBin) {
+        lastBin = p.bin;
+        col = pts.bins === 2 ? (p.bin === 0 ? POS : NEG) : hsl2rgb(p.bin * 15 + 7.5, 0.9, 0.58);
+        c.fillStyle = 'rgba(' + col[0] + ',' + col[1] + ',' + col[2] + ',0.62)';
+      }
+      var q = proj(p.x, p.y, p.z), sz2 = 2.4 * q[2];
+      c.fillRect(q[0] - sz2 / 2, q[1] - sz2 / 2, sz2, sz2);
+    }
+    c.globalCompositeOperation = 'source-over';
+    var p0 = proj(0, 0, 0); c.fillStyle = '#ff6b6b'; c.beginPath(); c.arc(p0[0], p0[1], 3, 0, TAU); c.fill();
+  }
+  function drawLegend() {
+    var cx = s.form === 'complex'
+      ? '<span>Colour is the phase of ψ: <span class="wheel"></span> one full turn of colour = phase 0 to 2π</span>'
+      : '<span><i style="background:rgb(255,168,66)"></i>ψ positive</span><span><i style="background:rgb(70,165,255)"></i>ψ negative</span>';
+    $('#legend').innerHTML = cx + '<span>Brightness (slice) and dot density (cloud) = |ψ|²</span>' + (s.bohr ? '<span><i style="background:#ffd36a"></i>Bohr radius n²a₀/Z (dashed)</span>' : '');
+  }
+  function drawOrbChips() {
+    var n = s.n, l = s.l, m = s.m, Lm = Math.sqrt(l * (l + 1));
+    $('#orbchips').innerHTML = '<span class="chip">orbital <b>' + orbName(n, l, m, s.form) + '</b></span><span class="chip">n, ℓ, m = <b>' + n + ', ' + l + ', ' + m.toString().replace('-', MINUS) + '</b></span>' +
+      '<span class="chip">radial nodes <b>' + nodesRadial(n, l) + '</b></span><span class="chip">angular nodes <b>' + l + '</b></span>' +
+      '<span class="chip">|L| = √(ℓ(ℓ+1)) ħ = <b>' + sig(Lm, 3) + ' ħ</b></span>' + (s.form === 'complex' ? '<span class="chip">L<sub>z</sub> = mħ = <b>' + (m < 0 ? MINUS : '') + Math.abs(m) + ' ħ</b></span>' : '<span class="chip">L<sub>z</sub> <b>not sharp</b> (mix of ±m)</span>');
+    var txt;
+    if (l === 0) txt = 'An s orbital is a round ball. The electron has no angular momentum at all (ℓ = 0), although Bohr and Sommerfeld gave it at least ħ.';
+    else if (s.form === 'complex' && m !== 0) txt = 'The complex form with m ≠ 0 is a doughnut around the z-axis. Its colour (phase) turns |m| times round the axis, which is the circulation that carries L_z = mħ.';
+    else if (s.form === 'complex') txt = 'With m = 0 the wave function is real and has no circulation round the z-axis.';
+    else txt = 'The real forms are standing waves made by adding the +m and −m states, so they have no net circulation. This is the familiar picture from chemistry (p_x, d_xy, …).';
+    $('#orbnote').textContent = txt + ' The electron is not moving along the lobes: the picture shows where it is likely to be found.';
+  }
+
+  /* ---------- picture 3: three factors ---------- */
+  function lobePolys(fn, t0, t1, steps, toXY) {
+    var polys = [], cur = null, i, prevS = 0, pt;
+    for (i = 0; i <= steps; i++) {
+      var t = t0 + (t1 - t0) * i / steps, v = fn(t), sg = v >= 0 ? 1 : -1;
+      if (!cur || sg !== prevS) { if (cur) cur.pts.push([0, 0]); cur = { sg: sg, pts: [[0, 0]] }; polys.push(cur); if (i > 0) { /* start at node */ } prevS = sg; }
+      pt = toXY(Math.abs(v), t); cur.pts.push(pt);
+    }
+    if (cur) cur.pts.push([0, 0]);
+    return polys;
+  }
+  function polyPath(poly, cx, cy, sc) { return 'M' + poly.pts.map(function (p) { return (cx + p[0] * sc).toFixed(1) + ',' + (cy - p[1] * sc).toFixed(1); }).join('L') + 'Z'; }
+  function drawFactors() {
+    var n = s.n, l = s.l, m = s.m, am = Math.abs(m), H = 230;
+    var el = $('#fR'), W = Math.floor(el.clientWidth), o, i;
+    if (W >= 150) {
+      var st = radStats(n, l), rv = st.rv, ml = 30, mr = 10, mt = 18, mb = 30, pw = W - ml - mr, ph = H - mt - mb, N = 220, vals = [], mx = 0;
+      for (i = 0; i <= N; i++) { var rr = rv * i / N, v = Rnl(n, l, rr); vals.push(v); if (Math.abs(v) > mx) mx = Math.abs(v); }
+      var y0 = mt + ph / 2, X = function (r) { return ml + r / rv * pw; }, Y = function (v) { return y0 - v / mx * ph * 0.45; };
+      o = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" aria-hidden="true">';
+      o += axisLine(ml, y0, ml + pw, y0) + axisLine(ml, mt, ml, mt + ph);
+      var dl = '', nodes = [];
+      for (i = 0; i <= N; i++) { dl += (i ? 'L' : 'M') + X(rv * i / N).toFixed(1) + ',' + Y(vals[i]).toFixed(1); if (i > 0 && vals[i] * vals[i - 1] < 0) nodes.push(rv * (i - 0.5) / N); }
+      o += '<path d="' + dl + 'L' + (ml + pw) + ',' + y0 + 'L' + X(0) + ',' + y0 + 'Z" fill="var(--accent-soft)" stroke="none"/><path d="' + dl + '" fill="none" stroke="var(--disc)" stroke-width="2.6"/>';
+      nodes.forEach(function (nr) { o += '<circle cx="' + X(nr).toFixed(1) + '" cy="' + y0 + '" r="4.2" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.6"/>'; });
+      o += '<text x="' + (ml + pw / 2) + '" y="' + (H - 8) + '" font-size="10.5" text-anchor="middle" fill="var(--ink-2)">r  (units of a₀/Z)    ○ = radial node</text><text x="' + ml + '" y="12" font-size="10.5" fill="var(--ink-2)">R(r)</text></svg>';
+      el.innerHTML = o;
+    }
+    el = $('#fT'); W = Math.floor(el.clientWidth);
+    if (W >= 150) {
+      var cx = W / 2, cy = H / 2 + 6, rad = Math.min(W / 2 - 14, H / 2 - 22), mxT = 0, k;
+      for (k = 0; k <= 200; k++) mxT = Math.max(mxT, Math.abs(Th(l, m, PI * k / 200)));
+      var sc = rad / mxT, fnT = function (t) { return Th(l, m, t); };
+      var rightP = lobePolys(fnT, 0, PI, 220, function (v, t) { return [v * Math.sin(t), v * Math.cos(t)]; });
+      var leftP = lobePolys(fnT, 0, PI, 220, function (v, t) { return [-v * Math.sin(t), v * Math.cos(t)]; });
+      o = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" aria-hidden="true">';
+      o += '<line x1="' + cx + '" x2="' + cx + '" y1="14" y2="' + (H - 6) + '" stroke="var(--ink-2)" stroke-dasharray="3 4"/><text x="' + (cx + 5) + '" y="22" font-size="11" fill="var(--ink-2)">z</text>';
+      [rightP, leftP].forEach(function (ps) { ps.forEach(function (p) { o += '<path d="' + polyPath(p, cx, cy, sc) + '" fill="' + (p.sg > 0 ? 'rgba(255,168,66,0.45)' : 'rgba(70,165,255,0.45)') + '" stroke="' + (p.sg > 0 ? 'rgb(255,168,66)' : 'rgb(70,165,255)') + '" stroke-width="1.6"/>'; }); });
+      // node cones
+      for (k = 1; k < 200; k++) { var t0 = PI * (k - 1) / 200, t1 = PI * k / 200; if (Th(l, m, t0) * Th(l, m, t1) < 0) { var tn = (t0 + t1) / 2; [1, -1].forEach(function (sg) { o += '<line x1="' + cx + '" y1="' + cy + '" x2="' + (cx + sg * rad * 1.02 * Math.sin(tn)).toFixed(1) + '" y2="' + (cy - rad * 1.02 * Math.cos(tn)).toFixed(1) + '" stroke="var(--ink)" stroke-width="1.2" stroke-dasharray="4 3"/>'; }); } }
+      o += '<circle cx="' + cx + '" cy="' + cy + '" r="3" fill="var(--ink)"/>';
+      o += '<text x="' + (W / 2) + '" y="' + (H - 6) + '" font-size="10.5" text-anchor="middle" fill="var(--ink-2)">- - - nodal cones: ℓ − |m| = ' + (l - am) + '</text></svg>';
+      el.innerHTML = o;
+    }
+    el = $('#fP'); W = Math.floor(el.clientWidth);
+    if (W >= 150) {
+      var cx2 = W / 2, cy2 = H / 2, rad2 = Math.min(W / 2 - 16, H / 2 - 24);
+      o = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" aria-hidden="true">';
+      if (s.form === 'complex') {
+        for (i = 0; i < 120; i++) {
+          var a0 = TAU * i / 120, a1 = TAU * (i + 1.4) / 120, col = hsl2rgb(m * a0 * 180 / PI, 0.9, 0.58);
+          o += '<path d="M' + (cx2 + rad2 * 0.8 * Math.cos(a0)).toFixed(1) + ',' + (cy2 - rad2 * 0.8 * Math.sin(a0)).toFixed(1) + 'A' + (rad2 * 0.8) + ',' + (rad2 * 0.8) + ' 0 0 0 ' + (cx2 + rad2 * 0.8 * Math.cos(a1)).toFixed(1) + ',' + (cy2 - rad2 * 0.8 * Math.sin(a1)).toFixed(1) + '" fill="none" stroke="rgb(' + col.join(',') + ')" stroke-width="9"/>';
+        }
+        o += '<text x="' + cx2 + '" y="' + (cy2 - 4) + '" font-size="12" text-anchor="middle" fill="var(--ink)">|Φ|² is the same</text><text x="' + cx2 + '" y="' + (cy2 + 12) + '" font-size="12" text-anchor="middle" fill="var(--ink)">in every direction</text>';
+        o += '<text x="' + cx2 + '" y="' + (H - 6) + '" font-size="10.5" text-anchor="middle" fill="var(--ink-2)">colour = phase, turns ' + am + ' time' + (am === 1 ? '' : 's') + ' round the axis</text>';
+      } else {
+        var fnP = function (t) { return Ph(m, 'real', t)[0]; }, mxP = Math.abs(Ph(m, 'real', m === 0 ? 0 : (m > 0 ? 0 : PI / (2 * am)))[0]), scP = rad2 / mxP;
+        var polys = lobePolys(fnP, 0, TAU, 360, function (v, t) { return [v * Math.cos(t), v * Math.sin(t)]; });
+        o += '<line x1="' + (cx2 - rad2 - 6) + '" x2="' + (cx2 + rad2 + 6) + '" y1="' + cy2 + '" y2="' + cy2 + '" stroke="var(--ink-2)" stroke-dasharray="3 4"/><line x1="' + cx2 + '" x2="' + cx2 + '" y1="' + (cy2 - rad2 - 6) + '" y2="' + (cy2 + rad2 + 6) + '" stroke="var(--ink-2)" stroke-dasharray="3 4"/><text x="' + (cx2 + rad2 + 4) + '" y="' + (cy2 - 5) + '" font-size="11" fill="var(--ink-2)">x</text><text x="' + (cx2 + 5) + '" y="' + (cy2 - rad2 - 8) + '" font-size="11" fill="var(--ink-2)">y</text>';
+        if (m === 0) o += '<circle cx="' + cx2 + '" cy="' + cy2 + '" r="' + (rad2 * 0.8) + '" fill="rgba(255,168,66,0.3)" stroke="rgb(255,168,66)" stroke-width="1.6"/>';
+        else polys.forEach(function (p) { o += '<path d="' + polyPath(p, cx2, cy2, scP) + '" fill="' + (p.sg > 0 ? 'rgba(255,168,66,0.45)' : 'rgba(70,165,255,0.45)') + '" stroke="' + (p.sg > 0 ? 'rgb(255,168,66)' : 'rgb(70,165,255)') + '" stroke-width="1.6"/>'; });
+        o += '<text x="' + cx2 + '" y="' + (H - 6) + '" font-size="10.5" text-anchor="middle" fill="var(--ink-2)">' + (m === 0 ? 'no φ dependence: a circle' : (m > 0 ? 'cos(' + (am > 1 ? am : '') + 'φ)' : 'sin(' + (am > 1 ? am : '') + 'φ)') + ': ' + (2 * am) + ' petals, ' + am + ' nodal plane' + (am > 1 ? 's' : '')) + '</text>';
+      }
+      o += '</svg>';
+      el.innerHTML = o;
+    }
+  }
+  function drawFactInfo() {
+    var n = s.n, l = s.l, m = s.m, am = Math.abs(m);
+    var ph = s.form === 'complex' ? 'e<sup>i·' + m.toString().replace('-', MINUS) + '·φ</sup>/√2π' : (m === 0 ? '1/√2π' : (m > 0 ? 'cos(' + (am > 1 ? am : '') + 'φ)/√π' : 'sin(' + (am > 1 ? am : '') + 'φ)/√π'));
+    $('#prod').innerHTML = 'ψ<sub>' + n + ',' + l + ',' + m.toString().replace('-', MINUS) + '</sub>(r, θ, φ) = <b>R<sub>' + n + l + '</sub>(r)</b> × <b>Θ<sub>' + l + ',' + am + '</sub>(θ)</b> × <b>' + ph + '</b>';
+    var rows = [
+      ['Radial nodes, n − ℓ − 1', String(n - l - 1)],
+      ['Nodal cones (θ), ℓ − |m|', String(l - am)],
+      ['Nodal planes (φ), |m| (real form)', s.form === 'real' ? String(am) : 'none: only the phase turns'],
+      ['Angular nodes in all, ℓ', String(l)],
+      ['Nodes in all, n − 1', String(n - 1)]
+    ];
+    $('#factkv').innerHTML = rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join('');
+  }
+
+  /* ---------- picture 4: radial ---------- */
+  function drawRadial() {
+    var n = s.n, l = s.l, st = radStats(n, l), rv = st.rv, el = $('#rad'), W = Math.floor(el.clientWidth), H = 260, o, i;
+    if (W >= 180) {
+      var ml = 36, mr = 12, mt = 20, mb = 32, pw = W - ml - mr, ph = H - mt - mb, N = 260, mx = 0, vals = [], rvals = [];
+      for (i = 0; i <= N; i++) { var rr = rv * i / N, R = Rnl(n, l, rr), pv = rr * rr * R * R; vals.push(pv); rvals.push(R); if (pv > mx) mx = pv; }
+      var X = function (r) { return ml + r / rv * pw; }, Y = function (v) { return mt + ph - v / (mx * 1.15) * ph; }, base = mt + ph;
+      o = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" aria-hidden="true">';
+      if (s.ws) { var b = wsBand(n, l); o += '<rect x="' + X(b.r1).toFixed(1) + '" y="' + mt + '" width="' + Math.max(2, X(b.r2) - X(b.r1)).toFixed(1) + '" height="' + ph + '" fill="rgba(255,134,180,0.2)" stroke="#FF86B4" stroke-width="1" stroke-dasharray="3 3"/><text x="' + (X(b.r2) - 3).toFixed(1) + '" y="' + (mt + 12) + '" text-anchor="end" font-size="10" fill="#FF86B4">Sommerfeld ellipse k = ' + (l + 1) + '</text>'; }
+      var d = 'M' + X(0) + ',' + base;
+      for (i = 0; i <= N; i++) d += 'L' + X(rv * i / N).toFixed(1) + ',' + Y(vals[i]).toFixed(1);
+      o += '<path d="' + d + 'L' + (ml + pw) + ',' + base + 'Z" fill="var(--accent-soft)" stroke="var(--disc)" stroke-width="2.4"/>';
+      if (s.showR) { var rm = 0; rvals.forEach(function (v) { rm = Math.max(rm, Math.abs(v)); }); var dR = ''; for (i = 0; i <= N; i++) dR += (i ? 'L' : 'M') + X(rv * i / N).toFixed(1) + ',' + (base - ph * 0.5 - rvals[i] / rm * ph * 0.35).toFixed(1); o += '<path d="' + dR + '" fill="none" stroke="var(--ink)" stroke-width="1.4" stroke-dasharray="5 3" opacity="0.8"/><text x="' + (ml + 4) + '" y="' + (base - ph * 0.5 - 4) + '" font-size="10" fill="var(--ink)">R(r) (dashed)</text>'; }
+      var bx = X(n * n); if (n * n < rv) o += '<line x1="' + bx.toFixed(1) + '" x2="' + bx.toFixed(1) + '" y1="' + mt + '" y2="' + base + '" stroke="#e8a43a" stroke-width="1.8" stroke-dasharray="6 4"/><text x="' + (bx + 4).toFixed(1) + '" y="' + (mt + (s.ws ? 26 : 12)) + '" font-size="10" fill="#e8a43a">Bohr n²</text>';
+      o += '<line x1="' + X(st.mean).toFixed(1) + '" x2="' + X(st.mean).toFixed(1) + '" y1="' + (base - 6) + '" y2="' + base + '" stroke="var(--ink)" stroke-width="3"/><path d="M' + X(st.mean).toFixed(1) + ',' + (base - 8) + 'l-4,-7h8z" fill="var(--ink)"/>';
+      o += axisLine(ml, base, ml + pw, base) + axisLine(ml, mt, ml, base);
+      var ticks = 5, tk, stp = [1, 2, 5, 10, 20, 50, 100].filter(function (q) { return q * ticks >= rv * 0.9; })[0] || 100;
+      for (tk = 0; tk <= rv; tk += stp) o += '<line x1="' + X(tk).toFixed(1) + '" x2="' + X(tk).toFixed(1) + '" y1="' + base + '" y2="' + (base + 4) + '" stroke="var(--ink-2)"/><text x="' + X(tk).toFixed(1) + '" y="' + (base + 16) + '" font-size="10" text-anchor="middle" fill="var(--ink)">' + tk + '</text>';
+      o += '<text x="' + (ml + pw / 2) + '" y="' + (H - 4) + '" font-size="10.5" text-anchor="middle" fill="var(--ink-2)">r  (units of a₀/Z)    ▲ = mean ⟨r⟩</text><text x="' + ml + '" y="13" font-size="10.5" fill="var(--ink-2)">P(r) = r²R²</text></svg>';
+      el.innerHTML = o;
+    }
+    el = $('#veff'); W = Math.floor(el.clientWidth);
+    if (W >= 180) {
+      var tv = veffTurn(n, l), E = tv.E, L = l * (l + 1), ml2 = 40, mr2 = 12, mt2 = 20, mb2 = 32, pw2 = W - ml2 - mr2, ph2 = H - mt2 - mb2;
+      var ymin = 2.6 * E, ymax = -0.4 * ymin, X2 = function (r) { return ml2 + r / rv * pw2; }, Y2 = function (v) { return mt2 + (ymax - clamp(v, ymin, ymax)) / (ymax - ymin) * ph2; };
+      o = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" aria-hidden="true">';
+      var yE = Y2(E), dd = '', first = true;
+      var rEnd = Math.min(tv.r2, rv), ra = Math.max(tv.r1, 0.02), sh = 'M' + X2(ra).toFixed(1) + ',' + yE.toFixed(1) + 'L' + X2(rEnd).toFixed(1) + ',' + yE.toFixed(1);
+      for (i = 40; i >= 0; i--) { var rq = ra + (rEnd - ra) * i / 40, vq = -1 / rq + L / (2 * rq * rq); sh += 'L' + X2(rq).toFixed(1) + ',' + Y2(vq).toFixed(1); }
+      o += '<path d="' + sh + 'Z" fill="var(--accent-soft)" stroke="none"/>';
+      for (i = 1; i <= 300; i++) { var rr2 = rv * i / 300, v = -1 / rr2 + L / (2 * rr2 * rr2); dd += (first ? 'M' : 'L') + X2(rr2).toFixed(1) + ',' + Y2(v).toFixed(1); first = false; }
+      o += '<path d="' + dd + '" fill="none" stroke="var(--ink)" stroke-width="2.2"/>';
+      o += '<line x1="' + ml2 + '" x2="' + (ml2 + pw2) + '" y1="' + yE.toFixed(1) + '" y2="' + yE.toFixed(1) + '" stroke="var(--disc)" stroke-width="2.4"/>';
+      o += '<line x1="' + ml2 + '" x2="' + (ml2 + pw2) + '" y1="' + Y2(0).toFixed(1) + '" y2="' + Y2(0).toFixed(1) + '" stroke="var(--ink-2)" stroke-dasharray="3 4"/>';
+      if (tv.r2 < rv) o += '<line x1="' + X2(tv.r2).toFixed(1) + '" x2="' + X2(tv.r2).toFixed(1) + '" y1="' + (yE - 10).toFixed(1) + '" y2="' + (yE + 10).toFixed(1) + '" stroke="var(--bad)" stroke-width="2"/><text x="' + (X2(tv.r2) + 5).toFixed(1) + '" y="' + (yE - 12).toFixed(1) + '" font-size="10" fill="var(--bad)">turning point</text>';
+      o += '<text x="' + (ml2 + pw2 - 2) + '" y="' + (yE + 15).toFixed(1) + '" font-size="10.5" text-anchor="end" fill="var(--disc)">E = ' + sig(-E * 27.2114 * s.Z * s.Z, 4).replace(/^/, MINUS) + ' eV</text>';
+      o += '<text x="' + (ml2 + 4) + '" y="' + (Y2(0) - 5).toFixed(1) + '" font-size="10" fill="var(--ink-2)">0</text>';
+      o += axisLine(ml2, Y2(ymin), ml2 + pw2, Y2(ymin)) + axisLine(ml2, mt2, ml2, Y2(ymin));
+      var tk2, stp2 = [1, 2, 5, 10, 20, 50, 100].filter(function (q) { return q * 5 >= rv * 0.9; })[0] || 100;
+      for (tk2 = 0; tk2 <= rv; tk2 += stp2) o += '<text x="' + X2(tk2).toFixed(1) + '" y="' + (Y2(ymin) + 14) + '" font-size="10" text-anchor="middle" fill="var(--ink)">' + tk2 + '</text>';
+      o += '<text x="' + (ml2 + pw2 / 2) + '" y="' + (H - 4) + '" font-size="10.5" text-anchor="middle" fill="var(--ink-2)">r  (units of a₀/Z)</text><text x="' + ml2 + '" y="13" font-size="10.5" fill="var(--ink-2)">V<tspan font-size="8" dy="2">eff</tspan><tspan dy="-2">(r) = −Ze²/4πε₀r + ℓ(ℓ+1)ħ²/2mr²</tspan></text></svg>';
+      el.innerHTML = o;
+    }
+  }
+  function drawRadInfo() {
+    var n = s.n, l = s.l, st = radStats(n, l), tv = veffTurn(n, l), Z = s.Z, unit = A0PM / Z, b = wsBand(n, l);
+    var pOut = probBeyond(n, l, tv.r2);
+    var rows = [
+      ['Bohr radius n²a₀/Z', fmtLen(n * n * unit)],
+      ['Most probable distance', fmtLen(st.rpeak * unit) + ' (' + sig(st.rpeak, 3) + ' a₀/Z)'],
+      ['Mean distance ⟨r⟩ = (a₀/2Z)[3n² − ℓ(ℓ+1)]', fmtLen(meanR(n, l) * unit) + ' (' + sig(meanR(n, l), 3) + ' a₀/Z)'],
+      ['Check: ⟨r⟩ by numerical integration', sig(st.mean, 4) + ' a₀/Z'],
+      ['Classically allowed range from V<sub>eff</sub>', sig(tv.r1, 3) + ' to ' + sig(tv.r2, 3) + ' a₀/Z'],
+      ['Chance of being beyond that range', sig(pOut * 100, 3) + ' %'],
+      ['Sommerfeld orbit (k = ℓ + 1): a, b', fmtLen(b.a * unit) + ', ' + fmtLen(b.b * unit)],
+      ['Total probability (should be 1)', sig(st.norm, 5)],
+      ['Energy', MINUS + sig(E0 * Z * Z / (n * n), 5) + ' eV (n only)']
+    ];
+    $('#radkv').innerHTML = rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join('');
+  }
+
+  /* ---------- picture 5: levels ---------- */
+  function drawLevels() {
+    var el = $('#lev'), W = Math.floor(el.clientWidth); if (W < 220) return;
+    var H = 330, ml = 96, mr = 10, mt = 16, mb = 26, NM = 6, LC = 6, cw = (W - ml - mr) / LC, Z = s.Z, n = s.n, l = s.l;
+    var Y = function (k) { return mt + (1 / k) * (H - mt - mb - 10) + 8 * 0; };
+    var o = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" aria-hidden="true">', k, j;
+    for (j = 0; j < LC; j++) o += '<text x="' + (ml + (j + 0.5) * cw).toFixed(1) + '" y="' + (H - 8) + '" font-size="12" text-anchor="middle" fill="var(--ink)">' + LET.charAt(j) + ' (ℓ = ' + j + ')</text>';
+    var sel = { x: 0, y: 0 };
+    for (k = 1; k <= NM; k++) {
+      var y = Y(k);
+      if (k <= 4) o += '<text x="' + (ml - 8) + '" y="' + (y + 4).toFixed(1) + '" font-size="10.5" text-anchor="end" fill="var(--ink)">n=' + k + '</text><text x="4" y="' + (y + 4).toFixed(1) + '" font-size="9.5" fill="var(--ink-2)">' + MINUS + sig(E0 * Z * Z / (k * k), 3) + ' eV</text>';
+      else if (k === 5) o += '<text x="4" y="' + (Y(6) - 16).toFixed(1) + '" font-size="9.5" fill="var(--ink-2)">n = 5 and 6 are squeezed together near ' + MINUS + sig(E0 * Z * Z / 25, 2) + ' eV (click a line to select it)</text>';
+      o += '<line x1="' + ml + '" x2="' + (W - mr) + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '" stroke="var(--grid)" stroke-width="1"/>';
+    }
+    var trans = [];
+    for (k = 1; k <= NM; k++) for (j = 0; j < Math.min(k, LC); j++) {
+      var x0 = ml + j * cw + cw * 0.18, x1 = ml + (j + 1) * cw - cw * 0.18, y2 = Y(k), on = k === n && j === l;
+      o += '<g data-n="' + k + '" data-l="' + j + '" style="cursor:pointer"><rect x="' + (x0 - 4).toFixed(1) + '" y="' + (y2 - 9).toFixed(1) + '" width="' + (x1 - x0 + 8).toFixed(1) + '" height="18" fill="transparent"/>' +
+        '<line x1="' + x0.toFixed(1) + '" x2="' + x1.toFixed(1) + '" y1="' + y2.toFixed(1) + '" y2="' + y2.toFixed(1) + '" stroke="' + (on ? 'var(--disc)' : 'var(--ink)') + '" stroke-width="' + (on ? 4 : 2) + '"/>' +
+        ((k <= 4 || on) ? '<text x="' + ((x0 + x1) / 2).toFixed(1) + '" y="' + (y2 - 5).toFixed(1) + '" font-size="9.5" text-anchor="middle" fill="' + (on ? 'var(--disc)' : 'var(--ink-2)') + '">' + k + LET.charAt(j) + (k <= 4 ? ' ×' + (2 * j + 1) : '') + '</text>' : '') + '</g>';
+      if (on) sel = { x: (x0 + x1) / 2, y: y2 };
+    }
+    for (k = 1; k < n; k++) for (j = l - 1; j <= l + 1; j += 2) {
+      if (j < 0 || j > k - 1 || j >= LC) continue;
+      var xt = ml + j * cw + cw / 2, yt = Y(k), lam = 1e9 / (RYD * Z * Z * (1 / (k * k) - 1 / (n * n))), col = bruton(lam);
+      o += '<line x1="' + sel.x.toFixed(1) + '" y1="' + sel.y.toFixed(1) + '" x2="' + xt.toFixed(1) + '" y2="' + yt.toFixed(1) + '" stroke="' + (lam >= 380 && lam <= 750 ? col : 'var(--ink-2)') + '" stroke-width="2.2" opacity="0.9"/><circle cx="' + xt.toFixed(1) + '" cy="' + yt.toFixed(1) + '" r="3" fill="' + (lam >= 380 && lam <= 750 ? col : 'var(--ink-2)') + '"/>';
+      trans.push({ k: k, j: j, lam: lam });
+    }
+    o += '</svg>';
+    el.innerHTML = o;
+    var tb = '';
+    if (!trans.length) tb = '<tr><td colspan="3" style="text-align:left;white-space:normal;color:var(--ink-2)">' + (n === 1 ? 'The 1s level is the ground state: nothing is lower.' : 'No lower level with ℓ differing by one.') + '</td></tr>';
+    trans.sort(function (a, b) { return a.lam - b.lam; }).forEach(function (t) {
+      var reg = t.lam < 10 ? 'X-ray' : t.lam < 380 ? 'Ultraviolet' : t.lam <= 750 ? 'Visible' : 'Infrared';
+      tb += '<tr><td>' + n + LET.charAt(l) + ' → ' + t.k + LET.charAt(t.j) + ' (Δℓ = ' + (t.j - l > 0 ? '+1' : MINUS + '1') + ')</td><td>' + (t.lam >= 1000 ? sig(t.lam / 1000, 4) + ' µm' : sig(t.lam, 4) + ' nm') + '</td><td><span style="display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;background:' + (reg === 'Visible' ? bruton(t.lam) : 'var(--ink-2)') + '"></span>' + reg + '</td></tr>';
+    });
+    $('#trtab tbody').innerHTML = tb;
+  }
+
+  /* ---------- controls ---------- */
+  var M = {};
+  function buildSegs() {
+    var i, h = '';
+    for (i = 1; i <= 6; i++) h += '<button type="button" data-n="' + i + '" aria-pressed="' + (i === s.n) + '">' + i + '</button>';
+    $('#nseg').innerHTML = h; h = '';
+    for (i = 0; i < s.n; i++) h += '<button type="button" data-l="' + i + '" aria-pressed="' + (i === s.l) + '">' + LET.charAt(i) + ' ' + i + '</button>';
+    $('#lseg').innerHTML = h; h = '';
+    for (i = -s.l; i <= s.l; i++) h += '<button type="button" data-m="' + i + '" aria-pressed="' + (i === s.m) + '">' + String(i).replace('-', MINUS) + '</button>';
+    $('#mseg').innerHTML = h;
+    var z = ''; [1, 2, 3, 10, 26, 92].forEach(function (q) { z += '<button type="button" class="pb" data-z="' + q + '" aria-pressed="' + (q === s.Z) + '">' + SYM[q - 1] + '<small>Z = ' + q + '</small></button>'; });
+    $('#zpre').innerHTML = z;
+  }
+  function syncControls() {
+    $('#in-z').value = s.Z; $('#sl-z').value = s.Z; $('#zname').textContent = ionName(s.Z) + (s.Z === 1 ? ' (hydrogen atom)' : '');
+    $$('#zpre .pb').forEach(function (b) { b.setAttribute('aria-pressed', String(+b.getAttribute('data-z') === s.Z)); });
+    $$('#fseg button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-f') === s.form)); });
+    $('#fhint').textContent = s.form === 'real' ? 'Real: m > 0 gives the cos(mφ) form and m < 0 the sin(|m|φ) form.' : 'Complex: states with a definite L_z = mħ (colour shows the phase).';
+    $('#sel-pl').value = s.plane;
+    $('#t-bohr').setAttribute('aria-pressed', String(s.bohr)); $('#t-spin').setAttribute('aria-pressed', String(s.spin));
+    $('#t-ws').setAttribute('aria-pressed', String(s.ws)); $('#t-R').setAttribute('aria-pressed', String(s.showR));
+    $('#play').setAttribute('aria-pressed', String(s.play)); $('#play').textContent = s.play ? 'Pause' : 'Play';
+    $('#sl-el').value = s.el; $('#sl-ring').value = s.rm;
+    $$('#tabseg button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-tab') === s.tab)); });
+    $('#boxpane').hidden = s.tab !== 'box'; $('#ringpane').hidden = s.tab !== 'ring';
+  }
+  function bestPlane() {                        // pick the plane that shows the most of the orbital
+    var best = 'xz', bv = -1, pls = ['xz', 'yz', 'xy', 'dg'], q, i, j, rv = radStats(s.n, s.l).rv * 0.6;
+    for (q = 0; q < 4; q++) {
+      var mx = 0;
+      for (j = -6; j <= 6; j++) for (i = -6; i <= 6; i++) {
+        var u = i / 6 * rv, v = j / 6 * rv, x = 0, y = 0, z = 0;
+        if (pls[q] === 'xz') { x = u; z = v; } else if (pls[q] === 'xy') { x = u; y = v; } else if (pls[q] === 'dg') { x = u * 0.70711; y = x; z = v; } else { y = u; z = v; }
+        var p = psi(s.n, s.l, s.m, s.form, x, y, z), d = p[0] * p[0] + p[1] * p[1]; if (d > mx) mx = d;
+      }
+      if (mx > bv * 1.0001) { bv = mx; best = pls[q]; }
+    }
+    s.plane = best;
+  }
+  function setOrbital(o) {
+    if (o.n != null) s.n = clamp(Math.round(o.n), 1, 6);
+    if (s.l > s.n - 1) s.l = s.n - 1;
+    if (o.l != null) s.l = clamp(Math.round(o.l), 0, s.n - 1);
+    if (Math.abs(s.m) > s.l) s.m = clamp(s.m, -s.l, s.l);
+    if (o.m != null) s.m = clamp(Math.round(o.m), -s.l, s.l);
+    if (o.form) s.form = o.form;
+    if (o.plane) s.plane = o.plane; else bestPlane();
+    buildSegs(); renderOrbital();
+  }
+  function renderOrbital() {
+    syncControls(); sampleCloud(); computeSlice();
+    drawOrbChips(); drawLegend(); drawSlice(); drawCloud(); drawFactors(); drawFactInfo(); drawRadial(); drawRadInfo(); drawLevels();
+  }
+  function renderWaves() { syncControls(); drawBoxStatic(); drawRingStatic(); updateBox(); updateRing(); }
+  function render() { renderWaves(); renderOrbital(); ensureLoop(); }
+  function frame(now) {
+    raf = 0;
+    var dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (s.play) { s.t += dt; if (s.spin) s.yaw += dt * 0.45; }
+    if (s.tab === 'box') updateBox(); else updateRing();
+    drawCloud();
+    if (s.play && !document.hidden) raf = requestAnimationFrame(frame);
+  }
+  function ensureLoop() { if (s.play && !raf) { last = performance.now(); raf = requestAnimationFrame(frame); } }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) ensureLoop(); });
+
+  $('#nseg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) setOrbital({ n: +b.getAttribute('data-n') }); });
+  $('#lseg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) setOrbital({ l: +b.getAttribute('data-l') }); });
+  $('#mseg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) setOrbital({ m: +b.getAttribute('data-m') }); });
+  $('#fseg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) setOrbital({ form: b.getAttribute('data-f') }); });
+  $('#zpre').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { s.Z = +b.getAttribute('data-z'); buildSegs(); renderOrbital(); } });
+  $('#sl-z').addEventListener('input', function () { s.Z = +this.value; buildSegs(); renderOrbital(); });
+  $('#in-z').addEventListener('change', function () { var v = num(this.value); if (isFinite(v)) { s.Z = clamp(Math.round(v), 1, 92); buildSegs(); renderOrbital(); } else syncControls(); });
+  $('#in-z').addEventListener('keydown', function (e) { if (e.key === 'Enter') this.blur(); });
+  $('#sel-pl').addEventListener('change', function () { s.plane = this.value; renderOrbital(); });
+  $('#t-bohr').addEventListener('click', function () { s.bohr = !s.bohr; syncControls(); drawLegend(); drawSlice(); });
+  $('#t-spin').addEventListener('click', function () { s.spin = !s.spin; syncControls(); });
+  $('#t-ws').addEventListener('click', function () { s.ws = !s.ws; syncControls(); drawRadial(); });
+  $('#t-R').addEventListener('click', function () { s.showR = !s.showR; syncControls(); drawRadial(); });
+  $('#play').addEventListener('click', function () { s.play = !s.play; syncControls(); ensureLoop(); });
+  $('#sl-el').addEventListener('input', function () { s.el = +this.value; drawCloud(); });
+  $('#sl-ring').addEventListener('input', function () { s.rm = +this.value; drawRingStatic(); updateRing(); });
+  $('#snap').addEventListener('click', function () { s.rm = Math.max(0, Math.round(s.rm / 100)) * 100 || 100; syncControls(); drawRingStatic(); updateRing(); });
+  $('#tabseg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { s.tab = b.getAttribute('data-tab'); syncControls(); renderWaves(); } });
+  $('#blev').addEventListener('click', function (e) { var g = e.target.closest('[data-bn]'); if (g) { s.bn = +g.getAttribute('data-bn'); drawBoxStatic(); updateBox(); } });
+  $('#lev').addEventListener('click', function (e) { var g = e.target.closest('[data-n]'); if (g) setOrbital({ n: +g.getAttribute('data-n'), l: +g.getAttribute('data-l') }); });
+  var drag = null, cvC = $('#cv-cloud');
+  cvC.addEventListener('pointerdown', function (e) { drag = { x: e.clientX, yaw: s.yaw, id: e.pointerId }; try { cvC.setPointerCapture(e.pointerId); } catch (x) {} });
+  cvC.addEventListener('pointermove', function (e) { if (drag) { s.yaw = drag.yaw + (e.clientX - drag.x) * 0.012; drawCloud(); } });
+  cvC.addEventListener('pointerup', function () { drag = null; }); cvC.addEventListener('pointercancel', function () { drag = null; });
+
+  var widths = {};
+  if (window.ResizeObserver) {
+    var ro = new ResizeObserver(function (es) {
+      es.forEach(function (en) {
+        var w = Math.floor(en.contentRect.width), id = en.target.id; if (widths[id] === w) return; widths[id] = w;
+        if (id === 'bpsi' || id === 'bprob' || id === 'blev') { drawBoxStatic(); updateBox(); }
+        else if (id === 'ring' || id === 'unroll') { drawRingStatic(); updateRing(); }
+        else if (id === 'sliceWrap') drawSlice(); else if (id === 'cloudWrap') drawCloud();
+        else if (id === 'fR' || id === 'fT' || id === 'fP') drawFactors();
+        else if (id === 'rad' || id === 'veff') drawRadial(); else if (id === 'lev') drawLevels();
+      });
+    });
+    ['#bpsi', '#bprob', '#blev', '#ring', '#unroll', '#sliceWrap', '#cloudWrap', '#fR', '#fT', '#fP', '#rad', '#veff', '#lev'].forEach(function (q) { ro.observe($(q)); });
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { render(); });
+
+  window.Schro = {
+    Rnl: Rnl, Th: Th, Yang: Yang, radStats: radStats, meanR: meanR, veffTurn: veffTurn, probBeyond: probBeyond, nodesRadial: nodesRadial, wsBand: wsBand, psi: psi,
+    snapshot: function () { var tv = veffTurn(s.n, s.l); return { n: s.n, l: s.l, m: s.m, form: s.form, Z: s.Z, plane: s.plane, tab: s.tab, bn: s.bn, rm: s.rm / 100, ws: s.ws, bohr: s.bohr, pBeyond: probBeyond(s.n, s.l, tv.r2) }; },
+    set: function (o) {
+      if (o.tab) s.tab = o.tab; if (o.bn != null) s.bn = clamp(o.bn, 1, 6); if (o.rm != null) s.rm = Math.round(o.rm * 100);
+      if (o.Z != null) s.Z = clamp(Math.round(o.Z), 1, 92); if (o.ws != null) s.ws = !!o.ws; if (o.play != null) s.play = !!o.play; if (o.t != null) s.t = o.t;
+      if (o.spin != null) s.spin = !!o.spin;
+      s.m = o.m != null ? o.m : s.m; setOrbital({ n: o.n, l: o.l, m: o.m, form: o.form, plane: o.plane });
+      renderWaves();
+    }
+  };
+  s.rm = Math.round(2.5 * 100);
+  buildSegs(); render();
+})();
+</script>
+
+<script>
+(function () {
+  'use strict';
+  var A = window.Atlas, S = window.Schro, MINUS = '−';
+  A.top('schro', [['simulate', 'Simulate'], ['theory', 'Theory'], ['formulae', 'Formulae'], ['practice', 'Practice']]);
+  function g3(x) { return String(Number(x.toPrecision(3))).replace('-', MINUS); }
+  var LET = 'spdfgh';
+  function nm(n, l) { return n + LET.charAt(l); }
+
+  var problems = [
+    { id: 't1', group: 'Theory', kind: 'mcq',
+      q: 'In Schrödinger\'s treatment, where do the whole-number quantum numbers come from?',
+      options: ['From the requirement that the wave function is finite, smooth and single-valued, so only waves that fit the situation survive', 'From a rule that is assumed, ∮ p dq = nh', 'From the electron moving in circles', 'From the electron\'s spin'],
+      answer: 0,
+      explain: 'Solving the equation gives many mathematical solutions, but only some of them are finite everywhere and single-valued. Those that survive have n, ℓ and m as whole numbers. Nothing was assumed, in contrast with Bohr and Sommerfeld.' },
+
+    { id: 't2', group: 'Theory', random: true, make: function () {
+        var L = A.pick([0.1, 0.2, 0.5, 1, 2]), n = A.pick([1, 2, 3]), E = 0.376 * n * n / (L * L);
+        return { kind: 'num', unit: 'eV', answer: E, rel: 0.02,
+          q: 'An electron is in the state n = ' + n + ' of a box of width ' + L + ' nm. Find its energy. (E<sub>n</sub> = n²h²/8mL²; h²/8m = 0.376 eV nm² for an electron.)',
+          hint: 'E = n² × 0.376 / L², with L in nm.',
+          explain: 'E = ' + n + '² × 0.376 / ' + L + '² = <b>' + g3(E) + ' eV</b>.' };
+      } },
+
+    { id: 't3', group: 'Theory', random: true, make: function () {
+        var n = A.pick([2, 3, 4, 5]);
+        return { kind: 'num', unit: 'nodes', answer: n - 1, rel: 0, abs: 0.5,
+          q: 'How many nodes (points inside the box where ψ = 0) does the state n = ' + n + ' of a particle in a box have?',
+          hint: 'The wave has n half-wavelengths between the walls.',
+          explain: 'ψ = √(2/L) sin(nπx/L) is zero at x = L/n, 2L/n, …, so there are <b>' + (n - 1) + '</b> nodes inside the box (not counting the walls).' };
+      } },
+
+    { id: 't4', group: 'Theory', kind: 'mcq',
+      q: 'Why must the magnetic quantum number m be a whole number?',
+      options: ['Because e^{imφ} must have the same value at φ and φ + 2π: a wave going round a ring must join up with itself', 'Because the electron has to spin an integer number of times', 'Because the energy depends on m²', 'Because Bohr said so'],
+      answer: 0,
+      explain: 'The points φ and φ + 2π are the same point of space and ψ has only one value there. That needs e^{i2πm} = 1, so m = 0, ±1, ±2, …' },
+
+    { id: 't5', group: 'Theory', random: true, make: function () {
+        var l = A.pick([1, 2, 3, 4]);
+        return { kind: 'num', unit: 'states', answer: 2 * l + 1, rel: 0, abs: 0.5,
+          q: 'How many different values of m (and so how many different orbitals) are there for ℓ = ' + l + '?',
+          hint: 'm runs from ' + MINUS + 'ℓ to +ℓ in steps of 1.',
+          explain: 'm = ' + MINUS + l + ', …, 0, …, +' + l + ' gives 2ℓ + 1 = <b>' + (2 * l + 1) + '</b> values.' };
+      } },
+
+    { id: 't6', group: 'Theory', random: true, make: function () {
+        var n = A.pick([2, 3, 4, 5, 6]);
+        return { kind: 'num', unit: 'states', answer: n * n, rel: 0, abs: 0.5,
+          q: 'How many orbitals (different combinations of ℓ and m, spin not counted) share the energy of the level n = ' + n + ' in hydrogen?',
+          hint: 'Add 2ℓ + 1 for ℓ = 0, 1, …, n ' + MINUS + ' 1.',
+          explain: 'Σ(2ℓ + 1) from ℓ = 0 to n ' + MINUS + ' 1 = n² = <b>' + (n * n) + '</b>. With spin there are twice as many, ' + (2 * n * n) + '.' };
+      } },
+
+    { id: 't7', group: 'Theory', random: true, make: function () {
+        var l = A.pick([1, 2, 3, 4]), L = Math.sqrt(l * (l + 1));
+        return { kind: 'num', unit: 'ħ', answer: L, rel: 0.01,
+          q: 'What is the magnitude of the orbital angular momentum of an electron with ℓ = ' + l + ', in units of ħ?',
+          hint: '|L| = √(ℓ(ℓ + 1)) ħ.',
+          explain: '|L| = √(' + l + ' × ' + (l + 1) + ') ħ = <b>' + g3(L) + ' ħ</b>. It is not ℓħ.' };
+      } },
+
+    { id: 't8', group: 'Theory', random: true, make: function () {
+        var l = A.pick([1, 2, 3]), th = Math.acos(l / Math.sqrt(l * (l + 1))) * 180 / Math.PI;
+        return { kind: 'num', unit: '°', answer: th, rel: 0.01,
+          q: 'The z-component of the angular momentum can be at most ℓħ, while |L| = √(ℓ(ℓ+1)) ħ. For ℓ = ' + l + ', what is the smallest possible angle between L and the z-axis?',
+          hint: 'cos θ = L<sub>z</sub>/|L| with L<sub>z</sub> = ℓħ.',
+          explain: 'cos θ = ' + l + '/√(' + l + ' × ' + (l + 1) + ') = ' + g3(l / Math.sqrt(l * (l + 1))) + ', so θ = <b>' + g3(th) + '°</b>. L can never point exactly along z.' };
+      } },
+
+    { id: 't9', group: 'Theory', kind: 'mcq',
+      q: 'The ground state of hydrogen has ℓ = 0. What does Schrödinger\'s model say about its angular momentum, compared with Bohr\'s?',
+      options: ['It is exactly zero (a round cloud), whereas Bohr\'s ground state has ħ', 'It is ħ, the same as Bohr\'s', 'It is √2 ħ', 'It is undefined'],
+      answer: 0,
+      explain: 'For ℓ = 0, |L| = √(0 × 1) ħ = 0, which agrees with experiment. Bohr\'s ground state, with L = ħ, was therefore wrong in this respect.' },
+
+    { id: 't10', group: 'Theory', random: true, make: function () {
+        var c = A.pick([[2, 0], [3, 0], [3, 1], [4, 0], [4, 1], [4, 2], [5, 2], [5, 3]]);
+        return { kind: 'num', unit: 'nodes', answer: c[0] - c[1] - 1, rel: 0, abs: 0.5,
+          q: 'How many radial nodes (spherical surfaces where R = 0, not counting r = 0 or infinity) does the ' + nm(c[0], c[1]) + ' orbital have?',
+          hint: 'n<sub>r</sub> = n ' + MINUS + ' ℓ ' + MINUS + ' 1.',
+          explain: 'n ' + MINUS + ' ℓ ' + MINUS + ' 1 = ' + c[0] + ' ' + MINUS + ' ' + c[1] + ' ' + MINUS + ' 1 = <b>' + (c[0] - c[1] - 1) + '</b>.' };
+      } },
+
+    { id: 't11', group: 'Theory', kind: 'mcq',
+      q: 'The orbital p<sub>x</sub> is a dumbbell along the x-axis. Which statement is true?',
+      options: ['It is a mixture of m = +1 and m = ' + MINUS + '1, so L<sub>z</sub> has no single sharp value', 'It is the state m = +1', 'It is the state m = 0', 'It has ℓ = 0'],
+      answer: 0,
+      explain: 'p<sub>x</sub> ∝ sin θ cos φ = (Y<sub>1,' + MINUS + '1</sub> ' + MINUS + ' Y<sub>1,1</sub>)/√2 (up to a constant). It is a standing wave, with no circulation about the z-axis. The states m = ±1 themselves are doughnuts.' },
+
+    { id: 't12', group: 'Theory', kind: 'num', unit: '°', rel: 0.01,
+      q: 'The d<sub>z²</sub> orbital has Θ ∝ 3cos²θ ' + MINUS + ' 1. At what polar angle θ (between 0° and 90°) does it have its nodal cone?',
+      answer: Math.acos(1 / Math.sqrt(3)) * 180 / Math.PI,
+      hint: 'Solve 3cos²θ ' + MINUS + ' 1 = 0.',
+      explain: 'cos²θ = 1/3, so θ = <b>54.7°</b> (the other cone is at 125.3°).' },
+
+    { id: 't13', group: 'Theory', random: true, make: function () {
+        var c = A.pick([[1, 0], [2, 0], [2, 1], [3, 0], [3, 1], [3, 2], [4, 3]]), Z = A.pick([1, 2, 3]), r = 52.9 / Z * (3 * c[0] * c[0] - c[1] * (c[1] + 1)) / 2;
+        return { kind: 'num', unit: 'pm', answer: r, rel: 0.02,
+          q: 'Find the mean distance ⟨r⟩ of the ' + nm(c[0], c[1]) + ' electron from the nucleus in a hydrogen-like ion with Z = ' + Z + '. (a₀ = 52.9 pm; ⟨r⟩ = (a₀/2Z)[3n² ' + MINUS + ' ℓ(ℓ+1)])',
+          hint: 'Put n = ' + c[0] + ' and ℓ = ' + c[1] + ' in the formula.',
+          explain: '⟨r⟩ = (52.9/' + (2 * Z) + ') × [3 × ' + c[0] + '² ' + MINUS + ' ' + c[1] + ' × ' + (c[1] + 1) + '] = <b>' + g3(r) + ' pm</b>.' };
+      } },
+
+    { id: 't14', group: 'Theory', kind: 'mcq',
+      q: 'For the 1s state, the density |ψ|² is greatest at the nucleus, yet the most probable distance of the electron is a₀. Why?',
+      options: ['P(r) = 4πr²|ψ|² includes the volume of the shell, 4πr² dr, which is zero at r = 0', 'Because the electron is repelled by the nucleus', 'Because ψ changes sign at a₀', 'Because the density formula is wrong near r = 0'],
+      answer: 0,
+      explain: 'Density is the probability per unit volume. A thin shell at radius r holds 4πr² dr of volume, so P(r) = 4πr²|ψ|² rises from zero, reaches its peak at a₀ and then falls.' },
+
+    { id: 't15', group: 'Theory', kind: 'num', unit: '', rel: 0.01, abs: 0.002,
+      q: 'For the 1s state, the probability of finding the electron farther than a₀/Z from the nucleus is ∫ 4x²e<sup>' + MINUS + '2x</sup> dx from x = 1 to ∞ = 5e<sup>' + MINUS + '2</sup>. Give this probability as a number between 0 and 1.',
+      answer: 5 * Math.exp(-2),
+      hint: 'Evaluate 5 × e<sup>' + MINUS + '2</sup>, with e<sup>' + MINUS + '2</sup> = 0.1353.',
+      explain: '5 × 0.1353 = <b>0.677</b>: the electron spends more than two-thirds of its time farther out than Bohr\'s orbit.' },
+
+    { id: 't16', group: 'Theory', kind: 'mcq',
+      q: 'Which of these transitions is allowed for an electric-dipole photon (Δℓ = ±1)?',
+      options: ['3d → 2p', '3d → 2s', '2s → 1s', '3p → 2p'],
+      answer: 0,
+      explain: '3d → 2p has Δℓ = ' + MINUS + '1: allowed (this is the red Hα line). 3d → 2s has Δℓ = ' + MINUS + '2, 2s → 1s has Δℓ = 0, and 3p → 2p has Δℓ = 0: all forbidden.' },
+
+    { id: 't17', group: 'Theory', random: true, make: function () {
+        var Z = A.pick([1, 2, 3]), c = A.pick([[2, 1], [3, 2], [4, 2], [5, 2], [3, 1]]), n1 = c[0], n2 = c[1], R = 1.0974e7;
+        var inv = R * Z * Z * (1 / (n2 * n2) - 1 / (n1 * n1)), lam = 1e9 / inv;
+        return { kind: 'num', unit: 'nm', answer: lam, rel: 0.01,
+          q: 'A hydrogen-like ion with Z = ' + Z + ' jumps from n = ' + n1 + ' to n = ' + n2 + '. Find the wavelength of the photon. (R = 1.097 × 10⁷ m⁻¹)',
+          hint: '1/λ = R Z² (1/n<sub>2</sub>² ' + MINUS + ' 1/n<sub>1</sub>²), where n<sub>2</sub> is the lower level.',
+          explain: '1/λ = 1.097 × 10⁷ × ' + Z + '² × (1/' + n2 + '² ' + MINUS + ' 1/' + n1 + '²), so λ = <b>' + g3(lam) + ' nm</b>. Energies depend on n only, so this is exactly Bohr\'s answer.' };
+      } },
+
+    { id: 't18', group: 'Theory', kind: 'order',
+      q: 'Put the steps that take us from Schrödinger\'s equation to the quantum numbers in order.',
+      steps: [
+        'Write the equation in spherical coordinates with V = ' + MINUS + 'K/r',
+        'Substitute ψ = R(r)Θ(θ)Φ(φ) and separate it into three ordinary equations, using separation constants ℓ(ℓ+1) and m²',
+        'Solve for Φ: single-valued e^{imφ} forces m to be a whole number',
+        'Solve for Θ by a power series in cos θ: finiteness on the z-axis forces the series to stop, so ℓ = 0, 1, 2, …, and |m| ≤ ℓ',
+        'Solve for R by a series in r: finiteness at large r forces the series to stop, so n = n<sub>r</sub> + ℓ + 1',
+        'Read off E = ' + MINUS + '13.6 Z²/n² eV and build the cloud from |R|²|Θ|²|Φ|²'
+      ],
+      explain: 'The three equations are solved one after another. Each "series must stop" or "must join up" condition gives one quantum number. The energy comes from the radial one.' },
+
+    { id: 't19', group: 'Theory', kind: 'mcq',
+      q: 'In a picture of an orbital, one lobe is orange and the other blue. What does this mean?',
+      options: ['The wave function has opposite signs (phases) in the two lobes. It does not mean opposite charges.', 'The orange lobe has a positive charge and the blue lobe a negative charge', 'The electron is spinning up in one lobe and down in the other', 'The blue lobe is empty'],
+      answer: 0,
+      explain: 'Only |ψ|² can be measured, and it is the same in both lobes of a p orbital. The sign matters when two orbitals overlap (chemical bonds form when signs match).' },
+
+    /* ---------- practical ---------- */
+    { id: 'p1', group: 'Practical', kind: 'task',
+      q: 'In picture 1, show the standing wave of a particle in a box with n = 4.',
+      setupLabel: 'Load box, n = 2',
+      setup: function () { S.set({ tab: 'box', bn: 2 }); },
+      hint: 'Choose the "Wave in a box" tab and press the n = 4 button.',
+      check: function () {
+        var s = S.snapshot();
+        if (s.tab !== 'box') return { ok: false, msg: 'Open the "Wave in a box" tab.' };
+        if (s.bn !== 4) return { ok: false, msg: 'The box is showing n = ' + s.bn + '. Choose n = 4.' };
+        return { ok: true, msg: 'n = 4 has four half-wavelengths and three nodes.' };
+      },
+      explain: 'n = 4: the box holds four half-wavelengths, there are three nodes, and E<sub>4</sub> = 16 E₁.' },
+
+    { id: 'p2', group: 'Practical', kind: 'task',
+      q: 'On the ring, make the wave fit exactly 3 wavelengths round the circle (use the slider, then Snap, or just set it).',
+      setupLabel: 'Load ring, 2.5 wavelengths',
+      setup: function () { S.set({ tab: 'ring', rm: 2.5 }); },
+      hint: 'A wave with a whole number of wavelengths joins up with itself. The note under the picture tells you whether it does.',
+      check: function () {
+        var s = S.snapshot();
+        if (s.tab !== 'ring') return { ok: false, msg: 'Open the "Wave round a ring" tab.' };
+        if (Math.abs(s.rm - 3) > 0.011) return { ok: false, msg: 'Now the ring has ' + s.rm.toFixed(2) + ' wavelengths. You need exactly 3.' };
+        return { ok: true, msg: 'Exactly 3 wavelengths: the wave joins up, m = 3 and L<sub>z</sub> = 3ħ.' };
+      },
+      explain: 'Only whole numbers of wavelengths fit. That is m = 3, with L<sub>z</sub> = 3ħ.' },
+
+    { id: 'p3', group: 'Practical', kind: 'task',
+      q: 'Show the real 3d orbital that has its lobes pointing along the z-axis with a belt round the middle (d<sub>z²</sub>, hydrogen).',
+      setupLabel: 'Load 2s',
+      setup: function () { S.set({ Z: 1, n: 2, l: 0, m: 0, form: 'real' }); },
+      hint: 'n = 3, ℓ = 2, m = 0, real form.',
+      check: function () {
+        var s = S.snapshot();
+        if (s.n !== 3) return { ok: false, msg: 'Choose n = 3.' };
+        if (s.l !== 2) return { ok: false, msg: 'This is a d orbital: ℓ = 2.' };
+        if (s.m !== 0) return { ok: false, msg: 'For d<sub>z²</sub>, m = 0.' };
+        if (s.form !== 'real') return { ok: false, msg: 'Use the real form.' };
+        return { ok: true, msg: '3d with m = 0: two lobes along z and a belt, separated by cones at 54.7°.' };
+      },
+      explain: 'ℓ = 2, m = 0 gives Θ ∝ 3cos²θ ' + MINUS + ' 1: two lobes of one sign on the z-axis and a ring of the opposite sign, with nodal cones at 54.7°.' },
+
+    { id: 'p4', group: 'Practical', kind: 'task',
+      q: 'Show the doughnut-shaped state of a 2p electron that carries L<sub>z</sub> = +ħ.',
+      setupLabel: 'Load 2p (real, m = 0)',
+      setup: function () { S.set({ Z: 1, n: 2, l: 1, m: 0, form: 'real' }); },
+      hint: 'A doughnut has circulation, so it is the complex form with m = +1.',
+      check: function () {
+        var s = S.snapshot();
+        if (s.n !== 2 || s.l !== 1) return { ok: false, msg: 'Choose the 2p orbital: n = 2, ℓ = 1.' };
+        if (s.form !== 'complex') return { ok: false, msg: 'Switch to the complex form. The real form is a standing-wave mixture of ±m.' };
+        if (s.m !== 1) return { ok: false, msg: 'L<sub>z</sub> = +ħ needs m = +1.' };
+        return { ok: true, msg: 'The complex m = +1 state is a doughnut whose phase turns once round the z-axis.' };
+      },
+      explain: 'ψ ∝ sin θ e^{iφ} is the m = +1 state. It is symmetric about z, with a phase that turns once round it, which is the circulation that carries L<sub>z</sub> = +ħ.' },
+
+    { id: 'p5', group: 'Practical', kind: 'num', unit: 'nodes', rel: 0, abs: 0.5,
+      q: 'Select n = 4 and ℓ = 1 (hydrogen). How many radial nodes does the picture of R(r) show?',
+      setupLabel: 'Load 4p',
+      setup: function () { S.set({ Z: 1, n: 4, l: 1, m: 0, form: 'real' }); },
+      answer: function () { return S.nodesRadial(4, 1); },
+      hint: 'Look at picture 3, or use n ' + MINUS + ' ℓ ' + MINUS + ' 1.',
+      explain: 'n ' + MINUS + ' ℓ ' + MINUS + ' 1 = 4 ' + MINUS + ' 1 ' + MINUS + ' 1 = <b>2</b> spherical nodes.' },
+
+    { id: 'p6', group: 'Practical', kind: 'num', unit: 'a₀', rel: 0.03,
+      q: 'Select the 3d orbital in hydrogen (n = 3, ℓ = 2). In picture 4, where is the peak of the radial probability? Give it in units of a₀.',
+      setupLabel: 'Load 3d',
+      setup: function () { S.set({ Z: 1, n: 3, l: 2, m: 0, form: 'real' }); },
+      answer: function () { return S.radStats(3, 2).rpeak; },
+      hint: 'For ℓ = n ' + MINUS + ' 1 the peak is at the Bohr radius n²a₀. The panel under the plot shows it.',
+      explain: 'For ℓ = n ' + MINUS + ' 1, P(r) ∝ r<sup>2n</sup>e<sup>' + MINUS + '2r/na₀</sup> peaks at n²a₀ = <b>9 a₀</b>, exactly the Bohr radius.' },
+
+    { id: 'p7', group: 'Practical', kind: 'num', unit: 'a₀', rel: 0.02,
+      q: 'Select 2s in hydrogen (n = 2, ℓ = 0). Read the mean distance ⟨r⟩ in units of a₀.',
+      setupLabel: 'Load 2s',
+      setup: function () { S.set({ Z: 1, n: 2, l: 0, m: 0, form: 'real' }); },
+      answer: 6,
+      hint: '⟨r⟩ = (a₀/2)[3n² ' + MINUS + ' ℓ(ℓ+1)].',
+      explain: '⟨r⟩ = (1/2)(3 × 4 ' + MINUS + ' 0) a₀ = <b>6 a₀</b>.' },
+
+    { id: 'p8', group: 'Practical', kind: 'num', unit: 'pm', rel: 0.02,
+      q: 'Select Z = 3 (Li²⁺) and the 1s orbital. Read the most probable distance of the electron from the nucleus, in pm.',
+      setupLabel: 'Load Li²⁺ 1s',
+      setup: function () { S.set({ Z: 3, n: 1, l: 0, m: 0, form: 'real' }); },
+      answer: 52.9177 / 3,
+      hint: 'The peak is at a₀/Z. The panel under picture 4 gives it in pm.',
+      explain: 'r = a₀/Z = 52.9/3 = <b>17.6 pm</b>. A larger nuclear charge pulls the cloud in.' },
+
+    { id: 'p9', group: 'Practical', kind: 'task',
+      q: 'Show the orbital with the most angular nodes that is possible in the shell n = 3, in the real form.',
+      setupLabel: 'Load 1s',
+      setup: function () { S.set({ Z: 1, n: 1, l: 0, m: 0, form: 'real' }); },
+      hint: 'Angular nodes = ℓ, and ℓ can be at most n ' + MINUS + ' 1.',
+      check: function () {
+        var s = S.snapshot();
+        if (s.n !== 3) return { ok: false, msg: 'Choose the shell n = 3.' };
+        if (s.l !== 2) return { ok: false, msg: 'The largest allowed ℓ in n = 3 is 2 (a d orbital). You have ℓ = ' + s.l + '.' };
+        if (s.form !== 'real') return { ok: false, msg: 'Use the real form.' };
+        return { ok: true, msg: '3d: ℓ = 2 angular nodes and no radial node (n ' + MINUS + ' ℓ ' + MINUS + ' 1 = 0).' };
+      },
+      explain: 'ℓ_max = n ' + MINUS + ' 1 = 2. A 3d orbital has 2 angular nodes and no radial node: the total is n ' + MINUS + ' 1 = 2.' },
+
+    { id: 'p10', group: 'Practical', kind: 'task',
+      q: 'Show the 2p orbital in the real form that points along the y-axis (p<sub>y</sub>).',
+      setupLabel: 'Load 2p<sub>z</sub>',
+      setup: function () { S.set({ Z: 1, n: 2, l: 1, m: 0, form: 'real' }); },
+      hint: 'In this simulation, in the real form m = ' + MINUS + '1 is the sin φ combination, which is p<sub>y</sub>.',
+      check: function () {
+        var s = S.snapshot();
+        if (s.n !== 2 || s.l !== 1) return { ok: false, msg: 'Choose the 2p orbital.' };
+        if (s.form !== 'real') return { ok: false, msg: 'Use the real form.' };
+        if (s.m !== -1) return { ok: false, msg: s.m === 1 ? 'm = +1 gives cos φ, which is p<sub>x</sub>. Try m = ' + MINUS + '1.' : 'm = 0 is p<sub>z</sub>. Try m = ' + MINUS + '1.' };
+        return { ok: true, msg: 'sin θ sin φ = y/r is a dumbbell along y.' };
+      },
+      explain: 'p<sub>y</sub> ∝ sin θ sin φ, the real combination (Y<sub>1,' + MINUS + '1</sub> + Y<sub>1,1</sub>)/(i√2).' }
+  ];
+
+  A.quiz(document.getElementById('quiz'), { module: 'schro', problems: problems });
+})();
+</script>
+</body></html>

@@ -1,0 +1,1274 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LCR Series Resonance</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="atlas.css">
+<style>
+/* Layout concept: circuit and controls on the left, live readouts and plots on the right; stacks on a phone. */
+.top { margin: 22px 0 18px; }
+.kicker { margin: 0 0 4px; font: 600 12px/1.4 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--disc); }
+h1 { margin: 0; font-family: var(--font-display); font-stretch: 85%; font-weight: 700; font-size: clamp(30px, 4.6vw, 46px); line-height: 1.05; letter-spacing: -0.01em; text-wrap: balance; }
+.lede { margin: 8px 0 0; max-width: 62ch; color: var(--ink-2); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 980px) {
+  .layout { grid-template-columns: 344px minmax(0, 1fr); align-items: start; }
+  .controls { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto; }
+}
+.stack { display: grid; gap: 16px; min-width: 0; }
+.duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 16px; }
+.duo > * { min-width: 0; }
+
+.schem { width: 100%; height: auto; display: block; margin: 4px 0 12px; }
+.schem .w { fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.schem .pl { stroke: var(--ink); stroke-width: 2.4; }
+.schem text { font-family: var(--font-mono); font-size: 11px; fill: var(--ink-2); }
+.schem text.hl { fill: var(--ink); font-weight: 600; }
+.presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+.ctl { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 8px; margin-bottom: 14px; }
+.ctl label { font-weight: 500; font-size: 14px; }
+.ctl label i { font-style: normal; font-family: var(--font-mono); color: var(--ink-2); font-weight: 400; margin-left: 4px; }
+.num { display: inline-flex; align-items: baseline; gap: 6px; }
+.num input { width: 92px; text-align: right; font: 500 14px/1.2 var(--font-mono); padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.num .unit { width: 24px; font: 400 13px var(--font-mono); color: var(--ink-2); }
+.slwrap { grid-column: 1 / -1; position: relative; }
+.slider { -webkit-appearance: none; appearance: none; width: 100%; height: 26px; background: transparent; margin: 0; cursor: pointer; display: block; }
+.slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--accent); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--accent); }
+.slider::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; background: var(--accent); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--accent); }
+.slider:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.f0tick { position: absolute; top: 20px; width: 0; pointer-events: none; }
+.f0tick::before { content: ""; position: absolute; left: -1px; top: -4px; width: 2px; height: 8px; background: var(--ok); }
+.f0tick span { position: absolute; left: 0; top: 4px; transform: translateX(-50%); font: 600 11px var(--font-mono); color: var(--ok); }
+.tunerow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 18px; }
+.tunerow .hint { font-size: 12.5px; color: var(--ink-2); }
+
+.statebar { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin-bottom: 14px; }
+.chip { display: inline-flex; align-items: center; gap: 7px; padding: 2px 10px; border: 1px solid currentColor; border-radius: 999px; font: 600 12.5px/1.7 var(--font-body); white-space: nowrap; }
+.chip::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.chip.cap { color: var(--vc); }
+.chip.ind { color: var(--vl); }
+.chip.res { color: var(--ok); }
+.statetext { flex: 1 1 280px; min-width: 0; margin: 0; color: var(--ink-2); }
+.hero { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 12px 24px; margin-bottom: 14px; }
+.hero .l { font-size: 12.5px; color: var(--ink-2); }
+.hero .v { font: 600 clamp(24px, 3.2vw, 32px)/1.15 var(--font-mono); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.u { font-size: 0.5em; font-weight: 500; color: var(--ink-2); letter-spacing: 0; }
+.kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 0 28px; margin: 0; }
+.kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.kv dt { color: var(--ink-2); }
+.kv dd { margin: 0; font: 500 14px var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.kv dd .u { font-size: 0.9em; }
+.sub-h { margin: 18px 0 4px; }
+
+.sketchbar .tools { gap: 10px 12px; }
+.sketchbar .note { margin-top: 8px; }
+.chart { width: 100%; min-width: 0; }
+.chart svg { display: block; }
+#resp, .tn .chart { cursor: ew-resize; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.tri { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px; }
+.tn { min-width: 0; }
+.tn h3 { margin: 0; font: 600 14px var(--font-body); }
+.tn h3 span { font-family: var(--font-mono); font-weight: 400; color: var(--ink-2); }
+.tn .tcap { margin: 2px 0 4px; font-size: 12.5px; color: var(--ink-2); min-height: 2.6em; }
+svg .gl { stroke: var(--grid); stroke-width: 1; }
+svg .ax { stroke: var(--ink-2); stroke-width: 1; opacity: 0.6; }
+svg .zl { stroke: var(--ink-2); stroke-width: 1; opacity: 0.45; }
+svg text { font-family: var(--font-mono); font-size: 11px; fill: var(--ink-2); }
+svg text.strong { fill: var(--ink); font-weight: 600; }
+svg text.halo { paint-order: stroke; stroke: var(--panel); stroke-width: 3.5px; stroke-linejoin: round; }
+svg .curve-i { fill: none; stroke: var(--cur); stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round; }
+svg .curve-p { fill: none; stroke: var(--ink); stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
+svg .guide-i { fill: none; stroke: var(--cur); stroke-width: 1.6; stroke-dasharray: 2 5; stroke-linecap: round; opacity: 0.5; }
+svg .guide-p { fill: none; stroke: var(--ink); stroke-width: 1.4; stroke-dasharray: 2 5; stroke-linecap: round; opacity: 0.4; }
+svg .band { fill: var(--accent-soft); stroke: none; }
+svg .half { stroke: var(--cur); stroke-width: 1.2; stroke-dasharray: 4 4; opacity: 0.8; }
+svg .f0l { stroke: var(--ok); stroke-width: 1.4; stroke-dasharray: 5 4; }
+svg .fl { stroke: var(--ink); stroke-width: 1.4; }
+svg .opdot { fill: var(--ink); stroke: var(--panel); stroke-width: 2; }
+svg .rec { fill: var(--panel); stroke: var(--cur); stroke-width: 2; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.tg { display: inline-flex; align-items: center; gap: 7px; padding: 6px 10px; min-height: 34px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--ink); font: 500 12.5px var(--font-body); cursor: pointer; }
+.tg i { width: 14px; height: 4px; border-radius: 2px; background: var(--c); }
+.tg b { font: 400 12px var(--font-mono); color: var(--ink-2); }
+.tg[aria-pressed="false"] { opacity: 0.5; }
+.tg[aria-pressed="false"] i { background: transparent; box-shadow: inset 0 0 0 1px var(--c); }
+
+td.circ { color: var(--ink-2); font-size: 12px; }
+tr.old td { opacity: 0.5; }
+td.empty { text-align: left; white-space: normal; color: var(--ink-2); font-family: var(--font-body); }
+.csv { display: block; width: 100%; min-height: 96px; margin-top: 10px; font: 12px var(--font-mono); padding: 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.logmsg { min-height: 1.4em; font-size: 13px; color: var(--ok); margin: 6px 0 0; }
+.exp { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.exp li { padding-top: 14px; border-top: 1px solid var(--line); }
+.exp li:first-child { padding-top: 0; border-top: 0; }
+.exp p { margin: 0 0 4px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="simulate" class="at-sec" style="margin-top:0">
+  <header class="top">
+    <p class="kicker">Class 12 Physics · Alternating current</p>
+    <h1>LCR Series Resonance</h1>
+    <p class="lede">Set R, L, C and the supply, then vary any one of them. The curves are sketched as you move, and the waveforms and phasors follow.</p>
+  </header>
+
+  <div class="layout">
+    <aside class="panel controls" aria-label="Circuit controls">
+      <p class="eyebrow">Circuit</p>
+      <svg class="schem" viewBox="0 0 320 136" role="img" aria-label="Series circuit: AC source, resistor, inductor and capacitor in one loop">
+        <path class="w" d="M30 30 V51 M30 79 V100 H152 M168 100 H290 V30 H224 M30 30 H70"/>
+        <path class="w" d="M70 30 h6 l5 -8 l10 16 l10 -16 l10 16 l5 -8 h6 H160"/>
+        <path class="w" d="M160 30 a8 8 0 0 1 16 0 a8 8 0 0 1 16 0 a8 8 0 0 1 16 0 a8 8 0 0 1 16 0"/>
+        <circle class="w" cx="30" cy="65" r="14"/>
+        <path class="w" d="M23 65 q3.5 -8 7 0 t7 0"/>
+        <line class="pl" x1="152" y1="88" x2="152" y2="112"/>
+        <line class="pl" x1="168" y1="88" x2="168" y2="112"/>
+        <text id="sc-R" class="hl" x="96" y="12" text-anchor="middle"></text>
+        <text id="sc-L" class="hl" x="192" y="12" text-anchor="middle"></text>
+        <text id="sc-C" class="hl" x="160" y="132" text-anchor="middle"></text>
+        <text id="sc-V" x="52" y="62"></text>
+        <text id="sc-F" x="52" y="76"></text>
+      </svg>
+
+      <div class="presets" role="group" aria-label="Presets">
+        <button class="btn" type="button" data-preset="classroom">Classroom</button>
+        <button class="btn" type="button" data-preset="sharp">Sharp, high Q</button>
+        <button class="btn" type="button" data-preset="damped">Damped, low Q</button>
+        <button class="btn" type="button" data-preset="mains">Near 50 Hz</button>
+      </div>
+
+      <div class="ctl">
+        <label for="in-R">Resistance<i>R</i></label>
+        <div class="num"><input id="in-R" type="text" inputmode="decimal" autocomplete="off"><span class="unit">Ω</span></div>
+        <div class="slwrap"><input id="sl-R" class="slider" type="range" min="0" max="20000" step="1" aria-label="Resistance slider"></div>
+      </div>
+      <div class="ctl">
+        <label for="in-L">Inductance<i>L</i></label>
+        <div class="num"><input id="in-L" type="text" inputmode="decimal" autocomplete="off"><span class="unit">mH</span></div>
+        <div class="slwrap"><input id="sl-L" class="slider" type="range" min="0" max="20000" step="1" aria-label="Inductance slider"></div>
+      </div>
+      <div class="ctl">
+        <label for="in-C">Capacitance<i>C</i></label>
+        <div class="num"><input id="in-C" type="text" inputmode="decimal" autocomplete="off"><span class="unit">µF</span></div>
+        <div class="slwrap"><input id="sl-C" class="slider" type="range" min="0" max="20000" step="1" aria-label="Capacitance slider"></div>
+      </div>
+      <div class="ctl">
+        <label for="in-V">Supply voltage<i>V rms</i></label>
+        <div class="num"><input id="in-V" type="text" inputmode="decimal" autocomplete="off"><span class="unit">V</span></div>
+        <div class="slwrap"><input id="sl-V" class="slider" type="range" min="0" max="20000" step="1" aria-label="Supply voltage slider"></div>
+      </div>
+      <div class="ctl">
+        <label for="in-F">Frequency<i>f</i></label>
+        <div class="num"><input id="in-F" type="text" inputmode="decimal" autocomplete="off"><span class="unit">Hz</span></div>
+        <div class="slwrap">
+          <input id="sl-F" class="slider" type="range" min="0" max="20000" step="1" aria-label="Frequency slider">
+          <div class="f0tick" id="f0tick" hidden><span>f₀</span></div>
+        </div>
+      </div>
+      <div class="tunerow">
+        <button id="tune" class="btn primary" type="button">Tune to f₀</button>
+        <span class="hint" id="tunehint">Arrow keys in a box change it by 1%; hold Shift for 10%.</span>
+      </div>
+    </aside>
+
+    <div class="stack">
+      <section class="panel" aria-labelledby="h-op">
+        <div class="statebar">
+          <span id="chip" class="chip cap">Below resonance</span>
+          <p id="statetext" class="statetext"></p>
+        </div>
+        <h2 id="h-op" class="eyebrow" style="margin-bottom:10px">Operating point</h2>
+        <div class="hero">
+          <div><div class="l">Current, I rms</div><div class="v" id="o-I"></div></div>
+          <div><div class="l">Impedance, Z</div><div class="v" id="o-Z"></div></div>
+          <div><div class="l">Phase, φ</div><div class="v" id="o-phi"></div></div>
+          <div><div class="l">Average power, P</div><div class="v" id="o-P"></div></div>
+        </div>
+        <dl class="kv">
+          <div><dt>X<sub>L</sub> = ωL</dt><dd id="o-XL"></dd></div>
+          <div><dt>X<sub>C</sub> = 1/ωC</dt><dd id="o-XC"></dd></div>
+          <div><dt>X = X<sub>L</sub> − X<sub>C</sub></dt><dd id="o-X"></dd></div>
+          <div><dt>V<sub>R</sub> across R</dt><dd id="o-VR"></dd></div>
+          <div><dt>V<sub>L</sub> across L</dt><dd id="o-VL"></dd></div>
+          <div><dt>V<sub>C</sub> across C</dt><dd id="o-VC"></dd></div>
+          <div><dt>Power factor, cos φ</dt><dd id="o-pf"></dd></div>
+          <div><dt>Angular frequency, ω</dt><dd id="o-w"></dd></div>
+        </dl>
+        <h3 class="eyebrow sub-h">This circuit at resonance</h3>
+        <dl class="kv">
+          <div><dt>Resonant frequency, f₀</dt><dd id="r-f0"></dd></div>
+          <div><dt>Quality factor, Q</dt><dd id="r-Q"></dd></div>
+          <div><dt>Bandwidth, Δf = R/2πL</dt><dd id="r-bw"></dd></div>
+          <div><dt>Half-power points</dt><dd id="r-hp"></dd></div>
+          <div><dt>Peak current, V/R</dt><dd id="r-Imax"></dd></div>
+          <div><dt>V<sub>L</sub> = V<sub>C</sub> = QV</dt><dd id="r-VQ"></dd></div>
+        </dl>
+      </section>
+
+      <section class="panel sketchbar" aria-label="Curve drawing">
+        <div class="tools">
+          <h2 class="eyebrow">Curves</h2>
+          <div class="seg" role="group" aria-label="Curve mode">
+            <button type="button" data-mode="sketch" aria-pressed="true">Sketch as I move</button>
+            <button type="button" data-mode="full" aria-pressed="false">Full curves</button>
+          </div>
+          <button id="guide" class="btn" type="button" aria-pressed="true">Dotted guide</button>
+          <button id="clearsk" class="btn" type="button">Clear sketch</button>
+        </div>
+        <p class="note">Move f, R, L or C and the matching curve is drawn along the range you cover. Change another quantity and the sketched part is redrawn at once for the new circuit.</p>
+      </section>
+
+      <section class="panel" aria-labelledby="h-resp">
+        <div class="ph">
+          <h2 id="h-resp" class="eyebrow">Current and phase against frequency</h2>
+          <div class="tools">
+            <div class="seg" role="group" aria-label="Frequency span">
+              <button type="button" data-span="0.9" aria-pressed="false">Wide</button>
+              <button type="button" data-span="0.5" aria-pressed="true">Medium</button>
+              <button type="button" data-span="0.2" aria-pressed="false">Close</button>
+            </div>
+            <button id="sweep" class="btn" type="button" aria-pressed="false">Auto-sweep</button>
+          </div>
+        </div>
+        <div id="resp" class="chart" role="img" aria-label="Resonance curve of current and phase against frequency"></div>
+        <p class="note">Drag across the chart to set the frequency. The shaded band lies between the half-power frequencies f₁ and f₂, where the current is 0.707 of its peak.</p>
+      </section>
+
+      <section class="panel" aria-labelledby="h-tune">
+        <div class="ph"><h2 id="h-tune" class="eyebrow">Current against R, L and C</h2></div>
+        <div class="tri">
+          <div class="tn"><h3>I against R <span>(f, L, C fixed)</span></h3><p class="tcap" id="tcap-R"></p><div id="tuneR" class="chart" role="img" aria-label="Current against resistance"></div></div>
+          <div class="tn"><h3>I against L <span>(f, R, C fixed)</span></h3><p class="tcap" id="tcap-L"></p><div id="tuneL" class="chart" role="img" aria-label="Current against inductance"></div></div>
+          <div class="tn"><h3>I against C <span>(f, R, L fixed)</span></h3><p class="tcap" id="tcap-C"></p><div id="tuneC" class="chart" role="img" aria-label="Current against capacitance"></div></div>
+        </div>
+        <p class="note">You can also drag across these plots. With f fixed, the current peaks when L or C is tuned so that X<sub>L</sub> = X<sub>C</sub>, which is how a radio is tuned.</p>
+      </section>
+
+      <div class="duo">
+        <section class="panel" aria-labelledby="h-wave">
+          <div class="ph">
+            <h2 id="h-wave" class="eyebrow">Waveforms</h2>
+            <button id="play" class="btn" type="button" aria-pressed="true">Pause</button>
+          </div>
+          <div class="legend" role="group" aria-label="Voltage traces">
+            <button class="tg" type="button" data-tr="src" aria-pressed="true" style="--c:var(--src)"><i></i>Supply v <b id="pk-src"></b></button>
+            <button class="tg" type="button" data-tr="vr" aria-pressed="false" style="--c:var(--vr)"><i></i>v<sub>R</sub> <b id="pk-vr"></b></button>
+            <button class="tg" type="button" data-tr="vl" aria-pressed="true" style="--c:var(--vl)"><i></i>v<sub>L</sub> <b id="pk-vl"></b></button>
+            <button class="tg" type="button" data-tr="vc" aria-pressed="true" style="--c:var(--vc)"><i></i>v<sub>C</sub> <b id="pk-vc"></b></button>
+          </div>
+          <div id="waves" class="chart" role="img" aria-label="Voltage and current waveforms over three cycles"></div>
+          <p class="note" id="wavecap"></p>
+        </section>
+        <section class="panel" aria-labelledby="h-ph">
+          <div class="ph"><h2 id="h-ph" class="eyebrow">Phasor diagram</h2></div>
+          <div id="phasor" class="chart" role="img" aria-label="Phasor diagram of V R, V L, V C and the supply voltage"></div>
+          <p class="note">Current is the reference. Lengths are rms values on one common scale. The supply voltage V is the vector sum of V<sub>R</sub> and (V<sub>L</sub> − V<sub>C</sub>).</p>
+        </section>
+      </div>
+
+      <section class="panel" aria-labelledby="h-log">
+        <div class="ph">
+          <h2 id="h-log" class="eyebrow">Readings</h2>
+          <div class="tools">
+            <button id="rec" class="btn primary" type="button">Record reading</button>
+            <button id="copycsv" class="btn" type="button">Copy as CSV</button>
+            <button id="clearlog" class="btn" type="button">Clear</button>
+          </div>
+        </div>
+        <p class="note" style="margin:0 0 4px">Take readings at different frequencies, as in the practical. Each one appears as an open circle on the resonance curve for the circuit it was taken with.</p>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>#</th><th>f</th><th>I</th><th>Z</th><th>φ</th><th>Circuit</th></tr></thead>
+            <tbody id="logbody"></tbody>
+          </table>
+        </div>
+        <p class="logmsg" id="logmsg" role="status" aria-live="polite"></p>
+        <textarea id="csv" class="csv" readonly hidden aria-label="CSV text to copy"></textarea>
+      </section>
+
+      <section class="panel" aria-labelledby="h-exp">
+        <div class="ph"><h2 id="h-exp" class="eyebrow">Guided experiments</h2></div>
+        <ol class="exp">
+          <li>
+            <p><strong>Find the resonant frequency.</strong> Sweep f until the current is largest and φ reads 0°. Compare it with f₀ = 1/(2π√LC).</p>
+            <details><summary>What you should see</summary><p>With the Classroom preset, f₀ = 1591.5 Hz and the peak current is V/R = 1.00 A. The phase changes sign exactly there.</p></details>
+          </li>
+          <li>
+            <p><strong>Change the resistance.</strong> Watch the I–f sketch while you change R from 10 Ω to 50 Ω.</p>
+            <details><summary>What you should see</summary><p>f₀ does not move. The peak falls from 1.00 A to 0.20 A, the curve widens from 159 Hz to 796 Hz, and Q drops from 10 to 2. Resistance controls sharpness only.</p></details>
+          </li>
+          <li>
+            <p><strong>Compare V<sub>L</sub> and V<sub>C</sub> with the supply.</strong> Tune to f₀ and read the voltages across each part.</p>
+            <details><summary>What you should see</summary><p>V<sub>L</sub> and V<sub>C</sub> are equal and opposite, and each is Q times the supply: 100 V from a 10 V source. In a real circuit the components must be rated for this.</p></details>
+          </li>
+          <li>
+            <p><strong>Tune with C instead of f.</strong> Set f = 1000 Hz, then sweep C and watch the I against C plot.</p>
+            <details><summary>What you should see</summary><p>The current peaks when C = 1/(ω²L) = 2.53 µF for L = 10 mH. The dashed marker on the plot shows this value.</p></details>
+          </li>
+          <li>
+            <p><strong>Find the half-power points.</strong> Locate the two frequencies where the current is 0.707 of its peak.</p>
+            <details><summary>What you should see</summary><p>The power there is half of its peak value (5 W against 10 W for the Classroom preset). The gap between them is the bandwidth, and f₀ is their geometric mean.</p></details>
+          </li>
+        </ol>
+      </section>
+    </div>
+  </div>
+</section>
+
+<section id="theory" class="at-sec">
+  <div class="at-sec-h"><h2>Theory</h2><span>From Kirchhoff's loop rule to Q and bandwidth</span></div>
+  <div class="panel theory"><div class="col">
+    <h3>1. The circuit</h3>
+    <p>A resistor R, an ideal inductor L and a capacitor C are connected in series across a source v = V₀ sin ωt, where V₀ = √2 V<sub>rms</sub>. One current i flows through all three, so we take it as the reference. If q is the charge on the capacitor, then i = dq/dt.</p>
+
+    <h3>2. The loop equation</h3>
+    <p>Kirchhoff's loop rule around the circuit gives</p>
+    <div class="eq">L<span class="fr"><span>di</span><span>dt</span></span> + R i + <span class="fr"><span>q</span><span>C</span></span> = V₀ sin ωt</div>
+    <p>The circuit is linear, so after the transients die away the current follows the source at the same frequency. Try i = I₀ sin(ωt − φ) with I₀ and φ to be found. Write θ = ωt − φ. Then</p>
+    <div class="eq">L di/dt = ωL I₀ cos θ<br>R i = R I₀ sin θ<br>q/C = (1/C)∫i dt = −(I₀/ωC) cos θ</div>
+    <p>The source can be written V₀ sin(θ + φ) = V₀ sin θ cos φ + V₀ cos θ sin φ. Substituting everything into the loop equation:</p>
+    <div class="eq">I₀R sin θ + I₀(ωL − 1/ωC) cos θ = V₀ cos φ sin θ + V₀ sin φ cos θ</div>
+    <p>This must hold at every instant, so the coefficients of sin θ and cos θ must match separately:</p>
+    <div class="eq">I₀R = V₀ cos φ<br>I₀(ωL − 1/ωC) = V₀ sin φ</div>
+    <p>Squaring and adding gives I₀, and dividing gives φ:</p>
+    <div class="eq key">I₀ = <span class="fr"><span>V₀</span><span>Z</span></span>, Z = <span class="rt">√</span><span class="rt">R² + (ωL − 1/ωC)²</span><br>tan φ = <span class="fr"><span>ωL − 1/ωC</span><span>R</span></span></div>
+    <p>Here X<sub>L</sub> = ωL and X<sub>C</sub> = 1/ωC are the reactances, and Z is the impedance. A positive φ means the voltage leads the current (inductive circuit); a negative φ means the current leads (capacitive circuit).</p>
+
+    <h3>3. The same result from phasors</h3>
+    <p>Across R the voltage is in phase with i. Across L it leads i by 90°, and across C it lags i by 90°. In the phasor diagram V<sub>L</sub> and V<sub>C</sub> point in opposite directions, so only their difference remains. The supply voltage is the vector sum, and Pythagoras gives</p>
+    <div class="eq">V₀² = V<sub>R</sub>² + (V<sub>L</sub> − V<sub>C</sub>)² = I₀²[R² + (X<sub>L</sub> − X<sub>C</sub>)²]</div>
+    <p>which is the same Z as before. The impedance triangle has sides R, X = X<sub>L</sub> − X<sub>C</sub> and hypotenuse Z, with φ between R and Z.</p>
+
+    <h3>4. Resonance</h3>
+    <p>With V₀ fixed, I₀ = V₀/Z is largest when Z is smallest. That happens when the reactance vanishes:</p>
+    <div class="eq key">ω₀L = <span class="fr"><span>1</span><span>ω₀C</span></span> ⟹ ω₀ = <span class="fr"><span>1</span><span><span class="rt">√</span><span class="rt">LC</span></span></span>, f₀ = <span class="fr"><span>1</span><span>2π<span class="rt">√</span><span class="rt">LC</span></span></span></div>
+    <p>At resonance:</p>
+    <ul>
+      <li>Z = R, its minimum, so the current is at its maximum I<sub>max</sub> = V₀/R.</li>
+      <li>φ = 0. Current and supply voltage are in phase, and cos φ = 1.</li>
+      <li>V<sub>L</sub> and V<sub>C</sub> are equal and opposite, so they cancel.</li>
+      <li>f₀ does not depend on R. Resistance changes only the height and width of the peak.</li>
+    </ul>
+    <p>Below f₀, X<sub>C</sub> exceeds X<sub>L</sub> and the circuit is capacitive (current leads). Above f₀ it is inductive (current lags).</p>
+
+    <h3>5. Half-power frequencies, bandwidth and Q</h3>
+    <p>The current falls to I<sub>max</sub>/√2 when Z = √2 R, which requires (X<sub>L</sub> − X<sub>C</sub>)² = R². So</p>
+    <div class="eq">ωL − <span class="fr"><span>1</span><span>ωC</span></span> = ±R ⟹ ω² ∓ <span class="fr"><span>R</span><span>L</span></span>ω − <span class="fr"><span>1</span><span>LC</span></span> = 0</div>
+    <p>Taking the positive root of each quadratic:</p>
+    <div class="eq">ω₁ = −<span class="fr"><span>R</span><span>2L</span></span> + <span class="rt">√</span><span class="rt">(R/2L)² + ω₀²</span>, ω₂ = +<span class="fr"><span>R</span><span>2L</span></span> + <span class="rt">√</span><span class="rt">(R/2L)² + ω₀²</span></div>
+    <p>Subtracting, and multiplying, gives</p>
+    <div class="eq key">Δω = ω₂ − ω₁ = <span class="fr"><span>R</span><span>L</span></span>, Δf = <span class="fr"><span>R</span><span>2πL</span></span>, ω₁ω₂ = ω₀²</div>
+    <p>The quality factor measures how sharp the peak is:</p>
+    <div class="eq key">Q = <span class="fr"><span>ω₀</span><span>Δω</span></span> = <span class="fr"><span>ω₀L</span><span>R</span></span> = <span class="fr"><span>1</span><span>ω₀CR</span></span> = <span class="fr"><span>1</span><span>R</span></span><span class="rt">√</span><span class="rt">L/C</span></div>
+    <p>At ω₁ and ω₂ the phase is −45° and +45°, because X = ∓R there. A larger Q means a narrower, taller peak, so a better ability to pick out one frequency.</p>
+
+    <h3>6. Voltage magnification</h3>
+    <p>At resonance the current is V/R, so the voltage across the inductor is</p>
+    <div class="eq">V<sub>L</sub> = I ω₀L = <span class="fr"><span>V</span><span>R</span></span> ω₀L = QV, and V<sub>C</sub> = QV</div>
+    <p>Each of the two can be many times the supply voltage, even though together they cancel. This is why the components of a high-Q circuit must be rated for more than the supply.</p>
+
+    <h3>7. Power</h3>
+    <p>Only the resistor dissipates energy, so the average power is</p>
+    <div class="eq">P = V<sub>rms</sub> I<sub>rms</sub> cos φ = I<sub>rms</sub>² R, cos φ = <span class="fr"><span>R</span><span>Z</span></span></div>
+    <p>At resonance P = V<sub>rms</sub>²/R is the maximum. At the half-power frequencies I² has halved, so P = V<sub>rms</sub>²/2R.</p>
+
+    <h3>8. Tuning with L or C instead of f</h3>
+    <p>Keep f fixed and vary one component. Z is smallest when X<sub>L</sub> = X<sub>C</sub>, so the current peaks at</p>
+    <div class="eq">L = <span class="fr"><span>1</span><span>ω²C</span></span> or C = <span class="fr"><span>1</span><span>ω²L</span></span></div>
+    <p>A radio receiver is tuned this way, with a variable capacitor. For the plot of I against R, there is no resonance: I = V/√(R² + X²) simply falls as R grows, and it can never exceed V/|X|.</p>
+  </div></div>
+</section>
+
+<section id="formulae" class="at-sec">
+  <div class="at-sec-h"><h2>Formula sheet</h2><span>L in henry, C in farad, R in ohm, f in hertz</span></div>
+  <div class="panel" style="padding:0">
+    <div class="tablewrap" style="margin:0;border:0">
+      <table class="fsheet">
+        <thead><tr><th>Physical quantity</th><th>Formula</th></tr></thead>
+        <tbody>
+          <tr class="grp"><td colspan="2">Source and reactances</td></tr>
+          <tr><td>Angular frequency<small>rad s⁻¹</small></td><td>ω = 2πf = 2π/T</td></tr>
+          <tr><td>Supply voltage<small>peak and rms</small></td><td>v = V₀ sin ωt<br>V<sub>rms</sub> = V₀/√2</td></tr>
+          <tr><td>Inductive reactance<small>Ω</small></td><td>X<sub>L</sub> = ωL = 2πfL</td></tr>
+          <tr><td>Capacitive reactance<small>Ω</small></td><td>X<sub>C</sub> = 1/(ωC) = 1/(2πfC)</td></tr>
+          <tr><td>Net reactance<small>Ω</small></td><td>X = X<sub>L</sub> − X<sub>C</sub></td></tr>
+          <tr class="grp"><td colspan="2">Impedance, current and phase</td></tr>
+          <tr><td>Impedance<small>Ω</small></td><td>Z = √(R² + (ωL − 1/ωC)²) = √(R² + X²)</td></tr>
+          <tr><td>Current<small>amplitude and rms</small></td><td>I₀ = V₀/Z<br>I<sub>rms</sub> = V<sub>rms</sub>/Z</td></tr>
+          <tr><td>Phase angle<small>voltage leads current when positive</small></td><td>tan φ = (ωL − 1/ωC)/R<br>cos φ = R/Z</td></tr>
+          <tr><td>Voltages across parts<small>rms</small></td><td>V<sub>R</sub> = IR, V<sub>L</sub> = I X<sub>L</sub>, V<sub>C</sub> = I X<sub>C</sub><br>V = √(V<sub>R</sub>² + (V<sub>L</sub> − V<sub>C</sub>)²)</td></tr>
+          <tr class="grp"><td colspan="2">Resonance</td></tr>
+          <tr><td>Resonant frequency<small>Hz</small></td><td>ω₀ = 1/√(LC)<br>f₀ = 1/(2π√(LC))</td></tr>
+          <tr><td>Values at resonance</td><td>Z = R, I = V/R (maximum)<br>φ = 0, cos φ = 1, X<sub>L</sub> = X<sub>C</sub></td></tr>
+          <tr><td>Half-power angular frequencies<small>I = I<sub>max</sub>/√2</small></td><td>ω₁,₂ = ∓R/(2L) + √((R/2L)² + ω₀²)<br>ω₁ω₂ = ω₀²</td></tr>
+          <tr><td>Bandwidth</td><td>Δω = R/L<br>Δf = f₂ − f₁ = R/(2πL) = f₀/Q</td></tr>
+          <tr><td>Quality factor<small>dimensionless</small></td><td>Q = ω₀L/R = 1/(ω₀CR)<br>Q = (1/R)√(L/C) = f₀/Δf</td></tr>
+          <tr><td>Voltage magnification<small>at resonance</small></td><td>V<sub>L</sub> = V<sub>C</sub> = QV</td></tr>
+          <tr><td>Resonance by tuning L or C<small>f fixed</small></td><td>L = 1/(ω²C)<br>C = 1/(ω²L)</td></tr>
+          <tr class="grp"><td colspan="2">Power</td></tr>
+          <tr><td>Average power<small>W</small></td><td>P = V<sub>rms</sub> I<sub>rms</sub> cos φ = I<sub>rms</sub>² R</td></tr>
+          <tr><td>Power at resonance and at f₁, f₂</td><td>P<sub>max</sub> = V<sub>rms</sub>²/R<br>P(f₁) = P(f₂) = P<sub>max</sub>/2</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="practice" class="at-sec">
+  <div class="at-sec-h"><h2>Practice</h2><span>Click the right answer, type a number, or set up the circuit above</span></div>
+  <div class="panel"><div id="quiz"></div></div>
+</section>
+
+</div>
+
+<script src="atlas.js"></script>
+<script>
+(function () {
+  'use strict';
+  var TAU = Math.PI * 2;
+  var MINUS = '−';
+  var THIN = ' ';
+  var STEPS = 20000;
+  function $(sel, root) { return (root || document).querySelector(sel); }
+  function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+  function clamp(v, a, b) { return Math.min(b, Math.max(a, v)); }
+
+  var CFG = {
+    R: { min: 1,    max: 500,    log: false, sig: 4, unit: 'Ω' },
+    L: { min: 0.1,  max: 1000,   log: true,  sig: 4, unit: 'mH' },
+    C: { min: 0.01, max: 1000,   log: true,  sig: 4, unit: 'µF' },
+    V: { min: 1,    max: 50,     log: false, sig: 4, unit: 'V' },
+    F: { min: 10,   max: 100000, log: true,  sig: 5, unit: 'Hz' }
+  };
+  var KEYS = ['R', 'L', 'C', 'V', 'F'];
+  var VIS_KEYS = ['R', 'L', 'C', 'F'];
+  var PRESETS = {
+    classroom: { R: 10,  L: 10,  C: 1,   V: 10, F: 1000, span: 0.5 },
+    sharp:     { R: 2,   L: 10,  C: 1,   V: 10, F: 1000, span: 0.2 },
+    damped:    { R: 100, L: 10,  C: 1,   V: 10, F: 1000, span: 0.9 },
+    mains:     { R: 5,   L: 100, C: 100, V: 10, F: 50,   span: 0.5 }
+  };
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var s = {
+    R: 10, L: 10, C: 1, V: 10, F: 1000,
+    span: 0.5, mode: 'sketch', guide: true,
+    running: !reduce, sweeping: false, shift: 0,
+    show: { src: true, vr: false, vl: true, vc: true },
+    readings: []
+  };
+  var vis = {};
+  function resetVis() { VIS_KEYS.forEach(function (k) { vis[k] = [s[k], s[k]]; }); }
+  function touch(k) {
+    if (!vis[k]) return;
+    if (s[k] < vis[k][0]) vis[k][0] = s[k];
+    if (s[k] > vis[k][1]) vis[k][1] = s[k];
+  }
+  resetVis();
+
+  /* ---------- physics ---------- */
+  function circ() {
+    var R = s.R, L = s.L * 1e-3, C = s.C * 1e-6, V = s.V;
+    var w0 = 1 / Math.sqrt(L * C), a = R / (2 * L), r = Math.sqrt(a * a + w0 * w0);
+    return {
+      R: R, L: L, C: C, V: V, w0: w0, f0: w0 / TAU,
+      Q: Math.sqrt(L / C) / R, bw: R / (TAU * L),
+      f1: (r - a) / TAU, f2: (r + a) / TAU, Imax: V / R
+    };
+  }
+  function at(c, f) {
+    var w = TAU * f, XL = w * c.L, XC = 1 / (w * c.C), X = XL - XC;
+    var Z = Math.hypot(c.R, X), I = c.V / Z;
+    return { f: f, w: w, XL: XL, XC: XC, X: X, Z: Z, I: I, phi: Math.atan2(X, c.R),
+             VR: I * c.R, VL: I * XL, VC: I * XC, P: I * I * c.R, pf: c.R / Z };
+  }
+  function iAt(K, v) {
+    var R = s.R, L = s.L * 1e-3, C = s.C * 1e-6;
+    if (K === 'R') R = v; else if (K === 'L') L = v * 1e-3; else C = v * 1e-6;
+    var w = TAU * s.F;
+    return s.V / Math.hypot(R, w * L - 1 / (w * C));
+  }
+  function resOf(K) {
+    var w = TAU * s.F;
+    if (K === 'L') return 1 / (w * w * s.C * 1e-6) * 1e3;
+    if (K === 'C') return 1 / (w * w * s.L * 1e-3) * 1e6;
+    return null;
+  }
+
+  /* ---------- formatting ---------- */
+  var PFX = [[1e9, 'G'], [1e6, 'M'], [1e3, 'k'], [1, ''], [1e-3, 'm'], [1e-6, 'µ'], [1e-9, 'n']];
+  function eng(x, unit, sig) {
+    sig = sig || 3;
+    if (!isFinite(x)) return ['–', unit];
+    if (x === 0) return ['0', unit];
+    var ax = Math.abs(x), pick = PFX[PFX.length - 1], i;
+    for (i = 0; i < PFX.length; i++) { if (ax >= PFX[i][0] * 0.9995) { pick = PFX[i]; break; } }
+    var v = Math.abs(x / pick[0]), t = v.toPrecision(sig);
+    if (t.indexOf('e') >= 0) t = String(Math.round(v));
+    return [(x < 0 ? MINUS : '') + t, pick[1] + unit];
+  }
+  function engT(x, unit, sig) { var e = eng(x, unit, sig); return e[0] + THIN + e[1]; }
+  function put(id, e) { $('#' + id).innerHTML = e[0] + '<span class="u">' + THIN + e[1] + '</span>'; }
+  function deg(phi) { return phi * 180 / Math.PI; }
+  function fmtDeg(phi, signed) {
+    var d = deg(phi);
+    if (Math.abs(d) < 0.05) return '0.0°';
+    var t = Math.abs(d).toFixed(1) + '°';
+    return signed ? (d < 0 ? MINUS : '+') + t : t;
+  }
+  function fmtInput(v) { return String(Number(v.toPrecision(5))); }
+  function roundSig(v, n) { return Number(v.toPrecision(n)); }
+
+  function valToPos(k, v) {
+    var c = CFG[k];
+    var t = c.log ? Math.log(v / c.min) / Math.log(c.max / c.min) : (v - c.min) / (c.max - c.min);
+    return clamp(t, 0, 1) * STEPS;
+  }
+  function posToVal(k, p) {
+    var c = CFG[k], t = p / STEPS;
+    return c.log ? c.min * Math.pow(c.max / c.min, t) : c.min + t * (c.max - c.min);
+  }
+  function setVal(k, v) {
+    var c = CFG[k];
+    s[k] = roundSig(clamp(v, c.min, c.max), c.sig);
+    touch(k);
+  }
+
+  function niceNum(range, round) {
+    var exp = Math.floor(Math.log10(range)), f = range / Math.pow(10, exp), nf;
+    if (round) nf = f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10;
+    else nf = f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10;
+    return nf * Math.pow(10, exp);
+  }
+  function niceTicks(lo, hi, n) {
+    if (hi <= lo) hi = lo + 1;
+    var step = niceNum(niceNum(hi - lo, false) / (n - 1), true);
+    var t0 = Math.ceil(lo / step - 1e-9) * step, out = [], v;
+    for (v = t0; v <= hi + step * 1e-6; v += step) out.push(Number(v.toPrecision(12)));
+    return { ticks: out, step: step };
+  }
+  function tickText(v, step, scale) {
+    var d = Math.max(0, -Math.floor(Math.log10(step / scale) + 1e-9));
+    var t = (v / scale).toFixed(d);
+    return (Number(t) === 0 ? '0' : t).replace('-', MINUS);
+  }
+  function n1(x) { return x.toFixed(1); }
+
+  /* ---------- controls ---------- */
+  function syncControls() {
+    KEYS.forEach(function (k) {
+      var sl = $('#sl-' + k), inp = $('#in-' + k);
+      sl.value = String(Math.round(valToPos(k, s[k])));
+      sl.setAttribute('aria-valuetext', fmtInput(s[k]) + ' ' + CFG[k].unit);
+      if (document.activeElement !== inp) inp.value = fmtInput(s[k]);
+    });
+    $$('[data-span]').forEach(function (b) { b.setAttribute('aria-pressed', String(Number(b.dataset.span) === s.span)); });
+    $$('[data-mode]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.mode === s.mode)); });
+    $$('[data-tr]').forEach(function (b) { b.setAttribute('aria-pressed', String(!!s.show[b.dataset.tr])); });
+    $('#guide').setAttribute('aria-pressed', String(s.guide));
+    $('#guide').disabled = s.mode === 'full';
+    $('#play').setAttribute('aria-pressed', String(s.running));
+    $('#play').textContent = s.running ? 'Pause' : 'Play';
+    $('#sweep').setAttribute('aria-pressed', String(s.sweeping));
+    $('#sweep').textContent = s.sweeping ? 'Stop sweep' : 'Auto-sweep';
+  }
+  function stopSweep() { s.sweeping = false; }
+  function setF(v) { setVal('F', v); render(); }
+
+  KEYS.forEach(function (k) {
+    var sl = $('#sl-' + k), inp = $('#in-' + k);
+    sl.addEventListener('input', function () {
+      if (k === 'F') stopSweep();
+      setVal(k, posToVal(k, Number(sl.value)));
+      render();
+    });
+    inp.addEventListener('change', function () {
+      var v = parseFloat(inp.value.replace(',', '.'));
+      if (isFinite(v)) { if (k === 'F') stopSweep(); setVal(k, v); }
+      inp.value = fmtInput(s[k]);
+      render();
+    });
+    inp.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { inp.blur(); return; }
+      if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+      e.preventDefault();
+      var up = e.key === 'ArrowUp', big = e.shiftKey, v = s[k];
+      if (CFG[k].log) v = v * Math.pow(big ? 1.1 : 1.01, up ? 1 : -1);
+      else v = v + (up ? 1 : -1) * (big ? 10 : 1);
+      if (k === 'F') stopSweep();
+      setVal(k, v);
+      render();
+      inp.value = fmtInput(s[k]);
+      inp.select();
+    });
+  });
+  function applySetup(o) {
+    KEYS.forEach(function (k) { if (o[k] != null) s[k] = roundSig(clamp(o[k], CFG[k].min, CFG[k].max), CFG[k].sig); });
+    if (o.span != null) s.span = o.span;
+    stopSweep(); resetVis(); render();
+  }
+  $$('[data-preset]').forEach(function (b) {
+    b.addEventListener('click', function () { applySetup(PRESETS[b.dataset.preset]); });
+  });
+  $('#tune').addEventListener('click', function () { stopSweep(); setF(circ().f0); });
+  $$('[data-span]').forEach(function (b) {
+    b.addEventListener('click', function () { s.span = Number(b.dataset.span); render(); });
+  });
+  $$('[data-mode]').forEach(function (b) {
+    b.addEventListener('click', function () { s.mode = b.dataset.mode; render(); });
+  });
+  $('#guide').addEventListener('click', function () { s.guide = !s.guide; render(); });
+  $('#clearsk').addEventListener('click', function () { resetVis(); render(); });
+  $$('[data-tr]').forEach(function (b) {
+    b.addEventListener('click', function () { s.show[b.dataset.tr] = !s.show[b.dataset.tr]; render(); });
+  });
+  $('#play').addEventListener('click', function () {
+    s.running = !s.running;
+    if (!s.running) s.shift = 0;
+    render(); ensureLoop();
+  });
+  $('#sweep').addEventListener('click', function () { s.sweeping = !s.sweeping; render(); ensureLoop(); });
+
+  /* ---------- readouts ---------- */
+  function updateReadouts(c, p) {
+    put('o-I', eng(p.I, 'A', 3));
+    put('o-Z', eng(p.Z, 'Ω', 3));
+    $('#o-phi').innerHTML = fmtDeg(p.phi, true).replace('°', '<span class="u">°</span>');
+    put('o-P', eng(p.P, 'W', 3));
+    put('o-XL', eng(p.XL, 'Ω', 3));
+    put('o-XC', eng(p.XC, 'Ω', 3));
+    put('o-X', eng(p.X, 'Ω', 3));
+    put('o-VR', eng(p.VR, 'V', 3));
+    put('o-VL', eng(p.VL, 'V', 3));
+    put('o-VC', eng(p.VC, 'V', 3));
+    $('#o-pf').textContent = p.pf.toFixed(3);
+    put('o-w', eng(p.w, 'rad/s', 4));
+    put('r-f0', eng(c.f0, 'Hz', 4));
+    $('#r-Q').textContent = c.Q >= 100 ? c.Q.toFixed(0) : c.Q.toPrecision(3);
+    put('r-bw', eng(c.bw, 'Hz', 3));
+    $('#r-hp').innerHTML = eng(c.f1, 'Hz', 4)[0] + ' to ' + engT(c.f2, 'Hz', 4);
+    put('r-Imax', eng(c.Imax, 'A', 3));
+    put('r-VQ', eng(c.Q * c.V, 'V', 3));
+    $('#pk-src').textContent = engT(c.V * Math.SQRT2, 'V', 3);
+    $('#pk-vr').textContent = engT(p.VR * Math.SQRT2, 'V', 3);
+    $('#pk-vl').textContent = engT(p.VL * Math.SQRT2, 'V', 3);
+    $('#pk-vc').textContent = engT(p.VC * Math.SQRT2, 'V', 3);
+
+    var d = Math.abs(deg(p.phi)), chip = $('#chip'), txt = $('#statetext'), a = fmtDeg(p.phi, false);
+    if (d < 2) {
+      chip.className = 'chip res'; chip.textContent = 'At resonance';
+      txt.innerHTML = 'X<sub>L</sub> equals X<sub>C</sub>, so the circuit behaves as a pure resistance. Current and supply voltage are in phase and the current is at its maximum.';
+    } else if (p.phi < 0) {
+      chip.className = 'chip cap'; chip.textContent = 'Capacitive';
+      txt.innerHTML = 'X<sub>C</sub> is larger than X<sub>L</sub>. The current leads the supply voltage by ' + a + '.';
+    } else {
+      chip.className = 'chip ind'; chip.textContent = 'Inductive';
+      txt.innerHTML = 'X<sub>L</sub> is larger than X<sub>C</sub>. The current lags the supply voltage by ' + a + '.';
+    }
+
+    $('#sc-R').textContent = 'R = ' + fmtInput(s.R) + ' Ω';
+    $('#sc-L').textContent = 'L = ' + fmtInput(s.L) + ' mH';
+    $('#sc-C').textContent = 'C = ' + fmtInput(s.C) + ' µF';
+    $('#sc-V').textContent = fmtInput(s.V) + ' V rms';
+    $('#sc-F').textContent = engT(s.F, 'Hz', 4);
+
+    var tick = $('#f0tick'), pos = valToPos('F', c.f0) / STEPS;
+    var inRange = c.f0 >= CFG.F.min && c.f0 <= CFG.F.max;
+    tick.hidden = !inRange;
+    if (inRange) tick.style.left = 'calc(' + (pos * 100) + '% + ' + ((0.5 - pos) * 18) + 'px)';
+    $('#tune').disabled = !inRange;
+    $('#tunehint').textContent = inRange ? 'Arrow keys in a box change it by 1%; hold Shift for 10%.' : 'f₀ is outside the 10 Hz to 100 kHz range of this slider.';
+
+    $('#tcap-R').textContent = 'f = ' + engT(s.F, 'Hz', 4) + ', L = ' + fmtInput(s.L) + ' mH, C = ' + fmtInput(s.C) + ' µF';
+    $('#tcap-L').textContent = 'f = ' + engT(s.F, 'Hz', 4) + ', R = ' + fmtInput(s.R) + ' Ω, C = ' + fmtInput(s.C) + ' µF';
+    $('#tcap-C').textContent = 'f = ' + engT(s.F, 'Hz', 4) + ', R = ' + fmtInput(s.R) + ' Ω, L = ' + fmtInput(s.L) + ' mH';
+  }
+
+  /* ---------- I and phase against f ---------- */
+  var respGeom = null;
+  function sampleF(c, lo, hi) {
+    var fs = [], i, N = 300;
+    for (i = 0; i <= N; i++) fs.push(lo + (hi - lo) * i / N);
+    var dl = Math.max(lo, c.f0 - 4 * c.bw), dh = Math.min(hi, c.f0 + 4 * c.bw);
+    if (dh > dl) for (i = 0; i <= 240; i++) fs.push(dl + (dh - dl) * i / 240);
+    fs.sort(function (a, b) { return a - b; });
+    return fs.map(function (f) { return at(c, f); });
+  }
+  function drawResp(c, cur) {
+    var el = $('#resp'), w = Math.floor(el.clientWidth);
+    if (w < 200) return;
+    var ml = 56, mr = 14, mt = 12, gap = 16, hP = 104, mb = 38;
+    var hI = Math.round(Math.min(270, Math.max(180, w * 0.34)));
+    var H = mt + hI + gap + hP + mb, pw = w - ml - mr;
+    var fa = c.f0 * (1 - s.span), fb = c.f0 * (1 + s.span);
+    var X = function (f) { return ml + (f - fa) / (fb - fa) * pw; };
+    var iu = c.Imax < 1 ? { n: 'mA', k: 1e3 } : { n: 'A', k: 1 };
+    var ymax = c.Imax * 1.12;
+    var YI = function (i) { return mt + hI - (i / ymax) * hI; };
+    var yP0 = mt + hI + gap;
+    var YP = function (p) { return yP0 + hP / 2 - (p / (Math.PI / 2)) * (hP / 2); };
+    var xScale = fb >= 1000 ? 1000 : 1, xUnit = xScale === 1000 ? 'kHz' : 'Hz';
+    respGeom = { ml: ml, pw: pw, fa: fa, fb: fb };
+    var o = '';
+
+    var ty = niceTicks(0, ymax * iu.k, 5);
+    ty.ticks.forEach(function (t) {
+      var y = YI(t / iu.k);
+      o += '<line class="gl" x1="' + ml + '" x2="' + (ml + pw) + '" y1="' + n1(y) + '" y2="' + n1(y) + '"/>' +
+           '<text x="' + (ml - 8) + '" y="' + n1(y + 3.5) + '" text-anchor="end">' + tickText(t, ty.step, 1) + '</text>';
+    });
+    [-90, -45, 0, 45, 90].forEach(function (d) {
+      var y = YP(d * Math.PI / 180);
+      o += '<line class="' + (d === 0 ? 'zl' : 'gl') + '" x1="' + ml + '" x2="' + (ml + pw) + '" y1="' + n1(y) + '" y2="' + n1(y) + '"/>' +
+           '<text x="' + (ml - 8) + '" y="' + n1(y + 3.5) + '" text-anchor="end">' + (d < 0 ? MINUS : d > 0 ? '+' : '') + Math.abs(d) + '°</text>';
+    });
+    var tx = niceTicks(fa, fb, 7);
+    tx.ticks.forEach(function (t) {
+      var x = X(t);
+      if (x < ml - 1 || x > ml + pw + 1) return;
+      o += '<line class="gl" x1="' + n1(x) + '" x2="' + n1(x) + '" y1="' + mt + '" y2="' + (yP0 + hP) + '"/>' +
+           '<text x="' + n1(x) + '" y="' + (yP0 + hP + 16) + '" text-anchor="middle">' + tickText(t, tx.step, xScale) + '</text>';
+    });
+    o += '<line class="ax" x1="' + ml + '" x2="' + ml + '" y1="' + mt + '" y2="' + (mt + hI) + '"/>' +
+         '<line class="ax" x1="' + ml + '" x2="' + (ml + pw) + '" y1="' + (mt + hI) + '" y2="' + (mt + hI) + '"/>' +
+         '<line class="ax" x1="' + ml + '" x2="' + ml + '" y1="' + yP0 + '" y2="' + (yP0 + hP) + '"/>' +
+         '<line class="ax" x1="' + ml + '" x2="' + (ml + pw) + '" y1="' + (yP0 + hP) + '" y2="' + (yP0 + hP) + '"/>';
+    o += '<text x="13" y="' + n1(mt + hI / 2) + '" text-anchor="middle" transform="rotate(-90 13 ' + n1(mt + hI / 2) + ')">Current I (' + iu.n + ')</text>' +
+         '<text x="13" y="' + n1(yP0 + hP / 2) + '" text-anchor="middle" transform="rotate(-90 13 ' + n1(yP0 + hP / 2) + ')">Phase φ</text>' +
+         '<text x="' + n1(ml + pw / 2) + '" y="' + (H - 4) + '" text-anchor="middle">Frequency f (' + xUnit + ')</text>';
+
+    var full = s.mode === 'full';
+    var rlo = full ? fa : Math.max(fa, vis.F[0]), rhi = full ? fb : Math.min(fb, vis.F[1]);
+    var pathI = function (pts) { return pts.map(function (p, k) { return (k ? 'L' : 'M') + n1(X(p.f)) + ',' + n1(YI(p.I)); }).join(' '); };
+    var pathP = function (pts) { return pts.map(function (p, k) { return (k ? 'L' : 'M') + n1(X(p.f)) + ',' + n1(YP(p.phi)); }).join(' '); };
+
+    var f1c = clamp(c.f1, fa, fb), f2c = clamp(c.f2, fa, fb);
+    var b0 = Math.max(f1c, rlo), b1 = Math.min(f2c, rhi);
+    if (rhi - rlo > 1e-9 && b1 > b0) {
+      var bp = sampleF(c, b0, b1);
+      o += '<path class="band" d="M' + n1(X(b0)) + ',' + n1(YI(0)) + ' ' + bp.map(function (p) { return 'L' + n1(X(p.f)) + ',' + n1(YI(p.I)); }).join(' ') + ' L' + n1(X(b1)) + ',' + n1(YI(0)) + ' Z"/>';
+    }
+    var yh = YI(c.Imax / Math.SQRT2);
+    o += '<line class="half" x1="' + ml + '" x2="' + (ml + pw) + '" y1="' + n1(yh) + '" y2="' + n1(yh) + '"/>' +
+         '<text class="halo" x="' + (ml + pw - 4) + '" y="' + n1(yh - 5) + '" text-anchor="end">0.707 I<tspan dy="3" font-size="9">max</tspan></text>';
+    if (c.f1 >= fa && c.f1 <= fb) o += '<line class="half" x1="' + n1(X(c.f1)) + '" x2="' + n1(X(c.f1)) + '" y1="' + n1(yh) + '" y2="' + (mt + hI) + '"/><text class="halo" x="' + n1(X(c.f1) - 4) + '" y="' + (mt + hI - 5) + '" text-anchor="end">f₁</text>';
+    if (c.f2 >= fa && c.f2 <= fb) o += '<line class="half" x1="' + n1(X(c.f2)) + '" x2="' + n1(X(c.f2)) + '" y1="' + n1(yh) + '" y2="' + (mt + hI) + '"/><text class="halo" x="' + n1(X(c.f2) + 4) + '" y="' + (mt + hI - 5) + '" text-anchor="start">f₂</text>';
+
+    var xf0 = X(c.f0);
+    o += '<line class="f0l" x1="' + n1(xf0) + '" x2="' + n1(xf0) + '" y1="' + mt + '" y2="' + (yP0 + hP) + '"/>' +
+         '<text class="halo strong" x="' + n1(xf0 - 6) + '" y="' + (mt + 10) + '" text-anchor="end" style="fill:var(--ok)">f₀ = ' + engT(c.f0, 'Hz', 4) + '</text>';
+
+    if (!full && s.guide) {
+      var gp = sampleF(c, fa, fb);
+      o += '<path class="guide-i" d="' + pathI(gp) + '"/><path class="guide-p" d="' + pathP(gp) + '"/>';
+    }
+    if (rhi - rlo > 1e-9) {
+      var mp = sampleF(c, rlo, rhi);
+      o += '<path class="curve-i" d="' + pathI(mp) + '"/><path class="curve-p" d="' + pathP(mp) + '"/>';
+    }
+
+    o += '<text class="halo" x="' + (ml + 8) + '" y="' + (yP0 + 14) + '">φ > 0  inductive, current lags</text>' +
+         '<text class="halo" x="' + (ml + pw - 8) + '" y="' + (yP0 + hP - 8) + '" text-anchor="end">φ < 0  capacitive, current leads</text>';
+
+    var key = [s.R, s.L, s.C, s.V].join('|');
+    s.readings.forEach(function (r) {
+      if (r.key !== key || r.f < fa || r.f > fb) return;
+      o += '<circle class="rec" cx="' + n1(X(r.f)) + '" cy="' + n1(YI(r.I)) + '" r="4.5"/>';
+      o += '<circle class="rec" cx="' + n1(X(r.f)) + '" cy="' + n1(YP(r.phi)) + '" r="3.5"/>';
+    });
+
+    if (s.F >= fa && s.F <= fb) {
+      var xo = X(s.F), flip = xo > ml + pw * 0.68;
+      o += '<line class="fl" x1="' + n1(xo) + '" x2="' + n1(xo) + '" y1="' + mt + '" y2="' + (yP0 + hP) + '"/>' +
+           '<circle class="opdot" cx="' + n1(xo) + '" cy="' + n1(YI(cur.I)) + '" r="5.5"/>' +
+           '<circle class="opdot" cx="' + n1(xo) + '" cy="' + n1(YP(cur.phi)) + '" r="5"/>' +
+           '<text class="halo strong" x="' + n1(xo + (flip ? -10 : 10)) + '" y="' + n1(YI(cur.I) - 8) + '" text-anchor="' + (flip ? 'end' : 'start') + '">I = ' + engT(cur.I, 'A', 3) + '</text>' +
+           '<text class="halo strong" x="' + n1(xo + (flip ? -10 : 10)) + '" y="' + n1(YP(cur.phi) - 9) + '" text-anchor="' + (flip ? 'end' : 'start') + '">' + fmtDeg(cur.phi, true) + '</text>';
+    } else {
+      var left = s.F < fa;
+      o += '<text class="halo strong" x="' + (left ? ml + 8 : ml + pw - 8) + '" y="' + (mt + hI - 26) + '" text-anchor="' + (left ? 'start' : 'end') + '">' + (left ? '◀ ' : '') + 'f = ' + engT(s.F, 'Hz', 4) + ' is outside this span' + (left ? '' : ' ▶') + '</text>';
+    }
+    o += '<rect x="' + ml + '" y="' + mt + '" width="' + pw + '" height="' + (H - mt - mb) + '" fill="transparent"/>';
+    el.innerHTML = '<svg width="' + w + '" height="' + H + '" viewBox="0 0 ' + w + ' ' + H + '" aria-hidden="true">' + o + '</svg>';
+  }
+
+  var respEl = $('#resp'), dragging = false;
+  function fFromEvent(e) {
+    var r = respEl.getBoundingClientRect(), g = respGeom;
+    var t = clamp((e.clientX - r.left - g.ml) / g.pw, 0, 1);
+    return g.fa + t * (g.fb - g.fa);
+  }
+  respEl.addEventListener('pointerdown', function (e) {
+    if (!respGeom) return;
+    var r = respEl.getBoundingClientRect();
+    if (e.clientX - r.left < respGeom.ml - 6) return;
+    dragging = true; stopSweep();
+    try { respEl.setPointerCapture(e.pointerId); } catch (err) { /* not essential */ }
+    setF(fFromEvent(e));
+  });
+  respEl.addEventListener('pointermove', function (e) { if (dragging) setF(fFromEvent(e)); });
+  ['pointerup', 'pointercancel'].forEach(function (t) { respEl.addEventListener(t, function () { dragging = false; }); });
+
+  /* ---------- I against R, L and C ---------- */
+  var tuneGeom = {};
+  function axisSamples(K, lo, hi, n) {
+    var cfg = CFG[K], out = [], i, t;
+    for (i = 0; i <= n; i++) { t = i / n; out.push(cfg.log ? lo * Math.pow(hi / lo, t) : lo + (hi - lo) * t); }
+    return out;
+  }
+  function samplesTune(K, lo, hi) {
+    var arr = axisSamples(K, lo, hi, 260), r = resOf(K);
+    if (r) {
+      var w = TAU * s.F;
+      var q = (K === 'L' ? 1 / (w * s.C * 1e-6) : w * s.L * 1e-3) / s.R;
+      var span = 6 / Math.max(q, 0.5);
+      var dl = Math.max(lo, r * Math.exp(-span)), dh = Math.min(hi, r * Math.exp(span));
+      if (dh > dl) arr = arr.concat(axisSamples(K, dl, dh, 240));
+    }
+    arr.sort(function (a, b) { return a - b; });
+    return arr;
+  }
+  function drawTune(K) {
+    var el = $('#tune' + K), w = Math.floor(el.clientWidth);
+    if (w < 160) return;
+    var cfg = CFG[K], ml = 46, mr = 12, mt = 12, mb = 34, hh = 156, H = mt + hh + mb, pw = w - ml - mr;
+    var X = function (v) {
+      var t = cfg.log ? Math.log(v / cfg.min) / Math.log(cfg.max / cfg.min) : (v - cfg.min) / (cfg.max - cfg.min);
+      return ml + clamp(t, 0, 1) * pw;
+    };
+    tuneGeom[K] = { ml: ml, pw: pw };
+    var all = samplesTune(K, cfg.min, cfg.max), yr = 0;
+    all.forEach(function (v) { yr = Math.max(yr, iAt(K, v)); });
+    var ymax = yr * 1.12, iu = ymax < 1 ? { n: 'mA', k: 1e3 } : { n: 'A', k: 1 };
+    var Y = function (i) { return mt + hh - (i / ymax) * hh; };
+    var o = '';
+    var ty = niceTicks(0, ymax * iu.k, 4);
+    ty.ticks.forEach(function (t) {
+      var y = Y(t / iu.k);
+      o += '<line class="gl" x1="' + ml + '" x2="' + (ml + pw) + '" y1="' + n1(y) + '" y2="' + n1(y) + '"/>' +
+           '<text x="' + (ml - 6) + '" y="' + n1(y + 3.5) + '" text-anchor="end">' + tickText(t, ty.step, 1) + '</text>';
+    });
+    var xt = [];
+    if (cfg.log) { for (var v = cfg.min; v <= cfg.max * 1.0001; v *= 10) xt.push(v); }
+    else xt = niceTicks(cfg.min, cfg.max, 6).ticks;
+    xt.forEach(function (v) {
+      var x = X(v);
+      o += '<line class="gl" x1="' + n1(x) + '" x2="' + n1(x) + '" y1="' + mt + '" y2="' + (mt + hh) + '"/>' +
+           '<text x="' + n1(x) + '" y="' + (mt + hh + 15) + '" text-anchor="middle">' + fmtInput(v) + '</text>';
+    });
+    o += '<line class="ax" x1="' + ml + '" x2="' + ml + '" y1="' + mt + '" y2="' + (mt + hh) + '"/>' +
+         '<line class="ax" x1="' + ml + '" x2="' + (ml + pw) + '" y1="' + (mt + hh) + '" y2="' + (mt + hh) + '"/>' +
+         '<text x="' + n1(ml + pw / 2) + '" y="' + (H - 3) + '" text-anchor="middle">' + K + ' (' + cfg.unit + ')</text>' +
+         '<text x="11" y="' + n1(mt + hh / 2) + '" text-anchor="middle" transform="rotate(-90 11 ' + n1(mt + hh / 2) + ')">I (' + iu.n + ')</text>';
+    var path = function (vals) { return vals.map(function (v, k) { return (k ? 'L' : 'M') + n1(X(v)) + ',' + n1(Y(iAt(K, v))); }).join(' '); };
+    var full = s.mode === 'full';
+    if (!full && s.guide) o += '<path class="guide-i" d="' + path(all) + '"/>';
+    var lo = full ? cfg.min : vis[K][0], hi = full ? cfg.max : vis[K][1];
+    if (hi - lo > 1e-9 * Math.abs(hi)) o += '<path class="curve-i" d="' + path(samplesTune(K, lo, hi)) + '"/>';
+    var r = resOf(K);
+    if (r && r >= cfg.min && r <= cfg.max) {
+      var xr = X(r), fl = xr > ml + pw * 0.6;
+      o += '<line class="f0l" x1="' + n1(xr) + '" x2="' + n1(xr) + '" y1="' + mt + '" y2="' + (mt + hh) + '"/>' +
+           '<text class="halo strong" x="' + n1(xr + (fl ? -5 : 5)) + '" y="' + (mt + hh - 6) + '" text-anchor="' + (fl ? 'end' : 'start') + '" style="fill:var(--ok)">' + K + ' = ' + fmtInput(roundSig(r, 3)) + ' ' + cfg.unit + '</text>';
+    }
+    var cv = s[K], io = iAt(K, cv), xo = X(cv), fo = xo > ml + pw * 0.6;
+    o += '<circle class="opdot" cx="' + n1(xo) + '" cy="' + n1(Y(io)) + '" r="5.5"/>' +
+         '<text class="halo strong" x="' + n1(xo + (fo ? -9 : 9)) + '" y="' + n1(Math.max(mt + 10, Y(io) - 8)) + '" text-anchor="' + (fo ? 'end' : 'start') + '">' + engT(io, 'A', 3) + '</text>';
+    o += '<rect x="' + ml + '" y="' + mt + '" width="' + pw + '" height="' + hh + '" fill="transparent"/>';
+    el.innerHTML = '<svg width="' + w + '" height="' + H + '" viewBox="0 0 ' + w + ' ' + H + '" aria-hidden="true">' + o + '</svg>';
+  }
+  ['R', 'L', 'C'].forEach(function (K) {
+    var el = $('#tune' + K), drag = false;
+    function val(e) {
+      var r = el.getBoundingClientRect(), g = tuneGeom[K], cfg = CFG[K];
+      var t = clamp((e.clientX - r.left - g.ml) / g.pw, 0, 1);
+      return cfg.log ? cfg.min * Math.pow(cfg.max / cfg.min, t) : cfg.min + t * (cfg.max - cfg.min);
+    }
+    el.addEventListener('pointerdown', function (e) {
+      if (!tuneGeom[K] || e.clientX - el.getBoundingClientRect().left < tuneGeom[K].ml - 6) return;
+      drag = true; stopSweep();
+      try { el.setPointerCapture(e.pointerId); } catch (err) { /* not essential */ }
+      setVal(K, val(e)); render();
+    });
+    el.addEventListener('pointermove', function (e) { if (drag) { setVal(K, val(e)); render(); } });
+    ['pointerup', 'pointercancel'].forEach(function (t) { el.addEventListener(t, function () { drag = false; }); });
+  });
+
+  /* ---------- waveforms ---------- */
+  var wg = null;
+  function wavePaths() {
+    var g = wg, out = { src: '', vr: '', vl: '', vc: '', i: '' }, N = Math.max(240, Math.min(720, Math.floor(g.pw / 1.2))), i, k;
+    for (i = 0; i <= N; i++) {
+      var u = i / N, th = TAU * (3 * u - s.shift), x = n1(g.ml + u * g.pw), a = th - g.phi;
+      var val = { src: g.Vm * Math.sin(th), vr: g.pk.vr * Math.sin(a), vl: g.pk.vl * Math.cos(a), vc: -g.pk.vc * Math.cos(a) };
+      for (k in val) out[k] += (i ? ' L' : 'M') + x + ',' + n1(g.yV0 - val[k] / g.ampV * (g.hV / 2));
+      out.i += (i ? ' L' : 'M') + x + ',' + n1(g.yI0 - g.Im * Math.sin(a) / g.ampI * (g.hI / 2));
+    }
+    return out;
+  }
+  function updateWavePaths() {
+    if (!wg) return;
+    var p = wavePaths();
+    ['src', 'vr', 'vl', 'vc', 'i'].forEach(function (k) {
+      var e = document.getElementById('w-' + k);
+      if (e) e.setAttribute('d', p[k]);
+    });
+  }
+  function drawWaves(c, p) {
+    var el = $('#waves'), w = Math.floor(el.clientWidth);
+    if (w < 200) return;
+    var ml = 54, mr = 12, mt = 10, hV = w < 480 ? 140 : 170, gap = 20, hI = 78, mb = 40;
+    var H = mt + hV + gap + hI + mb, pw = w - ml - mr;
+    var Vm = c.V * Math.SQRT2, Im = p.I * Math.SQRT2;
+    var pk = { vr: p.VR * Math.SQRT2, vl: p.VL * Math.SQRT2, vc: p.VC * Math.SQRT2 };
+    var amp = 0;
+    if (s.show.src) amp = Math.max(amp, Vm);
+    ['vr', 'vl', 'vc'].forEach(function (k) { if (s.show[k]) amp = Math.max(amp, pk[k]); });
+    if (amp === 0) amp = Vm;
+    var ampV = amp * 1.12, ampI = Im * 1.15;
+    var yV0 = mt + hV / 2, yI0 = mt + hV + gap + hI / 2;
+    var iu = Im < 1 ? { n: 'mA', k: 1e3 } : { n: 'A', k: 1 };
+    var T = 1 / s.F, o = '', k;
+    wg = { ml: ml, pw: pw, hV: hV, hI: hI, yV0: yV0, yI0: yI0, ampV: ampV, ampI: ampI, Vm: Vm, Im: Im, pk: pk, phi: p.phi };
+
+    var tv = niceTicks(-ampV, ampV, 5);
+    tv.ticks.forEach(function (t) {
+      var y = yV0 - t / ampV * (hV / 2);
+      o += '<line class="' + (t === 0 ? 'zl' : 'gl') + '" x1="' + ml + '" x2="' + (ml + pw) + '" y1="' + n1(y) + '" y2="' + n1(y) + '"/>' +
+           '<text x="' + (ml - 8) + '" y="' + n1(y + 3.5) + '" text-anchor="end">' + tickText(t, tv.step, 1) + '</text>';
+    });
+    var ti = niceTicks(-ampI * iu.k, ampI * iu.k, 3);
+    ti.ticks.forEach(function (t) {
+      var y = yI0 - t / iu.k / ampI * (hI / 2);
+      o += '<line class="' + (t === 0 ? 'zl' : 'gl') + '" x1="' + ml + '" x2="' + (ml + pw) + '" y1="' + n1(y) + '" y2="' + n1(y) + '"/>' +
+           '<text x="' + (ml - 8) + '" y="' + n1(y + 3.5) + '" text-anchor="end">' + tickText(t, ti.step, 1) + '</text>';
+    });
+    for (k = 0; k <= 3; k++) {
+      var x = ml + pw * k / 3;
+      o += '<line class="gl" x1="' + n1(x) + '" x2="' + n1(x) + '" y1="' + mt + '" y2="' + (mt + hV + gap + hI) + '"/>' +
+           '<text x="' + n1(x) + '" y="' + (mt + hV + gap + hI + 16) + '" text-anchor="' + (k === 0 ? 'start' : k === 3 ? 'end' : 'middle') + '">' + (k === 0 ? '0' : engT(k * T, 's', 3)) + '</text>';
+    }
+    o += '<line class="ax" x1="' + ml + '" x2="' + ml + '" y1="' + mt + '" y2="' + (mt + hV) + '"/>' +
+         '<line class="ax" x1="' + ml + '" x2="' + ml + '" y1="' + (yI0 - hI / 2) + '" y2="' + (yI0 + hI / 2) + '"/>';
+    o += '<text x="12" y="' + n1(yV0) + '" text-anchor="middle" transform="rotate(-90 12 ' + n1(yV0) + ')">Voltage (V)</text>' +
+         '<text x="12" y="' + n1(yI0) + '" text-anchor="middle" transform="rotate(-90 12 ' + n1(yI0) + ')">Current (' + iu.n + ')</text>' +
+         '<text x="' + n1(ml + pw / 2) + '" y="' + (H - 4) + '" text-anchor="middle">Time, three cycles of f = ' + engT(s.F, 'Hz', 4) + '</text>';
+
+    var paths = wavePaths();
+    var styles = { src: 'var(--src)', vr: 'var(--vr)', vl: 'var(--vl)', vc: 'var(--vc)' };
+    ['vr', 'vl', 'vc', 'src'].forEach(function (key) {
+      if (s.show[key]) o += '<path id="w-' + key + '" d="' + paths[key] + '" fill="none" stroke="' + styles[key] + '" stroke-width="' + (key === 'src' ? 2.6 : 2) + '" stroke-linejoin="round"/>';
+    });
+    o += '<path id="w-i" d="' + paths.i + '" fill="none" stroke="var(--cur)" stroke-width="2.4" stroke-linejoin="round"/>';
+    o += '<text class="halo strong" x="' + (ml + pw - 4) + '" y="' + (yI0 - hI / 2 + 12) + '" text-anchor="end" style="fill:var(--cur)">current i</text>';
+    el.innerHTML = '<svg width="' + w + '" height="' + H + '" viewBox="0 0 ' + w + ' ' + H + '" aria-hidden="true">' + o + '</svg>';
+
+    var d = deg(p.phi), cap = $('#wavecap');
+    if (Math.abs(d) < 0.05) cap.textContent = 'Current and supply voltage are in phase.';
+    else cap.textContent = 'Current ' + (d < 0 ? 'leads' : 'lags') + ' the supply voltage by ' + fmtDeg(p.phi, false) + ', a time difference of ' + engT(Math.abs(d) / 360 * T, 's', 3) + '.';
+  }
+
+  /* ---------- phasor diagram ---------- */
+  function drawPhasor(c, p) {
+    var el = $('#phasor'), w = Math.floor(el.clientWidth);
+    if (w < 200) return;
+    var h = Math.round(clamp(w * 0.78, 250, 330));
+    var M = Math.max(p.VR, p.VL, p.VC, c.V);
+    var ox = 30, oy = h / 2;
+    var sc = Math.min((w - ox - 78) / M, (h / 2 - 28) / M);
+    var px = function (v) { return ox + v * sc; }, py = function (v) { return oy - v * sc; };
+    var o = '<defs>' +
+      ['r', 'l', 'c', 's'].map(function (m) {
+        var col = { r: 'var(--vr)', l: 'var(--vl)', c: 'var(--vc)', s: 'var(--src)' }[m];
+        return '<marker id="ph-' + m + '" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="' + col + '"/></marker>';
+      }).join('') + '</defs>';
+    o += '<line x1="' + (ox - 12) + '" x2="' + (w - 14) + '" y1="' + oy + '" y2="' + oy + '" stroke="var(--cur)" stroke-width="1.2" stroke-dasharray="5 4"/>' +
+         '<text x="' + (w - 14) + '" y="' + (oy - 7) + '" text-anchor="end" style="fill:var(--cur)" class="strong">I (reference)</text>';
+    var xr = px(p.VR), yTop = py(p.VL), yBot = py(-p.VC), yNet = py(p.VL - p.VC);
+    function arrow(x1, y1, x2, y2, col, m, wd) {
+      var len = Math.hypot(x2 - x1, y2 - y1);
+      if (len < 1) return '';
+      return '<line x1="' + n1(x1) + '" y1="' + n1(y1) + '" x2="' + n1(x2) + '" y2="' + n1(y2) + '" stroke="' + col + '" stroke-width="' + wd + '" stroke-linecap="round"' + (len > 8 ? ' marker-end="url(#ph-' + m + ')"' : '') + '/>';
+    }
+    o += arrow(ox, oy, ox, yTop, 'var(--vl)', 'l', 2.6);
+    o += arrow(ox, oy, ox, yBot, 'var(--vc)', 'c', 2.6);
+    o += '<line x1="' + n1(xr) + '" y1="' + n1(oy) + '" x2="' + n1(xr) + '" y2="' + n1(yNet) + '" stroke="var(--ink-2)" stroke-width="1.5" stroke-dasharray="4 4"/>';
+    o += arrow(ox, oy, xr, oy, 'var(--vr)', 'r', 3);
+    o += arrow(ox, oy, xr, yNet, 'var(--src)', 's', 3);
+
+    var vlen = Math.hypot(xr - ox, yNet - oy);
+    if (Math.abs(deg(p.phi)) > 1.5 && vlen > 26) {
+      var r = Math.min(40, vlen * 0.5), a = p.phi;
+      var ex = ox + r * Math.cos(a), ey = oy - r * Math.sin(a);
+      o += '<path d="M' + n1(ox + r) + ',' + n1(oy) + ' A' + n1(r) + ',' + n1(r) + ' 0 0 ' + (a > 0 ? 0 : 1) + ' ' + n1(ex) + ',' + n1(ey) + '" fill="none" stroke="var(--ink)" stroke-width="1.4"/>' +
+           '<text class="halo strong" x="' + n1(ox + (r + 8) * Math.cos(a / 2)) + '" y="' + n1(oy - (r + 8) * Math.sin(a / 2) + 4) + '">φ = ' + fmtDeg(a, true) + '</text>';
+    }
+    function lab(x, y, name, sub, col) {
+      return '<text class="halo strong" x="' + n1(x) + '" y="' + n1(y) + '" style="fill:' + col + '">' + name + (sub ? '<tspan dy="3" font-size="9">' + sub + '</tspan>' : '') + '</text>';
+    }
+    o += lab(ox + 8, yTop - 4, 'V', 'L', 'var(--vl)');
+    o += lab(ox + 8, yBot + 13, 'V', 'C', 'var(--vc)');
+    o += lab(xr + 8, oy + 15, 'V', 'R', 'var(--vr)');
+    o += lab(xr + 8, Math.abs(yNet - oy) < 14 ? oy - 8 : yNet + (yNet < oy ? -2 : 12), 'V', '', 'var(--ink)');
+    if (Math.abs(yNet - oy) > 34) o += '<text class="halo" x="' + n1(xr + 8) + '" y="' + n1((yNet + oy) / 2 + 4) + '">V<tspan dy="3" font-size="9">L</tspan><tspan dy="-3"> − V</tspan><tspan dy="3" font-size="9">C</tspan></text>';
+    o += '<text x="12" y="' + (h - 8) + '">Full scale: ' + engT(M, 'V', 3) + ' rms</text>';
+    el.innerHTML = '<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true">' + o + '</svg>';
+  }
+
+  /* ---------- readings log ---------- */
+  var MAXLOG = 60, msgTimer = 0;
+  function flash(t) {
+    $('#logmsg').textContent = t;
+    clearTimeout(msgTimer);
+    msgTimer = setTimeout(function () { $('#logmsg').textContent = ''; }, 3500);
+  }
+  function drawLog() {
+    var body = $('#logbody'), key = [s.R, s.L, s.C, s.V].join('|');
+    if (!s.readings.length) {
+      body.innerHTML = '<tr><td class="empty" colspan="6">No readings yet. Set a frequency, then press Record reading.</td></tr>';
+      return;
+    }
+    body.innerHTML = s.readings.map(function (r, i) {
+      return '<tr' + (r.key === key ? '' : ' class="old"') + '><td>' + (i + 1) + '</td><td>' + engT(r.f, 'Hz', 4) + '</td><td>' + engT(r.I, 'A', 3) + '</td><td>' + engT(r.Z, 'Ω', 3) + '</td><td>' + fmtDeg(r.phi, true) + '</td><td class="circ">' + r.label + '</td></tr>';
+    }).join('');
+  }
+  $('#rec').addEventListener('click', function () {
+    if (s.readings.length >= MAXLOG) { flash('The table holds ' + MAXLOG + ' readings. Clear it to continue.'); return; }
+    var c = circ(), p = at(c, s.F), key = [s.R, s.L, s.C, s.V].join('|');
+    var last = s.readings[s.readings.length - 1];
+    if (last && last.key === key && last.f === s.F) { flash('That frequency is already recorded.'); return; }
+    s.readings.push({ f: s.F, I: p.I, Z: p.Z, phi: p.phi, R: s.R, L: s.L, C: s.C, V: s.V, key: key,
+      label: fmtInput(s.R) + ' Ω · ' + fmtInput(s.L) + ' mH · ' + fmtInput(s.C) + ' µF' });
+    flash('Reading ' + s.readings.length + ' recorded.');
+    render();
+  });
+  $('#clearlog').addEventListener('click', function () { s.readings = []; $('#csv').hidden = true; flash('Readings cleared.'); render(); });
+  $('#copycsv').addEventListener('click', function () {
+    if (!s.readings.length) { flash('Record a reading first.'); return; }
+    var rows = ['R_ohm,L_mH,C_uF,V_rms,f_Hz,I_mA,Z_ohm,phi_deg'];
+    s.readings.forEach(function (r) {
+      rows.push([r.R, r.L, r.C, r.V, r.f, roundSig(r.I * 1e3, 5), roundSig(r.Z, 5), roundSig(deg(r.phi), 4)].join(','));
+    });
+    var text = rows.join('\n');
+    var fallback = function () {
+      var ta = $('#csv'); ta.hidden = false; ta.value = text; ta.focus(); ta.select();
+      flash('Select the text below and copy it.');
+    };
+    try { navigator.clipboard.writeText(text).then(function () { flash('Copied ' + s.readings.length + ' rows as CSV.'); }, fallback); }
+    catch (err) { fallback(); }
+  });
+
+  /* ---------- render and animation ---------- */
+  function render() {
+    syncControls();
+    var c = circ(), p = at(c, s.F);
+    updateReadouts(c, p);
+    drawResp(c, p);
+    ['R', 'L', 'C'].forEach(drawTune);
+    drawWaves(c, p);
+    drawPhasor(c, p);
+    drawLog();
+  }
+  var raf = 0, last = 0, sweepU = 0, sweepDir = 1;
+  function tick(ts) {
+    var dt = Math.min(0.05, (ts - last) / 1000 || 0.016);
+    last = ts;
+    if (s.running) s.shift = (s.shift + dt * 0.4) % 1;
+    if (s.sweeping) {
+      sweepU += sweepDir * dt / 6;
+      if (sweepU >= 1) { sweepU = 1; sweepDir = -1; }
+      if (sweepU <= 0) { sweepU = 0; sweepDir = 1; }
+      var c = circ();
+      setVal('F', c.f0 * (1 - s.span) + sweepU * 2 * s.span * c.f0);
+      render();
+    } else if (s.running) {
+      updateWavePaths();
+    }
+    raf = (s.running || s.sweeping) ? requestAnimationFrame(tick) : 0;
+  }
+  function ensureLoop() {
+    if (!raf && (s.running || s.sweeping)) { last = performance.now(); raf = requestAnimationFrame(tick); }
+  }
+
+  var widths = {};
+  if (window.ResizeObserver) {
+    var ro = new ResizeObserver(function (entries) {
+      var changed = false;
+      entries.forEach(function (en) {
+        var w = Math.floor(en.contentRect.width);
+        if (widths[en.target.id] !== w) { widths[en.target.id] = w; changed = true; }
+      });
+      if (changed) render();
+    });
+    ['resp', 'tuneR', 'tuneL', 'tuneC', 'waves', 'phasor'].forEach(function (id) { ro.observe(document.getElementById(id)); });
+  } else {
+    window.addEventListener('resize', render);
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(render);
+
+  window.LCR = {
+    snapshot: function () {
+      var c = circ();
+      return { s: { R: s.R, L: s.L, C: s.C, V: s.V, F: s.F }, c: c, p: at(c, s.F) };
+    },
+    set: applySetup
+  };
+
+  render();
+  ensureLoop();
+})();
+</script>
+
+<script>
+(function () {
+  'use strict';
+  var A = window.Atlas, LCR = window.LCR, PI2 = Math.PI * 2;
+  A.top('lcr', [['simulate', 'Simulate'], ['theory', 'Theory'], ['formulae', 'Formulae'], ['practice', 'Practice']]);
+
+  function g3(x) { return String(Number(x.toPrecision(3))); }
+  function near(a, b, r) { return Math.abs(a - b) <= r * Math.abs(b); }
+  var CL = { R: 10, L: 10, C: 1, V: 10, F: 1000, span: 0.5 };
+  function sameAsClassroom(sn) { return near(sn.s.R, 10, 0.01) && near(sn.s.L, 10, 0.01) && near(sn.s.C, 1, 0.01) && near(sn.s.V, 10, 0.01); }
+
+  var problems = [
+    { id: 't1', group: 'Theory', kind: 'mcq',
+      q: 'In a series LCR circuit driven at its resonant frequency, which statement is correct?',
+      options: ['The impedance is maximum and the current is minimum.',
+                'The impedance equals R and the current is maximum.',
+                'The current leads the supply voltage by 90°.',
+                'The voltage across the inductor is zero.'],
+      answer: 1,
+      explain: 'At resonance X<sub>L</sub> = X<sub>C</sub>, so Z = √(R² + 0) = R, the smallest possible value. The current V/R is therefore the largest, and it is in phase with the supply. V<sub>L</sub> is not zero: it equals V<sub>C</sub> and cancels it in the loop.' },
+
+    { id: 't2', group: 'Theory', random: true, make: function () {
+        var L = A.pick([10, 20, 25, 40, 50, 100]), C = A.pick([0.5, 1, 2, 4, 5, 10]);
+        var f = 1 / (PI2 * Math.sqrt(L * 1e-3 * C * 1e-6));
+        return { kind: 'num', unit: 'Hz', answer: f, rel: 0.02,
+          q: 'A series LCR circuit has L = ' + L + ' mH and C = ' + C + ' µF. Find its resonant frequency.',
+          hint: 'Convert to henry and farad first: L in H = L in mH × 10⁻³, C in F = C in µF × 10⁻⁶.',
+          explain: 'f₀ = 1/(2π√(LC)) with LC = ' + g3(L * 1e-3 * C * 1e-6) + ' (SI units), so f₀ = <b>' + g3(f) + ' Hz</b>.' };
+      } },
+
+    { id: 't3', group: 'Theory', random: true, make: function () {
+        var R = A.pick([5, 10, 20, 25]), L = A.pick([0.1, 0.2, 0.5]), C = A.pick([2, 5, 10, 20]);
+        var Q = Math.sqrt(L / (C * 1e-6)) / R;
+        return { kind: 'num', unit: '', answer: Q, rel: 0.02,
+          q: 'A series LCR circuit has R = ' + R + ' Ω, L = ' + L + ' H and C = ' + C + ' µF. Find its quality factor Q.',
+          hint: 'Q = (1/R)√(L/C), with C in farad.',
+          explain: '√(L/C) = √(' + L + ' / ' + (C * 1e-6) + ') = ' + g3(Math.sqrt(L / (C * 1e-6))) + ' Ω, so Q = ' + g3(Math.sqrt(L / (C * 1e-6))) + ' / ' + R + ' = <b>' + g3(Q) + '</b>.' };
+      } },
+
+    { id: 't4', group: 'Theory', kind: 'mcq',
+      q: 'The resistance in a series LCR circuit is doubled, with L, C and the supply voltage unchanged. Which description is correct?',
+      options: ['f₀ doubles and the peak current stays the same.',
+                'f₀ is unchanged, the peak current halves and the bandwidth doubles.',
+                'f₀ halves and the bandwidth halves.',
+                'f₀ is unchanged, the peak current doubles and the bandwidth halves.'],
+      answer: 1,
+      explain: 'f₀ = 1/(2π√LC) has no R in it. The peak current is V/R, so it halves. The bandwidth Δf = R/(2πL) is proportional to R, so it doubles, and Q = ω₀L/R halves.' },
+
+    { id: 't5', group: 'Theory', random: true, make: function () {
+        var t = A.pick([[30, 80, 40], [40, 100, 70], [60, 120, 40], [16, 40, 28]]);
+        var R = t[0], XL = t[1], XC = t[2], Z = Math.hypot(R, XL - XC), phi = Math.atan2(XL - XC, R) * 180 / Math.PI;
+        return { kind: 'num', unit: 'Ω', answer: Z, rel: 0.01,
+          q: 'A series LCR circuit has R = ' + R + ' Ω, X<sub>L</sub> = ' + XL + ' Ω and X<sub>C</sub> = ' + XC + ' Ω at the supply frequency. Find the impedance.',
+          hint: 'Use the net reactance X = X<sub>L</sub> − X<sub>C</sub> in Z = √(R² + X²).',
+          explain: 'X = ' + XL + ' − ' + XC + ' = ' + (XL - XC) + ' Ω, so Z = √(' + R + '² + ' + (XL - XC) + '²) = <b>' + g3(Z) + ' Ω</b>. Also tan φ = ' + (XL - XC) + '/' + R + ', so φ = ' + g3(phi) + '° and the circuit is inductive.' };
+      } },
+
+    { id: 't6', group: 'Theory', random: true, make: function () {
+        var V = A.pick([10, 12, 20, 24]), R = A.pick([4, 5, 8, 10]), XL = A.pick([40, 50, 60, 80]);
+        var VL = V * XL / R;
+        return { kind: 'num', unit: 'V', answer: VL, rel: 0.01,
+          q: 'A series LCR circuit is at resonance with a ' + V + ' V rms supply, R = ' + R + ' Ω and X<sub>L</sub> = ' + XL + ' Ω. Find the rms voltage across the inductor.',
+          hint: 'At resonance the current is V/R.',
+          explain: 'I = V/R = ' + V + '/' + R + ' = ' + g3(V / R) + ' A. Then V<sub>L</sub> = I X<sub>L</sub> = ' + g3(V / R) + ' × ' + XL + ' = <b>' + g3(VL) + ' V</b>. This is Q = ' + g3(XL / R) + ' times the supply.' };
+      } },
+
+    { id: 'p1', group: 'Practical', random: true, make: function () {
+        var target = A.pick([500, 800, 1200, 2000]);
+        var C = 1 / (Math.pow(PI2 * target, 2) * 0.05) * 1e6;
+        return { kind: 'task',
+          q: 'Set R = 20 Ω and L = 50 mH. Choose C, and then f, so that the circuit is in resonance at ' + target + ' Hz (within 1.5%).',
+          setupLabel: 'Load R = 20 Ω, L = 50 mH',
+          setup: function () { LCR.set({ R: 20, L: 50, C: 1, V: 10, F: 1000 }); },
+          hint: 'The I against C plot peaks at the right C when f is already ' + target + ' Hz. Or use C = 1/(4π²f²L).',
+          check: function () {
+            var sn = LCR.snapshot();
+            if (!near(sn.s.R, 20, 0.02) || !near(sn.s.L, 50, 0.02)) return { ok: false, msg: 'Keep R = 20 Ω and L = 50 mH.' };
+            if (!near(sn.c.f0, target, 0.015)) return { ok: false, msg: 'Your circuit resonates at ' + g3(sn.c.f0) + ' Hz, not ' + target + ' Hz. Change C.' };
+            if (!near(sn.s.F, sn.c.f0, 0.015)) return { ok: false, msg: 'The circuit is right, but the supply is at ' + g3(sn.s.F) + ' Hz. Tune f to f₀.' };
+            return { ok: true, msg: 'C = ' + g3(sn.s.C) + ' µF and f = ' + g3(sn.s.F) + ' Hz.' };
+          },
+          explain: 'C = 1/(4π²f²L) = 1/(4π² × ' + target + '² × 0.05) = <b>' + g3(C) + ' µF</b>. Then set f = ' + target + ' Hz.' };
+      } },
+
+    { id: 'p2', group: 'Practical', kind: 'task',
+      q: 'Load the Classroom circuit (R = 10 Ω, L = 10 mH, C = 1 µF, V = 10 V). Set the frequency so that the current <b>lags</b> the supply voltage by 45° (within 3°).',
+      setupLabel: 'Load the Classroom circuit',
+      setup: function () { LCR.set(CL); },
+      hint: 'Above f₀ the circuit is inductive. A phase of 45° means X = R.',
+      check: function () {
+        var sn = LCR.snapshot();
+        if (!sameAsClassroom(sn)) return { ok: false, msg: 'Use the Classroom circuit: R = 10 Ω, L = 10 mH, C = 1 µF, V = 10 V.' };
+        var d = sn.p.phi * 180 / Math.PI;
+        if (d < 0) return { ok: false, msg: 'φ is negative, so the current leads. Move f above f₀.' };
+        if (Math.abs(d - 45) > 3) return { ok: false, msg: 'φ is ' + d.toFixed(1) + '° here. Adjust f until it is close to 45°.' };
+        return { ok: true, msg: 'f = ' + g3(sn.s.F) + ' Hz.' };
+      },
+      explain: 'tan φ = X/R = 1 when X = R. That is exactly the condition for the upper half-power frequency f₂ ≈ 1673 Hz, where the current has fallen to 0.707 A. At the lower half-power frequency f₁ the phase is −45°.' },
+
+    { id: 'p3', group: 'Practical', kind: 'num', unit: 'Hz', rel: 0.01,
+      q: 'Using the Classroom circuit, sweep the frequency and find the <b>lower</b> half-power frequency f₁, where the current falls to 0.707 of its peak. Enter f₁.',
+      setupLabel: 'Load the Classroom circuit',
+      setup: function () { LCR.set(CL); },
+      answer: function () { var a = 10 / (2 * 0.01), w0 = 1 / Math.sqrt(0.01 * 1e-6); return (Math.sqrt(a * a + w0 * w0) - a) / PI2; },
+      hint: 'The peak current is V/R = 1.00 A, so look for I = 0.707 A below f₀. The shaded band on the curve ends at f₁.',
+      explain: 'f₁ = [−R/2L + √((R/2L)² + ω₀²)]/2π with R/2L = 500 s⁻¹ and ω₀ = 10⁴ rad/s, which gives <b>1514 Hz</b>. The upper one is 1673 Hz, and the difference 159 Hz equals R/2πL.' },
+
+    { id: 'p4', group: 'Practical', kind: 'task',
+      q: 'Keep the supply at 1000 Hz with R = 10 Ω, L = 10 mH and V = 10 V. Tune the circuit by changing <b>C only</b> until the current is at least 99% of its maximum value.',
+      setupLabel: 'Load R = 10 Ω, L = 10 mH, f = 1000 Hz',
+      setup: function () { LCR.set({ R: 10, L: 10, C: 1, V: 10, F: 1000 }); },
+      hint: 'Watch the I against C plot. The dashed green marker shows where Xₗ = Xᴄ.',
+      check: function () {
+        var sn = LCR.snapshot();
+        if (!near(sn.s.R, 10, 0.02) || !near(sn.s.L, 10, 0.02) || !near(sn.s.F, 1000, 0.005) || !near(sn.s.V, 10, 0.02)) return { ok: false, msg: 'Keep R = 10 Ω, L = 10 mH, V = 10 V and f = 1000 Hz, and change only C.' };
+        var ratio = sn.p.I / sn.c.Imax;
+        if (ratio < 0.99) return { ok: false, msg: 'The current is ' + (ratio * 100).toFixed(1) + '% of the maximum. Keep adjusting C.' };
+        return { ok: true, msg: 'C = ' + g3(sn.s.C) + ' µF.' };
+      },
+      explain: 'Resonance at a fixed f needs X<sub>C</sub> = X<sub>L</sub>, so C = 1/(ω²L) = 1/((2π × 1000)² × 0.01) = <b>2.53 µF</b>. The peak current is then V/R = 1.00 A.' },
+
+    { id: 'p5', group: 'Practical', kind: 'order',
+      q: 'Arrange the steps for drawing the resonance curve of a series LCR circuit in the laboratory.',
+      steps: [
+        'Connect L, C and R in series with the audio-frequency oscillator and an ammeter.',
+        'Fix the oscillator output voltage and start at a low frequency.',
+        'Raise the frequency in steps and note the current at each, using smaller steps near the peak.',
+        'Plot a graph of current against frequency.',
+        'Read f₀ at the peak, find f₁ and f₂ at I<sub>max</sub>/√2, and calculate Q = f₀/(f₂ − f₁).'
+      ],
+      explain: 'The circuit is built first, the source voltage is held constant so that changes in current come from the frequency alone, readings are taken across the range, and only then are the graph and the derived quantities worked out.' },
+
+    { id: 'p6', group: 'Practical', kind: 'mcq',
+      q: 'From the graph of current against frequency in the practical, how is the quality factor found?',
+      options: ['Q = f₀/(f₂ − f₁), where f₁ and f₂ are the frequencies at which I = I<sub>max</sub>/√2.',
+                'Q = I<sub>max</sub>/f₀.',
+                'Q = f₂ − f₁.',
+                'Q = (f₁ + f₂)/I<sub>max</sub>.'],
+      answer: 0,
+      explain: 'Q = ω₀/Δω = f₀/Δf, and Δf is the width of the curve at 0.707 of the peak current. A narrow, tall curve means a large Q.' }
+  ];
+
+  A.quiz(document.getElementById('quiz'), { module: 'lcr', problems: problems });
+})();
+</script>
+</body>
+</html>

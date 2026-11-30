@@ -1,0 +1,1198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Motion in 1D</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="atlas.css">
+<style>
+.top { margin: 22px 0 18px; }
+.kicker { margin: 0 0 4px; font: 600 12px/1.4 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--disc); }
+h1 { margin: 0; font-family: var(--font-display); font-stretch: 85%; font-weight: 700; font-size: clamp(30px, 4.6vw, 46px); line-height: 1.05; letter-spacing: -0.01em; text-wrap: balance; }
+.lede { margin: 8px 0 0; max-width: 66ch; color: var(--ink-2); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 980px) {
+  .layout { grid-template-columns: 330px minmax(0, 1fr); align-items: start; }
+  .controls { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto; }
+}
+.stack { display: grid; gap: 16px; min-width: 0; }
+.duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.duo > * { min-width: 0; }
+.field { display: grid; gap: 6px; margin-bottom: 18px; }
+.field > label, .field > .lab { font-weight: 500; font-size: 14px; }
+.field .seg { width: 100%; }
+.field .seg button { flex: 1 1 0; }
+.hint { font-size: 12.5px; color: var(--ink-2); margin: 0; }
+select { width: 100%; font: 500 14px/1.3 var(--font-body); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.vrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; }
+.num { display: inline-flex; align-items: baseline; gap: 6px; }
+.num input { width: 70px; text-align: right; font: 500 14px/1.2 var(--font-mono); padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.slider { -webkit-appearance: none; appearance: none; grid-column: 1 / -1; width: 100%; height: 26px; background: transparent; margin: 0; cursor: pointer; display: block; }
+.slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; border-radius: 4px; }
+.vpre { display: flex; flex-wrap: wrap; gap: 6px; }
+.pb { flex: 1 1 52px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 4px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px/1.2 var(--font-body); }
+.pb small { font: 500 11px var(--font-mono); color: var(--ink-2); }
+.pb[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pb:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.togs { display: flex; flex-wrap: wrap; gap: 6px; }
+.togs .btn { flex: 1 1 130px; }
+.playrow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; }
+
+.stage { background: radial-gradient(ellipse 70% 95% at 50% 42%, #1c2d38 0, #070C10 100%); border-radius: 10px; border: 1px solid #1c2a33; overflow: hidden; }
+.stage svg, .plot svg { display: block; }
+.stage text, .plot text { font-family: var(--font-mono); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0 0 10px; }
+.chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; font: 500 12.5px/1.6 var(--font-mono); background: var(--panel-2); white-space: nowrap; }
+.chip b { font-weight: 600; color: var(--disc); }
+.kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 0 24px; margin: 10px 0 0; }
+.kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.kv dt { color: var(--ink-2); }
+.kv dd { margin: 0; font: 500 14px var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.sub-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 10px; }
+.sub-tools .field { margin: 0; flex: 1 1 200px; }
+.sub-tools .field.sm { flex: 0 1 120px; }
+.exp { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.exp li { padding-top: 14px; border-top: 1px solid var(--line); }
+.exp li:first-child { padding-top: 0; border-top: 0; }
+.exp p { margin: 0 0 4px; }
+.tablewrap table { min-width: 520px; }
+.tablewrap table.fsheet { min-width: 0; }
+tr.pick td { cursor: default; }
+tr.hl td { background: var(--accent-soft); }
+.theory .eq { overflow-x: auto; }
+.theory h3 small { font: 400 13px var(--font-body); color: var(--ink-2); }
+.warn { color: var(--vr); }
+.trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; }
+.trio > * { min-width: 0; }
+.cv { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: pan-y; }
+.cvwrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.cvwrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; font-size: 13px; color: var(--ink-2); align-items: center; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.legend .wheel { width: 90px; height: 12px; border-radius: 6px; display: inline-block; vertical-align: -2px; margin: 0 6px; background: linear-gradient(90deg, hsl(0,80%,60%), hsl(60,80%,55%), hsl(120,70%,50%), hsl(180,75%,50%), hsl(240,80%,65%), hsl(300,75%,60%), hsl(360,80%,60%)); }
+.eqline { margin: 12px 0 0; padding: 10px 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; font: 500 14px/1.6 var(--font-mono); text-align: center; overflow-x: auto; }
+.eqline b { color: var(--disc); }
+.mini { font-size: 12.5px; color: var(--ink-2); margin: 6px 0 0; text-align: center; }
+.mseg { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; width: 100%; }
+.mseg button { flex: 1 1 34px; font: 500 12px/1.2 var(--font-body); padding: 8px 4px; min-height: 36px; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; margin: 0 -1px -1px 0; }
+.mseg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.mseg button:focus-visible { outline: 2px solid var(--disc); outline-offset: -2px; }
+.tabrow { margin-bottom: 12px; }
+.trans td, .trans th { white-space: nowrap; }
+@media (max-width: 640px) { .fsheet td:last-child { white-space: normal; overflow-wrap: anywhere; } .fsheet td:first-child { width: 38%; } }
+
+.scene { width: 100%; display: block; border-radius: 10px; touch-action: pan-y; cursor: grab; }
+.scenewrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.scenewrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.ebar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); margin: 10px 0 4px; font: 600 12px/26px var(--font-mono); color: #07121a; }
+.ebar > div { white-space: nowrap; overflow: hidden; text-align: center; transition: none; }
+.lisgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start; }
+.lisgrid > * { min-width: 0; }
+.pillrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.pillrow .btn { padding: 6px 10px; min-height: 34px; font-size: 12.5px; }
+.state { margin: 6px 0 0; padding: 6px 10px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--line); font-size: 13px; }
+.medgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.medgrid .pb { flex: none; min-height: 52px; }
+.medgrid .pb[disabled] { opacity: 0.4; cursor: not-allowed; }
+.seg button[disabled] { opacity: 0.4; cursor: not-allowed; }
+.explain { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid var(--disc); background: var(--panel-2); border-radius: 0 8px 8px 0; font-size: 14px; }
+.sptab tr.sel td { background: var(--accent-soft); font-weight: 600; }
+.sptab { min-width: 640px; }
+.sptab td, .sptab th { text-align: left; vertical-align: top; }
+.sptab td:nth-child(3) { font-family: var(--font-mono); white-space: nowrap; }
+.sptab td:nth-child(1) { white-space: nowrap; }
+.sptab td:nth-child(2), .sptab td:nth-child(4) { white-space: normal; }
+
+.chk { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); color: var(--ink); }
+.phbox { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; margin: 0 0 10px; font: 500 13px/1.3 var(--font-mono); }
+.phbox > div { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); }
+.phbox > span { align-self: center; color: var(--ink-2); font-weight: 600; }
+.phbox b { display: block; font-size: 15px; }
+.phbox small { display: block; font: 500 11px var(--font-body); color: var(--ink-2); }
+.pb1 { border-left: 4px solid #FFB347 !important; } .pb2 { border-left: 4px solid #4FD1E0 !important; } .pb3 { border-left: 4px solid #FF86B4 !important; } .pb4 { border-left: 4px solid var(--disc) !important; }
+.phgrid { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 700px) { .phgrid { grid-template-columns: minmax(0, 1fr); } }
+.d3 { touch-action: pan-y; cursor: grab; }
+.togs .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pre { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.pre .btn { padding: 5px 10px; min-height: 32px; font-size: 12.5px; }
+
+.wsel { display: flex; flex-wrap: wrap; gap: 6px; }
+.wsel button { flex: 1 1 60px; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px var(--font-body); }
+.wsel button i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.wsel button.off i { opacity: 0.25; }
+.wsel button.off { color: var(--ink-2); font-weight: 500; }
+.wsel button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.wsel button:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.swrow { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.swrow input { width: 18px; height: 18px; accent-color: var(--disc); }
+.wlist { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font: 500 13px/1.5 var(--font-mono); }
+.wlist li { display: flex; gap: 8px; align-items: baseline; }
+.wlist i { flex: none; width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.wlist li.off { opacity: 0.4; }
+.cohgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px 18px; margin: 12px 0 0; }
+.cohgrid .field { margin: 0; }
+.bar2 { display: grid; gap: 6px; margin: 12px 0 0; font: 500 12.5px var(--font-mono); }
+.bar2 > div { display: grid; grid-template-columns: 150px minmax(0, 1fr) 70px; gap: 8px; align-items: center; }
+.bar2 .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.bar2 .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.bar2 .tr u { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ink); }
+@media (max-width: 520px) { .bar2 > div { grid-template-columns: 110px minmax(0, 1fr) 56px; } }
+
+details.grp { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 10px; }
+details.grp > summary { cursor: pointer; font: 600 12px var(--font-display); font-stretch: 90%; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); list-style: none; display: flex; justify-content: space-between; padding: 4px 0 10px; }
+details.grp > summary::after { content: '+'; font-weight: 700; }
+details.grp[open] > summary::after { content: '−'; }
+details.grp > summary::-webkit-details-marker { display: none; }
+.swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1px solid #0003; }
+.vb { display: grid; gap: 8px; margin: 6px 0 0; font: 500 13px var(--font-mono); }
+.vb > div { display: grid; grid-template-columns: 190px minmax(0, 1fr) 62px; gap: 8px; align-items: center; }
+.vb .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.vb .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.vb > div.tot { padding-top: 8px; border-top: 1px solid var(--line); font-weight: 600; }
+@media (max-width: 560px) { .vb > div { grid-template-columns: 120px minmax(0, 1fr) 54px; font-size: 12px; } }
+.mdl { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 0 0 10px; }
+.mdl .field { margin: 0; flex: 1 1 220px; }
+.phgrid.pg2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 700px) { .phgrid.pg2 { grid-template-columns: minmax(0, 1fr); } }
+
+.stages { margin: 0 0 16px; }
+.dsteps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.dstep { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: start; }
+.dn { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--disc); color: #fff; font: 700 13px var(--font-body); margin-top: 2px; }
+.dstep p { margin: 0 0 4px; }
+.dstep .eqline { text-align: left; margin: 6px 0 0; font-size: 13.5px; }
+.live { color: var(--disc); font-weight: 600; }
+.ok { color: var(--ok); font-weight: 600; }
+.predict { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.predict input { width: 110px; font: 500 14px/1.2 var(--font-mono); padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.sgn { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 8px 0 0; font-size: 13px; color: var(--ink-2); }
+.sgn b { color: var(--ink); }
+
+.brow { display: grid; grid-template-columns: 22px 1fr; gap: 6px 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.brow:first-child { border-top: 0; }
+.dotb { width: 18px; height: 18px; border-radius: 50%; display: inline-block; box-shadow: 0 0 8px currentColor; }
+.brow .num { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.brow .num input[type=text] { width: 86px; }
+.brow .rm { margin-left: auto; min-width: 32px; padding: 2px 8px; }
+.brow .slider { grid-column: 1 / -1; }
+.cvwrap canvas { touch-action: none; cursor: grab; }
+table.mini { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.mini th, table.mini td { padding: 6px 8px; border-top: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.mini th:first-child, table.mini td:first-child { text-align: left; }
+table.mini th { font: 600 11.5px var(--font-body); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); border-top: 0; }
+table.mini.lc th { text-transform: none; letter-spacing: 0; font-size: 12px; }
+table.mini td.mono { font-family: var(--font-mono); }
+.tw { overflow-x: auto; }
+.subh { margin: 14px 0 6px; font: 600 12px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.subh:first-child { margin-top: 0; }
+.gtools { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 10px; }
+.gtools .mseg { width: auto; flex: 1 1 260px; }
+.gtools select { width: auto; min-width: 110px; }
+.tmrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin: 6px 0 0; font-size: 14px; }
+.tmrow input { width: 80px; font: 500 14px var(--font-mono); padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.pre { margin: 0 0 14px; }
+@media (max-width: 560px) { table.mini { font-size: 11.5px; } table.mini th, table.mini td { padding: 5px 4px; white-space: normal; } }
+
+.cs { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line); padding: 0; cursor: pointer; position: relative; box-shadow: inset 0 -4px 6px rgba(0,0,0,.28), inset 0 3px 4px rgba(255,255,255,.35); }
+.cs[aria-pressed="true"] { border-color: var(--ink); outline: 2px solid var(--disc); outline-offset: 1px; }
+.cs:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.cs.nonec { background: repeating-linear-gradient(45deg, transparent 0 4px, var(--line) 4px 5px); box-shadow: none; }
+.bandrow { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 6px 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.bandrow:first-child { border-top: 0; }
+.bandrow > b { font-size: 13px; font-weight: 600; }
+.bandrow > b small { display: block; font: 500 11.5px var(--font-mono); color: var(--ink-2); }
+.swlist { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 560px) { .bandrow { grid-template-columns: minmax(0, 1fr); } }
+.inrow { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; margin: 0 0 12px; }
+.inrow .field { margin: 0; flex: 1 1 150px; }
+.inrow input[type=text] { width: 100%; font: 500 15px/1.2 var(--font-mono); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.bigval { font: 700 clamp(26px, 5vw, 38px)/1.1 var(--font-display); font-stretch: 85%; letter-spacing: -0.01em; }
+.bigval small { font: 500 clamp(14px, 2.4vw, 18px) var(--font-mono); color: var(--ink-2); margin-left: 8px; }
+.resrow { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: baseline; margin: 12px 0 4px; }
+.good { color: var(--ok); font-weight: 600; } .bad { color: var(--vr); font-weight: 600; }
+.stage svg text { font-family: var(--font-mono); }
+.stage > svg { max-width: 900px; margin: 0 auto; }
+.stage .key { color: #c6d6dd; }
+.explain:empty { display: none; }
+.kv.txt { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+.kv.txt > div { flex-direction: column; align-items: flex-start; gap: 2px; }
+.kv.txt dd { text-align: left; font: 400 14px/1.4 var(--font-body); }
+#btab th:nth-child(2), #btab td:nth-child(2), #btab th:nth-child(3), #btab td:nth-child(3) { text-align: left; }
+.key { margin: 10px 14px 12px; padding-left: 22px; font-size: 13.5px; color: var(--ink-2); } .key li { margin: 2px 0; } .key li::marker { color: var(--disc); font-weight: 700; }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); }
+
+.ctls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 10px 22px; margin: 0 0 10px; }
+.three { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 10px; margin: 10px 0; }
+.three > div { padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }
+.three small { display: block; font: 600 11px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.three b { display: block; font: 600 17px var(--font-display); font-stretch: 90%; margin-top: 2px; }
+.three i { display: block; font-style: normal; font-size: 12.5px; color: var(--ink-2); margin-top: 2px; }
+.sky { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: manipulation; }
+.tgl { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.cvwrap.scrollx { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.stage + .stage { margin-top: 10px; }
+.scrollnote { display: none; margin: 6px 0 0; }
+.tw { overflow-x: auto; }
+@media (max-width: 760px) {
+  #cv1 { width: 760px; max-width: none; }
+  #cv2, #cv3, #cv4, #cv5, #cv6 { width: 720px; max-width: none; }
+  .scrollnote { display: block; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="simulate" class="at-sec" style="margin-top:0">
+  <header class="top">
+    <p class="kicker">Classical Physics · Motion in 1D</p>
+    <h1>Motion in one dimension</h1>
+    <p class="lede">Motion along a straight line is the simplest motion there is, and it already holds most of the ideas of kinematics: position, displacement and distance, velocity and speed, acceleration, and the way each of them can be read from a graph. Here you can drive a body with constant acceleration and watch its three graphs, read displacement and distance as areas, throw a ball up on five different worlds, work out when a slower-starting car catches up, find how far a car needs to stop, and see why a falling body stops speeding up when the air pushes back.</p>
+  </header>
+
+  <div class="stack" style="margin-top:16px">
+
+    <section class="panel" aria-labelledby="h-1">
+      <div class="ph"><h2 id="h-1" class="eyebrow">1 · Constant acceleration and its three graphs</h2></div>
+      <div class="ctls" id="k1sl"></div>
+      <div class="gtools"><button type="button" class="btn primary" id="k1play">Play</button><button type="button" class="btn" id="k1rst">Back to t = 0</button></div>
+      <div class="three" id="k1big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv1" aria-label="A body on a track with its position, velocity and acceleration graphs against time"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv1"></dl>
+      <p class="explain">The body moves along a line, with forward as positive. Its <b>position</b> x is where it is, measured from a mark that you choose; its <b>displacement</b> is the change of position, with a sign; the <b>distance</b> is the length of the path, with no sign. Velocity is the rate of change of position, so on the left graph <b>the slope of x–t is v</b>. Acceleration is the rate of change of velocity, so on the middle graph <b>the slope of v–t is a</b>, and with constant a the line is straight. The other way round, the <b>area under v–t is the displacement</b> (shaded green up to the cursor), and the area under a–t is the change of velocity. Try u = 15 m/s with a = −5 m/s²: the body slows down, stops at 3 s, and comes back. At that moment v = 0 but a is still −5 m/s², and the position graph is at its highest point. Notice that the distance then exceeds the displacement. The three boxes give the equations x = u t + ½ a t², v = u + a t and v² = u² + 2 a x; the last one is the first two with t removed, and the box checks it for you.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-2">
+      <div class="ph"><h2 id="h-2" class="eyebrow">2 · Reading a velocity–time graph</h2></div>
+      <div class="gtools"><div class="mseg" id="k2shape" role="group" aria-label="Choose a journey" style="flex:1 1 560px"></div></div>
+      <div class="ctls" id="k2sl"></div>
+      <div class="three" id="k2big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv2" aria-label="A velocity–time graph with its areas shaded and the matching displacement–time graph"></canvas></div></div>
+      <p class="hint scrollnote">The chart is wide: slide it sideways.</p>
+      <p class="explain">Here the velocity is drawn first, and the position is found from it. Slide the time cursor. The <b>green</b> area above the axis is forward travel and the <b>orange</b> area below it is backward travel. The displacement is green minus orange; the distance is green plus orange. On the right graph, the red line shows that the slope of x–t at any moment equals the velocity at that moment: steep when v is large, flat when v = 0, sloping down when v is negative. Choose “Out and back” and move the cursor to the end: the body is at the start again, the displacement is zero, the average <b>velocity</b> is zero, yet the average <b>speed</b> is not. Choose the thrown ball: the velocity goes through zero at the top, the graph is a straight line, and the two shaded triangles are equal, so the ball returns to the hand.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-3">
+      <div class="ph"><h2 id="h-3" class="eyebrow">3 · Free fall and the vertical throw</h2></div>
+      <div class="gtools"><div class="mseg" id="k3body" role="group" aria-label="Choose a world" style="flex:1 1 560px"></div></div>
+      <div class="ctls" id="k3sl"></div>
+      <div class="three" id="k3big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv3" aria-label="A ball thrown upward with stroboscopic positions, height–time and velocity–time graphs"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv3"></dl>
+      <p class="explain">When air can be ignored, every body falls with the same acceleration, whatever its mass, and a thrown body is no different from a dropped one: the acceleration is g downward at every moment, going up, at the top, and coming down. Take up as positive. Then y = h0 + u t − ½ g t² and v = u − g t. The ball is highest when v = 0, at t = u ÷ g, and the speed on the way down through any height equals the speed on the way up through it. The yellow dots are a stroboscopic picture, one position every fixed time interval: they are close together near the top where the ball is slow. Change the world: on the Moon the same throw goes about six times as high and stays about six times as long. The g values (in the buttons) are the ratios of surface gravity to Earth’s that I used from NASA’s planetary fact sheets, times 9.80 m/s²; they are the values at the surface of each world, not at the height of the ball. On Jupiter and Pluto there is no ground to land on in the real world (a gas giant and a very cold, thin-aired, rocky dwarf planet) so read those as “what if there were a floor”.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-4">
+      <div class="ph"><h2 id="h-4" class="eyebrow">4 · Two bodies on a line: when does the second one catch up?</h2></div>
+      <div class="ctls" id="k4sl"></div>
+      <div class="three" id="k4big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv4" aria-label="Two vehicles on a road with their position–time and velocity–time graphs"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv4"></dl>
+      <p class="explain">The whole method for two bodies on one line is this: write each position as a function of time, from the same mark and the same clock; then “B catches A” means x_A = x_B. A passes the junction at t = 0 with steady speed. B, at rest at the junction, starts a time td later and speeds up. B is slower than A at first, so the gap between them grows; the gap is largest at the moment B’s speed has risen to A’s, and after that B is faster and closes the gap. On the position graph the catch-up is where the curves cross. A real vehicle cannot keep accelerating: give B a <b>top speed</b>. If that top speed is below A’s, the gap grows for ever and the curves never meet. If it is only just above A’s, the catch-up takes a very long time and happens a long way off. Try a top speed of 30 m/s against A at 25 m/s, with a delay of 3 s and an acceleration of 4 m/s². Also notice that at the moment of catching up, B is going <b>faster</b> than A, not at the same speed: they have the same position, not the same velocity.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-5">
+      <div class="ph"><h2 id="h-5" class="eyebrow">5 · Stopping distance: thinking and braking</h2></div>
+      <div class="gtools"><div class="mseg" id="k5surf" role="group" aria-label="Road surface" style="flex:1 1 560px"></div></div>
+      <div class="ctls" id="k5sl"></div>
+      <div class="three" id="k5big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv5" aria-label="A car stopping with thinking and braking distances, an obstacle, and graphs of distance against speed"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv5"></dl>
+      <p class="explain">A car does not start slowing at the moment the driver sees the danger. For the <b>thinking time</b> it goes on at its full speed, so the thinking distance is v × t, a straight line against speed. Then the brakes work with an almost constant deceleration a, and from v² = u² − 2 a d with the final speed 0 the braking distance is v² ÷ (2 a), a parabola. So when you double the speed the thinking distance doubles and the braking distance becomes four times as long. The default numbers, 0.67 s and 6.5 m/s², are the ones that reproduce, to within about a metre, the stopping-distance table in the UK Highway Code (at 30 mph, 9 m + 14 m = 23 m); they stand for an average car and an average driver in good conditions. Wet-road and ice values are round numbers of mine, to show the effect of grip: the braking force is at most μ m g, so the deceleration cannot exceed μ g, about 0.7 g on dry road, about 0.4 g on a wet road and about 0.15 g on ice (typical friction coefficients that I give from memory). Move the obstacle: the page shows how fast the car is still going when it reaches it.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-6">
+      <div class="ph"><h2 id="h-6" class="eyebrow">6 · When the air pushes back: terminal velocity</h2></div>
+      <div class="gtools"><div class="mseg" id="k6obj" role="group" aria-label="Choose a falling body" style="flex:1 1 640px"></div></div>
+      <div class="ctls" id="k6sl"></div>
+      <div class="three" id="k6big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv6" aria-label="Speed and distance fallen against time for a body falling with air drag, compared with free fall"></canvas></div></div>
+      <p class="hint scrollnote">The chart is wide: slide it sideways.</p>
+      <dl class="kv" id="kv6"></dl>
+      <p class="explain">Air resistance grows with speed. At the speeds of a skydiver or a raindrop, the drag is about F = ½ ρ CdA v², where ρ = 1.225 kg/m³ is the density of air near sea level and CdA is the drag coefficient times the frontal area. Newton’s second law, m dv/dt = m g − ½ ρ CdA v², gives an acceleration that falls from g (at v = 0) to zero as the speed climbs towards <b>v_t = √(2 m g ÷ ρ CdA)</b>, the terminal speed, where drag equals weight. The exact solution is v = v_t tanh(g t ÷ v_t), and the distance fallen is (v_t² ÷ g) ln cosh(g t ÷ v_t); both are drawn. The time scale is τ = v_t ÷ g, so the page shows time in units of τ and every body looks the same in those units. The preset values are chosen to give about the figures that are usually quoted: 55 m/s for a skydiver spread out, 90 m/s head-down, 6.5 m/s for a 2 mm drop (a measured value that I give from memory), and about 5 m/s under a parachute. I made up the CdA values to match. A very small particle (dust, cloud droplets) falls at low speed where the drag is proportional to v and not to v², so the formula does not apply to them.</p>
+    </section>
+
+  </div>
+</section>
+
+
+<section id="theory" class="at-sec">
+  <div class="at-sec-h"><h2>Theory</h2><span>Position, displacement and velocity; acceleration; the equations of constant acceleration; free fall; two bodies; stopping distance; drag and terminal velocity</span></div>
+  <div class="panel theory"><div class="col">
+    <div class="callout" style="margin-top:0"><b>How to read this section.</b> Everything here is for motion along one straight line, where a direction is just a sign: forward (or up) is positive and backward (or down) is negative. Sections 1 to 3 build the three ideas (position, velocity, acceleration) and the equations that join them. Section 4 reads graphs, Section 5 is free fall, Section 6 is two bodies, Section 7 is the stopping distance of a car, and Section 8 adds air resistance. <b>Sources.</b> The surface-gravity ratios (Moon 0.166, Mars 0.377, Jupiter 2.36, Pluto 0.071 of Earth’s) are from NASA’s planetary fact sheets, and the stopping-distance table (thinking and braking distances at 20 to 70 mph) is from the UK Highway Code; I read both through web summaries. The values of the drag area CdA for the skydiver, the head-down skydiver and the parachute, the 6.5 m/s terminal speed of a 2 mm raindrop, and the friction coefficients for wet road and ice are <b>from memory</b> or <b>made up to give the usual figures</b>, and are marked so on the page. Everything else is derived on this page.</div>
+
+    <h3>1. Position, displacement, distance, velocity and speed</h3>
+    <p>To say where a body is on a line, choose a mark (the origin), a direction that counts as positive, and give its <b>position</b> x: a number with a sign, in metres. When the body moves from x₁ to x₂ its <b>displacement</b> is Δx = x₂ − x₁. Displacement depends only on the two ends. The <b>distance</b> is the length of the path actually followed, always positive and never smaller than |Δx|. Walk 30 m east and 10 m back: the displacement is +20 m, the distance is 40 m.</p>
+    <p>The <b>average velocity</b> over a time Δt is displacement ÷ time, Δx ÷ Δt: it carries a sign. The <b>average speed</b> is distance ÷ time: it is always positive. The <b>instantaneous velocity</b> is the limit of the average velocity over a shorter and shorter time, the rate of change of position:</p>
+    <div class="eq"><b>v = dx/dt</b> &nbsp;&nbsp; (the slope of the x–t graph)</div>
+    <p>The speed is the size of the velocity, |v|. Only for a journey that never turns round are the average speed and the size of the average velocity the same. If the body returns to its starting point, the average velocity is zero however fast it went.</p>
+
+    <h3>2. Acceleration, and what the slope and the area of a graph mean</h3>
+    <p><b>Acceleration</b> is the rate of change of velocity, a = dv/dt, in m/s². It carries a sign too, and a negative a does not mean “slowing down”: it means that the velocity is changing in the negative direction. A body slows down when v and a have <b>opposite</b> signs and speeds up when they have the <b>same</b> sign. A ball thrown up has a = −g all the time. Going up (v positive) it slows. Coming down (v negative) it speeds up. Both are the same a.</p>
+    <p>Slopes and areas go together, because integration undoes differentiation:</p>
+    <div class="tw"><table class="fsheet"><thead><tr><th>Graph</th><th>Slope is</th><th>Area under it is</th></tr></thead><tbody>
+      <tr><td>x–t</td><td>velocity</td><td>(nothing useful)</td></tr>
+      <tr><td>v–t</td><td>acceleration</td><td>displacement (the signed area); distance is the area with every part counted positive</td></tr>
+      <tr><td>a–t</td><td>(the jerk, rarely needed)</td><td>change of velocity</td></tr>
+    </tbody></table></div>
+    <p>A curve on the x–t graph that bends upward (like a smile) means that the velocity is increasing: a is positive. A curve that bends downward means that a is negative. A horizontal part of x–t is a body at rest.</p>
+
+    <h3>3. The equations of constant acceleration</h3>
+    <p>When a is constant, the v–t graph is a straight line starting at the initial velocity u. Its height at time t is the velocity:</p>
+    <div class="eq"><b>v = u + a t</b></div>
+    <p>The area under it up to time t is a trapezoid with parallel sides u and v and width t, so the displacement is the average height times the width:</p>
+    <div class="eq"><b>x = ½ (u + v) t = u t + ½ a t²</b> &nbsp;&nbsp; (starting from x = 0)</div>
+    <p>Putting t = (v − u) ÷ a into the first form of x and simplifying removes the time:</p>
+    <div class="eq"><b>v² = u² + 2 a x</b></div>
+    <p>These three, together with x = v t − ½ a t² (the first one used backwards), are the whole toolbox. Each has one quantity missing: the third has no t, the second has no a (in the first form), the first has no x. Pick the one whose missing quantity is the one you are not given and do not need. The average velocity is (u + v) ÷ 2 <b>only</b> when a is constant. The displacement in the <b>n-th second</b> alone, which exam questions like to ask, is the difference x(n) − x(n − 1) = u + a (2n − 1) ÷ 2. For a body starting from rest, the distances in successive equal intervals are in the ratio 1 : 3 : 5 : 7 …, and the total distances after 1, 2, 3 … intervals are in the ratio 1 : 4 : 9 : 16 … (Galileo’s rule).</p>
+    <p>If a body turns round, the signed x from the equation is the displacement. The distance needs a split at the turning time t = −u ÷ a: add the size of the forward displacement and the size of the backward displacement.</p>
+
+    <h3>4. Reading a velocity–time graph</h3>
+    <p>For a graph made of straight pieces, treat each piece by itself: the slope of each piece is its acceleration, and the area of each piece is a rectangle or a triangle or a trapezoid. Add the signed areas to get the displacement, and the sizes of the areas to get the distance. Where the graph crosses the axis the body is momentarily at rest and, if the crossing is a change of sign, turns round. A point where the graph crosses the axis is <b>not</b> where the x–t graph returns to the start; it is where the x–t graph has a maximum or a minimum. The body is back at the start only when the signed area up to that time is zero. To go from a v–t graph to an x–t graph, draw an x–t curve whose slope at each time is the height of v–t: it climbs in the parts where v is positive and falls where v is negative; it is a straight line where v is constant and a parabola where v changes at a constant rate.</p>
+
+    <h3>5. Free fall and the vertical throw</h3>
+    <p>When air resistance is negligible, every body near the surface of a world has the same acceleration, g, directed downward, whatever its mass, size or direction of motion. Take up as positive. Then a = −g, and the equations become, for a body launched from height h₀ with upward velocity u:</p>
+    <div class="eq"><b>v = u − g t</b> &nbsp;&nbsp; <b>y = h₀ + u t − ½ g t²</b> &nbsp;&nbsp; <b>v² = u² − 2 g (y − h₀)</b></div>
+    <p>From these: the highest point is reached when v = 0, at <b>t = u ÷ g</b>, and it is <b>H = h₀ + u² ÷ (2 g)</b>. If the launch is from the ground (h₀ = 0), the time up equals the time down, the total time of flight is <b>2u ÷ g</b>, and the body comes down with the speed u, at each height with the same speed as on the way up. Launched from a height h₀, the time to the ground is the positive root of ½ g t² − u t − h₀ = 0:</p>
+    <div class="eq"><b>t = [ u + √(u² + 2 g h₀) ] ÷ g</b> &nbsp;&nbsp; and the speed at the ground is <b>√(u² + 2 g h₀)</b></div>
+    <p>An important consequence: the speed with which a body hits the ground from height h₀ is the same whether it was thrown up, thrown down, or thrown sideways at the same speed (for the last one the equation is about the vertical part only; the horizontal speed is added). Dropped from rest it falls h = ½ g t² and arrives with v = √(2 g h): 14 m/s (50 km/h) after 10 m on Earth.</p>
+    <p>On other worlds only g changes: Earth 9.80, Moon 1.63, Mars 3.69, Jupiter 23.1 (at the cloud tops, as there is no surface), Pluto 0.70 m/s² (the page’s values; each is NASA’s ratio times 9.80). The time of flight and the height both scale as 1 ÷ g.</p>
+
+    <h3>6. Two bodies on a line</h3>
+    <p>Problems about two bodies are solved by writing the position of each as a function of <b>the same clock</b>, from the <b>same origin</b>, and then putting the two positions equal for “meeting” or “catching up”. If one body starts later by a time td, its own time is t − td (and its motion before that is nothing). Writing a sketch of the two x–t graphs helps: the meeting is a crossing of the curves.</p>
+    <p>For two bodies moving towards each other on the same line, with speeds v₁ and v₂, the distance between them closes at the rate v₁ + v₂, so they meet after a distance D apart at time D ÷ (v₁ + v₂). For a body that catches another going in the same direction, the closing speed is the <b>difference</b>.</p>
+    <p>The example of the page: A passes the junction at constant speed v_A, and B, which starts from rest at the junction at the time td, accelerates at a_B. Writing x_A = v_A t and x_B = ½ a_B (t − td)² and putting x_A = x_B gives a quadratic in t − td with the positive root <b>(t − td) = [ v_A + √(v_A² + 2 a_B v_A td) ] ÷ a_B</b>. If B has a top speed v_Bm, this is valid only if B has not yet reached the top speed by then, that is, if the root is less than v_Bm ÷ a_B. Otherwise B goes at the constant v_Bm in the later part and the meeting time is t = td + [ v_A td + v_Bm² ÷ (2 a_B) ] ÷ (v_Bm − v_A), which exists only if v_Bm &gt; v_A. The gap x_A − x_B is largest when the velocities are equal (the slope of the gap is v_A − v_B, which is zero there), and its largest value is v_A td + v_A² ÷ (2 a_B). At the moment of catching, the positions are equal but B is faster.</p>
+
+    <h3>7. Stopping distance</h3>
+    <p>When a driver sees a danger, a short time t_r goes by (the <b>thinking time</b> or reaction time) before the brakes start; the car goes on at its full speed v. The <b>thinking distance</b> is v t_r. Then the car decelerates, with an almost constant a, and from v² = u² − 2 a d with final speed 0 the <b>braking distance</b> is v² ÷ (2 a). The stopping distance is the sum:</p>
+    <div class="eq"><b>d = v t_r + v² ÷ (2 a)</b> &nbsp;&nbsp; time to stop = t_r + v ÷ a</div>
+    <p>Doubling the speed doubles the thinking distance and makes the braking distance four times as great. A car going at 50 km/h (13.9 m/s) with t_r = 0.67 s and a = 6.5 m/s² needs 9.3 m + 14.8 m = 24.1 m; at 100 km/h the same numbers give 18.6 m + 59.3 m = 77.9 m, which is 3.2 times as much for twice the speed. The UK Highway Code gives a stopping distance of 23 m at 30 mph (48 km/h) as 9 m of thinking and 14 m of braking, and 96 m at 70 mph as 21 m and 75 m; these are matched, to within a metre, by 0.67 s and 6.5 m/s². The reaction time is longer if the driver is tired or has been drinking, and the deceleration is smaller if the road is wet or the tyres worn. The friction between the tyre and the road gives at most a force μ m g, so a ≤ μ g: with μ ≈ 0.7 on a dry road, about 0.4 wet, about 0.15 on ice (typical figures, from memory) the greatest deceleration is about 6.9, 3.9 and 1.5 m/s². This is the reason for the “braking distance” of a car on ice being several times longer. In a question about the speed at which a car hits an obstacle at distance D, first subtract the thinking distance, then use v² = u² − 2 a (D − u t_r); if that is negative the car has stopped before reaching it.</p>
+
+    <h3>8. Air resistance and terminal velocity</h3>
+    <p>When a body moves fast in air, the drag is about F = ½ ρ CdA v², with ρ the density of the air, A the frontal area and Cd a drag coefficient that depends on the shape (about 0.5 for a sphere at the speeds here, about 1 to 1.5 for an open parachute). Take down as positive for a falling body. Then m dv/dt = m g − ½ ρ CdA v², which can be written as</p>
+    <div class="eq"><b>dv/dt = g (1 − v² ÷ v_t²)</b> &nbsp;&nbsp; with &nbsp; <b>v_t = √( 2 m g ÷ (ρ CdA) )</b></div>
+    <p>At v = 0 the acceleration is g. As v rises the drag grows and the acceleration drops. When v = v_t, the drag equals the weight, a = 0, and the speed stays constant: this is the <b>terminal velocity</b>. Separating the variables, dv ÷ (1 − v²/v_t²) = g dt, and integrating from rest gives v_t artanh(v/v_t) = g t, so</p>
+    <div class="eq"><b>v = v_t tanh(g t ÷ v_t)</b> &nbsp;&nbsp; <b>y = (v_t² ÷ g) ln cosh(g t ÷ v_t)</b></div>
+    <p>For small t, tanh x ≈ x gives v ≈ g t (free fall); for large t, v → v_t and the distance grows as v_t t − (v_t² ÷ g) ln 2, a straight line with a delay. The natural time is τ = v_t ÷ g: at t = τ the speed is 76 % of v_t, at 2τ it is 96 %, at 3τ it is 99.5 %. For a skydiver with m = 80 kg and CdA = 0.43 m², ρ = 1.225 kg/m³: v_t = √(2 × 80 × 9.8 ÷ (1.225 × 0.43)) = 54.6 m/s (about 200 km/h) and τ = 5.6 s. A larger mass raises v_t as √m, a larger area lowers it as 1 ÷ √A: this is why a parachute works, why a small raindrop falls slowly, and why a heavy object falls faster than a light one of the same shape in air. At small speeds (a dust grain, a droplet in a cloud), the drag is proportional to v and not v², and the law is different; this page treats only the quadratic case.</p>
+
+    <h3>9. Mistakes to avoid</h3>
+    <ul>
+      <li><b>Confusing speed with velocity, or distance with displacement.</b> Signs matter for the second of each pair; the first of each is a size.</li>
+      <li><b>Saying a = 0 at the top of a throw.</b> The velocity is zero there. The acceleration is still −g.</li>
+      <li><b>Using v = u + a t when a is not constant,</b> or using the average velocity (u + v) ÷ 2 for a motion where it is not.</li>
+      <li><b>Forgetting to change units.</b> 72 km/h is 20 m/s: divide by 3.6.</li>
+      <li><b>Getting the signs wrong in free fall.</b> Choose up as positive, so a = −g; then the final y may be negative if the body goes below the start.</li>
+      <li><b>Reading a v–t graph as a path.</b> A rising line on v–t is a body speeding up, not a body going uphill.</li>
+      <li><b>Putting the meeting condition as equal speeds.</b> Meeting is equal positions at the same time. Equal velocities give the largest or the smallest gap.</li>
+      <li><b>Adding thinking time in the wrong place.</b> The thinking time is a stretch at constant speed, before the deceleration; it does not appear in v² = u² − 2 a d.</li>
+    </ul>
+  </div></div>
+</section>
+
+
+<section id="formulae" class="at-sec">
+  <div class="at-sec-h"><h2>Formulae</h2><span>Everything from the theory, ready for use</span></div>
+  <div class="panel"><div class="col">
+    <div class="tw">
+      <table class="fsheet">
+        <thead><tr><th>Quantity</th><th>Formula</th></tr></thead>
+        <tbody>
+          <tr class="grp"><td colspan="2">Definitions</td></tr>
+          <tr><td>Displacement</td><td>Δx = x<sub>2</sub> − x<sub>1</sub> (signed); distance = length of the path (positive)</td></tr>
+          <tr><td>Average velocity, average speed</td><td>Δx ÷ Δt (signed); distance ÷ Δt (positive)</td></tr>
+          <tr><td>Instantaneous velocity and acceleration</td><td>v = dx/dt; &nbsp; a = dv/dt = d²x/dt²</td></tr>
+          <tr><td>Graphs</td><td>slope of x–t = v; slope of v–t = a; area under v–t = displacement; area under a–t = Δv</td></tr>
+          <tr><td>Units</td><td>km/h ÷ 3.6 = m/s; &nbsp; 1 mph = 0.447 m/s = 1.609 km/h</td></tr>
+          <tr class="grp"><td colspan="2">Constant acceleration, one line</td></tr>
+          <tr><td>Velocity</td><td>v = u + a t</td></tr>
+          <tr><td>Displacement</td><td>x = u t + ½ a t² = ½ (u + v) t = v t − ½ a t²</td></tr>
+          <tr><td>Without time</td><td>v² = u² + 2 a x</td></tr>
+          <tr><td>Average velocity</td><td>(u + v) ÷ 2 (only for constant a)</td></tr>
+          <tr><td>Displacement in the n-th second</td><td>x<sub>n</sub> = u + a (2n − 1) ÷ 2</td></tr>
+          <tr><td>From rest</td><td>distances in equal successive intervals 1 : 3 : 5 : 7 …; from the start 1 : 4 : 9 : 16 …</td></tr>
+          <tr><td>Turning time (if a opposes u)</td><td>t = −u ÷ a; &nbsp; distance = |x(t<sub>turn</sub>)| + |x(t) − x(t<sub>turn</sub>)|</td></tr>
+          <tr class="grp"><td colspan="2">Free fall (up positive, no air)</td></tr>
+          <tr><td>Equations</td><td>v = u − g t; &nbsp; y = h<sub>0</sub> + u t − ½ g t²; &nbsp; v² = u² − 2 g (y − h<sub>0</sub>)</td></tr>
+          <tr><td>Time to the top, greatest height</td><td>t = u ÷ g; &nbsp; H = h<sub>0</sub> + u² ÷ (2 g)</td></tr>
+          <tr><td>From the ground</td><td>time of flight 2u ÷ g; &nbsp; lands with speed u</td></tr>
+          <tr><td>From height h<sub>0</sub></td><td>t = [u + √(u² + 2 g h<sub>0</sub>)] ÷ g; &nbsp; landing speed √(u² + 2 g h<sub>0</sub>)</td></tr>
+          <tr><td>Dropped from h</td><td>t = √(2h ÷ g); &nbsp; v = √(2 g h)</td></tr>
+          <tr><td>g on other worlds (page values)</td><td>Earth 9.80; Moon 1.63; Mars 3.69; Jupiter 23.1; Pluto 0.70 m/s²</td></tr>
+          <tr class="grp"><td colspan="2">Two bodies</td></tr>
+          <tr><td>Meeting or catching up</td><td>x<sub>1</sub>(t) = x<sub>2</sub>(t), same origin, same clock; a late starter uses t − t<sub>d</sub></td></tr>
+          <tr><td>Towards each other / same direction</td><td>closing speed v<sub>1</sub> + v<sub>2</sub> / |v<sub>1</sub> − v<sub>2</sub>|</td></tr>
+          <tr><td>Chase of the page (B from rest)</td><td>t − t<sub>d</sub> = [v<sub>A</sub> + √(v<sub>A</sub>² + 2 a<sub>B</sub> v<sub>A</sub> t<sub>d</sub>)] ÷ a<sub>B</sub> (if B has not reached v<sub>Bm</sub>)</td></tr>
+          <tr><td>With a top speed v<sub>Bm</sub> &gt; v<sub>A</sub></td><td>t = t<sub>d</sub> + [v<sub>A</sub> t<sub>d</sub> + v<sub>Bm</sub>² ÷ (2 a<sub>B</sub>)] ÷ (v<sub>Bm</sub> − v<sub>A</sub>)</td></tr>
+          <tr><td>Largest gap</td><td>at v<sub>B</sub> = v<sub>A</sub>: &nbsp; v<sub>A</sub> t<sub>d</sub> + v<sub>A</sub>² ÷ (2 a<sub>B</sub>)</td></tr>
+          <tr class="grp"><td colspan="2">Stopping distance</td></tr>
+          <tr><td>Thinking, braking, total</td><td>v t<sub>r</sub>; &nbsp; v² ÷ (2a); &nbsp; d = v t<sub>r</sub> + v² ÷ (2a)</td></tr>
+          <tr><td>Time to stop</td><td>t<sub>r</sub> + v ÷ a</td></tr>
+          <tr><td>Greatest deceleration</td><td>a ≤ μ g (friction)</td></tr>
+          <tr><td>Speed at an obstacle at distance D</td><td>v<sub>hit</sub> = √(v² − 2a (D − v t<sub>r</sub>)); zero if the radicand is negative</td></tr>
+          <tr class="grp"><td colspan="2">Quadratic drag</td></tr>
+          <tr><td>Drag force</td><td>F = ½ ρ CdA v²; &nbsp; ρ<sub>air</sub> = 1.225 kg/m³ (sea level)</td></tr>
+          <tr><td>Terminal speed and time scale</td><td>v<sub>t</sub> = √(2 m g ÷ (ρ CdA)); &nbsp; τ = v<sub>t</sub> ÷ g</td></tr>
+          <tr><td>Speed and distance fallen</td><td>v = v<sub>t</sub> tanh(t ÷ τ); &nbsp; y = (v<sub>t</sub>² ÷ g) ln cosh(t ÷ τ)</td></tr>
+          <tr><td>Acceleration</td><td>a = g (1 − v² ÷ v<sub>t</sub>²)</td></tr>
+          <tr><td>Fraction of v<sub>t</sub></td><td>t = τ: 0.762; &nbsp; 2τ: 0.964; &nbsp; 3τ: 0.995</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div></div>
+</section>
+
+
+<section id="practice" class="at-sec">
+  <div class="at-sec-h"><h2>Practice</h2><span>Work them out, click the answer, or set the simulation above</span></div>
+  <div class="panel"><div id="quiz"></div></div>
+</section>
+
+<section id="credits" class="at-sec">
+  <div class="at-sec-h"><h2>Credits and sources</h2><span>What is used, where it comes from, and what is mine</span></div>
+  <div class="panel"><div class="col">
+    <ul>
+      <li><b>Gravity of other worlds.</b> The ratios of surface gravity to Earth’s (Moon 0.166, Mars 0.377, Jupiter 2.36, Pluto 0.071) are from NASA’s planetary fact sheets; I read them through a web summary. The page multiplies each by 9.80 m/s². For Jupiter the value is at the 1-bar level of the clouds, since there is no surface, and Pluto’s is at its surface.</li>
+      <li><b>Stopping distances.</b> The thinking and braking distances at 20, 30, 40, 50, 60 and 70 mph (6 + 6, 9 + 14, 12 + 24, 15 + 38, 18 + 55, 21 + 75 m) are from the UK Highway Code, again through a web summary. The values of 0.67 s and 6.5 m/s² are my choice, because they reproduce that table to within about a metre (I checked all six rows: the largest difference is 0.6 m, at 40 mph, where the table says 24 m of braking and the model gives 24.6 m). The Highway Code says that these are for an average car and a good driver in good conditions.</li>
+      <li><b>Terminal velocity.</b> The equation of motion with the drag ½ ρ CdA v², its solution with tanh and ln cosh, and the 120 mph (about 54 m/s) usually quoted for a skydiver spread out are standard results; I derived the solution again in the theory and checked it by integrating the equation numerically. The density of air, 1.225 kg/m³, is the standard sea-level value (from memory).</li>
+      <li><b>Made up to give the usual figures, or from memory.</b> The CdA values of the presets (0.43 m² spread out, 0.15 m² head down, 54 m² for a skydiver under a parachute, and 1.5 mm² for the 2 mm drop with a mass of 4.19 mg) are chosen so that the terminal speeds come to the commonly quoted 55 m/s, 90 m/s, 5 m/s and 6.6 m/s. The 6.5 m/s for a drop of that size is a measured value I remember from the literature and did not look up. The friction coefficients (0.7, 0.4, 0.15) and the wet-road and ice decelerations are typical round numbers of mine.</li>
+      <li><b>Drawings and code.</b> All drawings, the equations as coded, and the practice problems were written for this atlas. The answers of the numerical problems are recomputed in a second, independent calculation.</li>
+    </ul>
+  </div></div>
+</section>
+
+</div>
+<script src="atlas.js"></script>
+<script>
+
+</script>
+<script>
+/* ui0.js: helpers for the Motion in 1D page */
+(function () {
+  'use strict';
+  var MINUS = '−', PI = Math.PI, TAU = 2 * PI;
+  var $ = function (id) { return document.getElementById(id); };
+  var U = window.MOU = { panels: [], $: $ };
+  var FONT = '"IBM Plex Mono", ui-monospace, monospace';
+  var GRID = 'rgba(160,190,205,0.16)', TXT = 'rgba(160,190,205,0.85)', BG = '#070C10';
+  U.GRID = GRID; U.TXT = TXT; U.BG = BG;
+  function f(x, d) { var v = Math.abs(x) < 5e-13 ? 0 : x; return v.toFixed(d).replace('-', MINUS); }
+  U.f = f;
+  U.fh = function (x) { var a = Math.abs(x); return a >= 1e6 ? f(x / 1e6, a >= 1e7 ? 2 : 3) + ' MHz' : a >= 1e3 ? f(x / 1e3, a >= 1e4 ? 2 : 3) + ' kHz' : f(x, a >= 100 ? 1 : 2) + ' Hz'; };
+  U.si = function (x, unit) { var a = Math.abs(x), p = [[1e9, 'G'], [1e6, 'M'], [1e3, 'k'], [1, ''], [1e-3, 'm'], [1e-6, 'µ'], [1e-9, 'n'], [1e-12, 'p'], [1e-15, 'f']], i; for (i = 0; i < p.length; i++) if (a >= p[i][0] * 0.9995) return String(+(x / p[i][0]).toPrecision(3)).replace('-', MINUS) + ' ' + p[i][1] + unit; return String(+(x * 1e15).toPrecision(3)).replace('-', MINUS) + ' f' + unit; };
+  U.cvs = function (id, w, h) {
+    var c = $(id), dpr = Math.min(2, window.devicePixelRatio || 1);
+    c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); c.style.aspectRatio = w + ' / ' + h; c.style.maxWidth = w + 'px';
+    var g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { c: c, g: g, w: w, h: h };
+  };
+  U.txt = function (g, t, x, y, size, col, al, w) { g.font = (w || 500) + ' ' + size + 'px ' + FONT; g.fillStyle = col; g.textAlign = al || 'left'; g.textBaseline = 'middle'; g.fillText(t, x, y); };
+  U.three = function (id, rows) { $(id).innerHTML = rows.map(function (r) { return '<div><small>' + r[0] + '</small><b>' + r[1] + '</b><i>' + r[2] + '</i></div>'; }).join(''); };
+  U.kv = function (id, rows) { $(id).innerHTML = rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join(''); };
+  U.seg = function (host, items, cur, on) {
+    host.innerHTML = '';
+    items.forEach(function (it) { var b = document.createElement('button'); b.type = 'button'; b.textContent = it[1]; b.setAttribute('aria-pressed', it[0] === cur ? 'true' : 'false'); b.addEventListener('click', function () { on(it[0]); }); host.appendChild(b); });
+  };
+  U.segSet = function (host, items, cur) { Array.prototype.forEach.call(host.children, function (c, k) { c.setAttribute('aria-pressed', items[k][0] === cur ? 'true' : 'false'); }); };
+  U.ticks = function (lo, hi, n) {
+    var span = hi - lo, raw = span / n, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p, st = (m < 1.5 ? 1 : m < 3 ? 2 : m < 7 ? 5 : 10) * p, out = [];
+    for (var v = Math.ceil(lo / st - 1e-9) * st; v <= hi + 1e-9; v += st) out.push(+v.toPrecision(12));
+    return out;
+  };
+    var s = U.s = {
+    u: 5, a: 2, t: 4, T: 10, play: false,                 // panel 1
+    shape: 'car', vp: 20, t2: 8,                         // panel 2
+    body: 'earth', u3: 20, h0: 0, t3: 0,                 // panel 3
+    vA: 25, aB: 4, td: 3, vBm: 40, t4: 8,                // panel 4
+    kmh: 50, rt: 0.7, dec: 6.5,                          // panel 5
+    obj: 'skydiver', m6: 80, cda: 0.43, t6: 6            // panel 6
+  };
+  U.sm = [];
+  /* sliders made from a list of specs; each writes s[k] (or s[a][b]) and redraws */
+  U.slider = function (host, spec) {
+    var id = 'sl_' + spec.id, wrap = document.createElement('div'); wrap.className = 'field'; wrap.style.margin = '0';
+    var lab = document.createElement('label'); lab.setAttribute('for', id); wrap.appendChild(lab);
+    var inp = document.createElement('input'); inp.type = 'range'; inp.className = 'slider'; inp.id = id; inp.style.gridColumn = 'auto';
+    var lg = !!spec.log; inp.min = lg ? Math.log10(spec.min) : spec.min; inp.max = lg ? Math.log10(spec.max) : spec.max; inp.step = lg ? 0.005 : spec.step; wrap.appendChild(inp);
+    function get() { var o = s; if (spec.o) o = s[spec.o]; return o[spec.k]; }
+    function set(v) { var o = s; if (spec.o) o = s[spec.o]; o[spec.k] = v; }
+    inp.addEventListener('input', function () { var v = lg ? Math.pow(10, +inp.value) : +inp.value; if (spec.round) v = Math.round(v / spec.round) * spec.round; set(v); U.draw(); });
+    host.appendChild(wrap);
+    var rec = { spec: spec, sync: function () { if (spec.maxf) inp.max = lg ? Math.log10(spec.maxf()) : spec.maxf(); var v = get(); inp.value = lg ? Math.log10(v) : v; lab.innerHTML = spec.lab + ': <b>' + spec.fmt(v) + '</b>'; } };
+    U.sliders.push(rec); return rec;
+  };
+  U.sliders = [];
+})();
+
+/* ui1.js: the kinematics model and panels 1 to 3 (constant acceleration, graphs, free fall) */
+(function () {
+  'use strict';
+  var U = window.MOU, s = U.s, $ = U.$, f = U.f, TAU = 2 * Math.PI, BG = U.BG, GRID = U.GRID, TXT = U.TXT;
+  var M = U.M = {};
+  /* ---------- model ---------- */
+  M.x = function (u, a, t) { return u * t + 0.5 * a * t * t; };
+  M.v = function (u, a, t) { return u + a * t; };
+  // distance travelled (the path length) in 0..t for constant acceleration
+  M.dist = function (u, a, t) { if (a !== 0) { var tt = -u / a; if (tt > 0 && tt < t) return Math.abs(M.x(u, a, tt)) + Math.abs(M.x(u, a, t) - M.x(u, a, tt)); } return Math.abs(M.x(u, a, t)); };
+  // piecewise-linear velocity shapes for panel 2: [t, v] points, v in units of vp
+  M.shapes = {
+    car: { nm: 'A car: speeds up, cruises, brakes', pts: function (vp) { return [[0, 0], [6, vp], [16, vp], [22, 0]]; } },
+    ball: { nm: 'A ball thrown straight up and caught', pts: function (vp) { return [[0, vp], [2 * vp / 9.8, -vp]]; } },
+    back: { nm: 'Out and back: it reverses', pts: function (vp) { return [[0, 0], [4, vp], [8, vp], [10, 0], [12, -vp], [17, -vp], [19, 0]]; } }
+  };
+  M.vAt = function (pts, t) { for (var i = 0; i < pts.length - 1; i++) { if (t <= pts[i + 1][0] + 1e-12) { var a = pts[i], b = pts[i + 1]; return a[1] + (b[1] - a[1]) * (t - a[0]) / (b[0] - a[0]); } } return pts[pts.length - 1][1]; };
+  // displacement and distance up to t, exactly (the integral of a piecewise-linear function)
+  M.areas = function (pts, t) {
+    var disp = 0, dist = 0, i;
+    for (i = 0; i < pts.length - 1; i++) {
+      var t0 = pts[i][0], t1 = Math.min(pts[i + 1][0], t); if (t1 <= t0) break;
+      var v0 = pts[i][1], v1 = M.vAt(pts, t1), dt = t1 - t0; disp += 0.5 * (v0 + v1) * dt;
+      if (v0 * v1 >= 0) dist += 0.5 * Math.abs(v0 + v1) * dt; else { var tz = dt * Math.abs(v0) / (Math.abs(v0) + Math.abs(v1)); dist += 0.5 * Math.abs(v0) * tz + 0.5 * Math.abs(v1) * (dt - tz); }
+    }
+    return { disp: disp, dist: dist };
+  };
+  M.bodies = { earth: ['Earth', 9.80], moon: ['Moon', 0.166 * 9.80], mars: ['Mars', 0.377 * 9.80], jup: ['Jupiter', 2.36 * 9.80], plu: ['Pluto', 0.071 * 9.80] };
+  M.fall = function (u, h0, g) {   // throw upward with speed u from height h0 above the ground; no air
+    var disc = u * u + 2 * g * h0, tl = (u + Math.sqrt(disc)) / g, tt = u > 0 ? u / g : 0, H = h0 + (u > 0 ? u * u / (2 * g) : 0);
+    return { tl: tl, tt: tt, H: H, vl: -Math.sqrt(disc) };
+  };
+
+  /* ---------- panel 1: constant acceleration ---------- */
+  var cv1;
+  function frame(g, x0, y0, w, h, lo, hi, xlab, ylab, tmax, ytk) {
+    g.strokeStyle = GRID; g.lineWidth = 1; g.strokeRect(x0 + 0.5, y0 + 0.5, w, h);
+    var st = U.ticks(lo, hi, ytk || 4); st.forEach(function (v) { var y = y0 + h - (v - lo) / (hi - lo) * h; g.beginPath(); g.moveTo(x0, y); g.lineTo(x0 + w, y); g.stroke(); U.txt(g, f(v, Math.abs(v) < 10 && v % 1 ? 1 : 0), x0 - 5, y, 10.5, TXT, 'right'); });
+    U.ticks(0, tmax, 5).forEach(function (t) { var x = x0 + t / tmax * w; g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y0 + h); g.stroke(); U.txt(g, f(t, t % 1 ? 1 : 0), x, y0 + h + 12, 10.5, TXT, 'center'); });
+    if (lo < 0 && hi > 0) { var yz = y0 + h - (0 - lo) / (hi - lo) * h; g.strokeStyle = 'rgba(223,233,238,0.5)'; g.beginPath(); g.moveTo(x0, yz); g.lineTo(x0 + w, yz); g.stroke(); }
+    U.txt(g, ylab, x0, y0 - 9, 11.5, '#dfe9ee', 'left', 600); U.txt(g, xlab, x0 + w, y0 + h + 26, 10.5, TXT, 'right');
+  }
+  U.frame = frame;
+  function drawK() {
+    var g = cv1.g, W = cv1.w, H = cv1.h, u = s.u, a = s.a, T = s.T, t = Math.min(s.t, T), i;
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    // track: find the range of positions
+    var xs = [], n = 80; for (i = 0; i <= n; i++) xs.push(M.x(u, a, T * i / n)); var xmin = Math.min.apply(null, xs.concat([0])), xmax = Math.max.apply(null, xs.concat([0])); if (xmax - xmin < 10) { xmax = xmin + 10; }
+    var tl = 40, tw = W - 80, X = function (x) { return tl + (x - xmin) / (xmax - xmin) * tw; };
+    g.fillStyle = '#10181f'; g.fillRect(tl - 10, 38, tw + 20, 30); g.strokeStyle = GRID; g.lineWidth = 1;
+    U.ticks(xmin, xmax, 8).forEach(function (v) { g.beginPath(); g.moveTo(X(v), 38); g.lineTo(X(v), 68); g.stroke(); U.txt(g, f(v, 0), X(v), 80, 10.5, TXT, 'center'); });
+    U.txt(g, 'position x, m', tl + tw, 94, 10.5, TXT, 'right');
+    for (i = 0; i <= Math.floor(T); i++) { var xi = M.x(u, a, i); g.fillStyle = i <= t ? 'rgba(255,210,63,0.9)' : 'rgba(255,210,63,0.3)'; g.beginPath(); g.arc(X(xi), 53, 3.2, 0, TAU); g.fill(); }
+    var xc = M.x(u, a, t), vc = M.v(u, a, t);
+    g.fillStyle = '#5fb0ff'; g.fillRect(X(xc) - 14, 40, 28, 18); g.fillStyle = '#e8eef2'; g.fillRect(X(xc) - 8, 36, 16, 8); g.fillStyle = '#10181f'; g.beginPath(); g.arc(X(xc) - 8, 59, 4, 0, TAU); g.arc(X(xc) + 8, 59, 4, 0, TAU); g.fill();
+    var va = Math.max(-80, Math.min(80, vc * 3)); if (Math.abs(va) > 2) { g.strokeStyle = '#5fd3a8'; g.fillStyle = '#5fd3a8'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(X(xc), 28); g.lineTo(X(xc) + va, 28); g.stroke(); var d = va > 0 ? 1 : -1; g.beginPath(); g.moveTo(X(xc) + va, 28); g.lineTo(X(xc) + va - d * 7, 23); g.lineTo(X(xc) + va - d * 7, 33); g.closePath(); g.fill(); }
+    U.txt(g, 'The dots are the position at each second; the green arrow is the velocity v = ' + f(vc, 1) + ' m/s', 10, 12, 11.5, '#dfe9ee', 'left', 600);
+    // graphs
+    var gy = 130, gh = 290, gw = 240, gx = [50, 340, 630];
+    var vs = [u, M.v(u, a, T)], vlo = Math.min(0, vs[0], vs[1]), vhi = Math.max(0, vs[0], vs[1]); if (vhi - vlo < 2) vhi = vlo + 2;
+    var xlo = Math.min.apply(null, xs.concat([0])), xhi = Math.max.apply(null, xs.concat([0])); if (xhi - xlo < 2) xhi = xlo + 2;
+    var alo = Math.min(0, a) - 1, ahi = Math.max(0, a) + 1;
+    function curve(x0, lo, hi, fn, col) { g.beginPath(); for (var k = 0; k <= 120; k++) { var tt = T * k / 120, y = gy + gh - (fn(tt) - lo) / (hi - lo) * gh, x = x0 + tt / T * gw; if (k === 0) g.moveTo(x, y); else g.lineTo(x, y); } g.strokeStyle = col; g.lineWidth = 2.4; g.stroke(); }
+    function cursor(x0, lo, hi, val, col) { var x = x0 + t / T * gw; g.strokeStyle = 'rgba(255,255,255,0.5)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, gy); g.lineTo(x, gy + gh); g.stroke(); g.fillStyle = col; g.beginPath(); g.arc(x, gy + gh - (val - lo) / (hi - lo) * gh, 5, 0, TAU); g.fill(); }
+    frame(g, gx[0], gy, gw, gh, xlo, xhi, 'time t, s', 'position x (m)', T); curve(gx[0], xlo, xhi, function (tt) { return M.x(u, a, tt); }, '#ffd23f'); cursor(gx[0], xlo, xhi, xc, '#ffd23f');
+    frame(g, gx[1], gy, gw, gh, vlo, vhi, 'time t, s', 'velocity v (m/s)', T); curve(gx[1], vlo, vhi, function (tt) { return M.v(u, a, tt); }, '#5fd3a8'); cursor(gx[1], vlo, vhi, vc, '#5fd3a8');
+    // shade the area under v-t up to the cursor
+    g.fillStyle = 'rgba(95,211,168,0.18)'; g.beginPath(); var y0v = gy + gh - (0 - vlo) / (vhi - vlo) * gh; g.moveTo(gx[1], y0v); for (i = 0; i <= 60; i++) { var tt2 = t * i / 60; g.lineTo(gx[1] + tt2 / T * gw, gy + gh - (M.v(u, a, tt2) - vlo) / (vhi - vlo) * gh); } g.lineTo(gx[1] + t / T * gw, y0v); g.closePath(); g.fill();
+    frame(g, gx[2], gy, gw, gh, alo, ahi, 'time t, s', 'acceleration a (m/s²)', T); curve(gx[2], alo, ahi, function () { return a; }, '#ff7a7a'); cursor(gx[2], alo, ahi, a, '#ff7a7a');
+  }
+  function info1() {
+    var u = s.u, a = s.a, t = Math.min(s.t, s.T), x = M.x(u, a, t), v = M.v(u, a, t), d = M.dist(u, a, t), tz = (a !== 0 && -u / a > 0) ? -u / a : null;
+    U.three('k1big', [
+      ['Position x = u t + ½ a t²', f(x, 1) + ' m', 'after ' + f(t, 1) + ' s; the distance travelled is ' + f(d, 1) + ' m'],
+      ['Velocity v = u + a t', f(v, 1) + ' m/s', f(v * 3.6, 1) + ' km/h; ' + (Math.abs(v) < 0.05 ? 'at rest for an instant' : v > 0 ? 'moving forward' : 'moving backward')],
+      ['v² = u² + 2 a x', f(u * u + 2 * a * x, 1) + ' m²/s²', 'check: v² = ' + f(v * v, 1) + '; average velocity so far ' + (t > 0 ? f(x / t, 2) : '0') + ' m/s']
+    ]);
+    U.kv('kv1', [['It turns round (v = 0) at', tz !== null && tz < s.T ? 't = ' + f(tz, 2) + ' s, at x = ' + f(M.x(u, a, tz), 1) + ' m' : 'it does not turn round within ' + f(s.T, 0) + ' s'], ['In the whole ' + f(s.T, 0) + ' s', 'displacement ' + f(M.x(u, a, s.T), 1) + ' m, distance ' + f(M.dist(u, a, s.T), 1) + ' m'], ['Average velocity in the whole time', f(M.x(u, a, s.T) / s.T, 2) + ' m/s = (u + v) ÷ 2 = ' + f((u + M.v(u, a, s.T)) / 2, 2) + ' m/s']]);
+  }
+  var last = 0, running = false;
+  function loop(ts) { if (!s.play) { running = false; return; } if (!last) last = ts; var dt = Math.min(0.1, (ts - last) / 1000); last = ts; s.t += dt; if (s.t >= s.T) { s.t = s.T; s.play = false; } U.draw(); if (s.play) requestAnimationFrame(loop); else running = false; }
+  U.panels.push(function (light) {
+    if (!cv1) {
+      cv1 = U.cvs('cv1', 920, 460); var h = $('k1sl');
+      U.slider(h, { id: 'u', k: 'u', lab: 'Initial velocity u', min: -20, max: 40, step: 0.5, fmt: function (v) { return f(v, 1) + ' m/s'; } });
+      U.slider(h, { id: 'a', k: 'a', lab: 'Acceleration a', min: -10, max: 10, step: 0.1, fmt: function (v) { return f(v, 1) + ' m/s²'; } });
+      U.slider(h, { id: 'T', k: 'T', lab: 'Total time', min: 2, max: 20, step: 0.5, fmt: function (v) { return f(v, 1) + ' s'; } });
+      U.slider(h, { id: 't', k: 't', lab: 'Time now', min: 0, max: 20, maxf: function () { return s.T; }, step: 0.05, fmt: function (v) { return f(v, 2) + ' s'; } });
+      $('k1play').addEventListener('click', function () { s.play = !s.play; if (s.play) { if (s.t >= s.T) s.t = 0; last = 0; if (!running) { running = true; requestAnimationFrame(loop); } } U.draw(); });
+      $('k1rst').addEventListener('click', function () { s.play = false; s.t = 0; U.draw(); });
+    }
+    $('k1play').textContent = s.play ? 'Pause' : 'Play'; drawK(); if (!light) info1();
+  });
+
+  /* ---------- panel 2: reading the graphs ---------- */
+  var cv2;
+  function drawG() {
+    var g = cv2.g, W = cv2.w, H = cv2.h, sh = M.shapes[s.shape], pts = sh.pts(s.vp), Tm = pts[pts.length - 1][0], t = Math.min(s.t2, Tm), i;
+    var vlo = Math.min(0, Math.min.apply(null, pts.map(function (p) { return p[1]; }))) * 1.1, vhi = Math.max.apply(null, pts.map(function (p) { return p[1]; })) * 1.15; if (vhi < 1) vhi = 1;
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    var gy = 56, gh = 250, gw = 400, gx = [56, 500];
+    frame(g, gx[0], gy, gw, gh, vlo, vhi, 'time t, s', 'velocity v (m/s)', Tm);
+    var Y = function (v) { return gy + gh - (v - vlo) / (vhi - vlo) * gh; }, X = function (tt) { return gx[0] + tt / Tm * gw; };
+    // shaded areas to the cursor
+    function shade(sign, col) { g.fillStyle = col; var k, N = 240, open = false; g.beginPath(); for (k = 0; k <= N; k++) { var tt = t * k / N, v = M.vAt(pts, tt), vv = sign > 0 ? Math.max(0, v) : Math.min(0, v); if (k === 0) g.moveTo(X(tt), Y(0)); g.lineTo(X(tt), Y(vv)); } g.lineTo(X(t), Y(0)); g.closePath(); g.fill(); }
+    shade(1, 'rgba(95,211,168,0.28)'); shade(-1, 'rgba(255,159,67,0.34)');
+    g.beginPath(); pts.forEach(function (p, k) { if (k === 0) g.moveTo(X(p[0]), Y(p[1])); else g.lineTo(X(p[0]), Y(p[1])); }); g.strokeStyle = '#5fd3a8'; g.lineWidth = 2.6; g.stroke();
+    var vc = M.vAt(pts, t); g.strokeStyle = 'rgba(255,255,255,0.5)'; g.lineWidth = 1; g.beginPath(); g.moveTo(X(t), gy); g.lineTo(X(t), gy + gh); g.stroke(); g.fillStyle = '#5fd3a8'; g.beginPath(); g.arc(X(t), Y(vc), 5, 0, TAU); g.fill();
+    // x-t: integrate
+    var N = 300, xs = [], ar; for (i = 0; i <= N; i++) { ar = M.areas(pts, Tm * i / N); xs.push(ar.disp); } var xlo = Math.min(0, Math.min.apply(null, xs)) * 1.1, xhi = Math.max.apply(null, xs) * 1.12; if (xhi < 1) xhi = 1;
+    frame(g, gx[1], gy, 380, gh, xlo, xhi, 'time t, s', 'displacement x (m)', Tm);
+    var Xx = function (tt) { return gx[1] + tt / Tm * 380; }, Yx = function (v) { return gy + gh - (v - xlo) / (xhi - xlo) * gh; };
+    g.beginPath(); for (i = 0; i <= N; i++) { var tt = Tm * i / N; if (i === 0) g.moveTo(Xx(tt), Yx(xs[i])); else g.lineTo(Xx(tt), Yx(xs[i])); } g.strokeStyle = '#ffd23f'; g.lineWidth = 2.6; g.stroke();
+    var ac = M.areas(pts, t); g.strokeStyle = 'rgba(255,255,255,0.5)'; g.lineWidth = 1; g.beginPath(); g.moveTo(Xx(t), gy); g.lineTo(Xx(t), gy + gh); g.stroke(); g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(Xx(t), Yx(ac.disp), 5, 0, TAU); g.fill();
+    // tangent at the cursor: slope = velocity
+    var sl = vc * (Tm * 0.14); g.strokeStyle = '#ff7a7a'; g.lineWidth = 1.8; g.beginPath(); g.moveTo(Xx(t - Tm * 0.07), Yx(ac.disp - vc * Tm * 0.07)); g.lineTo(Xx(t + Tm * 0.07), Yx(ac.disp + vc * Tm * 0.07)); g.stroke();
+    U.txt(g, 'green: area above the axis; orange: area below it; red line: the slope of x–t is the velocity', 10, 14, 11.5, '#dfe9ee', 'left', 600);
+  }
+  function info2() {
+    var pts = M.shapes[s.shape].pts(s.vp), Tm = pts[pts.length - 1][0], t = Math.min(s.t2, Tm), a = M.areas(pts, t), A = M.areas(pts, Tm);
+    U.three('k2big', [
+      ['At ' + f(t, 1) + ' s: velocity', f(M.vAt(pts, t), 1) + ' m/s', 'the slope of the x–t graph at this moment'],
+      ['Displacement (area, with signs)', f(a.disp, 1) + ' m', 'distance travelled (area, all counted positive): ' + f(a.dist, 1) + ' m'],
+      ['Whole journey, ' + f(Tm, 1) + ' s', f(A.disp / Tm, 2) + ' m/s', 'average velocity = displacement ÷ time; the average speed is ' + f(A.dist / Tm, 2) + ' m/s']
+    ]);
+  }
+  U.panels.push(function (light) {
+    if (!cv2) {
+      cv2 = U.cvs('cv2', 920, 345); var h = $('k2sl');
+      U.seg($('k2shape'), Object.keys(M.shapes).map(function (k) { return [k, M.shapes[k].nm]; }), s.shape, function (k) { s.shape = k; if (k === 'ball') s.vp = Math.min(s.vp, 30); U.draw(); });
+      U.slider(h, { id: 'vp', k: 'vp', lab: 'Peak velocity', min: 4, max: 40, step: 1, fmt: function (v) { return f(v, 0) + ' m/s'; } });
+      U.slider(h, { id: 't2', k: 't2', lab: 'Time now', min: 0, max: 22, maxf: function () { var p = M.shapes[s.shape].pts(s.vp); return p[p.length - 1][0]; }, step: 0.05, fmt: function (v) { return f(v, 2) + ' s'; } });
+    }
+    U.segSet($('k2shape'), Object.keys(M.shapes).map(function (k) { return [k]; }), s.shape); drawG(); if (!light) info2();
+  });
+
+  /* ---------- panel 3: free fall ---------- */
+  var cv3;
+  function drawF() {
+    var g = cv3.g, W = cv3.w, H = cv3.h, b = M.bodies[s.body], gr = b[1], r = M.fall(s.u3, s.h0, gr), t = Math.min(s.t3, r.tl), i;
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    var top = 60, bot = H - 40, Hm = Math.max(10, r.H * 1.1), Y = function (y) { return bot - y / Hm * (bot - top); };
+    g.strokeStyle = GRID; g.lineWidth = 1; U.ticks(0, Hm, 6).forEach(function (v) { g.beginPath(); g.moveTo(60, Y(v)); g.lineTo(260, Y(v)); g.stroke(); U.txt(g, f(v, 0), 54, Y(v), 10.5, TXT, 'right'); });
+    g.fillStyle = '#2a343c'; g.fillRect(60, bot, 200, 12); U.txt(g, 'ground', 160, bot + 6, 10.5, TXT, 'center');
+    U.txt(g, 'height, m', 60, top - 12, 11.5, '#dfe9ee', 'left', 600);
+    // stroboscopic photo: a position every 0.5 s (scaled so that about 16 appear)
+    var dt = r.tl > 12 ? 1 : r.tl > 5 ? 0.5 : r.tl > 2 ? 0.25 : 0.1, n = Math.floor(r.tl / dt);
+    for (i = 0; i <= n; i++) { var ti = i * dt, y = s.h0 + s.u3 * ti - 0.5 * gr * ti * ti, xx = 110 + (i % 2) * 14; g.fillStyle = ti <= t + 1e-9 ? 'rgba(255,210,63,0.9)' : 'rgba(255,210,63,0.25)'; g.beginPath(); g.arc(xx, Y(y), 5, 0, TAU); g.fill(); }
+    var yc = s.h0 + s.u3 * t - 0.5 * gr * t * t, vc = s.u3 - gr * t; g.fillStyle = '#5fb0ff'; g.beginPath(); g.arc(200, Y(yc), 9, 0, TAU); g.fill();
+    var va = Math.max(-60, Math.min(60, vc * 1.5)); if (Math.abs(va) > 2) { g.strokeStyle = '#5fd3a8'; g.fillStyle = '#5fd3a8'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(224, Y(yc)); g.lineTo(224, Y(yc) - va); g.stroke(); var d = va > 0 ? 1 : -1; g.beginPath(); g.moveTo(224, Y(yc) - va); g.lineTo(219, Y(yc) - va + d * 7); g.lineTo(229, Y(yc) - va + d * 7); g.closePath(); g.fill(); }
+    U.txt(g, 'one dot every ' + dt + ' s (strobe)', 60, H - 8, 10.5, TXT, 'left');
+    // y-t and v-t
+    var gx = [330, 640], gw = 250, gy = 60, gh = H - 120, vlo = Math.min(-5, -Math.abs(r.vl) * 1.05, s.u3 - 1), vhi = Math.max(5, s.u3 * 1.1);
+    frame(g, gx[0], gy, gw, gh, 0, Hm, 'time t, s', 'height y (m)', r.tl); g.beginPath(); for (i = 0; i <= 120; i++) { var tt = r.tl * i / 120, yy = Math.max(0, s.h0 + s.u3 * tt - 0.5 * gr * tt * tt); var px = gx[0] + tt / r.tl * gw, py = gy + gh - yy / Hm * gh; if (i === 0) g.moveTo(px, py); else g.lineTo(px, py); } g.strokeStyle = '#ffd23f'; g.lineWidth = 2.6; g.stroke(); g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(gx[0] + t / r.tl * gw, gy + gh - yc / Hm * gh, 5, 0, TAU); g.fill();
+    frame(g, gx[1], gy, gw, gh, vlo, vhi, 'time t, s', 'velocity v (m/s), up positive', r.tl); g.beginPath(); for (i = 0; i <= 2; i++) { var t3 = r.tl * i / 2, px3 = gx[1] + t3 / r.tl * gw, py3 = gy + gh - ((s.u3 - gr * t3) - vlo) / (vhi - vlo) * gh; if (i === 0) g.moveTo(px3, py3); else g.lineTo(px3, py3); } g.strokeStyle = '#5fd3a8'; g.lineWidth = 2.6; g.stroke(); g.fillStyle = '#5fd3a8'; g.beginPath(); g.arc(gx[1] + t / r.tl * gw, gy + gh - (vc - vlo) / (vhi - vlo) * gh, 5, 0, TAU); g.fill();
+    U.txt(g, 'The same ball on ' + b[0] + ' (g = ' + f(gr, 2) + ' m/s², no air): the slope of v–t is the same everywhere, −g', 10, 14, 11.5, '#dfe9ee', 'left', 600);
+  }
+  function info3() {
+    var b = M.bodies[s.body], gr = b[1], r = M.fall(s.u3, s.h0, gr), t = Math.min(s.t3, r.tl);
+    U.three('k3big', [
+      ['Highest point', f(r.H, 1) + ' m', s.u3 > 0 ? 'reached after ' + f(r.tt, 2) + ' s: H = h0 + u² ÷ 2g' : 'it is thrown down or dropped: the start is the highest point'],
+      ['Time in the air', f(r.tl, 2) + ' s', 'the positive root of h0 + u t − ½ g t² = 0'],
+      ['Speed on landing', f(-r.vl, 1) + ' m/s', f(-r.vl * 3.6, 0) + ' km/h; v² = u² + 2 g h0']
+    ]);
+    U.kv('kv3', [['Now, at t = ' + f(t, 2) + ' s', 'height ' + f(s.h0 + s.u3 * t - 0.5 * gr * t * t, 1) + ' m, velocity ' + f(s.u3 - gr * t, 1) + ' m/s'], ['The acceleration', 'always ' + f(gr, 2) + ' m/s² downward, even at the top, where v = 0'], ['Throw down from the same height', 'lands after ' + f(M.fall(-s.u3, s.h0, gr).tl, 2) + ' s at ' + f(-M.fall(-s.u3, s.h0, gr).vl, 1) + ' m/s (the same speed on landing as the throw up)']]);
+  }
+  U.panels.push(function (light) {
+    if (!cv3) {
+      cv3 = U.cvs('cv3', 920, 400); var h = $('k3sl');
+      U.seg($('k3body'), Object.keys(M.bodies).map(function (k) { return [k, M.bodies[k][0] + ' ' + f(M.bodies[k][1], 2)]; }), s.body, function (k) { s.body = k; U.draw(); });
+      U.slider(h, { id: 'u3', k: 'u3', lab: 'Speed of the throw, upward', min: -10, max: 50, step: 0.5, fmt: function (v) { return f(v, 1) + ' m/s'; } });
+      U.slider(h, { id: 'h0', k: 'h0', lab: 'Height of the start', min: 0, max: 100, step: 1, fmt: function (v) { return f(v, 0) + ' m'; } });
+      U.slider(h, { id: 't3', k: 't3', lab: 'Time now', min: 0, max: 40, maxf: function () { return M.fall(s.u3, s.h0, M.bodies[s.body][1]).tl; }, step: 0.05, fmt: function (v) { return f(v, 2) + ' s'; } });
+    }
+    U.segSet($('k3body'), Object.keys(M.bodies).map(function (k) { return [k]; }), s.body); drawF(); if (!light) info3();
+  });
+})();
+
+/* ui2.js: panels 4 to 6 (chase, stopping distance, terminal velocity) */
+(function () {
+  'use strict';
+  var U = window.MOU, s = U.s, $ = U.$, f = U.f, TAU = 2 * Math.PI, BG = U.BG, GRID = U.GRID, TXT = U.TXT, M = U.M, frame = U.frame, G = 9.80, RHO = 1.225;
+  s.dobs = 30; s.t6 = 1.5; s.t4 = 8; s.t3 = 1.5;
+  /* ---------- model ---------- */
+  M.chase = function (vA, aB, td, vBm) {
+    var tm = vBm / aB, tau = (vA + Math.sqrt(vA * vA + 2 * aB * vA * td)) / aB, r = { tm: tm, meet: null, xm: null, gap: vA * td + vA * vA / (2 * aB), tgap: td + vA / aB };
+    if (tau <= tm) { r.meet = td + tau; }
+    else if (vBm > vA) { r.meet = td + (vA * td + vBm * vBm / (2 * aB)) / (vBm - vA); }
+    if (r.meet !== null) r.xm = vA * r.meet;
+    if (vBm <= vA) { r.tgap = null; r.gap = null; }
+    return r;
+  };
+  M.xB = function (aB, td, vBm, t) { var tau = t - td, tm = vBm / aB; if (tau <= 0) return 0; return tau < tm ? 0.5 * aB * tau * tau : vBm * vBm / (2 * aB) + vBm * (tau - tm); };
+  M.vB = function (aB, td, vBm, t) { var tau = t - td; if (tau <= 0) return 0; return Math.min(vBm, aB * tau); };
+  M.stop = function (kmh, rt, dec) { var v = kmh / 3.6, th = v * rt, br = v * v / (2 * dec); return { v: v, th: th, br: br, tot: th + br, tstop: rt + v / dec }; };
+  M.impact = function (kmh, rt, dec, d) { var v = kmh / 3.6, rem = d - v * rt; if (rem <= 0) return v; var v2 = v * v - 2 * dec * rem; return v2 > 0 ? Math.sqrt(v2) : 0; };
+  M.term = function (m, cda) { var vt = Math.sqrt(2 * m * G / (RHO * cda)); return { vt: vt, tau: vt / G }; };
+  M.vd = function (vt, tau, t) { return vt * Math.tanh(t / tau); };
+  M.yd = function (vt, tau, t) { var x = t / tau; return vt * tau * (x > 20 ? x - Math.LN2 : Math.log(Math.cosh(x))); };
+
+  /* ---------- panel 4: chase ---------- */
+  var cv4;
+  function win4(r) { return r.meet !== null ? Math.max(10, Math.ceil(r.meet * 1.4 / 5) * 5) : 30; }
+  function draw4() {
+    var g = cv4.g, W = cv4.w, H = cv4.h, r = M.chase(s.vA, s.aB, s.td, s.vBm), T = win4(r), t = Math.min(s.t4, T), i;
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    var xmax = s.vA * T, tl = 40, tw = W - 80, X = function (x) { return tl + x / xmax * tw; };
+    g.fillStyle = '#10181f'; g.fillRect(tl - 10, 40, tw + 20, 40); g.strokeStyle = GRID; g.lineWidth = 1;
+    U.ticks(0, xmax, 8).forEach(function (v) { g.beginPath(); g.moveTo(X(v), 40); g.lineTo(X(v), 80); g.stroke(); U.txt(g, f(v, 0), X(v), 92, 10.5, TXT, 'center'); });
+    U.txt(g, 'position, m', tl + tw, 106, 10.5, TXT, 'right');
+    var xa = s.vA * t, xb = M.xB(s.aB, s.td, s.vBm, t);
+    function car(x, y, col, nm) { g.fillStyle = col; g.fillRect(X(x) - 12, y, 24, 12); g.fillStyle = '#10181f'; g.beginPath(); g.arc(X(x) - 6, y + 13, 3.5, 0, TAU); g.arc(X(x) + 6, y + 13, 3.5, 0, TAU); g.fill(); U.txt(g, nm, X(x), y - 8, 11.5, col, 'center', 600); }
+    car(xa, 44, '#ffd23f', 'A'); car(xb, 62, '#5fb0ff', 'B');
+    if (r.meet !== null) { g.strokeStyle = '#ff7a7a'; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(X(r.xm), 36); g.lineTo(X(r.xm), 84); g.stroke(); g.setLineDash([]); }
+    U.txt(g, 'A passes the junction at t = 0 at a steady speed. B starts from rest after a delay and speeds up until it reaches its top speed.', 10, 14, 11.5, '#dfe9ee', 'left', 600);
+    // graphs
+    var gy = 150, gh = 270, gw = 380, gx = [56, 500];
+    var xhi = Math.max(xmax, M.xB(s.aB, s.td, s.vBm, T)) * 1.05;
+    frame(g, gx[0], gy, gw, gh, 0, xhi, 'time t, s', 'position x (m)', T);
+    function cur(x0, lo, hi, fn, col) { g.beginPath(); for (var k = 0; k <= 200; k++) { var tt = T * k / 200, y = gy + gh - (fn(tt) - lo) / (hi - lo) * gh, x = x0 + tt / T * gw; if (k === 0) g.moveTo(x, y); else g.lineTo(x, y); } g.strokeStyle = col; g.lineWidth = 2.6; g.stroke(); }
+    function dot(x0, lo, hi, tt, val, col) { g.fillStyle = col; g.beginPath(); g.arc(x0 + tt / T * gw, gy + gh - (val - lo) / (hi - lo) * gh, 5, 0, TAU); g.fill(); }
+    cur(gx[0], 0, xhi, function (tt) { return s.vA * tt; }, '#ffd23f'); cur(gx[0], 0, xhi, function (tt) { return M.xB(s.aB, s.td, s.vBm, tt); }, '#5fb0ff');
+    dot(gx[0], 0, xhi, t, xa, '#ffd23f'); dot(gx[0], 0, xhi, t, xb, '#5fb0ff');
+    if (r.meet !== null && r.meet <= T) { g.fillStyle = '#ff7a7a'; g.beginPath(); g.arc(gx[0] + r.meet / T * gw, gy + gh - r.xm / xhi * gh, 6, 0, TAU); g.fill(); U.txt(g, 'meet: ' + f(r.meet, 1) + ' s', gx[0] + r.meet / T * gw - 10, gy + gh - r.xm / xhi * gh - 4, 11.5, '#ff7a7a', 'right', 600); }
+    var vhi = Math.max(s.vA, s.vBm) * 1.1;
+    frame(g, gx[1], gy, gw, gh, 0, vhi, 'time t, s', 'velocity v (m/s)', T);
+    cur(gx[1], 0, vhi, function () { return s.vA; }, '#ffd23f'); cur(gx[1], 0, vhi, function (tt) { return M.vB(s.aB, s.td, s.vBm, tt); }, '#5fb0ff');
+    dot(gx[1], 0, vhi, t, s.vA, '#ffd23f'); dot(gx[1], 0, vhi, t, M.vB(s.aB, s.td, s.vBm, t), '#5fb0ff');
+    [gx[0], gx[1]].forEach(function (x0) { var x = x0 + t / T * gw; g.strokeStyle = 'rgba(255,255,255,0.4)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, gy); g.lineTo(x, gy + gh); g.stroke(); });
+    if (r.tgap !== null && r.tgap <= T) { var xg = gx[1] + r.tgap / T * gw; g.strokeStyle = '#ff7a7a'; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(xg, gy); g.lineTo(xg, gy + gh); g.stroke(); g.setLineDash([]); U.txt(g, 'largest gap', xg + 5, gy + 10, 11, '#ff7a7a', 'left', 600); }
+  }
+  function info4() {
+    var r = M.chase(s.vA, s.aB, s.td, s.vBm), t = Math.min(s.t4, win4(r)), xa = s.vA * t, xb = M.xB(s.aB, s.td, s.vBm, t);
+    U.three('k4big', [
+      ['Gap at ' + f(t, 1) + ' s', f(xa - xb, 1) + ' m', xa > xb ? 'A is ahead' : xa < xb ? 'B is ahead' : 'side by side'],
+      ['B catches A at', r.meet !== null ? f(r.meet, 1) + ' s' : 'never', r.meet !== null ? 'at ' + f(r.xm, 0) + ' m from the junction; B has then been moving for ' + f(r.meet - s.td, 1) + ' s' : 'B’s top speed (' + f(s.vBm, 0) + ' m/s) is not above the speed of A'],
+      ['Largest gap', r.gap !== null ? f(r.gap, 1) + ' m' : 'grows for ever', r.gap !== null ? 'at ' + f(r.tgap, 1) + ' s, when B’s speed has risen to that of A' : 'since A is never slower than B']
+    ]);
+    U.kv('kv4', [['B reaches its top speed after', f(r.tm, 1) + ' s of moving (' + f(0.5 * s.vBm * s.vBm / s.aB, 0) + ' m)'], ['Speed of B when it catches A', r.meet !== null ? f(M.vB(s.aB, s.td, s.vBm, r.meet), 1) + ' m/s (A: ' + f(s.vA, 1) + ' m/s)' : 'not applicable'], ['When B has no top speed (very large)', 'catch-up at t = td + (vA + √(vA² + 2 aB vA td)) ÷ aB, after B starts: ' + f((s.vA + Math.sqrt(s.vA * s.vA + 2 * s.aB * s.vA * s.td)) / s.aB, 2) + ' s']]);
+  }
+  U.panels.push(function (light) {
+    if (!cv4) {
+      cv4 = U.cvs('cv4', 920, 466); var h = $('k4sl');
+      U.slider(h, { id: 'vA', k: 'vA', lab: 'Speed of A', min: 5, max: 50, step: 0.5, fmt: function (v) { return f(v, 1) + ' m/s (' + f(v * 3.6, 0) + ' km/h)'; } });
+      U.slider(h, { id: 'aB', k: 'aB', lab: 'Acceleration of B', min: 0.5, max: 10, step: 0.1, fmt: function (v) { return f(v, 1) + ' m/s²'; } });
+      U.slider(h, { id: 'td', k: 'td', lab: 'B starts later by', min: 0, max: 10, step: 0.1, fmt: function (v) { return f(v, 1) + ' s'; } });
+      U.slider(h, { id: 'vBm', k: 'vBm', lab: 'Top speed of B', min: 5, max: 80, step: 0.5, fmt: function (v) { return f(v, 1) + ' m/s (' + f(v * 3.6, 0) + ' km/h)'; } });
+      U.slider(h, { id: 't4', k: 't4', lab: 'Time now', min: 0, max: 60, maxf: function () { return win4(M.chase(s.vA, s.aB, s.td, s.vBm)); }, step: 0.1, fmt: function (v) { return f(v, 1) + ' s'; } });
+    }
+    draw4(); if (!light) info4();
+  });
+
+  /* ---------- panel 5: stopping distance ---------- */
+  var cv5, SURF = [['dry', 'Dry road, 6.5 m/s² (the Highway Code figure)', 6.5], ['wet', 'Wet road, 4 m/s² (my round number)', 4], ['ice', 'Ice, 1.5 m/s² (my round number)', 1.5]];
+  function draw5() {
+    var g = cv5.g, W = cv5.w, H = cv5.h, r = M.stop(s.kmh, s.rt, s.dec), i;
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    var smax = 160, tl = 40, tw = W - 80, X = function (x) { return tl + x / smax * tw; };
+    g.fillStyle = '#10181f'; g.fillRect(tl - 10, 46, tw + 20, 34); g.strokeStyle = GRID; g.lineWidth = 1;
+    U.ticks(0, smax, 8).forEach(function (v) { g.beginPath(); g.moveTo(X(v), 46); g.lineTo(X(v), 80); g.stroke(); U.txt(g, f(v, 0), X(v), 92, 10.5, TXT, 'center'); });
+    U.txt(g, 'distance from the place where the driver sees the danger, m', tl + tw, 106, 10.5, TXT, 'right');
+    g.fillStyle = 'rgba(255,210,63,0.55)'; g.fillRect(X(0), 52, Math.max(0, X(r.th) - X(0)), 22); g.fillStyle = 'rgba(255,122,122,0.6)'; g.fillRect(X(r.th), 52, Math.max(0, X(r.tot) - X(r.th)), 22);
+    g.fillStyle = '#5fb0ff'; g.fillRect(X(0) - 26, 54, 26, 18); g.fillStyle = '#10181f'; g.beginPath(); g.arc(X(0) - 18, 73, 4, 0, TAU); g.arc(X(0) - 6, 73, 4, 0, TAU); g.fill();
+    U.txt(g, 'thinking ' + f(r.th, 1) + ' m (yellow)  +  braking ' + f(r.br, 1) + ' m (red)  =  ' + f(r.tot, 1) + ' m', 10, 14, 11.5, '#dfe9ee', 'left', 600);
+    // obstacle
+    g.fillStyle = '#ff9f43'; g.fillRect(X(s.dobs) - 4, 44, 8, 38); U.txt(g, 'obstacle', X(s.dobs), 118, 11, '#ff9f43', 'center', 600);
+    var vi = M.impact(s.kmh, s.rt, s.dec, s.dobs); U.txt(g, vi > 0 ? 'hits it at ' + f(vi * 3.6, 0) + ' km/h' : 'stops short of it', X(s.dobs), 132, 11.5, vi > 0 ? '#ff7a7a' : '#5fd3a8', 'center', 600);
+    // total distance against speed
+    var gy = 196, gh = 226, gw = 380, gx = [56, 500], kmax = 130;
+    var dmax = M.stop(kmax, s.rt, s.dec).tot * 1.05;
+    frame(g, gx[0], gy, gw, gh, 0, dmax, 'speed, km/h', 'stopping distance (m)', kmax);
+    function curve(fn, col) { g.beginPath(); for (var k = 0; k <= 130; k++) { var kk = k, y = gy + gh - fn(kk) / dmax * gh, x = gx[0] + kk / kmax * gw; if (k === 0) g.moveTo(x, y); else g.lineTo(x, y); } g.strokeStyle = col; g.lineWidth = 2.4; g.stroke(); }
+    curve(function (k) { return M.stop(k, s.rt, s.dec).th; }, '#ffd23f'); curve(function (k) { return M.stop(k, s.rt, s.dec).br; }, '#ff7a7a'); curve(function (k) { return M.stop(k, s.rt, s.dec).tot; }, '#e8eef2');
+    g.fillStyle = '#e8eef2'; g.beginPath(); g.arc(gx[0] + s.kmh / kmax * gw, gy + gh - r.tot / dmax * gh, 5.5, 0, TAU); g.fill();
+    U.txt(g, 'yellow: thinking; red: braking; white: total', gx[0], gy - 26, 10.5, TXT, 'left');
+    // speed against distance during the stop
+    frame(g, gx[1], gy, gw, gh, 0, s.kmh * 1.05, 'distance travelled, m', 'speed, km/h', Math.max(10, Math.ceil(r.tot * 1.05 / 10) * 10));
+    var Dm = Math.max(10, Math.ceil(r.tot * 1.05 / 10) * 10); g.beginPath();
+    for (i = 0; i <= 200; i++) { var d = r.tot * 1.0 * i / 200, v = d <= r.th ? r.v : Math.sqrt(Math.max(0, r.v * r.v - 2 * s.dec * (d - r.th))); var px = gx[1] + d / Dm * gw, py = gy + gh - (v * 3.6) / (s.kmh * 1.05) * gh; if (i === 0) g.moveTo(px, py); else g.lineTo(px, py); } g.strokeStyle = '#5fd3a8'; g.lineWidth = 2.6; g.stroke();
+    g.strokeStyle = '#ff9f43'; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(gx[1] + Math.min(s.dobs, Dm) / Dm * gw, gy); g.lineTo(gx[1] + Math.min(s.dobs, Dm) / Dm * gw, gy + gh); g.stroke(); g.setLineDash([]);
+    U.txt(g, 'steady while thinking, then v² = u² − 2 a d', gx[1], gy - 26, 10.5, TXT, 'left');
+  }
+  function info5() {
+    var r = M.stop(s.kmh, s.rt, s.dec), r2 = M.stop(s.kmh * 2, s.rt, s.dec);
+    U.three('k5big', [
+      ['Thinking distance v × t', f(r.th, 1) + ' m', 'travelled during the ' + f(s.rt, 2) + ' s before the brakes start; ' + f(r.v, 1) + ' m/s'],
+      ['Braking distance v² ÷ 2a', f(r.br, 1) + ' m', 'takes ' + f(r.v / s.dec, 1) + ' s at ' + f(s.dec, 1) + ' m/s²; this part goes as the square of the speed'],
+      ['Stopping distance', f(r.tot, 1) + ' m', 'in ' + f(r.tstop, 1) + ' s; about ' + f(r.tot / 4, 0) + ' car lengths of 4 m']
+    ]);
+    var hc = [[32, 12], [48, 23], [64, 36], [80, 53], [96, 73], [112, 96]];
+    U.kv('kv5', [['Double the speed (' + f(s.kmh * 2, 0) + ' km/h)', 'stopping distance ' + f(r2.tot, 1) + ' m; the thinking part doubles, the braking part is four times'], ['Speed of the car at the obstacle (' + f(s.dobs, 0) + ' m)', f(M.impact(s.kmh, s.rt, s.dec, s.dobs) * 3.6, 1) + ' km/h'], ['Highway Code at 30 mph (48 km/h)', '9 m + 14 m = 23 m; this model gives ' + f(M.stop(48.28, 0.67, 6.5).th, 1) + ' m + ' + f(M.stop(48.28, 0.67, 6.5).br, 1) + ' m = ' + f(M.stop(48.28, 0.67, 6.5).tot, 1) + ' m']]);
+  }
+  U.panels.push(function (light) {
+    if (!cv5) {
+      cv5 = U.cvs('cv5', 920, 472); var h = $('k5sl');
+      U.seg($('k5surf'), SURF.map(function (x) { return [x[0], x[1]]; }), 'dry', function (k) { s.dec = SURF.filter(function (x) { return x[0] === k; })[0][2]; U.draw(); });
+      U.slider(h, { id: 'kmh', k: 'kmh', lab: 'Speed of the car', min: 10, max: 130, step: 1, fmt: function (v) { return f(v, 0) + ' km/h (' + f(v / 3.6, 1) + ' m/s)'; } });
+      U.slider(h, { id: 'rt', k: 'rt', lab: 'Thinking time', min: 0.2, max: 2.5, step: 0.01, fmt: function (v) { return f(v, 2) + ' s'; } });
+      U.slider(h, { id: 'dec', k: 'dec', lab: 'Deceleration when braking', min: 1, max: 9, step: 0.1, fmt: function (v) { return f(v, 1) + ' m/s²'; } });
+      U.slider(h, { id: 'dobs', k: 'dobs', lab: 'Obstacle ahead at', min: 5, max: 150, step: 1, fmt: function (v) { return f(v, 0) + ' m'; } });
+    }
+    var cur = SURF.filter(function (x) { return Math.abs(x[2] - s.dec) < 1e-9; })[0]; U.segSet($('k5surf'), SURF, cur ? cur[0] : ''); draw5(); if (!light) info5();
+  });
+
+  /* ---------- panel 6: terminal velocity ---------- */
+  var cv6, OBJ = [['sky', 'Skydiver, spread out', 80, 0.43], ['dive', 'Skydiver, head down', 80, 0.15], ['rain', 'Raindrop, 2 mm across', 4.19e-6, 1.54e-6], ['chute', 'Skydiver under a parachute', 85, 54]];
+  function draw6() {
+    var g = cv6.g, W = cv6.w, H = cv6.h, tm = M.term(s.m6, s.cda), vt = tm.vt, tau = tm.tau, Tn = 5, i, t = Math.min(s.t6, Tn) * tau;
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    var gy = 44, gh = 330, gw = 380, gx = [56, 500], xs = [];
+    var vhi = vt * 1.1;
+    frame(g, gx[0], gy, gw, gh, 0, vhi, 'time t, in units of τ = v_t ÷ g', 'speed v (m/s)', Tn);
+    function cur(x0, lo, hi, fn, col, dash) { g.beginPath(); for (var k = 0; k <= 200; k++) { var tt = Tn * k / 200, y = gy + gh - (fn(tt * tau) - lo) / (hi - lo) * gh, x = x0 + tt / Tn * gw; if (y < gy - 2) continue; if (k === 0) g.moveTo(x, y); else g.lineTo(x, y); } g.strokeStyle = col; g.lineWidth = 2.6; g.setLineDash(dash || []); g.stroke(); g.setLineDash([]); }
+    // clip the no-drag curves to the plot area
+    g.save(); g.beginPath(); g.rect(gx[0], gy, gw, gh); g.clip();
+    cur(gx[0], 0, vhi, function (tt) { return G * tt; }, 'rgba(255,255,255,0.55)', [5, 4]);
+    cur(gx[0], 0, vhi, function (tt) { return M.vd(vt, tau, tt); }, '#5fd3a8'); g.restore();
+    var yv = gy + gh - vt / vhi * gh; g.strokeStyle = '#ff7a7a'; g.setLineDash([3, 4]); g.beginPath(); g.moveTo(gx[0], yv); g.lineTo(gx[0] + gw, yv); g.stroke(); g.setLineDash([]); U.txt(g, 'v_t = ' + f(vt, vt < 10 ? 1 : 0) + ' m/s', gx[0] + gw - 4, yv + 11, 11.5, '#ff7a7a', 'right', 600);
+    var xc = gx[0] + t / (Tn * tau) * gw; g.strokeStyle = 'rgba(255,255,255,0.4)'; g.lineWidth = 1; g.beginPath(); g.moveTo(xc, gy); g.lineTo(xc, gy + gh); g.stroke(); g.fillStyle = '#5fd3a8'; g.beginPath(); g.arc(xc, gy + gh - M.vd(vt, tau, t) / vhi * gh, 5, 0, TAU); g.fill();
+    U.txt(g, 'dashed white: no air (v = g t)', gx[0] + 8, gy + 12, 11, 'rgba(255,255,255,0.7)', 'left', 600);
+    // distance fallen
+    var yhi = M.yd(vt, tau, Tn * tau) * 1.05;
+    frame(g, gx[1], gy, gw, gh, 0, yhi, 'time t, in units of τ', 'distance fallen (m)', Tn);
+    g.save(); g.beginPath(); g.rect(gx[1], gy, gw, gh); g.clip();
+    cur(gx[1], 0, yhi, function (tt) { return 0.5 * G * tt * tt; }, 'rgba(255,255,255,0.55)', [5, 4]);
+    cur(gx[1], 0, yhi, function (tt) { return M.yd(vt, tau, tt); }, '#ffd23f'); g.restore();
+    var xc2 = gx[1] + t / (Tn * tau) * gw; g.strokeStyle = 'rgba(255,255,255,0.4)'; g.beginPath(); g.moveTo(xc2, gy); g.lineTo(xc2, gy + gh); g.stroke(); g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(xc2, gy + gh - M.yd(vt, tau, t) / yhi * gh, 5, 0, TAU); g.fill();
+    U.txt(g, 'Quadratic drag, F = ½ ρ CdA v²: the speed approaches v_t and then the fall is a straight line', 10, 14, 11.5, '#dfe9ee', 'left', 600);
+  }
+  function info6() {
+    var tm = M.term(s.m6, s.cda), vt = tm.vt, tau = tm.tau, t = Math.min(s.t6, 5) * tau;
+    U.three('k6big', [
+      ['Terminal speed v_t = √(2 m g ÷ ρ CdA)', f(vt, vt < 10 ? 1 : 0) + ' m/s', f(vt * 3.6, 0) + ' km/h; at that speed the drag equals the weight'],
+      ['Time scale τ = v_t ÷ g', f(tau, 2) + ' s', 'after 1 τ the speed is 76 % of v_t, after 2 τ 96 %, after 3 τ 99.5 %'],
+      ['At ' + f(t, 2) + ' s', f(M.vd(vt, tau, t), 1) + ' m/s', 'fallen ' + f(M.yd(vt, tau, t), 1) + ' m; with no air it would be ' + f(G * t, 1) + ' m/s and ' + f(0.5 * G * t * t, 1) + ' m']
+    ]);
+    U.kv('kv6', [['Time to reach 90 % of v_t', f(1.4722 * tau, 2) + ' s, after falling ' + f(M.yd(vt, tau, 1.4722 * tau), 0) + ' m'], ['Time to reach 99 % of v_t', f(2.6467 * tau, 2) + ' s, after falling ' + f(M.yd(vt, tau, 2.6467 * tau), 0) + ' m'], ['Acceleration now', f(G * (1 - Math.pow(M.vd(vt, tau, t) / vt, 2)), 2) + ' m/s² (g × (1 − v² ÷ v_t²))']]);
+  }
+  U.panels.push(function (light) {
+    if (!cv6) {
+      cv6 = U.cvs('cv6', 920, 410); var h = $('k6sl');
+      U.seg($('k6obj'), OBJ.map(function (o) { return [o[0], o[1]]; }).concat([['custom', 'Custom (sliders)']]), 'sky', function (k) { var o = OBJ.filter(function (x) { return x[0] === k; })[0]; if (o) { s.m6 = o[2]; s.cda = o[3]; } U.draw(); });
+      U.slider(h, { id: 'm6', k: 'm6', lab: 'Mass m', min: 1e-6, max: 200, step: 1, log: true, fmt: function (v) { return v < 1e-3 ? f(v * 1e6, 1) + ' mg' : v < 1 ? f(v * 1000, v < 0.01 ? 1 : 0) + ' g' : f(v, v < 10 ? 2 : 0) + ' kg'; } });
+      U.slider(h, { id: 'cda', k: 'cda', lab: 'Drag area CdA', min: 1e-6, max: 100, step: 1, log: true, fmt: function (v) { return v < 1e-3 ? f(v * 1e6, 2) + ' mm²' : v < 0.1 ? f(v * 1e4, 1) + ' cm²' : f(v, v < 10 ? 2 : 1) + ' m²'; } });
+      U.slider(h, { id: 't6', k: 't6', lab: 'Time now, in units of τ', min: 0, max: 5, step: 0.01, fmt: function (v) { return f(v, 2) + ' τ'; } });
+    }
+    var cur = OBJ.filter(function (x) { return Math.abs(x[2] / s.m6 - 1) < 0.02 && Math.abs(x[3] / s.cda - 1) < 0.02; })[0];
+    U.segSet($('k6obj'), OBJ.map(function (o) { return [o[0]]; }).concat([['custom']]), cur ? cur[0] : 'custom'); draw6(); if (!light) info6();
+  });
+})();
+
+/* ui3.js: start-up, and the handle used by the problems */
+(function () {
+  'use strict';
+  var U = window.MOU, s = U.s, M = U.M;
+  U.draw = function (light) {
+    if (s.t > s.T) s.t = s.T;
+    U.sliders.forEach(function (r) { r.sync(); }); U.panels.forEach(function (fn) { fn(light); });
+  };
+  U.draw();
+  window.Mo = {
+    set: function (o) { Object.keys(o).forEach(function (k) { s[k] = o[k]; }); U.draw(); },
+    snap: function () { return JSON.parse(JSON.stringify(s)); },
+    U: U, M: M
+  };
+})();
+
+
+</script>
+
+<script>
+(function () {
+  'use strict';
+  var Mo = window.Mo, U = Mo.U, M = Mo.M, MINUS = '−', G = 9.80, RHO = 1.225;
+  function f(x, d) { return (Math.abs(x) < 5e-13 ? 0 : x).toFixed(d).replace('-', MINUS); }
+  var BASE = { u: 5, a: 2, t: 4, T: 10, play: false, shape: 'car', vp: 20, t2: 8, body: 'earth', u3: 20, h0: 0, t3: 1.5, vA: 25, aB: 4, td: 3, vBm: 40, t4: 8, kmh: 50, rt: 0.7, dec: 6.5, dobs: 30, obj: 'sky', m6: 80, cda: 0.43, t6: 1.5 };
+  function go(o) { Mo.set(Object.assign({}, BASE, o || {})); }
+  var gm = M.bodies.moon[1], gj = M.bodies.jup[1], gmr = M.bodies.mars[1];
+  var car = M.shapes.car.pts(20), back = M.shapes.back.pts(20), cA = M.areas(car, 22), bA = M.areas(back, 19);
+  var ch = M.chase(25, 4, 3, 40), ch2 = M.chase(25, 4, 3, 80);
+  var sk = M.term(80, 0.43);
+  var ts = function (kmh, rt, a) { return M.stop(kmh, rt, a); };
+  var P = [
+    /* ---------- Theory: choose ---------- */
+    { id: 'm1', group: 'Theory', kind: 'mcq', q: "A person walks 30 m east and then 10 m back west. What are the displacement and the distance?",
+      options: ["Displacement 20 m east, distance 40 m", "Displacement 40 m, distance 20 m", "Displacement 20 m east, distance 20 m", "Displacement 0, distance 40 m"], answer: 0,
+      explain: "Displacement depends on the two ends only: +30 − 10 = +20 m. The distance is the length of the path: 30 + 10 = 40 m." },
+    { id: 'm2', group: 'Theory', kind: 'mcq', q: "A runner goes once round a 400 m track and stops at the start. Which statement is true?",
+      options: ["The average velocity is zero but the average speed is not", "The average speed is zero but the average velocity is not", "Both are zero", "Both are equal and not zero"], answer: 0,
+      explain: "The displacement is zero, so the average velocity is zero. The distance is 400 m, so the average speed is 400 m divided by the time, which is not zero." },
+    { id: 'm3', group: 'Theory', kind: 'mcq', q: "On a position–time graph, what does the slope at a point give?",
+      options: ["The velocity at that moment", "The acceleration at that moment", "The distance so far", "The displacement so far"], answer: 0,
+      explain: "v = dx/dt. In panel 2 the red line on the x–t graph is the tangent; its slope is the height of the v–t graph at the same time." },
+    { id: 'm4', group: 'Theory', kind: 'mcq', q: "On a velocity–time graph, what does the area between the curve and the time axis give?",
+      options: ["The displacement (signed), and the distance if all areas are counted positive", "The acceleration", "The average speed", "The jerk"], answer: 0,
+      explain: "x = ∫ v dt. Areas above the axis count forward, areas below count backward. For the distance, add the sizes of all the areas." },
+    { id: 'm5', group: 'Theory', kind: 'mcq', q: "A body has v = +12 m/s and a = −3 m/s². What is happening?",
+      options: ["It is slowing down", "It is speeding up", "It is moving at constant speed", "It has stopped"], answer: 0,
+      explain: "v and a have opposite signs, so the speed is falling by 3 m/s every second. If both were negative, or both positive, it would speed up." },
+    { id: 'm6', group: 'Theory', kind: 'mcq', q: "A ball is thrown straight up. At the highest point what are its velocity and acceleration (no air)?",
+      options: ["v = 0 and a = g downward", "v = 0 and a = 0", "v = g and a = 0", "v is up and a = g upward"], answer: 0,
+      explain: "The acceleration is g downward at every point of the flight. At the top the velocity is zero for an instant, and then it turns negative. In panel 3 the green graph of v is a straight line through zero." },
+    { id: 'm7', group: 'Theory', kind: 'mcq', q: "Which equation of constant acceleration does <b>not</b> contain the time?",
+      options: ["v² = u² + 2 a x", "v = u + a t", "x = u t + ½ a t²", "x = ½ (u + v) t"], answer: 0,
+      explain: "Eliminate t between the first two to get v² = u² + 2 a x. It is the one to use when the time is neither given nor asked." },
+    { id: 'm8', group: 'Theory', kind: 'mcq', q: "A ball is thrown up from the ground and lands back on the ground (no air). How do the time up and the time down compare?",
+      options: ["They are equal", "Up is longer", "Down is longer", "It depends on the mass"], answer: 0,
+      explain: "The motion down is the motion up in reverse. The time up is u ÷ g and the time down is also u ÷ g; the speed at landing is u. Mass has no effect." },
+    { id: 'm9', group: 'Theory', kind: 'mcq', q: "A body starts from rest with constant acceleration. The distances it covers in successive equal intervals are in the ratio:",
+      options: ["1 : 3 : 5 : 7 …", "1 : 2 : 3 : 4 …", "1 : 4 : 9 : 16 …", "1 : 2 : 4 : 8 …"], answer: 0,
+      explain: "The distance from the start goes as t²: 1, 4, 9, 16 … The differences are 1, 3, 5, 7 … (Galileo’s rule)." },
+    { id: 'm10', group: 'Theory', kind: 'mcq', q: "A horizontal line below the time axis on a velocity–time graph means:",
+      options: ["Constant velocity in the negative direction", "The body is at rest", "Constant acceleration in the negative direction", "The body is falling"], answer: 0,
+      explain: "The height is the velocity, and it is negative and constant. The slope of the line is zero, so a = 0. On the x–t graph this is a straight line sloping down." },
+    { id: 'm11', group: 'Theory', kind: 'mcq', q: "The x–t graph of a body is a curve that bends downward, like a frown. What can you say?",
+      options: ["The acceleration is negative", "The body is at rest", "The velocity is constant", "The acceleration is positive"], answer: 0,
+      explain: "The slope of x–t, which is v, is falling. A falling v means a negative a. A curve bending upward, like a smile, means a positive a." },
+    { id: 'm12', group: 'Theory', kind: 'mcq', q: "When does body B <b>catch</b> body A, both on the same line?",
+      options: ["When their positions are equal at the same time", "When their velocities are equal", "When their accelerations are equal", "When they have travelled equal distances in the same time"], answer: 0,
+      explain: "Catching up means x_A = x_B at one time. At equal velocities the gap between them is at its largest or smallest, which is a different moment (panel 4: the dashed line marked ‘largest gap’)." },
+    { id: 'm13', group: 'Theory', kind: 'mcq', q: "B starts later from rest at the place where A passes at a steady speed. The gap between them is largest when:",
+      options: ["B’s speed has risen to equal A’s", "B reaches the place where A was at the start", "B catches A", "B has accelerated for 1 s"], answer: 0,
+      explain: "The rate of change of the gap is v_A − v_B. It is positive while B is slower, zero when the speeds are equal, and negative afterwards." },
+    { id: 'm14', group: 'Theory', kind: 'mcq', q: "The same ball is thrown with the same speed on Earth and on the Moon (g about one sixth). Compared with Earth, on the Moon the time of flight is:",
+      options: ["About six times as long", "The same", "About one sixth", "About √6 times as long"], answer: 0,
+      explain: "The time of flight from the ground is 2u ÷ g, which is proportional to 1 ÷ g. The greatest height u² ÷ 2g is also about six times as large." },
+    { id: 'm15', group: 'Theory', kind: 'mcq', q: "A heavy and a light stone are dropped together from the same height in a vacuum. Which reaches the ground first?",
+      options: ["They arrive together", "The heavy one", "The light one", "It depends on the height"], answer: 0,
+      explain: "The force of gravity is proportional to the mass and so is the inertia, so the acceleration g does not depend on the mass. In air the drag changes the result, as in panel 6." },
+    { id: 'm16', group: 'Theory', kind: 'mcq', q: "A stone is thrown down at 10 m/s from a cliff, and another is thrown up at 10 m/s from the same place. Ignoring air, how do their landing speeds compare?",
+      options: ["Equal", "The one thrown down is faster", "The one thrown up is faster", "It depends on the mass"], answer: 0,
+      explain: "The one thrown up comes back past the cliff top going down at 10 m/s, so from then on its motion is that of the one thrown down. Or: v² = u² + 2 g h is the same for both." },
+    { id: 'm17', group: 'Theory', kind: 'mcq', q: "The average velocity of a body is (u + v) ÷ 2. When is this correct?",
+      options: ["Only when the acceleration is constant", "Always", "Only when the body starts from rest", "Only when the velocity is positive"], answer: 0,
+      explain: "It follows from the area of the trapezoid under a straight v–t line. For a v–t curve it is not the average." },
+    { id: 'm18', group: 'Theory', kind: 'mcq', q: "A driver sees a danger. Compared with the stopping distance at speed v, the stopping distance at speed 2v (same reaction time and deceleration) is:",
+      options: ["More than twice but less than four times as long", "Exactly twice as long", "Exactly four times as long", "More than four times as long"], answer: 0,
+      explain: "The thinking distance (v t_r) doubles; the braking distance (v² ÷ 2a) is four times as long. A sum of a part that doubles and a part that quadruples is between 2 and 4 times the original." },
+    { id: 'm19', group: 'Theory', kind: 'mcq', q: "On a wet road the braking distance of a car is longer because:",
+      options: ["The greatest deceleration, μ g, is smaller", "The thinking time is longer", "The car is heavier", "The speedometer reads wrongly"], answer: 0,
+      explain: "The friction force is at most μ m g, so a ≤ μ g, and the braking distance v² ÷ 2a goes up when a goes down. The mass cancels." },
+    { id: 'm20', group: 'Theory', kind: 'mcq', q: "A skydiver falls at a steady terminal velocity. Which statement is correct?",
+      options: ["The drag force equals the weight and the acceleration is zero", "The drag force is zero", "The drag is greater than the weight", "Gravity has stopped acting"], answer: 0,
+      explain: "The net force is zero, so the velocity does not change. Gravity still acts; the drag, which grows as v², has risen until it balances it." },
+    { id: 'm21', group: 'Theory', kind: 'mcq', q: "If the mass of a skydiver is doubled with the same shape and area, the terminal speed is multiplied by:",
+      options: ["√2", "2", "4", "1 (no change)"], answer: 0,
+      explain: "v_t = √(2 m g ÷ ρ CdA): it goes as the square root of the mass." },
+    { id: 'm22', group: 'Theory', kind: 'mcq', q: "Why does opening a parachute reduce the terminal speed?",
+      options: ["It makes CdA much larger, so v_t = √(2 m g ÷ ρ CdA) is smaller", "It reduces the mass", "It reduces g", "It increases the density of air"], answer: 0,
+      explain: "Drag is ½ ρ CdA v². A canopy of tens of square metres makes the drag equal to the weight at a speed of only a few m/s." },
+    { id: 'm23', group: 'Theory', kind: 'mcq', q: "A car thinks for 0.7 s and brakes. The thinking distance at 20 m/s is:",
+      options: ["14 m", "28.6 m", "7 m", "0.035 m"], answer: 0,
+      explain: "During the thinking time the speed is unchanged: 20 × 0.7 = 14 m. The braking part is a separate calculation." },
+    { id: 'm24', group: 'Theory', kind: 'mcq', q: "A body moves with constant acceleration. Which of the three graphs is always a straight line?",
+      options: ["Velocity against time", "Position against time", "Position against velocity", "None of them"], answer: 0,
+      explain: "v = u + a t is linear in t. The position is a parabola in t, and x against v is also a parabola (v² = u² + 2 a x)." },
+    /* ---------- Theory: numbers ---------- */
+    { id: 'n1', group: 'Theory', kind: 'num', unit: 'm/s', answer: 20, rel: 0.01, abs: 0,
+      q: "A car moves at 72 km/h. What is its speed in m/s?",
+      hint: "Divide by 3.6.", explain: "72 ÷ 3.6 = <b>20 m/s</b>." },
+    { id: 'n2', group: 'Theory', kind: 'num', unit: 'm/s²', answer: 3, rel: 0.01, abs: 0,
+      q: "A car goes from rest to 27 m/s in 9 s with constant acceleration. Find the acceleration.",
+      hint: "a = (v − u) ÷ t.", explain: "a = 27 ÷ 9 = <b>3 m/s²</b>." },
+    { id: 'n3', group: 'Theory', kind: 'num', unit: 'm', answer: 121.5, rel: 0.01, abs: 0,
+      q: "How far does the car of the last question go in those 9 s?",
+      hint: "x = ½ (u + v) t, or u t + ½ a t².", explain: "x = ½ × 3 × 9² = <b>121.5 m</b> (the same as ½ × 27 × 9)." },
+    { id: 'n4', group: 'Theory', kind: 'num', unit: 'm', answer: 37.5, rel: 0.01, abs: 0,
+      q: "A train going at 15 m/s brakes uniformly to rest in 5 s. How far does it go while braking?",
+      hint: "Average velocity (15 + 0) ÷ 2 times 5 s.", explain: "x = ½ × 15 × 5 = <b>37.5 m</b>. The deceleration is 3 m/s²." },
+    { id: 'n5', group: 'Theory', kind: 'num', unit: 'm', answer: -40, rel: 0.01, abs: 0.05,
+      q: "A body moves with u = +15 m/s and a = −5 m/s². Find its displacement after 8 s (use a minus sign if it is behind the start).",
+      hint: "x = u t + ½ a t² = 15 × 8 − ½ × 5 × 64.", explain: "x = 120 − 160 = <b>−40 m</b>. It turns round at 3 s, at +22.5 m, and ends up 40 m behind the start. Try it in panel 1." },
+    { id: 'n6', group: 'Theory', kind: 'num', unit: 'm', answer: M.dist(15, -5, 8), rel: 0.01, abs: 0,
+      q: "For the same motion (u = +15 m/s, a = −5 m/s², 8 s), find the <b>distance</b> travelled.",
+      hint: "Split at the turning time t = −u ÷ a = 3 s.", explain: "Forward: x(3) = 15 × 3 − ½ × 5 × 9 = 22.5 m. Backward: from +22.5 to −40, which is 62.5 m. Distance = 22.5 + 62.5 = <b>85 m</b>." },
+    { id: 'n7', group: 'Theory', kind: 'num', unit: 'm/s²', answer: 0.5, rel: 0.01, abs: 0,
+      q: "A train speeds up from 20 m/s to 30 m/s over a distance of 500 m. Find the acceleration.",
+      hint: "v² = u² + 2 a x.", explain: "a = (900 − 400) ÷ (2 × 500) = <b>0.5 m/s²</b>." },
+    { id: 'n8', group: 'Theory', kind: 'num', unit: 'm', answer: 12, rel: 0.01, abs: 0,
+      q: "A body has u = 3 m/s and a = 2 m/s². How far does it go in the <b>fifth second</b> alone (between t = 4 s and t = 5 s)?",
+      hint: "x(5) − x(4), or u + a (2n − 1) ÷ 2.", explain: "x(5) = 15 + 25 = 40 m and x(4) = 12 + 16 = 28 m, so <b>12 m</b> (check: 3 + 2 × 9 ÷ 2 = 12)." },
+    { id: 'n9', group: 'Theory', kind: 'num', unit: 'm', answer: 320, rel: 0.01, abs: 0,
+      q: "In panel 2, choose ‘A car’ with a peak velocity of 20 m/s. What is the total distance travelled?",
+      hint: "Two triangles and a rectangle: 6 s up, 10 s steady, 6 s down.", explain: "Area = ½ × 6 × 20 + 10 × 20 + ½ × 6 × 20 = 60 + 200 + 60 = <b>320 m</b>. The average speed is " + f(320 / 22, 2) + " m/s." },
+    { id: 'n10', group: 'Theory', kind: 'num', unit: 'm', answer: 280, rel: 0.01, abs: 0,
+      q: "In panel 2, choose ‘Out and back’ with a peak velocity of 20 m/s. What is the total <b>distance</b>? (The displacement at the end is zero.)",
+      hint: "Forward 7 × 20 m, backward 7 × 20 m. Count the areas of the ramps and the flat parts.", explain: "Forward: ½ × 4 × 20 + 4 × 20 + ½ × 2 × 20 = 140 m; backward the same, 140 m. Distance <b>280 m</b>, displacement 0, average speed " + f(280 / 19, 2) + " m/s." },
+    { id: 'n11', group: 'Theory', kind: 'num', unit: 'm', answer: M.fall(20, 0, G).H, rel: 0.01, abs: 0,
+      q: "A ball is thrown upward at 20 m/s from the ground on Earth (g = 9.80 m/s², no air). How high does it go?",
+      hint: "H = u² ÷ 2g.", explain: "H = 400 ÷ 19.6 = <b>" + f(M.fall(20, 0, G).H, 2) + " m</b>." },
+    { id: 'n12', group: 'Theory', kind: 'num', unit: 's', answer: M.fall(20, 0, G).tl, rel: 0.01, abs: 0,
+      q: "For the same throw (20 m/s upward, Earth), find the time until it is back at the ground.",
+      hint: "2u ÷ g.", explain: "t = 2 × 20 ÷ 9.80 = <b>" + f(M.fall(20, 0, G).tl, 2) + " s</b>." },
+    { id: 'n13', group: 'Theory', kind: 'num', unit: 's', answer: Math.sqrt(2 * 45 / G), rel: 0.01, abs: 0,
+      q: "A stone is dropped from a height of 45 m on Earth (g = 9.80 m/s²). How long does it take to land?",
+      hint: "h = ½ g t².", explain: "t = √(2 × 45 ÷ 9.80) = <b>" + f(Math.sqrt(2 * 45 / G), 2) + " s</b>." },
+    { id: 'n14', group: 'Theory', kind: 'num', unit: 'm/s', answer: Math.sqrt(2 * G * 45), rel: 0.01, abs: 0,
+      q: "How fast is that stone moving when it lands?",
+      hint: "v² = 2 g h.", explain: "v = √(2 × 9.80 × 45) = <b>" + f(Math.sqrt(2 * G * 45), 1) + " m/s</b> (" + f(Math.sqrt(2 * G * 45) * 3.6, 0) + " km/h)." },
+    { id: 'n15', group: 'Theory', kind: 'num', unit: 's', answer: M.fall(10, 50, G).tl, rel: 0.01, abs: 0,
+      q: "A ball is thrown <b>upward</b> at 10 m/s from the top of a 50 m cliff on Earth. How long until it lands at the foot of the cliff?",
+      hint: "Take the positive root of 50 + 10 t − 4.9 t² = 0.", explain: "t = [10 + √(100 + 2 × 9.80 × 50)] ÷ 9.80 = (10 + " + f(Math.sqrt(100 + 980), 2) + ") ÷ 9.80 = <b>" + f(M.fall(10, 50, G).tl, 2) + " s</b>." },
+    { id: 'n16', group: 'Theory', kind: 'num', unit: 'm/s', answer: -M.fall(10, 50, G).vl, rel: 0.01, abs: 0,
+      q: "With what speed does that ball land? (It makes no difference whether it was thrown up or down at 10 m/s.)",
+      hint: "v² = u² + 2 g h.", explain: "v = √(100 + 980) = <b>" + f(-M.fall(10, 50, G).vl, 1) + " m/s</b>." },
+    { id: 'n17', group: 'Theory', kind: 'num', unit: 's', answer: Math.sqrt(2 * 10 / gmr), rel: 0.01, abs: 0,
+      q: "An object is dropped from 10 m on <b>Mars</b> (g = 0.377 × 9.80 = 3.69 m/s²). How long does it take to land?",
+      hint: "t = √(2h ÷ g).", explain: "t = √(20 ÷ 3.695) = <b>" + f(Math.sqrt(2 * 10 / gmr), 2) + " s</b>, against 1.43 s on Earth." },
+    { id: 'n18', group: 'Theory', kind: 'num', unit: 'm', answer: M.fall(20, 0, gm).H, rel: 0.01, abs: 0,
+      q: "The 20 m/s throw is repeated on the <b>Moon</b> (g = 0.166 × 9.80 = 1.627 m/s²). How high does the ball go?",
+      hint: "H = u² ÷ 2g.", explain: "H = 400 ÷ (2 × 1.627) = <b>" + f(M.fall(20, 0, gm).H, 1) + " m</b>, about six times the height on Earth." },
+    { id: 'n19', group: 'Theory', kind: 'num', unit: 'm', answer: 0.5 * G * 9, rel: 0.01, abs: 0,
+      q: "A ball thrown straight up from the ground is back after 6.0 s (Earth, no air). How high did it go?",
+      hint: "It took 3.0 s to reach the top: H = ½ g t² with t = 3 s.", explain: "The time up is 3.0 s, so u = g × 3 = 29.4 m/s and H = u² ÷ 2g = <b>" + f(0.5 * G * 9, 1) + " m</b>." },
+    { id: 'n20', group: 'Theory', kind: 'num', unit: 's', answer: ch2.meet, rel: 0.01, abs: 0,
+      q: "A passes a junction at 25 m/s. B starts from rest at the junction 3 s later and accelerates at 4 m/s², without any limit on its speed. At what time (from A’s passing) does B catch A?",
+      hint: "25 t = ½ × 4 × (t − 3)². Let s = t − 3: 2 s² − 25 s − 75 = 0.", explain: "s = [25 + √(625 + 600)] ÷ 4 = (25 + 35) ÷ 4 = 15 s, so t = <b>18 s</b>, at 450 m. In panel 4 set the top speed to its maximum." },
+    { id: 'n21', group: 'Theory', kind: 'num', unit: 's', answer: ch.meet, rel: 0.01, abs: 0,
+      q: "Now B cannot go faster than 40 m/s (all else as in the previous question). When does B catch A?",
+      hint: "B reaches 40 m/s after 10 s of moving, i.e. before 15 s, so the free-acceleration answer fails. Use the constant-speed part.", explain: "B accelerates for 10 s, covering 200 m. Then x_B = 200 + 40 (t − 13) and x_A = 25 t. Equal at 15 t = 75 + 200, t = 275 ÷ 15 = <b>" + f(ch.meet, 2) + " s</b>, at " + f(ch.xm, 0) + " m. (The default of panel 4.)" },
+    { id: 'n22', group: 'Theory', kind: 'num', unit: 'm', answer: ch.gap, rel: 0.01, abs: 0,
+      q: "In that chase (v_A = 25 m/s, a_B = 4 m/s², delay 3 s, top speed 40 m/s) what is the largest gap between A and B?",
+      hint: "It is when B’s speed has reached 25 m/s.", explain: "B reaches 25 m/s after 6.25 s of moving, i.e. at t = 9.25 s. Gap = 25 × 9.25 − ½ × 4 × 6.25² = 231.25 − 78.125 = <b>" + f(ch.gap, 1) + " m</b> (= v_A t_d + v_A² ÷ 2a_B)." },
+    { id: 'n23', group: 'Theory', kind: 'num', unit: 'm', answer: 160, rel: 0.01, abs: 0,
+      q: "Two cars start 400 m apart and drive towards each other at 20 m/s and 30 m/s. How far from the slower car’s start do they meet?",
+      hint: "The gap closes at 50 m/s.", explain: "They meet after 400 ÷ 50 = 8 s, and the slower car has gone 20 × 8 = <b>160 m</b>." },
+    { id: 'n24', group: 'Theory', kind: 'num', unit: 's', answer: 10, rel: 0.01, abs: 0,
+      q: "A car at 30 m/s is 100 m behind another at 20 m/s on a straight road. How long until it catches up?",
+      hint: "The closing speed is the difference.", explain: "100 ÷ (30 − 20) = <b>10 s</b>." },
+    { id: 'n25', group: 'Theory', kind: 'num', unit: 'm', answer: ts(50, 0.7, 6.5).tot, rel: 0.01, abs: 0,
+      q: "A car at 50 km/h, thinking time 0.7 s, deceleration 6.5 m/s². Find the total stopping distance.",
+      hint: "v t_r + v² ÷ 2a, with v = 13.89 m/s.", explain: "Thinking " + f(ts(50, 0.7, 6.5).th, 2) + " m, braking " + f(ts(50, 0.7, 6.5).br, 2) + " m, total <b>" + f(ts(50, 0.7, 6.5).tot, 1) + " m</b>." },
+    { id: 'n26', group: 'Theory', kind: 'num', unit: 'm', answer: ts(100, 0.7, 6.5).tot, rel: 0.01, abs: 0,
+      q: "The same car, now at 100 km/h. Find the total stopping distance.",
+      hint: "Thinking doubles, braking is four times as long.", explain: "Thinking " + f(ts(100, 0.7, 6.5).th, 1) + " m, braking " + f(ts(100, 0.7, 6.5).br, 1) + " m, total <b>" + f(ts(100, 0.7, 6.5).tot, 1) + " m</b>: " + f(ts(100, 0.7, 6.5).tot / ts(50, 0.7, 6.5).tot, 2) + " times as much for twice the speed." },
+    { id: 'n27', group: 'Theory', kind: 'num', unit: 's', answer: ts(90, 0.7, 6.5).tstop, rel: 0.01, abs: 0,
+      q: "How long, from the moment the driver sees the danger, does it take to stop from 90 km/h (0.7 s thinking, 6.5 m/s²)?",
+      hint: "t_r + v ÷ a, with v = 25 m/s.", explain: "0.7 + 25 ÷ 6.5 = 0.7 + 3.85 = <b>" + f(ts(90, 0.7, 6.5).tstop, 2) + " s</b>." },
+    { id: 'n28', group: 'Theory', kind: 'num', unit: 'm', answer: ts(50, 0.7, 4).tot, rel: 0.01, abs: 0,
+      q: "On a wet road the deceleration is only 4 m/s². Find the stopping distance at 50 km/h, 0.7 s.",
+      hint: "Only the braking part changes.", explain: "Thinking " + f(ts(50, 0.7, 4).th, 1) + " m (unchanged); braking 192.9 ÷ 8 = " + f(ts(50, 0.7, 4).br, 1) + " m; total <b>" + f(ts(50, 0.7, 4).tot, 1) + " m</b>." },
+    { id: 'n29', group: 'Theory', kind: 'num', unit: 'km/h', answer: M.impact(50, 0.7, 6.5, 20) * 3.6, rel: 0.02, abs: 0.2,
+      q: "An obstacle stands 20 m ahead of a car going at 50 km/h (thinking 0.7 s, deceleration 6.5 m/s²). At what speed does the car hit it?",
+      hint: "Subtract the thinking distance first; then v² = u² − 2 a d.", explain: "Thinking: 9.72 m, leaving 10.28 m. v² = 192.9 − 2 × 6.5 × 10.28 = 59.3, so v = " + f(M.impact(50, 0.7, 6.5, 20), 2) + " m/s = <b>" + f(M.impact(50, 0.7, 6.5, 20) * 3.6, 1) + " km/h</b>." },
+    { id: 'n30', group: 'Theory', kind: 'num', unit: 'm/s²', answer: 0.7 * G, rel: 0.01, abs: 0,
+      q: "The coefficient of friction between the tyres and a dry road is 0.7. What is the greatest deceleration the car can reach?",
+      hint: "a ≤ μ g.", explain: "a = 0.7 × 9.80 = <b>" + f(0.7 * G, 2) + " m/s²</b>. The mass cancels." },
+    { id: 'n31', group: 'Theory', kind: 'num', unit: 'km/h', answer: ((-9.1 + Math.sqrt(9.1 * 9.1 + 4 * 455)) / 2) * 3.6, rel: 0.02, abs: 0,
+      q: "On a dry road (0.7 s, 6.5 m/s²), the highest speed from which a car can stop within 35 m is about:",
+      hint: "Solve v²/13 + 0.7 v = 35 for v, then convert.", explain: "v² + 9.1 v − 455 = 0, so v = " + f((-9.1 + Math.sqrt(9.1 * 9.1 + 4 * 455)) / 2, 2) + " m/s = <b>" + f(((-9.1 + Math.sqrt(9.1 * 9.1 + 4 * 455)) / 2) * 3.6, 0) + " km/h</b>." },
+    { id: 'n32', group: 'Theory', kind: 'num', unit: 'm/s', answer: sk.vt, rel: 0.01, abs: 0,
+      q: "A skydiver of mass 80 kg has CdA = 0.43 m². With ρ = 1.225 kg/m³ and g = 9.80 m/s², find the terminal speed.",
+      hint: "v_t = √(2 m g ÷ (ρ CdA)).", explain: "v_t = √(2 × 80 × 9.80 ÷ (1.225 × 0.43)) = √(1568 ÷ 0.5268) = <b>" + f(sk.vt, 1) + " m/s</b> (" + f(sk.vt * 3.6, 0) + " km/h)." },
+    { id: 'n33', group: 'Theory', kind: 'num', unit: 'N', answer: 80 * G, rel: 0.01, abs: 0,
+      q: "What is the drag force on that skydiver when falling at the terminal speed?",
+      hint: "The net force is zero.", explain: "Drag = weight = 80 × 9.80 = <b>784 N</b>." },
+    { id: 'n34', group: 'Theory', kind: 'num', unit: 's', answer: sk.tau, rel: 0.01, abs: 0,
+      q: "Find the time scale τ = v_t ÷ g for that skydiver.",
+      hint: "Divide the terminal speed by g.", explain: "τ = " + f(sk.vt, 1) + " ÷ 9.80 = <b>" + f(sk.tau, 2) + " s</b>." },
+    { id: 'n35', group: 'Theory', kind: 'num', unit: 'm/s', answer: M.vd(sk.vt, sk.tau, sk.tau), rel: 0.01, abs: 0,
+      q: "What is that skydiver’s speed one time scale τ after jumping (v = v_t tanh(t ÷ τ))? Note tanh 1 = 0.7616.",
+      hint: "76 % of v_t.", explain: "v = 0.7616 × " + f(sk.vt, 1) + " = <b>" + f(M.vd(sk.vt, sk.tau, sk.tau), 1) + " m/s</b>, whereas with no air she would be at " + f(G * sk.tau, 0) + " m/s." },
+    { id: 'n36', group: 'Theory', kind: 'num', unit: 'm/s', answer: M.term(85, 54).vt, rel: 0.01, abs: 0,
+      q: "A skydiver and kit of total mass 85 kg hang under a parachute with CdA = 54 m². Find the terminal speed (ρ = 1.225 kg/m³).",
+      hint: "v_t = √(2 m g ÷ ρ CdA).", explain: "v_t = √(2 × 85 × 9.80 ÷ (1.225 × 54)) = √(1666 ÷ 66.15) = <b>" + f(M.term(85, 54).vt, 2) + " m/s</b>." },
+    { id: 'n37', group: 'Theory', kind: 'num', unit: 'm', answer: M.yd(sk.vt, sk.tau, 2 * sk.tau), rel: 0.01, abs: 0,
+      q: "How far has the skydiver (v_t = 54.6 m/s, τ = 5.57 s) fallen after 2τ, using y = (v_t² ÷ g) ln cosh(t ÷ τ)? Note ln cosh 2 = 1.325.",
+      hint: "v_t² ÷ g = v_t τ.", explain: "y = " + f(sk.vt * sk.tau, 1) + " × 1.325 = <b>" + f(M.yd(sk.vt, sk.tau, 2 * sk.tau), 0) + " m</b>. With no air it would be ½ g (2τ)² = " + f(0.5 * G * 4 * sk.tau * sk.tau, 0) + " m." },
+    { id: 'n38', group: 'Theory', kind: 'num', unit: 'm/s²', answer: G * (1 - 0.25), rel: 0.01, abs: 0,
+      q: "What is the acceleration of a falling body when its speed is half the terminal speed?",
+      hint: "a = g (1 − v² ÷ v_t²).", explain: "a = 9.80 × (1 − 0.25) = <b>" + f(G * 0.75, 2) + " m/s²</b>." },
+    { id: 'n39', group: 'Theory', kind: 'num', unit: 'm/s', answer: M.term(4.19e-6, 1.54e-6).vt, rel: 0.02, abs: 0,
+      q: "A 2 mm raindrop has mass 4.19 mg and CdA = 1.54 mm² (these are the page’s numbers). Find its terminal speed.",
+      hint: "Use SI units: 4.19 × 10⁻⁶ kg and 1.54 × 10⁻⁶ m².", explain: "v_t = √(2 × 4.19e-6 × 9.80 ÷ (1.225 × 1.54e-6)) = <b>" + f(M.term(4.19e-6, 1.54e-6).vt, 1) + " m/s</b>." },
+    /* ---------- Practical: the simulations ---------- */
+    { id: 'p1', group: 'Practical', kind: 'task', q: "In panel 1 choose u and a so that the body <b>turns round after 4 s</b> (within 0.1 s) and is still within the total time.",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "It turns where v = 0: t = −u ÷ a. For example u = 20 m/s and a = −5 m/s².",
+      check: function () { var q = Mo.snap(); if (q.a >= 0) return { ok: false, msg: 'The acceleration is ' + f(q.a, 1) + ' m/s²; it must be negative for the body to turn round.' }; var tz = -q.u / q.a; if (Math.abs(tz - 4) > 0.1) return { ok: false, msg: 'It turns round at ' + f(tz, 2) + ' s.' }; if (tz >= q.T) return { ok: false, msg: 'It turns round after the end of the time shown.' }; return { ok: true, msg: 'It turns round at ' + f(tz, 2) + ' s, at x = ' + f(M.x(q.u, q.a, tz), 1) + ' m.' }; } },
+    { id: 'p2', group: 'Practical', kind: 'task', q: "In panel 1 make the body finish at the <b>same place it started</b> (displacement zero, within 0.5 m) after the total time, with a positive u of at least 5 m/s.",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "x = u T + ½ a T² = 0 gives a = −2 u ÷ T.",
+      check: function () { var q = Mo.snap(), x = M.x(q.u, q.a, q.T); if (q.u < 5) return { ok: false, msg: 'u is only ' + f(q.u, 1) + ' m/s.' }; if (Math.abs(x) > 0.5) return { ok: false, msg: 'The displacement is ' + f(x, 1) + ' m.' }; return { ok: true, msg: 'Displacement ' + f(x, 2) + ' m but the distance travelled is ' + f(M.dist(q.u, q.a, q.T), 1) + ' m.' }; } },
+    { id: 'p3', group: 'Practical', kind: 'task', q: "In panel 1 set a = 3 m/s² and choose u so that the velocity at <b>6 s</b> is <b>30 m/s</b> (within 0.5 m/s). Total time at least 6 s.",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "v = u + a t: 30 = u + 3 × 6.",
+      check: function () { var q = Mo.snap(); if (Math.abs(q.a - 3) > 0.05) return { ok: false, msg: 'The acceleration is ' + f(q.a, 1) + ' m/s².' }; if (q.T < 6) return { ok: false, msg: 'The total time is under 6 s.' }; var v = M.v(q.u, q.a, 6); if (Math.abs(v - 30) > 0.5) return { ok: false, msg: 'The velocity at 6 s is ' + f(v, 1) + ' m/s.' }; return { ok: true, msg: 'u = ' + f(q.u, 1) + ' m/s gives ' + f(v, 1) + ' m/s at 6 s.' }; } },
+    { id: 'p4', group: 'Practical', kind: 'task', q: "In panel 2 choose the thrown ball and move the time cursor to the <b>top of the flight</b> (the velocity within 0.5 m/s of zero), with a peak velocity of at least 20 m/s.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ shape: 'ball', vp: 20, t2: 0 }); },
+      hint: "At the top v = 0, in the middle of the time axis.",
+      check: function () { var q = Mo.snap(), p = M.shapes[q.shape].pts(q.vp); if (q.shape !== 'ball') return { ok: false, msg: 'The journey is not the thrown ball.' }; if (q.vp < 20) return { ok: false, msg: 'The peak velocity is under 20 m/s.' }; var v = M.vAt(p, q.t2); if (Math.abs(v) > 0.5) return { ok: false, msg: 'The velocity is ' + f(v, 1) + ' m/s.' }; return { ok: true, msg: 'The velocity is ' + f(v, 2) + ' m/s; the displacement is ' + f(M.areas(p, q.t2).disp, 1) + ' m, the greatest height.' }; } },
+    { id: 'p5', group: 'Practical', kind: 'task', q: "In panel 2 choose ‘Out and back’ and move the cursor to a time (after 15 s) when the body is <b>back at the start</b> (displacement within 1 m of zero).",
+      setupLabel: 'Set up the simulation', setup: function () { go({ shape: 'back', t2: 0 }); },
+      hint: "The two shaded areas, green and orange, must be equal: look at the end of the journey.",
+      check: function () { var q = Mo.snap(), p = M.shapes[q.shape].pts(q.vp); if (q.shape !== 'back') return { ok: false, msg: 'The journey is not ‘Out and back’.' }; if (q.t2 < 15) return { ok: false, msg: 'The time is ' + f(q.t2, 2) + ' s; it must be after 15 s.' }; var a = M.areas(p, q.t2); if (Math.abs(a.disp) > 1) return { ok: false, msg: 'The displacement is ' + f(a.disp, 1) + ' m.' }; return { ok: true, msg: 'The displacement is ' + f(a.disp, 2) + ' m, but the distance is ' + f(a.dist, 0) + ' m.' }; } },
+    { id: 'p6', group: 'Practical', kind: 'task', q: "In panel 3 choose the <b>Moon</b>, throw from the ground, and set a speed so that the ball stays up for <b>at least 20 s</b> but rises <b>no more than 100 m</b>.",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "Time 2u ÷ g, height u² ÷ 2g with g = 1.63 m/s². About 17 m/s.",
+      check: function () { var q = Mo.snap(); if (q.body !== 'moon') return { ok: false, msg: 'The world is ' + M.bodies[q.body][0] + '.' }; if (Math.abs(q.h0) > 0.5) return { ok: false, msg: 'The throw does not start at the ground.' }; var r = M.fall(q.u3, q.h0, M.bodies.moon[1]); if (r.tl < 20) return { ok: false, msg: 'It stays up only ' + f(r.tl, 1) + ' s.' }; if (r.H > 100) return { ok: false, msg: 'It rises ' + f(r.H, 1) + ' m.' }; return { ok: true, msg: 'Time ' + f(r.tl, 1) + ' s, height ' + f(r.H, 1) + ' m.' }; } },
+    { id: 'p7', group: 'Practical', kind: 'task', q: "In panel 3 drop a stone (speed 0) from <b>45 m</b> on Earth and move the time to the <b>moment it lands</b> (within 0.1 s).",
+      setupLabel: 'Set up the simulation', setup: function () { go({ u3: 0, h0: 45, t3: 0 }); },
+      hint: "t = √(2h ÷ g) = 3.03 s. The slider ends at the landing time.",
+      check: function () { var q = Mo.snap(); if (q.body !== 'earth' || Math.abs(q.u3) > 0.01 || Math.abs(q.h0 - 45) > 0.5) return { ok: false, msg: 'Set Earth, speed 0 and height 45 m.' }; var r = M.fall(q.u3, q.h0, G); if (Math.abs(q.t3 - r.tl) > 0.1) return { ok: false, msg: 'The time is ' + f(q.t3, 2) + ' s; it lands at ' + f(r.tl, 2) + ' s.' }; return { ok: true, msg: 'Landing at ' + f(r.tl, 2) + ' s, at ' + f(-r.vl, 1) + ' m/s.' }; } },
+    { id: 'p8', group: 'Practical', kind: 'task', q: "In panel 3 on Earth, throw from the ground so that the ball rises to <b>50 m</b> (within 1 m).",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "u = √(2 g H) = √(2 × 9.80 × 50) ≈ 31 m/s.",
+      check: function () { var q = Mo.snap(); if (q.body !== 'earth' || Math.abs(q.h0) > 0.5) return { ok: false, msg: 'Use Earth and a throw from the ground.' }; var r = M.fall(q.u3, q.h0, G); if (Math.abs(r.H - 50) > 1) return { ok: false, msg: 'The greatest height is ' + f(r.H, 1) + ' m.' }; return { ok: true, msg: 'Height ' + f(r.H, 1) + ' m, time of flight ' + f(r.tl, 2) + ' s.' }; } },
+    { id: 'p9', group: 'Practical', kind: 'task', q: "In panel 3 find a world where a ball thrown up at <b>20 m/s</b> from the ground is back in <b>less than 2 s</b>.",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "2u ÷ g < 2 means g > 20 m/s².",
+      check: function () { var q = Mo.snap(); if (Math.abs(q.u3 - 20) > 0.25 || Math.abs(q.h0) > 0.5) return { ok: false, msg: 'Keep the speed at 20 m/s, from the ground.' }; var r = M.fall(q.u3, q.h0, M.bodies[q.body][1]); if (r.tl >= 2) return { ok: false, msg: 'On ' + M.bodies[q.body][0] + ' it stays up ' + f(r.tl, 2) + ' s.' }; return { ok: true, msg: 'On ' + M.bodies[q.body][0] + ' (g = ' + f(M.bodies[q.body][1], 1) + ' m/s²) it is back after ' + f(r.tl, 2) + ' s.' }; } },
+    { id: 'p10', group: 'Practical', kind: 'task', q: "In panel 4 change the settings so that B <b>never</b> catches A.",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "B’s top speed must not exceed A’s.",
+      check: function () { var q = Mo.snap(), r = M.chase(q.vA, q.aB, q.td, q.vBm); if (r.meet !== null) return { ok: false, msg: 'B catches A at ' + f(r.meet, 1) + ' s.' }; return { ok: true, msg: 'B’s top speed (' + f(q.vBm, 1) + ' m/s) does not exceed A’s (' + f(q.vA, 1) + ' m/s), so the gap grows for ever.' }; } },
+    { id: 'p11', group: 'Practical', kind: 'task', q: "In panel 4 make B catch A in <b>12 s or less</b>, keeping A at 20 m/s or more and the delay at 2 s or more.",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "Increase B’s acceleration and its top speed.",
+      check: function () { var q = Mo.snap(), r = M.chase(q.vA, q.aB, q.td, q.vBm); if (q.vA < 20 || q.td < 2) return { ok: false, msg: 'A must go at least 20 m/s and the delay must be at least 2 s.' }; if (r.meet === null) return { ok: false, msg: 'B never catches A.' }; if (r.meet > 12) return { ok: false, msg: 'B catches A at ' + f(r.meet, 1) + ' s.' }; return { ok: true, msg: 'B catches A at ' + f(r.meet, 2) + ' s, at ' + f(r.xm, 0) + ' m.' }; } },
+    { id: 'p12', group: 'Practical', kind: 'task', q: "In panel 4 make the largest gap at least <b>200 m</b>, but let B still catch A.",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "Largest gap = v_A t_d + v_A² ÷ 2a_B: a longer delay or a gentler start. B’s top speed must stay above A’s.",
+      check: function () { var q = Mo.snap(), r = M.chase(q.vA, q.aB, q.td, q.vBm); if (r.meet === null) return { ok: false, msg: 'B never catches A.' }; if (r.gap < 200) return { ok: false, msg: 'The largest gap is ' + f(r.gap, 0) + ' m.' }; return { ok: true, msg: 'Largest gap ' + f(r.gap, 0) + ' m; B catches A at ' + f(r.meet, 1) + ' s.' }; } },
+    { id: 'p13', group: 'Practical', kind: 'task', q: "In panel 4 (settings unchanged) set the time to the <b>moment B catches A</b> (within 0.2 s).",
+      setupLabel: 'Set up the simulation', setup: function () { go({ t4: 0 }); },
+      hint: "Where the two curves cross. See the red dot.",
+      check: function () { var q = Mo.snap(), r = M.chase(q.vA, q.aB, q.td, q.vBm); if (r.meet === null) return { ok: false, msg: 'B never catches A with these settings.' }; if (Math.abs(q.t4 - r.meet) > 0.2) return { ok: false, msg: 'The time is ' + f(q.t4, 1) + ' s; the catch-up is at ' + f(r.meet, 2) + ' s.' }; return { ok: true, msg: 'The gap is ' + f(q.vA * q.t4 - M.xB(q.aB, q.td, q.vBm, q.t4), 1) + ' m; B is going at ' + f(M.vB(q.aB, q.td, q.vBm, q.t4), 1) + ' m/s, faster than A.' }; } },
+    { id: 'p14', group: 'Practical', kind: 'task', q: "In panel 5, with 0.7 s thinking time and 6.5 m/s², set the speed so that the stopping distance is <b>40 m</b> (within 1.5 m).",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "v² ÷ 13 + 0.7 v = 40, so v = 18.7 m/s, about 67 km/h.",
+      check: function () { var q = Mo.snap(); if (Math.abs(q.rt - 0.7) > 0.005 || Math.abs(q.dec - 6.5) > 0.05) return { ok: false, msg: 'Keep the thinking time at 0.7 s and the deceleration at 6.5 m/s².' }; var r = M.stop(q.kmh, q.rt, q.dec); if (Math.abs(r.tot - 40) > 1.5) return { ok: false, msg: 'The stopping distance is ' + f(r.tot, 1) + ' m.' }; return { ok: true, msg: 'At ' + f(q.kmh, 0) + ' km/h the stopping distance is ' + f(r.tot, 1) + ' m.' }; } },
+    { id: 'p15', group: 'Practical', kind: 'task', q: "In panel 5 choose <b>ice</b> (1.5 m/s²) and find a speed at which the stopping distance is <b>under 30 m</b> (thinking time 0.7 s).",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "v² ÷ 3 + 0.7 v < 30 gives v < 8.5 m/s, about 30 km/h.",
+      check: function () { var q = Mo.snap(); if (Math.abs(q.dec - 1.5) > 0.05) return { ok: false, msg: 'The deceleration is ' + f(q.dec, 1) + ' m/s²; choose ice.' }; if (Math.abs(q.rt - 0.7) > 0.005) return { ok: false, msg: 'Keep the thinking time at 0.7 s.' }; var r = M.stop(q.kmh, q.rt, q.dec); if (r.tot >= 30) return { ok: false, msg: 'The stopping distance is ' + f(r.tot, 1) + ' m.' }; return { ok: true, msg: 'At ' + f(q.kmh, 0) + ' km/h the stopping distance on ice is ' + f(r.tot, 1) + ' m.' }; } },
+    { id: 'p16', group: 'Practical', kind: 'task', q: "In panel 5 (obstacle at 40 m, 0.7 s, 6.5 m/s²) choose a speed so that the car <b>hits the obstacle at between 20 and 30 km/h</b>.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ dobs: 40, kmh: 50 }); },
+      hint: "The car must be going just over the speed from which it could stop in 40 m (67 km/h): about 70 to 72 km/h.",
+      check: function () { var q = Mo.snap(); if (Math.abs(q.dobs - 40) > 0.5 || Math.abs(q.rt - 0.7) > 0.005 || Math.abs(q.dec - 6.5) > 0.05) return { ok: false, msg: 'Keep the obstacle at 40 m, 0.7 s and 6.5 m/s².' }; var vi = M.impact(q.kmh, q.rt, q.dec, q.dobs) * 3.6; if (vi < 20 || vi > 30) return { ok: false, msg: 'The car reaches the obstacle at ' + f(vi, 1) + ' km/h.' }; return { ok: true, msg: 'Going ' + f(q.kmh, 0) + ' km/h at the start, the car hits it at ' + f(vi, 1) + ' km/h.' }; } },
+    { id: 'p17', group: 'Practical', kind: 'task', q: "In panel 6, keep CdA = 0.43 m² and change the mass so that the terminal speed is <b>80 m/s</b> (within 2 m/s).",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "m = v_t² ρ CdA ÷ 2g = 6400 × 1.225 × 0.43 ÷ 19.6 ≈ 172 kg.",
+      check: function () { var q = Mo.snap(); if (Math.abs(q.cda / 0.43 - 1) > 0.02) return { ok: false, msg: 'CdA is ' + f(q.cda, 3) + ' m²; keep it at 0.43.' }; var vt = M.term(q.m6, q.cda).vt; if (Math.abs(vt - 80) > 2) return { ok: false, msg: 'The terminal speed is ' + f(vt, 1) + ' m/s.' }; return { ok: true, msg: 'A mass of ' + f(q.m6, 0) + ' kg gives v_t = ' + f(vt, 1) + ' m/s.' }; } },
+    { id: 'p18', group: 'Practical', kind: 'task', q: "In panel 6 keep the mass at 80 kg and change CdA so that the terminal speed is <b>90 m/s</b> (within 3 m/s), as for a head-down dive.",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "CdA = 2 m g ÷ (ρ v_t²) = 1568 ÷ (1.225 × 8100) ≈ 0.16 m².",
+      check: function () { var q = Mo.snap(); if (Math.abs(q.m6 / 80 - 1) > 0.02) return { ok: false, msg: 'The mass is ' + f(q.m6, 0) + ' kg; keep it at 80.' }; var vt = M.term(q.m6, q.cda).vt; if (Math.abs(vt - 90) > 3) return { ok: false, msg: 'The terminal speed is ' + f(vt, 1) + ' m/s.' }; return { ok: true, msg: 'CdA = ' + f(q.cda, 3) + ' m² gives v_t = ' + f(vt, 1) + ' m/s.' }; } }
+  ];
+  window.MoP = (window.MoP || []).concat(P);
+})();
+
+</script>
+<script>
+(function () {
+  'use strict';
+  var A = window.Atlas;
+  A.top('mo1', [['simulate', 'Simulate'], ['theory', 'Theory'], ['formulae', 'Formulae'], ['practice', 'Practice']]);
+  A.quiz(document.getElementById('quiz'), { module: 'mo1', problems: window.MoP });
+})();
+</script>
+</body></html>

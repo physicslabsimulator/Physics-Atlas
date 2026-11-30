@@ -1,0 +1,1304 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The solar system viewer</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="atlas.css">
+<style>
+.top { margin: 22px 0 18px; }
+.kicker { margin: 0 0 4px; font: 600 12px/1.4 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--disc); }
+h1 { margin: 0; font-family: var(--font-display); font-stretch: 85%; font-weight: 700; font-size: clamp(30px, 4.6vw, 46px); line-height: 1.05; letter-spacing: -0.01em; text-wrap: balance; }
+.lede { margin: 8px 0 0; max-width: 66ch; color: var(--ink-2); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 980px) {
+  .layout { grid-template-columns: 330px minmax(0, 1fr); align-items: start; }
+  .controls { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto; }
+}
+.stack { display: grid; gap: 16px; min-width: 0; }
+.duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.duo > * { min-width: 0; }
+.field { display: grid; gap: 6px; margin-bottom: 18px; }
+.field > label, .field > .lab { font-weight: 500; font-size: 14px; }
+.field .seg { width: 100%; }
+.field .seg button { flex: 1 1 0; }
+.hint { font-size: 12.5px; color: var(--ink-2); margin: 0; }
+select { width: 100%; font: 500 14px/1.3 var(--font-body); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.vrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; }
+.num { display: inline-flex; align-items: baseline; gap: 6px; }
+.num input { width: 70px; text-align: right; font: 500 14px/1.2 var(--font-mono); padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.slider { -webkit-appearance: none; appearance: none; grid-column: 1 / -1; width: 100%; height: 26px; background: transparent; margin: 0; cursor: pointer; display: block; }
+.slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; border-radius: 4px; }
+.vpre { display: flex; flex-wrap: wrap; gap: 6px; }
+.pb { flex: 1 1 52px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 4px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px/1.2 var(--font-body); }
+.pb small { font: 500 11px var(--font-mono); color: var(--ink-2); }
+.pb[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pb:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.togs { display: flex; flex-wrap: wrap; gap: 6px; }
+.togs .btn { flex: 1 1 130px; }
+.playrow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; }
+
+.stage { background: radial-gradient(ellipse 70% 95% at 50% 42%, #1c2d38 0, #070C10 100%); border-radius: 10px; border: 1px solid #1c2a33; overflow: hidden; }
+.stage svg, .plot svg { display: block; }
+.stage text, .plot text { font-family: var(--font-mono); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0 0 10px; }
+.chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; font: 500 12.5px/1.6 var(--font-mono); background: var(--panel-2); white-space: nowrap; }
+.chip b { font-weight: 600; color: var(--disc); }
+.kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 0 24px; margin: 10px 0 0; }
+.kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.kv dt { color: var(--ink-2); }
+.kv dd { margin: 0; font: 500 14px var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.sub-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 10px; }
+.sub-tools .field { margin: 0; flex: 1 1 200px; }
+.sub-tools .field.sm { flex: 0 1 120px; }
+.exp { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.exp li { padding-top: 14px; border-top: 1px solid var(--line); }
+.exp li:first-child { padding-top: 0; border-top: 0; }
+.exp p { margin: 0 0 4px; }
+.tablewrap table { min-width: 520px; }
+.tablewrap table.fsheet { min-width: 0; }
+tr.pick td { cursor: default; }
+tr.hl td { background: var(--accent-soft); }
+.theory .eq { overflow-x: auto; }
+.theory h3 small { font: 400 13px var(--font-body); color: var(--ink-2); }
+.warn { color: var(--vr); }
+.trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; }
+.trio > * { min-width: 0; }
+.cv { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: pan-y; }
+.cvwrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.cvwrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; font-size: 13px; color: var(--ink-2); align-items: center; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.legend .wheel { width: 90px; height: 12px; border-radius: 6px; display: inline-block; vertical-align: -2px; margin: 0 6px; background: linear-gradient(90deg, hsl(0,80%,60%), hsl(60,80%,55%), hsl(120,70%,50%), hsl(180,75%,50%), hsl(240,80%,65%), hsl(300,75%,60%), hsl(360,80%,60%)); }
+.eqline { margin: 12px 0 0; padding: 10px 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; font: 500 14px/1.6 var(--font-mono); text-align: center; overflow-x: auto; }
+.eqline b { color: var(--disc); }
+.mini { font-size: 12.5px; color: var(--ink-2); margin: 6px 0 0; text-align: center; }
+.mseg { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; width: 100%; }
+.mseg button { flex: 1 1 34px; font: 500 12px/1.2 var(--font-body); padding: 8px 4px; min-height: 36px; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; margin: 0 -1px -1px 0; }
+.mseg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.mseg button:focus-visible { outline: 2px solid var(--disc); outline-offset: -2px; }
+.tabrow { margin-bottom: 12px; }
+.trans td, .trans th { white-space: nowrap; }
+@media (max-width: 640px) { .fsheet td:last-child { white-space: normal; overflow-wrap: anywhere; } .fsheet td:first-child { width: 38%; } }
+
+.scene { width: 100%; display: block; border-radius: 10px; touch-action: pan-y; cursor: grab; }
+.scenewrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.scenewrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.ebar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); margin: 10px 0 4px; font: 600 12px/26px var(--font-mono); color: #07121a; }
+.ebar > div { white-space: nowrap; overflow: hidden; text-align: center; transition: none; }
+.lisgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start; }
+.lisgrid > * { min-width: 0; }
+.pillrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.pillrow .btn { padding: 6px 10px; min-height: 34px; font-size: 12.5px; }
+.state { margin: 6px 0 0; padding: 6px 10px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--line); font-size: 13px; }
+.medgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.medgrid .pb { flex: none; min-height: 52px; }
+.medgrid .pb[disabled] { opacity: 0.4; cursor: not-allowed; }
+.seg button[disabled] { opacity: 0.4; cursor: not-allowed; }
+.explain { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid var(--disc); background: var(--panel-2); border-radius: 0 8px 8px 0; font-size: 14px; }
+.sptab tr.sel td { background: var(--accent-soft); font-weight: 600; }
+.sptab { min-width: 640px; }
+.sptab td, .sptab th { text-align: left; vertical-align: top; }
+.sptab td:nth-child(3) { font-family: var(--font-mono); white-space: nowrap; }
+.sptab td:nth-child(1) { white-space: nowrap; }
+.sptab td:nth-child(2), .sptab td:nth-child(4) { white-space: normal; }
+
+.chk { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); color: var(--ink); }
+.phbox { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; margin: 0 0 10px; font: 500 13px/1.3 var(--font-mono); }
+.phbox > div { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); }
+.phbox > span { align-self: center; color: var(--ink-2); font-weight: 600; }
+.phbox b { display: block; font-size: 15px; }
+.phbox small { display: block; font: 500 11px var(--font-body); color: var(--ink-2); }
+.pb1 { border-left: 4px solid #FFB347 !important; } .pb2 { border-left: 4px solid #4FD1E0 !important; } .pb3 { border-left: 4px solid #FF86B4 !important; } .pb4 { border-left: 4px solid var(--disc) !important; }
+.phgrid { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 700px) { .phgrid { grid-template-columns: minmax(0, 1fr); } }
+.d3 { touch-action: pan-y; cursor: grab; }
+.togs .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pre { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.pre .btn { padding: 5px 10px; min-height: 32px; font-size: 12.5px; }
+
+.wsel { display: flex; flex-wrap: wrap; gap: 6px; }
+.wsel button { flex: 1 1 60px; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px var(--font-body); }
+.wsel button i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.wsel button.off i { opacity: 0.25; }
+.wsel button.off { color: var(--ink-2); font-weight: 500; }
+.wsel button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.wsel button:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.swrow { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.swrow input { width: 18px; height: 18px; accent-color: var(--disc); }
+.wlist { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font: 500 13px/1.5 var(--font-mono); }
+.wlist li { display: flex; gap: 8px; align-items: baseline; }
+.wlist i { flex: none; width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.wlist li.off { opacity: 0.4; }
+.cohgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px 18px; margin: 12px 0 0; }
+.cohgrid .field { margin: 0; }
+.bar2 { display: grid; gap: 6px; margin: 12px 0 0; font: 500 12.5px var(--font-mono); }
+.bar2 > div { display: grid; grid-template-columns: 150px minmax(0, 1fr) 70px; gap: 8px; align-items: center; }
+.bar2 .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.bar2 .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.bar2 .tr u { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ink); }
+@media (max-width: 520px) { .bar2 > div { grid-template-columns: 110px minmax(0, 1fr) 56px; } }
+
+details.grp { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 10px; }
+details.grp > summary { cursor: pointer; font: 600 12px var(--font-display); font-stretch: 90%; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); list-style: none; display: flex; justify-content: space-between; padding: 4px 0 10px; }
+details.grp > summary::after { content: '+'; font-weight: 700; }
+details.grp[open] > summary::after { content: '−'; }
+details.grp > summary::-webkit-details-marker { display: none; }
+.swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1px solid #0003; }
+.vb { display: grid; gap: 8px; margin: 6px 0 0; font: 500 13px var(--font-mono); }
+.vb > div { display: grid; grid-template-columns: 190px minmax(0, 1fr) 62px; gap: 8px; align-items: center; }
+.vb .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.vb .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.vb > div.tot { padding-top: 8px; border-top: 1px solid var(--line); font-weight: 600; }
+@media (max-width: 560px) { .vb > div { grid-template-columns: 120px minmax(0, 1fr) 54px; font-size: 12px; } }
+.mdl { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 0 0 10px; }
+.mdl .field { margin: 0; flex: 1 1 220px; }
+.phgrid.pg2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 700px) { .phgrid.pg2 { grid-template-columns: minmax(0, 1fr); } }
+
+.stages { margin: 0 0 16px; }
+.dsteps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.dstep { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: start; }
+.dn { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--disc); color: #fff; font: 700 13px var(--font-body); margin-top: 2px; }
+.dstep p { margin: 0 0 4px; }
+.dstep .eqline { text-align: left; margin: 6px 0 0; font-size: 13.5px; }
+.live { color: var(--disc); font-weight: 600; }
+.ok { color: var(--ok); font-weight: 600; }
+.predict { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.predict input { width: 110px; font: 500 14px/1.2 var(--font-mono); padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.sgn { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 8px 0 0; font-size: 13px; color: var(--ink-2); }
+.sgn b { color: var(--ink); }
+
+.brow { display: grid; grid-template-columns: 22px 1fr; gap: 6px 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.brow:first-child { border-top: 0; }
+.dotb { width: 18px; height: 18px; border-radius: 50%; display: inline-block; box-shadow: 0 0 8px currentColor; }
+.brow .num { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.brow .num input[type=text] { width: 86px; }
+.brow .rm { margin-left: auto; min-width: 32px; padding: 2px 8px; }
+.brow .slider { grid-column: 1 / -1; }
+.cvwrap canvas { touch-action: none; cursor: grab; }
+table.mini { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.mini th, table.mini td { padding: 6px 8px; border-top: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.mini th:first-child, table.mini td:first-child { text-align: left; }
+table.mini th { font: 600 11.5px var(--font-body); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); border-top: 0; }
+table.mini.lc th { text-transform: none; letter-spacing: 0; font-size: 12px; }
+table.mini td.mono { font-family: var(--font-mono); }
+.tw { overflow-x: auto; }
+.subh { margin: 14px 0 6px; font: 600 12px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.subh:first-child { margin-top: 0; }
+.gtools { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 10px; }
+.gtools .mseg { width: auto; flex: 1 1 260px; }
+.gtools select { width: auto; min-width: 110px; }
+.tmrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin: 6px 0 0; font-size: 14px; }
+.tmrow input { width: 80px; font: 500 14px var(--font-mono); padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.pre { margin: 0 0 14px; }
+@media (max-width: 560px) { table.mini { font-size: 11.5px; } table.mini th, table.mini td { padding: 5px 4px; white-space: normal; } }
+
+.cs { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line); padding: 0; cursor: pointer; position: relative; box-shadow: inset 0 -4px 6px rgba(0,0,0,.28), inset 0 3px 4px rgba(255,255,255,.35); }
+.cs[aria-pressed="true"] { border-color: var(--ink); outline: 2px solid var(--disc); outline-offset: 1px; }
+.cs:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.cs.nonec { background: repeating-linear-gradient(45deg, transparent 0 4px, var(--line) 4px 5px); box-shadow: none; }
+.bandrow { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 6px 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.bandrow:first-child { border-top: 0; }
+.bandrow > b { font-size: 13px; font-weight: 600; }
+.bandrow > b small { display: block; font: 500 11.5px var(--font-mono); color: var(--ink-2); }
+.swlist { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 560px) { .bandrow { grid-template-columns: minmax(0, 1fr); } }
+.inrow { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; margin: 0 0 12px; }
+.inrow .field { margin: 0; flex: 1 1 150px; }
+.inrow input[type=text] { width: 100%; font: 500 15px/1.2 var(--font-mono); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.bigval { font: 700 clamp(26px, 5vw, 38px)/1.1 var(--font-display); font-stretch: 85%; letter-spacing: -0.01em; }
+.bigval small { font: 500 clamp(14px, 2.4vw, 18px) var(--font-mono); color: var(--ink-2); margin-left: 8px; }
+.resrow { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: baseline; margin: 12px 0 4px; }
+.good { color: var(--ok); font-weight: 600; } .bad { color: var(--vr); font-weight: 600; }
+.stage svg text { font-family: var(--font-mono); }
+.stage > svg { max-width: 900px; margin: 0 auto; }
+.stage .key { color: #c6d6dd; }
+.explain:empty { display: none; }
+.kv.txt { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+.kv.txt > div { flex-direction: column; align-items: flex-start; gap: 2px; }
+.kv.txt dd { text-align: left; font: 400 14px/1.4 var(--font-body); }
+#btab th:nth-child(2), #btab td:nth-child(2), #btab th:nth-child(3), #btab td:nth-child(3) { text-align: left; }
+.key { margin: 10px 14px 12px; padding-left: 22px; font-size: 13.5px; color: var(--ink-2); } .key li { margin: 2px 0; } .key li::marker { color: var(--disc); font-weight: 700; }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); }
+
+.bar { display: grid; gap: 10px 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); align-items: end; }
+.bar .field { margin: 0; }
+.bar input[type=time], .bar input[type=date], .bar input[type=text], .bar input[type=number] { width: 100%; font: 500 14px var(--font-mono); padding: 8px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.bar2 { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+.bar2 .btn { padding: 6px 10px; min-height: 34px; font-size: 13px; }
+.sky { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: manipulation; cursor: crosshair; }
+.tgl { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.tgl .btn { padding: 5px 10px; min-height: 32px; font-size: 12.5px; }
+.infobox { margin: 10px 0 0; padding: 10px 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; font-size: 14px; min-height: 44px; }
+.infobox b { color: var(--disc); }
+.three { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 10px; margin: 10px 0; }
+.three > div { padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }
+.three small { display: block; font: 600 11px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.three b { display: block; font: 600 17px var(--font-display); font-stretch: 90%; margin-top: 2px; }
+.three i { display: block; font-style: normal; font-size: 12.5px; color: var(--ink-2); margin-top: 2px; }
+table.nk { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.nk th, table.nk td { padding: 6px 8px; border-top: 1px solid var(--line); text-align: left; vertical-align: top; }
+table.nk th { font: 600 11.5px var(--font-body); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); border-top: 0; white-space: nowrap; }
+table.nk td.n { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.nk tr.sel td { background: var(--accent-soft); font-weight: 600; }
+table.nk tr.clk { cursor: pointer; }
+table.nk tr.clk:hover td { background: var(--panel-2); }
+table.nk .dv { font-size: 12px; color: var(--ink-2); display: block; }
+.pgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 860px) { .pgrid { grid-template-columns: minmax(0, 1fr); } }
+.legendk { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 8px 0 0; font-size: 13px; color: var(--ink-2); }
+.legendk i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+.tw { overflow-x: auto; }
+.yr { display: grid; grid-template-columns: minmax(0, 1fr) 110px; gap: 10px; align-items: center; }
+.cvwrap.scrollx { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.scrollnote { display: none; margin: 6px 0 0; }
+@media (max-width: 760px) {
+  #cv3 { width: 820px; max-width: none; }
+  #cv2, #cv4, #cv5a, #cv5c, #cv6, #cv6b { width: 720px; max-width: none; }
+  .scrollnote { display: block; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="simulate" class="at-sec" style="margin-top:0">
+  <header class="top">
+    <p class="kicker">Astronomy · The solar system</p>
+    <h1>The solar system viewer</h1>
+    <p class="lede">The eight planets and Pluto, placed where they really are on any date from 1800 to 2200 by the open-source Astronomy Engine. Watch them go round, compare their numbers, shrink the whole system to the size of a football field, time a radio signal to Mars, see why planets seem to move backwards, and check Kepler’s third law with the engine’s own orbits.</p>
+  </header>
+
+  <section class="panel" aria-labelledby="h-w">
+    <div class="ph"><h2 id="h-w" class="eyebrow">Date</h2></div>
+    <div class="bar">
+      <div class="field"><label for="kdate">Date (UTC)</label><input type="date" id="kdate" min="1800-01-01" max="2200-12-31"></div>
+      <div class="field"><label for="ktime">Time (UTC)</label><input type="time" id="ktime" step="60"></div>
+    </div>
+    <div class="bar2">
+      <button type="button" class="btn" id="know">Today</button>
+      <button type="button" class="btn" data-step="-31557600000">−1 year</button>
+      <button type="button" class="btn" data-step="-2592000000">−30 days</button>
+      <button type="button" class="btn" data-step="-86400000">−1 day</button>
+      <button type="button" class="btn" data-step="86400000">+1 day</button>
+      <button type="button" class="btn" data-step="2592000000">+30 days</button>
+      <button type="button" class="btn" data-step="31557600000">+1 year</button>
+      <button type="button" class="btn primary" id="kplay" aria-pressed="false">Play</button>
+      <label class="hint" for="kspd" style="display:flex;gap:6px;align-items:center">Speed <select id="kspd" style="width:auto;min-height:34px"><option value="86400000">1 day per second</option><option value="864000000" selected>10 days per second</option><option value="2592000000">30 days per second</option><option value="31557600000">1 year per second</option></select></label>
+    </div>
+    <p class="hint" style="margin-top:8px" id="kwhen"></p>
+  </section>
+
+  <div class="stack" style="margin-top:16px">
+
+    <section class="panel" aria-labelledby="h-1">
+      <div class="ph"><h2 id="h-1" class="eyebrow">1 · The planets on their orbits</h2></div>
+      <div class="gtools"><div class="field" style="margin:0;flex:1 1 200px"><label for="ksel">Chosen planet (or tap one on the chart)</label><select id="ksel"></select></div><div class="mseg" id="kmode" role="group" aria-label="How much of the system to show" style="flex:3 1 380px"></div></div>
+      <div class="tgl" id="tg1" role="group" aria-label="What to draw"></div>
+      <div class="stage"><div class="cvwrap"><canvas class="sky" id="cv1" aria-label="Top view of the solar system with the planets at the chosen date"></canvas></div></div>
+      <div class="infobox" id="info1"></div>
+      <dl class="kv" id="kv1"></dl>
+      <p class="explain">The planets go round the Sun in the same direction, anticlockwise as seen from above the Earth’s north pole, and nearly in one plane, so a top view shows everything. Press Play and watch the inner planets lap the outer ones. At the top level (“to Saturn” and beyond) the four rocky planets crowd into a tiny knot: the distances really are that uneven. The last view squeezes the scale (distance on the chart goes as the square root of the real distance) so that every planet is visible together; that picture is not to scale. Planet dots are not to scale at all.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-2">
+      <div class="ph"><h2 id="h-2" class="eyebrow">2 · The numbers, side by side</h2></div>
+      <div class="gtools"><div class="field" style="margin:0;flex:1 1 320px"><label for="kq">Quantity</label><select id="kq"></select></div><button type="button" class="btn" id="klog" aria-pressed="false">Logarithmic scale</button></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv2" aria-label="Bar chart of the chosen quantity for the eight planets and Pluto"></canvas></div></div>
+      <p class="hint scrollnote">The chart is wide: slide it sideways.</p>
+      <div class="subh">All the figures (NASA Planetary Fact Sheet)</div>
+      <div class="tw"><table class="nk" id="tb2"></table></div>
+      <div class="subh">Checking the sheet: gravity, escape speed and density worked out from mass and diameter</div>
+      <div class="tw"><table class="nk" id="tb2b"></table></div>
+      <div class="subh">Your weight elsewhere</div>
+      <div class="gtools"><div class="field" style="margin:0;max-width:200px"><label for="kwt">Your mass (kg)</label><input type="number" id="kwt" min="1" max="500" step="1" style="width:100%;font:500 14px var(--font-mono);padding:8px 10px;min-height:40px;border:1px solid var(--line);border-radius:6px;background:var(--panel-2);color:var(--ink)"></div></div>
+      <div class="tw"><table class="nk" id="tb2c"></table></div>
+      <p class="explain">Your <b>mass</b> is the same everywhere; your <b>weight</b> is the pull of the planet, m × g. A bathroom scale made for the Earth would show W ÷ 9.8 kg. For the gas giants g is the value at the level where the pressure is one bar (the “surface” is a convention). The chart on a logarithmic scale lets you compare quantities that differ by a factor of a million, such as the masses of Pluto and Jupiter.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-3">
+      <div class="ph"><h2 id="h-3" class="eyebrow">3 · The system on a human scale</h2></div>
+      <div class="gtools"><div class="field" style="margin:0;flex:1 1 220px"><label for="ksunp">Make the Sun a…</label><select id="ksunp"></select></div><div class="field" style="margin:0;flex:1 1 160px"><label for="ksund">Sun’s model diameter (cm)</label><input type="number" id="ksund" min="0.2" max="100000" step="any" style="width:100%;font:500 14px var(--font-mono);padding:8px 10px;min-height:40px;border:1px solid var(--line);border-radius:6px;background:var(--panel-2);color:var(--ink)"></div></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv3" aria-label="Sizes of the Sun and planets on one scale, and their distances on one scale"></canvas></div></div>
+      <p class="hint scrollnote">The picture is wide: slide it sideways.</p>
+      <div class="subh">The scale model, with the distances you would have to walk</div>
+      <div class="tw"><table class="nk" id="tb3"></table></div>
+      <p class="explain" id="ex3"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-4">
+      <div class="ph"><h2 id="h-4" class="eyebrow">4 · Distances and the speed of light</h2></div>
+      <div class="gtools"><div class="field" style="margin:0;flex:1 1 200px"><label for="k4p">Planet</label><select id="k4p"></select></div><div class="mseg" id="k4s" role="group" aria-label="Length of the window" style="flex:3 1 380px"></div></div>
+      <div class="three" id="k4big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv4" aria-label="Distance from the Earth to the chosen planet against time"></canvas></div></div>
+      <p class="hint scrollnote">The chart is wide: slide it sideways.</p>
+      <p class="explain" id="ex4"></p>
+      <div class="subh">All the planets on the chosen date</div>
+      <div class="tw"><table class="nk" id="tb4"></table></div>
+    </section>
+
+    <section class="panel" aria-labelledby="h-5">
+      <div class="ph"><h2 id="h-5" class="eyebrow">5 · Seen from the Earth: loops, brightness and the synodic period</h2></div>
+      <div class="gtools"><div class="field" style="margin:0;flex:1 1 200px"><label for="k5p">Planet</label><select id="k5p"></select></div><div class="mseg" id="k5s" role="group" aria-label="Length of the window" style="flex:3 1 380px"></div></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv5a" aria-label="Ecliptic longitude of the planet against time"></canvas></div></div>
+      <p class="hint scrollnote">The chart is wide: slide it sideways.</p>
+      <div class="stage" style="margin-top:12px"><div class="cvwrap"><canvas class="sky" id="cv5b" aria-label="Path of the planet among the stars"></canvas></div></div>
+      <div class="stage" style="margin-top:12px"><div class="cvwrap scrollx"><canvas class="sky" id="cv5c" aria-label="Apparent magnitude and elongation against time"></canvas></div></div>
+      <p class="hint scrollnote">The chart is wide: slide it sideways.</p>
+      <div class="legendk"><span><i style="background:#ff5f5f"></i>moving backwards (retrograde)</span><span><i style="background:#ffd23f"></i>stationary points</span><span><i style="background:#fff"></i>start and end of the window; ring: the chosen date</span></div>
+      <div class="tw" style="margin-top:10px"><table class="nk" id="tb5"></table></div>
+      <p class="explain" id="ex5"></p>
+      <div class="subh">How often does the same arrangement come back? (synodic period)</div>
+      <div class="tw"><table class="nk" id="tb5b"></table></div>
+      <p class="explain">The planet and the Earth return to the same relative position after the <b>synodic period</b> S, from 1/S = |1/T<sub>E</sub> − 1/T|. The last column of the table is measured by the engine, which finds the moments when the planet and the Earth have the same heliocentric longitude (the planet is then on the same side of the Sun as the Earth: at inferior conjunction for Mercury and Venus, at opposition for the others), so it checks the formula. The measured gaps differ from the formula by up to about twelve days (Mars is the worst case) because the orbits are ellipses, traversed at changing speeds, and the formula assumes circles.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-6">
+      <div class="ph"><h2 id="h-6" class="eyebrow">6 · Kepler’s third law, checked</h2></div>
+      <div class="gtools"><div class="field" style="margin:0;flex:1 1 200px"><label for="k6p">Planet for the speed chart</label><select id="k6p"></select></div></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv6" aria-label="Orbital period against mean distance on logarithmic axes"></canvas></div></div>
+      <p class="hint scrollnote">The chart is wide: slide it sideways.</p>
+      <div class="tw" style="margin-top:10px"><table class="nk" id="tb6"></table></div>
+      <div class="stage" style="margin-top:12px"><div class="cvwrap scrollx"><canvas class="sky" id="cv6b" aria-label="Orbital speed against distance for the chosen planet"></canvas></div></div>
+      <p class="hint scrollnote">The chart is wide: slide it sideways.</p>
+      <dl class="kv" id="kv6"></dl>
+      <p class="explain" id="ex6"></p>
+    </section>
+  </div>
+</section>
+
+
+<section id="theory" class="at-sec">
+  <div class="at-sec-h"><h2>Theory</h2><span>What the planets are, where the engine puts them, Kepler’s laws and the vis-viva equation, surface gravity and escape speed, the scale model, the speed of light, the synodic period and the backward loops, with all steps</span></div>
+  <div class="panel theory"><div class="col">
+    <div class="callout" style="margin-top:0"><b>How to read this section.</b> Section 1 says what counts as a planet. Section 2 explains where the positions on the page come from. Sections 3 and 4 are the orbits (Kepler’s laws and the energy equation). Section 5 is about the planets themselves (gravity, escape speed, density, the length of the day). Section 6 is the scale model, section 7 the speed of light and the distances, and section 8 the view from the Earth (the synodic period and the retrograde loops). Section 9 is what is left out. A value marked <b>from memory</b> was not checked against a source in this session; the planet table is from NASA’s fact sheet, which I read through a summary.</div>
+
+    <h3>1. What is a planet?</h3>
+    <p>In 2006 the International Astronomical Union defined a <b>planet</b> as a body that (a) goes round the Sun, (b) is massive enough for its own gravity to make it nearly round, and (c) has cleared the neighbourhood of its orbit of other bodies (<b>from memory</b>). The eight bodies from Mercury to Neptune satisfy all three. Pluto satisfies (a) and (b) but not (c), since it shares its region with many icy bodies, so it is a <b>dwarf planet</b>. The page draws Pluto as an option: its orbit has an eccentricity of 0.244 and an inclination of 17.2° (the highest of the nine), and for part of each 248-year orbit it is closer to the Sun than Neptune is.</p>
+    <p>The four inner planets (Mercury, Venus, Earth, Mars) are small, rocky and dense (3900 to 5500 kg/m³). The four outer ones are giants: Jupiter and Saturn are mostly hydrogen and helium (densities 1326 and 687 kg/m³: Saturn would float on water, if there were a bowl big enough), and Uranus and Neptune hold more water, ammonia and methane ices. The figures are in panel 2.</p>
+
+    <h3>2. Where the positions come from</h3>
+    <p>The planets’ positions are computed by <b>Astronomy Engine</b> (Don Cross), which sums series of periodic terms for each planet (the VSOP87 theory for the eight planets, and a separate numerical model for Pluto: <b>from memory</b> of the engine’s documentation). I did not test the engine’s accuracy; the page uses it as a given. The date boxes are limited to the years 1800 to 2200.</p>
+    <p><b>Frames.</b> The engine gives the heliocentric position of a planet as a vector (x, y, z) in AU in the J2000 equatorial frame. The page rotates it into the J2000 <b>ecliptic</b> frame (the plane of the Earth’s orbit as it was in the year 2000), in which the x-axis points to the March equinox of 2000, the z-axis to the north ecliptic pole, and z is nearly zero for every planet. The top view in panel 1 plots (x, y). The heliocentric ecliptic longitude is atan2(y, x). <b>Check:</b> on 27 November 2026 the engine gives the Earth at 0.9868 AU from the Sun; the Earth is at perihelion (0.983 AU) on about 3 January and at aphelion (1.017 AU) in July, so a value just under 1 AU in late November, on the way to perihelion, is what one expects.</p>
+    <p><b>Distance between two planets.</b> The distance between the Earth (position E) and a planet P at the same moment is |P − E| = √((x<sub>P</sub> − x<sub>E</sub>)² + (y<sub>P</sub> − y<sub>E</sub>)² + (z<sub>P</sub> − z<sub>E</sub>)²). It is the <i>geometric</i> distance at one instant; the light that we see left the planet earlier (section 7). For the sky positions in panel 5 the page asks the engine for the <b>geocentric vector with light-time correction</b>, which is where the planet appears to be.</p>
+    <p><b>Orbit outlines.</b> The orbit drawn for each planet is the path of the engine’s positions over one revolution starting on 1 January 2026, in 260 steps. Because the planets pull on one another, an orbit does not exactly close; for Jupiter and Saturn the difference is a small fraction of a per cent.</p>
+
+    <h3>3. Kepler’s laws</h3>
+    <p>Johannes Kepler found three rules (published 1609 and 1619) from the observations of Tycho Brahe:</p>
+    <ol>
+      <li><b>Each planet moves on an ellipse with the Sun at one focus.</b> An ellipse has a semi-major axis <i>a</i> (half the longest diameter) and an eccentricity <i>e</i>; the nearest point (perihelion) is at a(1 − e) from the Sun and the farthest (aphelion) at a(1 + e). For the Earth, e = 0.0167: 0.9833 and 1.0167 AU, which are exactly the engine’s distances in early January and early July. For Mercury, e = 0.206: 0.307 to 0.467 AU. The “mean distance from the Sun” in the table of panel 2 is the semi-major axis <i>a</i>.</li>
+      <li><b>The line from the Sun to the planet sweeps equal areas in equal times.</b> It means that the planet is faster when it is nearer the Sun. At perihelion and aphelion the angular momentum L = m r v gives r<sub>p</sub> v<sub>p</sub> = r<sub>a</sub> v<sub>a</sub>, so the speed ratio is v<sub>p</sub>/v<sub>a</sub> = (1 + e)/(1 − e) = 1.034 for the Earth and 1.52 for Mercury.</li>
+      <li><b>T² ∝ a³.</b> With T in years and a in AU, T² = a³ for every planet. Panel 6 tests this with the engine’s orbits.</li>
+    </ol>
+    <p><b>Why the third law holds (circular orbits).</b> A planet of mass m at distance r moves on a circle at speed v when the Sun’s pull supplies the centripetal force:</p>
+    <div class="eq"><span class="fr"><span>GMm</span><span>r²</span></span> = <span class="fr"><span>m v²</span><span>r</span></span> &nbsp;⟹&nbsp; v² = <span class="fr"><span>GM</span><span>r</span></span> &nbsp;⟹&nbsp; T = <span class="fr"><span>2π r</span><span>v</span></span> &nbsp;⟹&nbsp; T² = <span class="fr"><span>4π²</span><span>GM</span></span> r³</div>
+    <p>For an ellipse the same result holds with r replaced by the semi-major axis a (Newton showed this). The planet’s mass cancels, which is why T² ÷ a³ is the same for all of them; it depends only on the Sun’s mass. <b>Numbers:</b> GM<sub>Sun</sub> = 1.32712 × 10²⁰ m³/s² (<b>from memory</b>; the page uses the Gaussian constant k = 0.01720209895, k² = GM in AU³/day², which I also quote from memory and which reproduces 1.32712 × 10¹¹ km³/s²). With a = 1 AU = 1.495979 × 10¹¹ m: v = √(GM/r) = 29.78 km/s, and T = 2π r/v = 3.156 × 10⁷ s = 365.25 days. The NASA sheet gives 29.8 km/s for the Earth.</p>
+
+    <h3>4. The speed along an ellipse: the vis-viva equation</h3>
+    <p>For any orbit around a mass M, the total energy per unit mass is the kinetic energy plus the potential energy and is constant:</p>
+    <div class="eq">E = <span class="fr"><span>v²</span><span>2</span></span> − <span class="fr"><span>GM</span><span>r</span></span> = − <span class="fr"><span>GM</span><span>2a</span></span> &nbsp;⟹&nbsp; <b>v² = GM ( <span class="fr"><span>2</span><span>r</span></span> − <span class="fr"><span>1</span><span>a</span></span> )</b></div>
+    <p>The second equality, E = −GM/(2a), is found by evaluating the energy at perihelion and aphelion, where r<sub>p</sub> + r<sub>a</sub> = 2a and r<sub>p</sub>v<sub>p</sub> = r<sub>a</sub>v<sub>a</sub> (section 3, law 2). <b>Checks:</b> for r = a the equation gives v² = GM/a, the circular speed. For Mars (a = 1.5237 AU, perihelion 1.381 AU) v = 26.5 km/s there and 21.97 km/s at aphelion (1.666 AU), as in the chart of panel 6; the engine’s positions fall on the same curve to the width of the dots. The speed at which a body falls to the Sun from rest at distance r is √(2GM/r), the escape speed (section 5).</p>
+
+    <h3>5. The planets themselves</h3>
+    <p><b>Surface gravity.</b> A mass m at the surface of a planet of mass M and radius R feels the force GMm/R², so g = GM/R². <b>Check for the Earth:</b> G = 6.674 × 10⁻¹¹ N m²/kg², M = 5.97 × 10²⁴ kg, R = 6378 km: g = 6.674 × 10⁻¹¹ × 5.97 × 10²⁴ ÷ (6.378 × 10⁶)² = 9.79 m/s². The second table of panel 2 does this for every planet and compares it with NASA’s value. For Jupiter the result is 24.8 m/s² against the sheet’s 23.1, and for Saturn 10.4 against 9.0. The gas giants have no solid surface (the sheet’s radius is the level where the pressure is one bar), and they spin fast: at the equator the rotation takes away ω²R, about 2.2 m/s² for Jupiter (rotation period 9.9 h), which accounts for most of the difference; the rest comes from the planet being flattened.</p>
+    <p><b>Escape speed.</b> A body leaves the planet’s gravity for good when its kinetic energy equals the energy needed to climb out: ½ m v² = GMm/R, so v<sub>esc</sub> = √(2GM/R) = √2 × the speed of a low circular orbit. For the Earth: √(2 × 3.986 × 10¹⁴ ÷ 6.378 × 10⁶) = 11.18 km/s. For Jupiter, 59.5 km/s.</p>
+    <p><b>Mean density.</b> ρ = M ÷ (4/3 π R³). The Earth: 5.97 × 10²⁴ ÷ (4.189 × (6.378 × 10⁶)³) = 5493 kg/m³ (the sheet has 5514, slightly larger, because the volume is that of the mean radius 6371 km, <b>from memory</b>, rather than the equatorial one).</p>
+    <p><b>Weight and mass.</b> Mass is the amount of matter (kg) and does not change. Weight is the force of gravity on it, W = m g, so a person of 50 kg has a weight of 490 N on the Earth, 185 N on Mars (g = 3.7 m/s²) and 1155 N on Jupiter (23.1 m/s²), as the table of panel 2 shows.</p>
+    <p><b>The length of the day.</b> A planet that turns once in a time T<sub>rot</sub> (relative to the stars) while going round the Sun in T<sub>orb</sub> has a <b>solar day</b>, from noon to noon, of</p>
+    <div class="eq"><span class="fr"><span>1</span><span>T<sub>solar</sub></span></span> = <span class="fr"><span>1</span><span>T<sub>rot</sub></span></span> − <span class="fr"><span>1</span><span>T<sub>orb</sub></span></span> &nbsp;&nbsp; (T<sub>rot</sub> negative if the planet turns backwards)</div>
+    <p><b>Checks against the sheet:</b> Earth: 1/23.934 − 1/8766.2 gives 24.00 h. Mars: rotation 24.62 h (<b>from memory</b>), year 16,488 h, so 24.7 h. Mercury, which turns once in 1407.6 h and goes round in 2111.3 h: 1/1407.6 − 1/2111.3 = 2.368 × 10⁻⁴ per hour, so the solar day is <b>4223 hours</b> (the sheet has 4222.6), that is 176 Earth days, which is two Mercury years: the planet spins exactly three times (3 × 58.65 days) in two orbits. Venus turns backwards in 5832.5 h; its year is 5392.8 h; the two effects add (1/5832.5 + 1/5392.8 = 3.569 × 10⁻⁴), so a Venus day from noon to noon is <b>2802 hours</b> (116.75 Earth days), as the sheet has. Venus takes 243 Earth days to turn once, longer than its year (224.7 days).</p>
+    <p><b>Axial tilt.</b> The tilt in the table is that of the axis to the perpendicular to the orbit. Uranus (97.8°) is tipped over on its side; Venus’s 177.4° means it spins backwards (retrograde). The tilt of the Earth (23.4°) is what makes the seasons, see the seasons module.</p>
+
+    <h3>6. The scale model</h3>
+    <p>To shrink the system, multiply every length by the same factor k = (diameter of the model Sun) ÷ (real diameter of the Sun). With the Sun a football of 22 cm and a real diameter of 1,392,000 km (<b>from memory</b>; the NASA sheet has 1,392,000 km for the Sun), k = 0.22 m ÷ 1.392 × 10⁹ m = 1.58 × 10⁻¹⁰. Then:</p>
+    <div class="eq">Earth’s diameter = 12,756 km × k = <b>2.0 mm</b> &nbsp;&nbsp; Earth’s distance = 149.6 × 10⁶ km × k = <b>23.6 m</b> &nbsp;&nbsp; Jupiter: 123 m &nbsp;&nbsp; Neptune: 711 m &nbsp;&nbsp; Pluto: 934 m</div>
+    <p>and the nearest other star, Proxima Centauri at 4.25 light-years (<b>from memory</b>), would be 4.25 × 9.46 × 10¹² km × k = <b>6,350 km</b> away, about the distance from Delhi to London (roughly 6,700 km, <b>from memory</b>). Walking at 1.4 m/s you would reach the Earth in 17 s, Jupiter in a minute and a half, Neptune in 8½ minutes. The panel’s table lets you change the size of the Sun. The planets are tiny against their distances: the Earth’s distance from the Sun is 11,700 times its own diameter, and a book diagram with planets visible cannot also have the distances right.</p>
+
+    <h3>7. The speed of light and the distances</h3>
+    <p>Light travels at c = 299,792.458 km/s (exact, by the definition of the metre). The time for light to cross a distance d is t = d/c. For 1 AU (149,597,870.7 km) that is 499.0 s = <b>8.32 minutes</b>, so we see the Sun as it was 8 minutes ago. At the closest approach of Mars on 12 January 2025 (0.642 AU, the program’s value) light needs 5.34 minutes one way; at the farthest point in the 2025–2030 window of panel 4 (2.54 AU) about 21 minutes. A radio message to a rover therefore needs twice that for an answer, and a controller cannot steer it by joystick: the rover must act on its own for those minutes.</p>
+    <p>The <b>astronomical unit</b> was defined in 2012 as exactly 149,597,870,700 m (<b>from memory</b>), close to the Earth’s mean distance from the Sun. The distance from the Earth to a planet varies a great deal: for Mars between about 0.4 AU in the best case and 2.7 AU (<b>from memory</b> for the extremes; panel 4 shows the range over a few years), because both planets are in motion. Closest approaches of Mars are not equal either: 0.642 AU in January 2025 and 0.678 AU in February 2027 (engine values), since the Earth–Mars distance at opposition depends on where Mars is on its eccentric orbit.</p>
+
+    <h3>8. The view from the Earth</h3>
+    <p><b>The synodic period.</b> The Earth goes round the Sun faster than the planets outside it, and slower than those inside it. Take an inner planet with period T<sub>in</sub> and an outer one with period T<sub>out</sub>. The inner one gains 360° on the outer one every synodic period S, so the angles turned differ by one full circle: 360° S/T<sub>in</sub> − 360° S/T<sub>out</sub> = 360°, hence</p>
+    <div class="eq"><span class="fr"><span>1</span><span>S</span></span> = <span class="fr"><span>1</span><span>T<sub>in</sub></span></span> − <span class="fr"><span>1</span><span>T<sub>out</sub></span></span></div>
+    <p><b>Examples.</b> Earth and Mars: 1/365.26 − 1/686.98 = 1.2823 × 10⁻³ per day, S = <b>779.9 days</b>, about 2 years and 2 months: Mars opposition years follow in 2025 (January), 2027 (February), 2029 (March), as in panel 4. The value measured by the engine in panel 5 (the mean of the next two gaps between oppositions after 1 January 2026) is 767 days; it differs from the formula because the orbits are ellipses. Earth and Jupiter: 1/365.26 − 1/4332.6 gives S = 398.9 days, so Jupiter’s opposition comes about 33 days later each year (10 January 2026; the next is in February 2027). Earth and Neptune: S = 367.5 days; Neptune has moved only 2.2° in the year.</p>
+    <p><b>Retrograde loops.</b> Seen against the stars, every planet usually moves eastward (increasing ecliptic longitude, “direct motion”). For a while around the time when the Earth overtakes an outer planet, or an inner planet overtakes the Earth, the planet seems to move westward: <b>retrograde motion</b>. Nothing reverses in space; it is a parallax effect, the same as when a faster car passes a slower one and the slower car seems to slip backward against the distant hills. At the two turning points the planet is <b>stationary</b> (longitude neither increasing nor decreasing). The page finds the stations from the sign of the daily change of the geocentric ecliptic longitude, refining each by bisection. <b>Results from the engine for 2026 to 2040</b> (durations of complete retrogrades): Mercury about 20 to 25 days, Venus about 40 to 43, Mars about 61 to 81 (arc 11° to 19.5°), Jupiter about 117 to 123 days, Saturn about 134 to 137, Neptune about 157 to 159 days. The loop in the path chart of panel 5 appears because the planet’s ecliptic latitude changes as well (its orbit is slightly tilted to the Earth’s) while the longitude goes back and forth.</p>
+    <p><b>Brightness and phase.</b> The apparent magnitude m of a planet comes from the engine’s formulae, which depend on its distances from the Sun and the Earth and on its phase angle (the angle Sun–planet–Earth; the engine’s model is based on standard formulae, <b>from memory</b>). A lower number is brighter: five magnitudes are a factor of 100 in brightness. Mars at the 2025 opposition is at about −1.4 and at the 2027 one about −1.2 (panel 5), but fainter than +1.5 when it is far away near conjunction. The elongation is the angle at the Earth between the planet and the Sun: 180° at opposition, and for an inner planet never more than its greatest elongation (about 28° for Mercury and 47° for Venus, <b>from memory</b>).</p>
+
+    <h3>9. What is left out, and the limits</h3>
+    <ul>
+      <li><b>The sizes of the planet dots</b> in panel 1 are not to scale (that is what panel 3 is for), and the compressed view is not linear.</li>
+      <li><b>The planet table</b> is NASA’s Planetary Fact Sheet. I read it through a web summary, not the page itself; some entries may be older values (for instance, its Neptune mean distance, 4515 × 10⁶ km, differs from the 30.07 AU = 4499 × 10⁶ km that the engine’s orbit gives, and the check in panel 6 shows the effect). The numbers of moons of the giant planets are growing as new ones are found; the values are those that I read.</li>
+      <li><b>The rotation period</b> of a gas giant in the table is that of its interior or its magnetic field (for Jupiter “System III”, <b>from memory</b>), a convention, since the cloud tops turn at different rates.</li>
+      <li><b>The positions</b> are the engine’s; the retrograde loops, brightness and elongation of panel 5 use its light-time corrected positions and standard magnitude formulae. The distance chart (panel 4) uses the geometric distance, so the small light-time effect on the distance is not included.</li>
+      <li><b>Not included</b>: moons (see the Kepler module for Jupiter’s and Saturn’s), asteroids, comets, the Moon’s orbit, occultations and transits, and relativistic corrections (Mercury’s perihelion advance, 43″ per century, <b>from memory</b>).</li>
+    </ul>
+  </div></div>
+</section>
+
+
+<section id="formulae" class="at-sec">
+  <div class="at-sec-h"><h2>Formulae</h2><span>Everything from the theory, ready for use</span></div>
+  <div class="panel"><div class="col">
+    <div class="tw">
+      <table class="fsheet">
+        <thead><tr><th>Quantity</th><th>Formula</th></tr></thead>
+        <tbody>
+          <tr class="grp"><td colspan="2">Orbits</td></tr>
+          <tr><td>Ellipse</td><td>perihelion = a (1 − e); &nbsp; aphelion = a (1 + e); &nbsp; a = half the sum of the two</td></tr>
+          <tr><td>Kepler’s third law</td><td>T² = a³ (T in years, a in AU); &nbsp; in general T² = <span class="fr"><span>4π²</span><span>GM</span></span> a³</td></tr>
+          <tr><td>Equal areas</td><td>r v<sub>⊥</sub> = constant; &nbsp; v<sub>perihelion</sub> ÷ v<sub>aphelion</sub> = (1 + e) ÷ (1 − e)</td></tr>
+          <tr><td>Circular orbit</td><td>v = √(GM ÷ r); &nbsp; T = 2π r ÷ v; &nbsp; Earth: 29.78 km/s, 365.25 d</td></tr>
+          <tr><td>Vis-viva</td><td>v² = GM ( 2/r − 1/a ); &nbsp; energy per unit mass E = −GM ÷ 2a</td></tr>
+          <tr><td>The Sun’s GM</td><td>1.32712 × 10²⁰ m³/s²; &nbsp; in the Gaussian units k² = (0.01720209895)² AU³ per day²</td></tr>
+          <tr><td>Heliocentric longitude</td><td>L = atan2(y, x), &nbsp; x, y in the ecliptic plane</td></tr>
+          <tr><td>Distance between two planets</td><td>d = |P − E| = √(Δx² + Δy² + Δz²)</td></tr>
+          <tr class="grp"><td colspan="2">The planets</td></tr>
+          <tr><td>Surface gravity</td><td>g = GM ÷ R²; &nbsp; Earth 9.79 m/s²</td></tr>
+          <tr><td>Escape speed</td><td>v<sub>esc</sub> = √(2GM ÷ R) = √2 × v<sub>circular</sub>; &nbsp; Earth 11.2 km/s</td></tr>
+          <tr><td>Mean density</td><td>ρ = M ÷ (4/3 π R³)</td></tr>
+          <tr><td>Weight and mass</td><td>W = m g; &nbsp; Earth-scale reading = W ÷ 9.8 (kg)</td></tr>
+          <tr><td>Solar day</td><td>1 ÷ T<sub>solar</sub> = 1 ÷ T<sub>rot</sub> − 1 ÷ T<sub>orb</sub>; &nbsp; T<sub>rot</sub> negative for backward spin; &nbsp; Mercury 4223 h, Venus 2802 h</td></tr>
+          <tr class="grp"><td colspan="2">Scale and light</td></tr>
+          <tr><td>Scale factor</td><td>k = D<sub>model Sun</sub> ÷ 1.392 × 10⁹ m; &nbsp; every real length × k</td></tr>
+          <tr><td>Light travel time</td><td>t = d ÷ c; &nbsp; c = 299,792.458 km/s; &nbsp; 1 AU = 149,597,870.7 km → 499.0 s = 8.32 min</td></tr>
+          <tr><td>Round trip to a planet</td><td>2d ÷ c</td></tr>
+          <tr><td>Light-year</td><td>9.4607 × 10¹² km; &nbsp; 1 ly = 63,241 AU</td></tr>
+          <tr class="grp"><td colspan="2">Seen from the Earth</td></tr>
+          <tr><td>Synodic period</td><td>1 ÷ S = |1 ÷ T<sub>E</sub> − 1 ÷ T|; &nbsp; Mars 779.9 d, Jupiter 398.9 d, Venus 583.9 d</td></tr>
+          <tr><td>Apparent magnitude</td><td>brightness ratio I<sub>1</sub> ÷ I<sub>2</sub> = 10<sup>0.4 (m<sub>2</sub> − m<sub>1</sub>)</sup>; &nbsp; 5 magnitudes = 100 times</td></tr>
+          <tr><td>Retrograde motion</td><td>dλ/dt < 0 for about 20 d (Mercury), 42 d (Venus), 61 to 81 d (Mars), 117 to 123 d (Jupiter), 135 d (Saturn), 158 d (Neptune)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div></div>
+</section>
+
+
+<section id="practice" class="at-sec">
+  <div class="at-sec-h"><h2>Practice</h2><span>Work them out, click the answer, or set the simulation above</span></div>
+  <div class="panel"><div id="quiz"></div></div>
+</section>
+
+<section id="credits" class="at-sec">
+  <div class="at-sec-h"><h2>Credits and sources</h2><span>What is used, where it comes from, and what is mine</span></div>
+  <div class="panel"><div class="col">
+    <ul>
+      <li><b>Positions.</b> <b>Astronomy Engine</b> v2.1.19, © 2019–2025 Don Cross, MIT licence; the licence text is at the top of the file <i>astronomy.browser.min.js</i> that comes with this page, unchanged. All planet positions, the planets’ orbital periods (the engine’s table), the apparent magnitudes, the elongations and the dates of the alignments are the engine’s; the orbits’ shapes, the distances, the speeds, the retrograde stations and the checks are computed in this page.</li>
+      <li><b>Planet data.</b> NASA Planetary Fact Sheet (metric), NASA Space Science Data Coordinated Archive. I read the page through a web summary, not directly, so a transcription error is possible; the check in panel 2 compares g, the escape speed and the density with the mass and diameter in the same table. Some entries of the sheet may be older values (see section 9 of the theory). The Sun’s diameter and the Sun’s GM, the Earth–Moon distance and the distance to Proxima Centauri are <b>from memory</b>.</li>
+      <li><b>Constants.</b> The speed of light and the astronomical unit are exact by definition; the Gaussian constant and G are quoted from memory.</li>
+      <li><b>Mine.</b> The text, the drawings, the checks and the problems on this page are original. Values stated in the text as “the program’s” or “the engine’s” were computed by this page’s own code and were also run outside the page for checking; they are not taken from a published table.</li>
+    </ul>
+  </div></div>
+</section>
+
+</div>
+<script src="atlas.js"></script>
+<script src="astronomy.browser.min.js"></script>
+<script>
+/* NASA Planetary Fact Sheet (metric), read through a web summary; Sun values from memory */
+window.SSD = {
+  P: [
+    { n: 'Mercury', col: '#c9b9a0', m: 0.330, d: 4879, rho: 5429, g: 3.7, vesc: 4.3, rot: 1407.6, day: 4222.6, a: 57.9, peri: 46.0, aph: 69.8, T: 88.0, v: 47.4, inc: 7.0, e: 0.206, obl: 0.034, temp: 167, moons: 0, ring: 'No' },
+    { n: 'Venus', col: '#ffe0a0', m: 4.87, d: 12104, rho: 5243, g: 8.9, vesc: 10.4, rot: -5832.5, day: 2802.0, a: 108.2, peri: 107.5, aph: 108.9, T: 224.7, v: 35.0, inc: 3.4, e: 0.007, obl: 177.4, temp: 464, moons: 0, ring: 'No' },
+    { n: 'Earth', col: '#5aa9ff', m: 5.97, d: 12756, rho: 5514, g: 9.8, vesc: 11.2, rot: 23.9, day: 24.0, a: 149.6, peri: 147.1, aph: 152.1, T: 365.2, v: 29.8, inc: 0.0, e: 0.017, obl: 23.4, temp: 15, moons: 1, ring: 'No' },
+    { n: 'Mars', col: '#ff6b4a', m: 0.642, d: 6792, rho: 3934, g: 3.7, vesc: 5.0, rot: 24.6, day: 24.7, a: 228.0, peri: 206.7, aph: 249.3, T: 687.0, v: 24.1, inc: 1.8, e: 0.094, obl: 25.2, temp: -65, moons: 2, ring: 'No' },
+    { n: 'Jupiter', col: '#f2c27b', m: 1898, d: 142984, rho: 1326, g: 23.1, vesc: 59.5, rot: 9.9, day: 9.9, a: 778.5, peri: 740.6, aph: 816.4, T: 4331, v: 13.1, inc: 1.3, e: 0.049, obl: 3.1, temp: -110, moons: 95, ring: 'Yes' },
+    { n: 'Saturn', col: '#e6d28a', m: 568, d: 120536, rho: 687, g: 9.0, vesc: 35.5, rot: 10.7, day: 10.7, a: 1432.0, peri: 1357.6, aph: 1506.5, T: 10747, v: 9.7, inc: 2.5, e: 0.052, obl: 26.7, temp: -140, moons: 274, ring: 'Yes' },
+    { n: 'Uranus', col: '#8fe3e6', m: 86.8, d: 51118, rho: 1270, g: 8.7, vesc: 21.3, rot: -17.2, day: 17.2, a: 2867.0, peri: 2732.7, aph: 3001.4, T: 30589, v: 6.8, inc: 0.8, e: 0.047, obl: 97.8, temp: -195, moons: 28, ring: 'Yes' },
+    { n: 'Neptune', col: '#6f8cff', m: 102, d: 49528, rho: 1638, g: 11.0, vesc: 23.5, rot: 16.1, day: 16.1, a: 4515.0, peri: 4471.1, aph: 4558.9, T: 59800, v: 5.4, inc: 1.8, e: 0.010, obl: 28.3, temp: -200, moons: 16, ring: 'Yes' },
+    { n: 'Pluto', col: '#d8b8a0', m: 0.0130, d: 2376, rho: 1850, g: 0.6, vesc: 1.2, rot: -153.3, day: 153.3, a: 5906.4, peri: 4436.8, aph: 7375.9, T: 90560, v: 4.7, inc: 17.2, e: 0.244, obl: 119.5, temp: -225, moons: 5, ring: 'No' }
+  ],
+  SUN: { d: 1392000, m: 1.989e6 /* 10^24 kg */ },
+  MOON: { d: 3475, dist: 0.384 /* 10^6 km */ },
+  Q: [
+    ['m', 'Mass', '10²⁴ kg'], ['d', 'Diameter', 'km'], ['rho', 'Mean density', 'kg/m³'], ['g', 'Surface gravity', 'm/s²'], ['vesc', 'Escape velocity', 'km/s'],
+    ['day', 'Length of a solar day', 'hours'], ['rot', 'Rotation period (negative: backwards)', 'hours'], ['a', 'Mean distance from the Sun', '10⁶ km'], ['T', 'Orbital period', 'days'], ['v', 'Mean orbital speed', 'km/s'],
+    ['e', 'Orbital eccentricity', ''], ['inc', 'Orbital inclination', '°'], ['obl', 'Axial tilt to the orbit', '°'], ['temp', 'Mean temperature', '°C'], ['moons', 'Known moons', '']
+  ]
+};
+
+
+</script>
+<script>
+/* ui1.js: state, helpers, orbits, panel 1 (orrery) */
+(function () {
+  'use strict';
+  var AE = window.Astronomy, D = window.SSD, MINUS = '−', D2R = Math.PI / 180, R2D = 180 / Math.PI;
+  var $ = function (id) { return document.getElementById(id); };
+  var AU = 149597870.7, CKMS = 299792.458, DAY = 86400000;
+  var U = window.SSU = { panels: [], AU: AU, C: CKMS };
+  U.$ = $;
+  var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var FONT = '"IBM Plex Mono", ui-monospace, monospace';
+  var PN = D.P.map(function (p) { return p.n; });
+  U.PN = PN;
+  U.P = {}; D.P.forEach(function (p) { U.P[p.n] = p; });
+
+  var s = U.s = {
+    t: Date.UTC(2026, 10, 27, 12, 0), mode: 'sat', tg: { orbits: true, names: true, line: true, pluto: false, rings: true },
+    sel: 'Mars', q2: 'g', log2: false, sunD: 22, w: 50, p4: 'Mars', sp4: 5, p5: 'Mars', sp5: 3, p6: 'Mars'
+  };
+
+  /* ---------- small helpers ---------- */
+  function f(x, d) { var v = Math.abs(x) < 5e-13 ? 0 : x; return v.toFixed(d).replace('-', MINUS); }
+  U.f = f;
+  function g3(x) { if (x === 0) return '0'; var a = Math.abs(x); var d = a >= 100 ? 0 : a >= 10 ? 1 : a >= 1 ? 2 : a >= 0.1 ? 3 : 4; var t = f(x, d); return t; }
+  U.g3 = g3;
+  function sci(x) { if (x === 0) return '0'; var e = Math.floor(Math.log10(Math.abs(x))); var m = x / Math.pow(10, e); return f(m, 2) + ' × 10<sup>' + (e < 0 ? MINUS + (-e) : e) + '</sup>'; }
+  U.sci = sci;
+  function fmtN(x) { var a = Math.abs(x); if (a >= 1000) return x.toLocaleString('en-US', { maximumFractionDigits: a < 1e5 ? 1 : 0 }).replace('-', MINUS); return String(+x.toPrecision(4)).replace('-', MINUS); }
+  U.fmtN = fmtN;
+  U.dateStr = function (ms, time) {
+    var d = new Date(ms), p = function (x) { return (x < 10 ? '0' : '') + x; };
+    return d.getUTCDate() + ' ' + MON[d.getUTCMonth()] + ' ' + d.getUTCFullYear() + (time ? ', ' + p(d.getUTCHours()) + ':' + p(d.getUTCMinutes()) + ' UTC' : '');
+  };
+  U.cvs = function (id, w, h) {
+    var c = $(id), dpr = Math.min(2, window.devicePixelRatio || 1);
+    c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); c.style.aspectRatio = w + ' / ' + h; c.style.maxWidth = w + 'px';
+    var g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { c: c, g: g, w: w, h: h };
+  };
+  U.pos = function (cv, ev) { var r = cv.c.getBoundingClientRect(), t = ev.touches && ev.touches[0] ? ev.touches[0] : ev; return [(t.clientX - r.left) * cv.w / r.width, (t.clientY - r.top) * cv.h / r.height]; };
+  U.txt = function (g, t, x, y, size, col, al, w) { g.font = (w || 500) + ' ' + size + 'px ' + FONT; g.fillStyle = col; g.textAlign = al || 'left'; g.textBaseline = 'middle'; g.fillText(t, x, y); };
+  U.kv = function (id, rows) { $(id).innerHTML = rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join(''); };
+  U.seg = function (host, items, cur, on) {
+    host.innerHTML = '';
+    items.forEach(function (it) {
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = it[1]; b.setAttribute('aria-pressed', it[0] === cur ? 'true' : 'false');
+      b.addEventListener('click', function () { Array.prototype.forEach.call(host.children, function (c) { c.setAttribute('aria-pressed', 'false'); }); b.setAttribute('aria-pressed', 'true'); on(it[0]); });
+      host.appendChild(b);
+    });
+  };
+  /* nice tick values */
+  U.ticks = function (lo, hi, n) {
+    var span = hi - lo, raw = span / n, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p, st = (m < 1.5 ? 1 : m < 3 ? 2 : m < 7 ? 5 : 10) * p, out = [];
+    for (var v = Math.ceil(lo / st - 1e-9) * st; v <= hi + 1e-9; v += st) out.push(+v.toPrecision(12));
+    return out;
+  };
+
+  /* ---------- positions ---------- */
+  var ROT = AE.Rotation_EQJ_ECL();
+  // heliocentric position in the J2000 ecliptic frame, AU
+  U.helio = function (b, ms) {
+    var d = new Date(ms), v = AE.RotateVector(ROT, AE.HelioVector(b, d)); return [v.x, v.y, v.z];
+  };
+  U.len = function (a) { return Math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]); };
+  U.sub = function (a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; };
+  U.dist = function (b, ms) { return U.len(U.sub(U.helio(b, ms), U.helio('Earth', ms))); };   // geometric Earth-planet distance, AU
+  // geocentric (light-time corrected) ecliptic longitude and latitude of a body, degrees (J2000 ecliptic)
+  U.geoEcl = function (b, ms) {
+    var d = new Date(ms), v = AE.RotateVector(ROT, AE.GeoVector(b, d, true));
+    var lon = Math.atan2(v.y, v.x) * R2D; if (lon < 0) lon += 360;
+    return [lon, Math.atan2(v.z, Math.hypot(v.x, v.y)) * R2D, Math.hypot(v.x, v.y, v.z)];
+  };
+  U.speed = function (b, ms) { var a = U.helio(b, ms - DAY / 2), c = U.helio(b, ms + DAY / 2); return U.len(U.sub(c, a)) * AU / 86400; };   // km/s
+  U.periodDays = function (b) { return AE.PlanetOrbitalPeriod(b); };
+  U.GM = 0.01720209895 * 0.01720209895;   // AU^3 per day^2 (Gaussian gravitational constant squared)
+
+  // orbit outlines: one revolution sampled from 2026.0
+  var T0 = Date.UTC(2026, 0, 1), ORB = {};
+  function orbit(b) {
+    if (ORB[b]) return ORB[b];
+    var T = U.periodDays(b), N = 260, pts = [], rmin = 1e9, rmax = 0;
+    for (var i = 0; i <= N; i++) { var p = U.helio(b, T0 + i / N * T * DAY), r = U.len(p); pts.push(p); if (r < rmin) rmin = r; if (r > rmax) rmax = r; }
+    return (ORB[b] = { pts: pts, rmin: rmin, rmax: rmax, a: (rmin + rmax) / 2, T: T });
+  }
+  U.orbit = orbit;
+
+  /* ---------- panel 1: orrery ---------- */
+  var MODES = [['in', 'Inner planets', 1.9, 'lin'], ['jup', 'To Jupiter', 5.9, 'lin'], ['sat', 'To Saturn', 10.2, 'lin'], ['nep', 'To Neptune', 31.5, 'lin'], ['sq', 'Whole system, compressed', 52, 'sqrt']];
+  var cv1, hit1 = [];
+  function radius(r, m, R) { return m[3] === 'sqrt' ? Math.sqrt(r / m[2]) * R : r / m[2] * R; }
+  function curMode() { return MODES.filter(function (m) { return m[0] === s.mode; })[0]; }
+  function drawOrrery() {
+    var g = cv1.g, W = cv1.w, H = cv1.h, cx = W / 2, cy = H / 2, R = W / 2 - 22, m = curMode();
+    g.fillStyle = '#070C10'; g.fillRect(0, 0, W, H);
+    // reference circles
+    var rings = m[3] === 'sqrt' ? [1, 5, 10, 20, 30, 40, 50] : (m[2] <= 2 ? [0.5, 1, 1.5] : m[2] <= 6 ? [1, 2, 3, 4, 5] : m[2] <= 11 ? [2, 4, 6, 8, 10] : [5, 10, 20, 30]);
+    g.lineWidth = 1;
+    rings.forEach(function (r) {
+      if (r > m[2]) return; var rr = radius(r, m, R);
+      g.strokeStyle = 'rgba(160,190,205,0.16)'; g.beginPath(); g.arc(cx, cy, rr, 0, 6.2832); g.stroke();
+      U.txt(g, r + ' AU', cx + rr * 0.7071 + 3, cy - rr * 0.7071 - 2, 10, 'rgba(160,190,205,0.55)', 'left');
+    });
+    // direction of the March equinox
+    g.strokeStyle = 'rgba(255,134,180,0.5)'; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(cx, cy); g.lineTo(W - 10, cy); g.stroke(); g.setLineDash([]);
+    U.txt(g, 'to the March equinox point (ecliptic longitude 0°)', W - 12, cy - 9, 10, 'rgba(255,134,180,0.85)', 'right');
+    var list = PN.filter(function (n) { return n !== 'Pluto' || s.tg.pluto; });
+    // orbits
+    if (s.tg.orbits) list.forEach(function (n) {
+      var o = orbit(n); g.strokeStyle = U.P[n].col; g.globalAlpha = n === s.sel ? 0.85 : 0.35; g.lineWidth = n === s.sel ? 1.8 : 1; g.beginPath();
+      o.pts.forEach(function (p, i) { var r = Math.hypot(p[0], p[1]), th = Math.atan2(p[1], p[0]), rr = radius(r, m, R), x = cx + rr * Math.cos(th), y = cy - rr * Math.sin(th); if (i) g.lineTo(x, y); else g.moveTo(x, y); });
+      g.stroke(); g.globalAlpha = 1;
+    });
+    // Sun
+    var gr = g.createRadialGradient(cx, cy, 2, cx, cy, 16); gr.addColorStop(0, '#fff3b0'); gr.addColorStop(0.35, '#ffd23f'); gr.addColorStop(1, 'rgba(255,210,63,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, 16, 0, 6.2832); g.fill();
+    U.txt(g, 'Sun', cx, cy + 22, 10.5, '#ffd23f', 'center');
+    // planets
+    hit1 = [];
+    var ep = U.helio('Earth', s.t), epx = null;
+    list.forEach(function (n) {
+      var p = U.helio(n, s.t), r = Math.hypot(p[0], p[1]); if (r > m[2] * 1.0001) return;
+      var th = Math.atan2(p[1], p[0]), rr = radius(r, m, R), x = cx + rr * Math.cos(th), y = cy - rr * Math.sin(th);
+      hit1.push({ n: n, x: x, y: y });
+      if (n === 'Earth') epx = [x, y];
+    });
+    if (s.tg.line && s.sel !== 'Earth' && epx) {
+      var h = hit1.filter(function (q) { return q.n === s.sel; })[0];
+      if (h) { g.strokeStyle = 'rgba(255,255,255,0.55)'; g.setLineDash([5, 4]); g.lineWidth = 1.2; g.beginPath(); g.moveTo(epx[0], epx[1]); g.lineTo(h.x, h.y); g.stroke(); g.setLineDash([]); }
+    }
+    hit1.forEach(function (q) {
+      var rad = { Mercury: 3.5, Venus: 5, Earth: 5, Mars: 4, Jupiter: 8, Saturn: 7, Uranus: 5.5, Neptune: 5.5, Pluto: 3 }[q.n];
+      if (q.n === s.sel) { g.strokeStyle = '#fff'; g.lineWidth = 1.6; g.beginPath(); g.arc(q.x, q.y, rad + 5, 0, 6.2832); g.stroke(); }
+      g.fillStyle = U.P[q.n].col; g.beginPath(); g.arc(q.x, q.y, rad, 0, 6.2832); g.fill();
+      if (q.n === 'Saturn' && s.tg.rings) { g.strokeStyle = 'rgba(230,210,138,0.9)'; g.lineWidth = 1.4; g.beginPath(); g.ellipse(q.x, q.y, 12, 4, -0.4, 0, 6.2832); g.stroke(); }
+      if (s.tg.names) U.txt(g, q.n, q.x + rad + 5, q.y - rad - 3, 11, '#dfe9ee', 'left', 600);
+    });
+    var outside = list.filter(function (n) { var p = U.helio(n, s.t); return Math.hypot(p[0], p[1]) > m[2] * 1.0001; });
+    U.txt(g, m[3] === 'sqrt' ? 'Compressed scale: distance on the chart ∝ √(distance from the Sun)' : 'Linear scale · the view reaches ' + m[2] + ' AU', 12, H - 12, 11, 'rgba(200,220,230,0.8)', 'left');
+    if (outside.length) U.txt(g, 'Outside this view: ' + outside.join(', '), 12, H - 28, 11, 'rgba(255,170,120,0.9)', 'left');
+    U.txt(g, 'Seen from above the north pole of the ecliptic · planets go anticlockwise · dots not to scale', 12, 14, 10.5, 'rgba(200,220,230,0.7)', 'left');
+    U.txt(g, U.dateStr(s.t, true), W - 12, 14, 12, '#ffd23f', 'right', 600);
+  }
+  // information about one body at the chosen time
+  U.info = function (n, ms) {
+    var p = U.helio(n, ms), e = U.helio('Earth', ms), r = U.len(p), d = n === 'Earth' ? 0 : U.len(U.sub(p, e)), o = {};
+    o.r = r; o.d = d; o.lt = d * AU / CKMS / 60; o.v = U.speed(n, ms); o.lon = (Math.atan2(p[1], p[0]) * R2D + 360) % 360; o.lat = Math.atan2(p[2], Math.hypot(p[0], p[1])) * R2D;
+    o.T = U.periodDays(n);
+    if (n !== 'Earth') { try { var dt = new Date(ms), il = AE.Illumination(n, dt); o.mag = il.mag; o.phase = il.phase_angle; o.el = AE.Elongation(n, dt); } catch (x) { } }
+    return o;
+  };
+  function drawInfo1() {
+    var n = s.sel, o = U.info(n, s.t), p = U.P[n];
+    var vis = o.el ? ({ morning: 'morning sky (west of the Sun)', evening: 'evening sky (east of the Sun)' }[o.el.visibility] || '') : '';
+    var ltxt = o.d === 0 ? '—' : (o.lt < 120 ? f(o.lt, 1) + ' minutes' : f(o.lt / 60, 2) + ' hours');
+    $('info1').innerHTML = '<b>' + n + '</b> · ' + f(o.r, 3) + ' AU from the Sun' + (o.d ? ', ' + f(o.d, 3) + ' AU from the Earth (light takes ' + ltxt + ')' : '') + (o.el ? ' · in the ' + vis + ', ' + f(o.el.elongation, 0) + '° from the Sun' : '');
+    var rows = [['Distance from the Sun', f(o.r, 4) + ' AU = ' + f(o.r * AU / 1e6, 1) + ' × 10<sup>6</sup> km'], ['Distance from the Earth', o.d ? f(o.d, 4) + ' AU = ' + f(o.d * AU / 1e6, 1) + ' × 10<sup>6</sup> km' : '—'],
+      ['Light travel time to the Earth', ltxt], ['Orbital speed now', f(o.v, 2) + ' km/s (mean: ' + f(p.v, 1) + ')'], ['Heliocentric longitude (J2000 ecliptic)', f(o.lon, 2) + '°'],
+      ['Orbital period (the engine)', f(o.T, 1) + ' days = ' + f(o.T / 365.25, 3) + ' years']];
+    if (o.mag != null) { rows.push(['Apparent magnitude', f(o.mag, 2)]); rows.push(['Phase angle (Sun–planet–Earth)', f(o.phase, 1) + '°']); }
+    U.kv('kv1', rows);
+  }
+  function wire1() {
+    cv1 = U.cvs('cv1', 780, 780);
+    U.seg($('kmode'), MODES.map(function (m) { return [m[0], m[1]]; }), s.mode, function (v) { s.mode = v; U.draw(); });
+    var host = $('tg1'); host.innerHTML = '';
+    [['orbits', 'Orbits'], ['names', 'Names'], ['line', 'Line from the Earth to the chosen planet'], ['pluto', 'Pluto (dwarf planet)'], ['rings', 'Saturn’s ring']].forEach(function (t) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = t[1]; b.setAttribute('aria-pressed', s.tg[t[0]] ? 'true' : 'false');
+      b.addEventListener('click', function () { s.tg[t[0]] = !s.tg[t[0]]; b.setAttribute('aria-pressed', s.tg[t[0]] ? 'true' : 'false'); U.draw(); });
+      host.appendChild(b);
+    });
+    var sel = $('ksel'); PN.forEach(function (n) { var o = document.createElement('option'); o.value = n; o.textContent = n; sel.appendChild(o); }); sel.value = s.sel;
+    sel.addEventListener('change', function () { s.sel = sel.value; U.draw(); });
+    cv1.c.addEventListener('click', function (ev) {
+      var q = U.pos(cv1, ev), best = null, bd = 28;
+      hit1.forEach(function (h) { var d = Math.hypot(h.x - q[0], h.y - q[1]); if (d < bd) { bd = d; best = h.n; } });
+      if (best) { s.sel = best; sel.value = best; U.draw(); }
+    });
+  }
+  U.panels.push(function () { if (!cv1) wire1(); $('ksel').value = s.sel; drawOrrery(); drawInfo1(); });
+})();
+
+/* ui2.js: panel 2 (the numbers), panel 3 (scale model), panel 4 (distances and light time) */
+(function () {
+  'use strict';
+  var U = window.SSU, D = window.SSD, s = U.s, $ = U.$, f = U.f, MINUS = '−', AU = U.AU, C = U.C, DAY = 86400000;
+  var PL = D.P, G = 6.674e-11;
+  function qinfo(k) { return D.Q.filter(function (q) { return q[0] === k; })[0]; }
+
+  /* ---------- panel 2 ---------- */
+  var cv2;
+  function drawBars() {
+    var g = cv2.g, W = cv2.w, H = cv2.h, q = qinfo(s.q2), vals = PL.map(function (p) { return p[s.q2]; });
+    var canLog = vals.every(function (v) { return v > 0; }), log = s.log2 && canLog;
+    $('klog').disabled = !canLog; $('klog').setAttribute('aria-pressed', log ? 'true' : 'false');
+    g.fillStyle = '#070C10'; g.fillRect(0, 0, W, H);
+    var L = 96, Rr = 190, x0 = L, x1 = W - Rr, rowH = (H - 46) / PL.length, top = 30;
+    var lo, hi;
+    if (log) { var mn = Math.min.apply(null, vals), mx = Math.max.apply(null, vals); lo = Math.pow(10, Math.floor(Math.log10(mn))); hi = Math.pow(10, Math.ceil(Math.log10(mx))); if (lo === hi) hi = lo * 10; }
+    else { lo = Math.min(0, Math.min.apply(null, vals)); hi = Math.max(0, Math.max.apply(null, vals)); if (hi === lo) hi = lo + 1; }
+    function X(v) { return log ? x0 + (Math.log10(v) - Math.log10(lo)) / (Math.log10(hi) - Math.log10(lo)) * (x1 - x0) : x0 + (v - lo) / (hi - lo) * (x1 - x0); }
+    U.txt(g, q[1] + (q[2] ? ' (' + q[2] + ')' : '') + (log ? ' · logarithmic scale' : ' · linear scale'), 12, 14, 12.5, '#dfe9ee', 'left', 600);
+    // grid
+    g.lineWidth = 1;
+    if (log) { for (var e = Math.round(Math.log10(lo)); e <= Math.round(Math.log10(hi)); e++) { var xx = X(Math.pow(10, e)); g.strokeStyle = 'rgba(160,190,205,0.16)'; g.beginPath(); g.moveTo(xx, top - 4); g.lineTo(xx, H - 14); g.stroke(); U.txt(g, '10' + (e < 0 ? MINUS + (-e) : e).toString().replace(/[0-9−]/g, function (c) { return { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '−': '⁻' }[c]; }), xx, H - 6, 10, 'rgba(160,190,205,0.7)', 'center'); } }
+    else { U.ticks(lo, hi, 5).forEach(function (v) { var xx = X(v); g.strokeStyle = 'rgba(160,190,205,0.16)'; g.beginPath(); g.moveTo(xx, top - 4); g.lineTo(xx, H - 14); g.stroke(); U.txt(g, U.g3(v), xx, H - 6, 10, 'rgba(160,190,205,0.7)', 'center'); }); }
+    var xz = log ? x0 : X(0);
+    PL.forEach(function (p, i) {
+      var y = top + i * rowH + rowH / 2, v = p[s.q2], xv = X(v), earth = p.n === 'Earth';
+      U.txt(g, p.n, L - 8, y, 12, earth ? '#fff' : '#c6d6dd', 'right', earth ? 700 : 500);
+      g.fillStyle = p.col; g.globalAlpha = earth ? 1 : 0.85;
+      g.fillRect(Math.min(xz, xv), y - rowH * 0.32, Math.max(2, Math.abs(xv - xz)), rowH * 0.64); g.globalAlpha = 1;
+      var earthV = U.P.Earth[s.q2], ratio = earthV > 0 && v > 0 ? ' · ' + (v / earthV >= 100 ? Math.round(v / earthV) : v / earthV >= 10 ? f(v / earthV, 1) : v / earthV >= 0.1 ? f(v / earthV, 2) : f(v / earthV, 3)) + '× Earth' : '';
+      U.txt(g, U.fmtN(v).replace('-', MINUS) + ratio, Math.max(xz, xv) + 8, y, 11.5, '#dfe9ee', 'left');
+    });
+    if (!log) { g.strokeStyle = 'rgba(255,255,255,0.4)'; g.beginPath(); g.moveTo(xz, top - 4); g.lineTo(xz, H - 14); g.stroke(); }
+  }
+  function table2() {
+    var h = '<tr><th>Quantity</th>' + PL.map(function (p) { return '<th style="text-align:right">' + p.n + '</th>'; }).join('') + '</tr>';
+    D.Q.forEach(function (q) {
+      h += '<tr' + (q[0] === s.q2 ? ' class="sel"' : '') + '><td>' + q[1] + (q[2] ? ' <span class="dv">' + q[2] + '</span>' : '') + '</td>' + PL.map(function (p) { return '<td class="n">' + U.fmtN(p[q[0]]).replace('-', MINUS) + '</td>'; }).join('') + '</tr>';
+    });
+    $('tb2').innerHTML = h;
+    // derived from mass and diameter
+    var hh = '<tr><th>Planet</th><th style="text-align:right">g = GM/R²<br>(m/s²)</th><th style="text-align:right">Sheet</th><th style="text-align:right">v<sub>esc</sub> = √(2GM/R)<br>(km/s)</th><th style="text-align:right">Sheet</th><th style="text-align:right">ρ = M ÷ (4/3 π R³)<br>(kg/m³)</th><th style="text-align:right">Sheet</th></tr>';
+    PL.forEach(function (p) {
+      var M = p.m * 1e24, R = p.d / 2 * 1e3, gc = G * M / (R * R), vc = Math.sqrt(2 * G * M / R) / 1e3, rc = M / (4 / 3 * Math.PI * R * R * R);
+      hh += '<tr><td>' + p.n + '</td><td class="n">' + f(gc, 2) + '</td><td class="n">' + f(p.g, 1) + '</td><td class="n">' + f(vc, 1) + '</td><td class="n">' + f(p.vesc, 1) + '</td><td class="n">' + Math.round(rc) + '</td><td class="n">' + p.rho + '</td></tr>';
+    });
+    $('tb2b').innerHTML = hh;
+    // weight
+    var w = s.w, wh = '<tr><th>Where</th><th style="text-align:right">g (m/s²)</th><th style="text-align:right">Weight (newton)</th><th style="text-align:right">An Earth-calibrated scale reads (kg)</th></tr>';
+    PL.slice(0, 4).concat([{ n: 'Moon', g: 1.6 }]).concat(PL.slice(4)).forEach(function (p) {
+      var W = w * p.g; wh += '<tr' + (p.n === 'Earth' ? ' class="sel"' : '') + '><td>' + p.n + '</td><td class="n">' + f(p.g, 1) + '</td><td class="n">' + U.fmtN(W) + '</td><td class="n">' + f(W / 9.8, 1) + '</td></tr>';
+    });
+    $('tb2c').innerHTML = wh;
+  }
+  function wire2() {
+    cv2 = U.cvs('cv2', 900, 470);
+    var sel = $('kq'); D.Q.forEach(function (q) { var o = document.createElement('option'); o.value = q[0]; o.textContent = q[1] + (q[2] ? ' (' + q[2] + ')' : ''); sel.appendChild(o); }); sel.value = s.q2;
+    sel.addEventListener('change', function () { s.q2 = sel.value; U.draw(); });
+    $('klog').addEventListener('click', function () { s.log2 = !s.log2; U.draw(); });
+    $('kwt').value = s.w; $('kwt').addEventListener('change', function () { var v = parseFloat($('kwt').value); if (isFinite(v) && v > 0) { s.w = Math.min(500, v); } $('kwt').value = s.w; U.draw(); });
+  }
+  U.panels.push(function (light) { if (!cv2) wire2(); if (light) return; drawBars(); table2(); });
+
+  /* ---------- panel 3: scale model ---------- */
+  var cv3, PRESETS = [['22', 'Football, 22 cm'], ['24', 'Basketball, 24 cm'], ['7.2', 'Cricket ball, 7.2 cm'], ['6.7', 'Tennis ball, 6.7 cm'], ['30', 'School globe, 30 cm'], ['100', 'Large balloon, 1 m']];
+  var LY = 9.4607e12, PROX = 4.2465;
+  function lenStr(m) { var a = Math.abs(m); if (a < 1e-3) return f(m * 1e6, 0) + ' µm'; if (a < 1) return f(m * 1e3, a < 0.01 ? 2 : 1) + ' mm'; if (a < 1000) return f(m, a < 10 ? 2 : 1) + ' m'; return f(m / 1000, a < 10000 ? 2 : 0).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + ' km'; }
+  function timeStr(sec) { if (sec < 90) return f(sec, 0) + ' s'; if (sec < 5400) return f(sec / 60, 1) + ' min'; if (sec < 172800) return f(sec / 3600, 1) + ' h'; return f(sec / 86400, 1) + ' days'; }
+  function drawScale() {
+    var g = cv3.g, W = cv3.w, H = cv3.h; g.fillStyle = '#070C10'; g.fillRect(0, 0, W, H);
+    var spx = 200 / D.SUN.d;                                   // pixels per km in the size strip
+    U.txt(g, 'Sizes, all on one scale (Sun = 200 px across, so the Earth is ' + f(12756 * spx, 1) + ' px)', 12, 14, 12, '#dfe9ee', 'left', 600);
+    var cy = 128, x = 12 + 100;
+    g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(x, cy, 100, 0, 6.2832); g.fill(); U.txt(g, 'Sun', x, cy, 13, '#3a2a00', 'center', 700);
+    x += 100 + 40;
+    PL.forEach(function (p, i) {
+      var r = Math.max(0.8, p.d * spx / 2); x += r;
+      g.fillStyle = p.col; g.beginPath(); g.arc(x, cy, r, 0, 6.2832); g.fill();
+      U.txt(g, p.n, x, cy + 22 + (i % 2) * 14, 10.5, '#c6d6dd', 'center');
+      x += r + 36;
+    });
+    // distance strip
+    var y0 = 360, xa = 24, xb = W - 24, AUmax = 40, pxAU = (xb - xa) / AUmax;
+    U.txt(g, 'Distances, on a linear scale from the Sun (0) to 40 AU', 12, 256, 12, '#dfe9ee', 'left', 600);
+    g.strokeStyle = 'rgba(160,190,205,0.45)'; g.lineWidth = 1; g.beginPath(); g.moveTo(xa, y0); g.lineTo(xb, y0); g.stroke();
+    for (var a = 0; a <= AUmax; a += 5) { var xx = xa + a * pxAU; g.beginPath(); g.moveTo(xx, y0 - 5); g.lineTo(xx, y0 + 5); g.stroke(); U.txt(g, a + ' AU', xx, y0 + 18, 10, 'rgba(160,190,205,0.75)', 'center'); }
+    g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(xa, y0, 6, 0, 6.2832); g.fill();
+    PL.forEach(function (p, i) {
+      var a = U.orbit(p.n).a, xx = xa + a * pxAU, lev = i < 4 ? 18 + i * 15 : 18 + (i % 2) * 15;
+      g.strokeStyle = 'rgba(160,190,205,0.35)'; g.beginPath(); g.moveTo(xx, y0 - 5); g.lineTo(xx, y0 - lev + 6); g.stroke();
+      g.fillStyle = p.col; g.beginPath(); g.arc(xx, y0, 4.5, 0, 6.2832); g.fill();
+      U.txt(g, p.n, xx + (i < 4 ? 4 : 0), y0 - lev, 10.5, '#dfe9ee', i < 4 ? 'left' : 'center');
+    });
+    U.txt(g, 'The four rocky planets all lie within the first 1.6 AU: about a twenty-fifth of the way out to Pluto’s mean distance.', 12, H - 12, 11, 'rgba(200,220,230,0.8)', 'left');
+  }
+  function table3() {
+    var Dm = s.sunD / 100, k = Dm / (D.SUN.d * 1000);            // model metres per real metre
+    var h = '<tr><th>Body</th><th style="text-align:right">Real diameter (km)</th><th style="text-align:right">Model diameter</th><th style="text-align:right">Real distance (AU)</th><th style="text-align:right">Model distance from the Sun</th><th style="text-align:right">Walk there at 1.4 m/s</th></tr>';
+    h += '<tr><td>Sun</td><td class="n">' + U.fmtN(D.SUN.d) + '</td><td class="n">' + lenStr(Dm) + '</td><td class="n">0</td><td class="n">0</td><td class="n">—</td></tr>';
+    PL.forEach(function (p) {
+      var a = U.orbit(p.n).a, dist = a * AU * 1000 * k;
+      h += '<tr><td>' + p.n + '</td><td class="n">' + U.fmtN(p.d) + '</td><td class="n">' + lenStr(p.d * 1000 * k) + '</td><td class="n">' + f(a, a < 10 ? 3 : 2) + '</td><td class="n">' + lenStr(dist) + '</td><td class="n">' + timeStr(dist / 1.4) + '</td></tr>';
+    });
+    var pd = PROX * LY * 1000 * k;
+    h += '<tr><td>Proxima Centauri <span class="dv">nearest other star, 4.25 light-years (from memory)</span></td><td class="n">—</td><td class="n">—</td><td class="n">' + U.fmtN(PROX * LY / AU) + '</td><td class="n">' + lenStr(pd) + '</td><td class="n">' + timeStr(pd / 1.4) + '</td></tr>';
+    $('tb3').innerHTML = h;
+    var moonD = D.MOON.dist * 1e9 * k, moonS = D.MOON.d * 1000 * k;
+    $('ex3').innerHTML = 'With the Sun as a ' + f(s.sunD, s.sunD < 10 ? 1 : 0) + ' cm ball, the <b>Earth</b> is a grain ' + lenStr(12756e3 * k) + ' across, <b>' + lenStr(U.orbit('Earth').a * AU * 1000 * k) + '</b> from the Sun; its Moon is ' + lenStr(moonS) + ' across and ' + lenStr(moonD) + ' from it. <b>Jupiter</b> is ' + lenStr(142984e3 * k) + ' across at ' + lenStr(U.orbit('Jupiter').a * AU * 1000 * k) + '. Nearly all of the system is empty space: the planets are tiny compared with their distances, which is why diagrams in books cannot be to scale.';
+  }
+  function wire3() {
+    cv3 = U.cvs('cv3', 900, 430);
+    var sel = $('ksunp'); PRESETS.forEach(function (p) { var o = document.createElement('option'); o.value = p[0]; o.textContent = p[1]; sel.appendChild(o); }); var oc = document.createElement('option'); oc.value = 'x'; oc.textContent = 'My own size'; sel.appendChild(oc); sel.value = '22';
+    sel.addEventListener('change', function () { if (sel.value !== 'x') { s.sunD = +sel.value; $('ksund').value = s.sunD; U.draw(); } });
+    $('ksund').value = s.sunD;
+    $('ksund').addEventListener('change', function () { var v = parseFloat($('ksund').value); if (isFinite(v) && v > 0.1) s.sunD = Math.min(1e5, v); $('ksund').value = s.sunD; var m = PRESETS.filter(function (p) { return +p[0] === s.sunD; })[0]; sel.value = m ? m[0] : 'x'; U.draw(); });
+  }
+  U.panels.push(function (light) { if (!cv3) wire3(); if (light) return; drawScale(); table3(); });
+
+  /* ---------- panel 4: distances and light time ---------- */
+  var cv4, cache4 = {};
+  function series4(b, span, y0) {
+    var key = b + '|' + span + '|' + y0; if (cache4[key]) return cache4[key];
+    var t0 = Date.UTC(y0, 0, 1), t1 = Date.UTC(y0 + span, 0, 1), N = 320, ts = [], ds = [];
+    for (var i = 0; i <= N; i++) { var t = t0 + (t1 - t0) * i / N; ts.push(t); ds.push(U.dist(b, t)); }
+    function refine(i0, sign) {
+      var a = ts[Math.max(0, i0 - 1)], bb = ts[Math.min(N, i0 + 1)];
+      for (var k = 0; k < 40; k++) { var m1 = a + (bb - a) / 3, m2 = bb - (bb - a) / 3; if (sign * U.dist(b, m1) < sign * U.dist(b, m2)) bb = m2; else a = m1; }
+      var tm = (a + bb) / 2; return [tm, U.dist(b, tm)];
+    }
+    var imin = 0, imax = 0; ds.forEach(function (d, i) { if (d < ds[imin]) imin = i; if (d > ds[imax]) imax = i; });
+    var mn = (imin > 0 && imin < N) ? refine(imin, 1) : [ts[imin], ds[imin]], mx = (imax > 0 && imax < N) ? refine(imax, -1) : [ts[imax], ds[imax]];
+    return (cache4[key] = { t0: t0, t1: t1, ts: ts, ds: ds, mn: mn, mx: mx, edgeMin: imin === 0 || imin === N, edgeMax: imax === 0 || imax === N });
+  }
+  function ltxt(au) { var m = au * AU / C / 60; return m < 120 ? f(m, 1) + ' min' : f(m / 60, 2) + ' h'; }
+  function drawDist() {
+    var g = cv4.g, W = cv4.w, H = cv4.h, yr = new Date(s.t).getUTCFullYear(), y0 = yr - Math.round(s.sp4 / 4), S = series4(s.p4, s.sp4, y0);
+    g.fillStyle = '#070C10'; g.fillRect(0, 0, W, H);
+    var L = 58, R = 18, T = 34, B = 36, lo = Math.min.apply(null, S.ds), hi = Math.max.apply(null, S.ds), pad = (hi - lo) * 0.12 || 0.1; lo = Math.max(0, lo - pad); hi += pad;
+    function X(t) { return L + (t - S.t0) / (S.t1 - S.t0) * (W - L - R); }
+    function Y(v) { return H - B - (v - lo) / (hi - lo) * (H - T - B); }
+    U.txt(g, 'Distance between the Earth and ' + s.p4 + ' (AU), ' + y0 + ' to ' + (y0 + s.sp4), 12, 14, 12.5, '#dfe9ee', 'left', 600);
+    g.lineWidth = 1;
+    U.ticks(lo, hi, 5).forEach(function (v) { var y = Y(v); g.strokeStyle = 'rgba(160,190,205,0.16)'; g.beginPath(); g.moveTo(L, y); g.lineTo(W - R, y); g.stroke(); U.txt(g, U.g3(v), L - 6, y, 10.5, 'rgba(160,190,205,0.8)', 'right'); });
+    var yst = s.sp4 <= 2 ? 0.25 : s.sp4 <= 6 ? 1 : s.sp4 <= 12 ? 2 : s.sp4 <= 25 ? 5 : 10;
+    for (var yy = Math.ceil(y0 / yst) * yst; yy <= y0 + s.sp4; yy += yst) { var xx = X(Date.UTC(yy, 0, 1)); g.strokeStyle = 'rgba(160,190,205,0.16)'; g.beginPath(); g.moveTo(xx, T); g.lineTo(xx, H - B); g.stroke(); U.txt(g, String(yy), xx, H - B + 14, 10.5, 'rgba(160,190,205,0.8)', 'center'); }
+    g.strokeStyle = U.P[s.p4].col; g.lineWidth = 2; g.beginPath(); S.ts.forEach(function (t, i) { var x = X(t), y = Y(S.ds[i]); if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.stroke();
+    // min and max
+    [[S.mn, '#6fd07e', 'closest', S.edgeMin], [S.mx, '#ff9a6b', 'farthest', S.edgeMax]].forEach(function (m) {
+      if (m[3]) return; var x = X(m[0][0]), y = Y(m[0][1]); g.fillStyle = m[1]; g.beginPath(); g.arc(x, y, 5, 0, 6.2832); g.fill();
+      var right = x < W - 150; U.txt(g, m[2] + ' ' + f(m[0][1], 3) + ' AU · ' + U.dateStr(m[0][0]), x + (right ? 9 : -9), y + (m[2] === 'closest' ? -12 : 12), 11, m[1], right ? 'left' : 'right', 600);
+    });
+    // now
+    if (s.t >= S.t0 && s.t <= S.t1) { var xn = X(s.t), dn = U.dist(s.p4, s.t); g.strokeStyle = '#ffd23f'; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(xn, T); g.lineTo(xn, H - B); g.stroke(); g.setLineDash([]); g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(xn, Y(dn), 4.5, 0, 6.2832); g.fill(); }
+    var an = U.dist(s.p4, s.t);
+    $('k4big').innerHTML = '<div><small>On the chosen date</small><b>' + f(an, 3) + ' AU</b><i>' + f(an * AU / 1e6, 1) + ' × 10⁶ km · light takes ' + ltxt(an) + '</i></div>' +
+      '<div><small>Closest in this window</small><b>' + f(S.mn[1], 3) + ' AU</b><i>' + U.dateStr(S.mn[0]) + ' · light takes ' + ltxt(S.mn[1]) + (S.edgeMin ? ' (at the edge of the window)' : '') + '</i></div>' +
+      '<div><small>Farthest in this window</small><b>' + f(S.mx[1], 3) + ' AU</b><i>' + U.dateStr(S.mx[0]) + ' · light takes ' + ltxt(S.mx[1]) + (S.edgeMax ? ' (at the edge of the window)' : '') + '</i></div>';
+    var rt = an * AU / C / 60 * 2;
+    $('ex4').innerHTML = 'A radio message to ' + s.p4 + ' on the chosen date would take ' + ltxt(an) + ' to arrive, and a reply another ' + ltxt(an) + ': ' + (rt < 120 ? f(rt, 1) + ' minutes' : f(rt / 60, 2) + ' hours') + ' for the round trip. Over this window the distance changes by a factor of ' + f(S.mx[1] / S.mn[1], 1) + ' between the farthest and closest points, because both planets move on their own orbits (the time between two closest approaches is the synodic period, see panel 5).';
+  }
+  function table4() {
+    var h = '<tr><th>Planet</th><th style="text-align:right">Distance (AU)</th><th style="text-align:right">Distance (10⁶ km)</th><th style="text-align:right">Light takes</th><th style="text-align:right">Round trip</th></tr>';
+    U.PN.forEach(function (n) {
+      if (n === 'Earth') return; var d = U.dist(n, s.t), mn = d * AU / C / 60, tx = function (m) { return m < 120 ? f(m, 1) + ' min' : f(m / 60, 2) + ' h'; };
+      h += '<tr' + (n === s.p4 ? ' class="sel"' : '') + '><td>' + n + '</td><td class="n">' + f(d, 3) + '</td><td class="n">' + f(d * AU / 1e6, 1) + '</td><td class="n">' + tx(mn) + '</td><td class="n">' + tx(2 * mn) + '</td></tr>';
+    });
+    h += '<tr><td>Sun</td><td class="n">' + f(U.len(U.helio('Earth', s.t)), 4) + '</td><td class="n">' + f(U.len(U.helio('Earth', s.t)) * AU / 1e6, 1) + '</td><td class="n">' + f(U.len(U.helio('Earth', s.t)) * AU / C / 60, 2) + ' min</td><td class="n">' + f(U.len(U.helio('Earth', s.t)) * AU / C / 30, 2) + ' min</td></tr>';
+    $('tb4').innerHTML = h;
+  }
+  function wire4() {
+    cv4 = U.cvs('cv4', 900, 380);
+    var sel = $('k4p'); U.PN.forEach(function (n) { if (n === 'Earth') return; var o = document.createElement('option'); o.value = n; o.textContent = n; sel.appendChild(o); }); sel.value = s.p4;
+    sel.addEventListener('change', function () { s.p4 = sel.value; U.draw(); });
+    U.seg($('k4s'), [[2, '2 years'], [5, '5 years'], [10, '10 years'], [20, '20 years'], [50, '50 years']], s.sp4, function (v) { s.sp4 = +v; U.draw(); });
+  }
+  U.panels.push(function (light) { if (!cv4) wire4(); if (light) return; drawDist(); table4(); });
+})();
+
+/* ui3.js: panel 5 (seen from the Earth), panel 6 (Kepler's third law), controls, API */
+(function () {
+  'use strict';
+  var AE = window.Astronomy, U = window.SSU, D = window.SSD, s = U.s, $ = U.$, f = U.f, MINUS = '−', AU = U.AU, DAY = 86400000, PL = D.P;
+
+  /* ---------- panel 5 ---------- */
+  var cv5a, cv5b, cv5c, cache5 = {};
+  function series5(b, span, y0) {
+    var key = b + '|' + span + '|' + y0; if (cache5[key]) return cache5[key];
+    var t0 = Date.UTC(y0, 0, 1), t1 = Date.UTC(y0 + span, 0, 1), N = 300, ts = [], lon = [], lat = [], mag = [], el = [], prev = null, off = 0;
+    for (var i = 0; i <= N; i++) {
+      var t = t0 + (t1 - t0) * i / N, e = U.geoEcl(b, t), l = e[0] + off;
+      if (prev !== null) { while (l - prev > 180) { off -= 360; l -= 360; } while (prev - l > 180) { off += 360; l += 360; } }
+      prev = l; ts.push(t); lon.push(l); lat.push(e[1]);
+      var m = null, x = null; try { var dd = new Date(t); m = AE.Illumination(b, dd).mag; x = AE.Elongation(b, dd).elongation; } catch (er) { }
+      mag.push(m); el.push(x);
+    }
+    // stations: sign changes of the longitude rate
+    function rate(t) { var a = U.geoEcl(b, t - DAY / 2)[0], c = U.geoEcl(b, t + DAY / 2)[0]; var d = c - a; while (d > 180) d -= 360; while (d < -180) d += 360; return d; }
+    var st = [];
+    for (var j = 1; j < N; j++) {
+      var r1 = lon[j] - lon[j - 1], r2 = lon[j + 1] - lon[j];
+      if ((r1 < 0) !== (r2 < 0) && r1 !== 0) {
+        var a = ts[j - 1], c = ts[j + 1], ra = rate(a); for (var k = 0; k < 30; k++) { var mid = (a + c) / 2, rm = rate(mid); if ((rm < 0) === (ra < 0)) { a = mid; ra = rm; } else c = mid; }
+        st.push({ t: (a + c) / 2, toRetro: ra > 0 });
+      }
+    }
+    return (cache5[key] = { t0: t0, t1: t1, ts: ts, lon: lon, lat: lat, mag: mag, el: el, st: st });
+  }
+  function frame(g, W, H, L, R, T, B, xmin, xmax, ymin, ymax, yfmt, xticks) {
+    function X(v) { return L + (v - xmin) / (xmax - xmin) * (W - L - R); }
+    function Y(v) { return H - B - (v - ymin) / (ymax - ymin) * (H - T - B); }
+    g.fillStyle = '#070C10'; g.fillRect(0, 0, W, H); g.lineWidth = 1;
+    U.ticks(ymin, ymax, 5).forEach(function (v) { var y = Y(v); g.strokeStyle = 'rgba(160,190,205,0.16)'; g.beginPath(); g.moveTo(L, y); g.lineTo(W - R, y); g.stroke(); U.txt(g, yfmt ? yfmt(v) : U.g3(v), L - 6, y, 10.5, 'rgba(160,190,205,0.8)', 'right'); });
+    (xticks || []).forEach(function (q) { var x = X(q[0]); g.strokeStyle = 'rgba(160,190,205,0.16)'; g.beginPath(); g.moveTo(x, T); g.lineTo(x, H - B); g.stroke(); U.txt(g, q[1], x, H - B + 14, 10.5, 'rgba(160,190,205,0.8)', 'center'); });
+    return { X: X, Y: Y };
+  }
+  function yearTicks(S, span) {
+    var y0 = new Date(S.t0).getUTCFullYear(), out = [], st = span <= 2 ? 0.25 : span <= 4 ? 0.5 : 1;
+    if (span <= 4) { for (var m = 0; m <= span * 12; m += span <= 2 ? 3 : 6) { var d = new Date(Date.UTC(y0, m, 1)); out.push([d.getTime(), m % 12 === 0 ? String(d.getUTCFullYear()) : ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getUTCMonth()]]); } }
+    else { var step = span <= 8 ? 1 : 2; for (var y = y0; y <= y0 + span; y += step) out.push([Date.UTC(y, 0, 1), String(y)]); }
+    return out;
+  }
+  function drawSeen() {
+    var yr = new Date(s.t).getUTCFullYear(), y0 = yr - Math.round(s.sp5 / 4), b = s.p5, S = series5(b, s.sp5, y0), col = U.P[b].col;
+    var n = S.ts.length, i;
+    // A: longitude against time
+    var g = cv5a.g, W = cv5a.w, H = cv5a.h, lo = Math.min.apply(null, S.lon), hi = Math.max.apply(null, S.lon), pad = Math.max(2, (hi - lo) * 0.08); lo -= pad; hi += pad;
+    var fr = frame(g, W, H, 62, 18, 34, 34, S.t0, S.t1, lo, hi, function (v) { return Math.round(((v % 360) + 360) % 360) + '°'; }, yearTicks(S, s.sp5));
+    U.txt(g, 'Ecliptic longitude of ' + b + ' as seen from the Earth (red where it moves backwards, grey forwards)', 12, 14, 12.5, '#dfe9ee', 'left', 600);
+    for (i = 1; i < n; i++) { g.strokeStyle = S.lon[i] < S.lon[i - 1] ? '#ff5f5f' : '#c6d6dd'; g.lineWidth = 2.2; g.beginPath(); g.moveTo(fr.X(S.ts[i - 1]), fr.Y(S.lon[i - 1])); g.lineTo(fr.X(S.ts[i]), fr.Y(S.lon[i])); g.stroke(); }
+    S.st.forEach(function (q, k) { var idx = Math.round((q.t - S.t0) / (S.t1 - S.t0) * (n - 1)), y = fr.Y(S.lon[Math.max(0, Math.min(n - 1, idx))]), x = fr.X(q.t); g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(x, y, 4.5, 0, 6.2832); g.fill(); U.txt(g, U.dateStr(q.t), x, y + (q.toRetro ? -13 : 15), 10.5, '#ffd23f', x > W - 80 ? 'right' : 'center', 600); });
+    if (s.t >= S.t0 && s.t <= S.t1) { var xn = fr.X(s.t); g.strokeStyle = 'rgba(255,255,255,0.45)'; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(xn, 34); g.lineTo(xn, H - 34); g.stroke(); g.setLineDash([]); }
+    // B: path on the sky
+    g = cv5b.g; W = cv5b.w; H = cv5b.h; var lons = S.lon.map(function (v) { return ((v % 360) + 360) % 360; });
+    var a0 = Math.min.apply(null, S.lon), a1 = Math.max.apply(null, S.lon), b0 = Math.min.apply(null, S.lat), b1 = Math.max.apply(null, S.lat), pa = Math.max(1, (a1 - a0) * 0.07), pb = Math.max(0.5, (b1 - b0) * 0.25);
+    a0 -= pa; a1 += pa; b0 -= pb; b1 += pb;
+    var L = 62, R = 18, T = 34, B = 34;
+    function X(v) { return W - R - (v - a0) / (a1 - a0) * (W - L - R); }              // longitude increases to the left (east on the left)
+    function Y(v) { return H - B - (v - b0) / (b1 - b0) * (H - T - B); }
+    g.fillStyle = '#070C10'; g.fillRect(0, 0, W, H); g.lineWidth = 1;
+    U.ticks(b0, b1, 4).forEach(function (v) { var y = Y(v); g.strokeStyle = 'rgba(160,190,205,0.16)'; g.beginPath(); g.moveTo(L, y); g.lineTo(W - R, y); g.stroke(); U.txt(g, f(v, 1) + '°', L - 6, y, 10.5, 'rgba(160,190,205,0.8)', 'right'); });
+    U.ticks(a0, a1, 6).forEach(function (v) { var x = X(v); g.strokeStyle = 'rgba(160,190,205,0.16)'; g.beginPath(); g.moveTo(x, T); g.lineTo(x, H - B); g.stroke(); U.txt(g, Math.round(((v % 360) + 360) % 360) + '°', x, H - B + 14, 10.5, 'rgba(160,190,205,0.8)', 'center'); });
+    U.txt(g, 'The path among the stars: ecliptic longitude (east to the left) against latitude; the vertical scale is stretched', 12, 14, 12.5, '#dfe9ee', 'left', 600);
+    var yE = Y(0); if (b0 < 0 && b1 > 0) { g.strokeStyle = 'rgba(255,134,180,0.6)'; g.beginPath(); g.moveTo(L, yE); g.lineTo(W - R, yE); g.stroke(); U.txt(g, 'ecliptic', W - R - 4, yE - 8, 10, 'rgba(255,134,180,0.9)', 'right'); }
+    for (i = 1; i < n; i++) { g.strokeStyle = S.lon[i] < S.lon[i - 1] ? '#ff5f5f' : '#c6d6dd'; g.lineWidth = 2.2; g.beginPath(); g.moveTo(X(S.lon[i - 1]), Y(S.lat[i - 1])); g.lineTo(X(S.lon[i]), Y(S.lat[i])); g.stroke(); }
+    [0, n - 1].forEach(function (k) { g.fillStyle = '#fff'; g.beginPath(); g.arc(X(S.lon[k]), Y(S.lat[k]), 4, 0, 6.2832); g.fill(); U.txt(g, U.dateStr(S.ts[k]), X(S.lon[k]) + (k ? -8 : 8), Y(S.lat[k]) - 12, 10.5, '#fff', k ? 'right' : 'left'); });
+    S.st.forEach(function (q) { var idx = Math.round((q.t - S.t0) / (S.t1 - S.t0) * (n - 1)); idx = Math.max(0, Math.min(n - 1, idx)); g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(X(S.lon[idx]), Y(S.lat[idx]), 4.5, 0, 6.2832); g.fill(); });
+    if (s.t >= S.t0 && s.t <= S.t1) { var ii = Math.round((s.t - S.t0) / (S.t1 - S.t0) * (n - 1)); g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.beginPath(); g.arc(X(S.lon[ii]), Y(S.lat[ii]), 8, 0, 6.2832); g.stroke(); }
+    // C: magnitude and elongation
+    g = cv5c.g; W = cv5c.w; H = cv5c.h;
+    var mg = S.mag.filter(function (v) { return v != null; }), ml = Math.min.apply(null, mg), mh = Math.max.apply(null, mg); ml = Math.floor(ml - 0.3); mh = Math.ceil(mh + 0.3);
+    var frc = frame(g, W, H, 62, 62, 34, 34, S.t0, S.t1, -mh, -ml, function (v) { return f(-v, 0); }, yearTicks(S, s.sp5));
+    U.txt(g, 'Apparent magnitude (gold, brighter is higher) and angle from the Sun (blue)', 12, 14, 12.5, '#dfe9ee', 'left', 600);
+    var elv = S.el.filter(function (v) { return v != null; }), eh = Math.max(30, Math.ceil(Math.max.apply(null, elv) / 30) * 30);
+    function YE(v) { return H - 34 - v / eh * (H - 68); }
+    U.ticks(0, eh, 4).forEach(function (v) { U.txt(g, v + '°', W - 56, YE(v), 10.5, '#8fd3ff', 'left'); });
+    g.lineWidth = 2; g.strokeStyle = '#8fd3ff'; g.beginPath(); var first = true; S.el.forEach(function (v, k) { if (v == null) return; var x = frc.X(S.ts[k]), y = YE(v); if (first) { g.moveTo(x, y); first = false; } else g.lineTo(x, y); }); g.stroke();
+    g.strokeStyle = '#ffd23f'; g.beginPath(); first = true; S.mag.forEach(function (v, k) { if (v == null) return; var x = frc.X(S.ts[k]), y = frc.Y(-v); if (first) { g.moveTo(x, y); first = false; } else g.lineTo(x, y); }); g.stroke();
+    if (s.t >= S.t0 && s.t <= S.t1) { var xm = frc.X(s.t); g.strokeStyle = 'rgba(255,255,255,0.45)'; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(xm, 34); g.lineTo(xm, H - 34); g.stroke(); g.setLineDash([]); }
+    // table of retrograde stretches
+    var rows = '<tr><th>Event</th><th>Date</th><th>Longitude</th></tr>', k;
+    var sts = S.st;
+    if (!sts.length) rows += '<tr><td colspan="3">No change of direction in this window: ' + b + ' keeps moving forward (eastward) among the stars throughout.</td></tr>';
+    sts.forEach(function (q) { var l = U.geoEcl(b, q.t)[0]; rows += '<tr><td>' + (q.toRetro ? 'Stationary: starts to move backwards' : 'Stationary: starts to move forward again') + '</td><td>' + U.dateStr(q.t) + '</td><td class="n">' + f(l, 1) + '°</td></tr>'; });
+    $('tb5').innerHTML = rows;
+    var ex = '';
+    for (k = 0; k + 1 < sts.length; k++) if (sts[k].toRetro && !sts[k + 1].toRetro) { var la = U.geoEcl(b, sts[k].t)[0], lb = U.geoEcl(b, sts[k + 1].t)[0], arc = la - lb; if (arc < 0) arc += 360; ex += 'From ' + U.dateStr(sts[k].t) + ' to ' + U.dateStr(sts[k + 1].t) + ' (' + Math.round((sts[k + 1].t - sts[k].t) / DAY) + ' days) ' + b + ' moves backwards through ' + f(arc, 1) + '°. '; }
+    $('ex5').innerHTML = (ex || 'There is no complete backward loop between two stations inside this window; try a longer window.') + ' This is not a real reversal. The Earth, on the inside track, overtakes a slower outer planet (or an inner planet overtakes the Earth), and against the distant stars the planet seems to slip back for a while.';
+  }
+  var SYN = null;
+  function synodic() {
+    if (SYN) return SYN; SYN = [];
+    var TE = U.periodDays('Earth'), start = new Date(Date.UTC(2026, 0, 1));
+    ['Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune'].forEach(function (b) {
+      var T = U.periodDays(b), formula = 1 / Math.abs(1 / TE - 1 / T), ev = [], t0 = start;
+      try { for (var i = 0; i < 3; i++) { var e = AE.SearchRelativeLongitude(b, 0, t0); ev.push(e.date.getTime()); t0 = new Date(e.date.getTime() + 20 * DAY); } } catch (x) { }
+      var meas = ev.length >= 3 ? ((ev[2] - ev[0]) / 2 / DAY) : null;
+      SYN.push({ n: b, T: T, S: formula, M: meas, first: ev[0], inner: b === 'Mercury' || b === 'Venus' });
+    });
+    return SYN;
+  }
+  function tableSyn() {
+    var h = '<tr><th>Planet</th><th style="text-align:right">Period T (days)</th><th style="text-align:right">1 ÷ |1/T<sub>E</sub> − 1/T| (days)</th><th style="text-align:right">Measured: gap between alignments (days)</th><th>Next alignment after 1 Jan 2026</th></tr>';
+    synodic().forEach(function (r) { h += '<tr><td>' + r.n + '</td><td class="n">' + f(r.T, 1) + '</td><td class="n">' + f(r.S, 1) + '</td><td class="n">' + (r.M ? f(r.M, 1) : '—') + '</td><td>' + (r.first ? U.dateStr(r.first) + (r.inner ? ' (inferior conjunction)' : ' (opposition)') : '—') + '</td></tr>'; });
+    $('tb5b').innerHTML = h;
+  }
+  function wire5() {
+    cv5a = U.cvs('cv5a', 900, 330); cv5b = U.cvs('cv5b', 900, 330); cv5c = U.cvs('cv5c', 900, 300);
+    var sel = $('k5p'); U.PN.forEach(function (n) { if (n === 'Earth' || n === 'Pluto') return; var o = document.createElement('option'); o.value = n; o.textContent = n; sel.appendChild(o); }); sel.value = s.p5;
+    sel.addEventListener('change', function () { s.p5 = sel.value; U.draw(); });
+    U.seg($('k5s'), [[1, '1 year'], [2, '2 years'], [4, '4 years'], [8, '8 years'], [16, '16 years']], s.sp5, function (v) { s.sp5 = +v; U.draw(); });
+  }
+  U.panels.push(function (light) { if (!cv5a) wire5(); if (light) return; drawSeen(); tableSyn(); });
+
+  /* ---------- panel 6: Kepler's third law ---------- */
+  var cv6, cv6b;
+  function drawKepler() {
+    var rows = [], h = '<tr><th>Planet</th><th style="text-align:right">a from the engine (AU)</th><th style="text-align:right">a, NASA sheet (AU)</th><th style="text-align:right">T (years)</th><th style="text-align:right">T² ÷ a³ (engine a)</th><th style="text-align:right">T² ÷ a³ (sheet a)</th></tr>';
+    PL.forEach(function (p) {
+      var o = U.orbit(p.n), T = o.T / 365.25, an = p.a * 1e6 / AU, r1 = T * T / (o.a * o.a * o.a), r2 = T * T / (an * an * an);
+      rows.push({ n: p.n, a: o.a, T: T, col: p.col });
+      h += '<tr' + (p.n === s.p6 ? ' class="sel"' : '') + '><td>' + p.n + '</td><td class="n">' + f(o.a, o.a < 10 ? 4 : 3) + '</td><td class="n">' + f(an, an < 10 ? 3 : 2) + '</td><td class="n">' + f(T, T < 10 ? 4 : 2) + '</td><td class="n">' + f(r1, 4) + '</td><td class="n">' + f(r2, 4) + '</td></tr>';
+    });
+    $('tb6').innerHTML = h;
+    // log-log plot
+    var g = cv6.g, W = cv6.w, H = cv6.h, L = 62, R = 20, T = 34, B = 40, x0 = Math.log10(0.25), x1 = Math.log10(60), y0 = Math.log10(0.1), y1 = Math.log10(400);
+    function X(a) { return L + (Math.log10(a) - x0) / (x1 - x0) * (W - L - R); }
+    function Y(t) { return H - B - (Math.log10(t) - y0) / (y1 - y0) * (H - T - B); }
+    g.fillStyle = '#070C10'; g.fillRect(0, 0, W, H); g.lineWidth = 1;
+    [0.3, 1, 3, 10, 30].forEach(function (a) { var x = X(a); g.strokeStyle = 'rgba(160,190,205,0.16)'; g.beginPath(); g.moveTo(x, T); g.lineTo(x, H - B); g.stroke(); U.txt(g, a + ' AU', x, H - B + 14, 10.5, 'rgba(160,190,205,0.8)', 'center'); });
+    [0.1, 1, 10, 100].forEach(function (t) { var y = Y(t); g.strokeStyle = 'rgba(160,190,205,0.16)'; g.beginPath(); g.moveTo(L, y); g.lineTo(W - R, y); g.stroke(); U.txt(g, t + ' yr', L - 6, y, 10.5, 'rgba(160,190,205,0.8)', 'right'); });
+    U.txt(g, 'Orbital period against mean distance, both logarithmic: the line has slope 3/2', 12, 14, 12.5, '#dfe9ee', 'left', 600);
+    g.strokeStyle = 'rgba(255,255,255,0.55)'; g.lineWidth = 1.4; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(X(0.3), Y(Math.pow(0.3, 1.5))); g.lineTo(X(55), Y(Math.pow(55, 1.5))); g.stroke(); g.setLineDash([]);
+    rows.forEach(function (r) { var x = X(r.a), y = Y(r.T); g.fillStyle = r.col; g.beginPath(); g.arc(x, y, r.n === s.p6 ? 8 : 5.5, 0, 6.2832); g.fill(); if (r.n === s.p6) { g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.stroke(); } U.txt(g, r.n, x + 9, y + 12, 10.5, '#dfe9ee', 'left'); });
+    // speed against distance for the chosen planet
+    var o = U.orbit(s.p6), a = o.a, pts = o.pts, dt = o.T / (pts.length - 1), sp = [], rmin = 1e9, rmax = 0, vmin = 1e9, vmax = 0;
+    for (var i = 0; i + 1 < pts.length; i++) {
+      var pm = [(pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2, (pts[i][2] + pts[i + 1][2]) / 2], r = U.len(pm), v = U.len(U.sub(pts[i + 1], pts[i])) / dt * AU / 86400;
+      sp.push([r, v]); rmin = Math.min(rmin, r); rmax = Math.max(rmax, r); vmin = Math.min(vmin, v); vmax = Math.max(vmax, v);
+    }
+    function vv(r) { return Math.sqrt(U.GM * (2 / r - 1 / a)) * AU / 86400; }
+    var q0 = rmin - (rmax - rmin) * 0.1, q1 = rmax + (rmax - rmin) * 0.1, w0 = Math.min(vmin, vv(rmax)) * 0.97, w1 = Math.max(vmax, vv(rmin)) * 1.03;
+    g = cv6b.g; W = cv6b.w; H = cv6b.h;
+    var fr = frame(g, W, H, 62, 20, 34, 40, q0, q1, w0, w1, function (v) { return f(v, v < 10 ? 2 : 1); }, U.ticks(q0, q1, 5).map(function (v) { return [v, f(v, v < 3 ? 3 : 2)]; }));
+    U.txt(g, s.p6 + ': orbital speed (km/s) against distance from the Sun (AU). Curve: vis-viva. Dots: the engine’s positions', 12, 14, 12.5, '#dfe9ee', 'left', 600);
+    g.strokeStyle = '#ffd23f'; g.lineWidth = 2; g.beginPath(); for (var k = 0; k <= 80; k++) { var r2 = rmin + (rmax - rmin) * k / 80, x = fr.X(r2), y = fr.Y(vv(r2)); if (k) g.lineTo(x, y); else g.moveTo(x, y); } g.stroke();
+    g.fillStyle = U.P[s.p6].col; sp.forEach(function (q, j) { if (j % 3) return; g.beginPath(); g.arc(fr.X(q[0]), fr.Y(q[1]), 2.4, 0, 6.2832); g.fill(); });
+    var now = U.info(s.p6, s.t); g.strokeStyle = '#fff'; g.lineWidth = 1.6; g.beginPath(); g.arc(fr.X(now.r), fr.Y(now.v), 7, 0, 6.2832); g.stroke();
+    var vc = vv(now.r);
+    U.kv('kv6', [['Distance now', f(now.r, 4) + ' AU'], ['Speed now: the engine (positions 1 day apart)', f(now.v, 3) + ' km/s'], ['Speed now: vis-viva with a = ' + f(a, 4) + ' AU', f(vc, 3) + ' km/s'], ['Difference', f((now.v - vc) / vc * 100, 2) + ' %'],
+      ['Nearest and farthest in one revolution', f(rmin, 3) + ' and ' + f(rmax, 3) + ' AU'], ['Speed at those points (vis-viva)', f(vv(rmin), 2) + ' and ' + f(vv(rmax), 2) + ' km/s']]);
+    $('ex6').innerHTML = 'For every planet T² ÷ a³ comes out close to 1 (with T in years and a in AU), which is Kepler’s third law. Using the engine’s own mean distance (the mean of the nearest and farthest distances in one revolution) the ratios lie within 0.2 % of 1; the small scatter comes from the planets pulling on one another. The NASA sheet’s mean distances give up to about 1 % scatter, most clearly for Saturn and Neptune, where the sheet’s value differs from the mean of the orbit’s nearest and farthest distances. The lower chart tests the second idea, the conservation of energy: the speed at each distance follows v² = GM (2/r − 1/a).';
+  }
+  function wire6() {
+    cv6 = U.cvs('cv6', 900, 380); cv6b = U.cvs('cv6b', 900, 330);
+    var sel = $('k6p'); U.PN.forEach(function (n) { if (n === 'Pluto' || n === 'Earth' && false) { } var o = document.createElement('option'); o.value = n; o.textContent = n; sel.appendChild(o); }); sel.value = s.p6;
+    sel.addEventListener('change', function () { s.p6 = sel.value; U.draw(); });
+  }
+  U.panels.push(function (light) { if (!cv6) wire6(); if (light) return; drawKepler(); });
+
+  /* ---------- controls ---------- */
+  var playing = false, last = 0, tick = 0;
+  function pad(x) { return (x < 10 ? '0' : '') + x; }
+  function syncInputs() {
+    var d = new Date(s.t), ds = d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()), ts = pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes());
+    if (document.activeElement !== $('kdate')) $('kdate').value = ds; if (document.activeElement !== $('ktime')) $('ktime').value = ts;
+    $('kwhen').textContent = U.dateStr(s.t, true) + ' · all times in UTC · positions are those of the Astronomy Engine';
+  }
+  function readDT() {
+    var dv = $('kdate').value, tv = $('ktime').value || '12:00'; if (!dv) return;
+    var p = dv.split('-').map(Number), q = tv.split(':').map(Number); if (p.length < 3 || !isFinite(p[0])) return;
+    var t = Date.UTC(p[0], p[1] - 1, p[2], q[0] || 0, q[1] || 0); if (isFinite(t)) s.t = Math.max(Date.UTC(1800, 0, 1), Math.min(Date.UTC(2200, 11, 31), t));
+  }
+  U.draw = function (light) { syncInputs(); U.panels.forEach(function (fn) { fn(light); }); };
+  function wireControls() {
+    ['kdate', 'ktime'].forEach(function (id) { $(id).addEventListener('change', function () { readDT(); U.draw(); }); });
+    $('know').addEventListener('click', function () { s.t = Math.round(Date.now() / 60000) * 60000; U.draw(); });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-step]'), function (b) { b.addEventListener('click', function () { s.t = Math.max(Date.UTC(1800, 0, 1), Math.min(Date.UTC(2200, 11, 31), s.t + +b.dataset.step)); U.draw(); }); });
+    var pb = $('kplay'), spd = $('kspd');
+    pb.addEventListener('click', function () { playing = !playing; pb.setAttribute('aria-pressed', playing ? 'true' : 'false'); pb.textContent = playing ? 'Pause' : 'Play'; last = 0; if (playing) requestAnimationFrame(loop); });
+    function loop(ts) {
+      if (!playing) return; if (!last) last = ts; var dt = Math.min(0.1, (ts - last) / 1000); last = ts; s.t += dt * (+spd.value); tick++;
+      if (s.t > Date.UTC(2200, 11, 31)) { s.t = Date.UTC(2200, 11, 31); pb.click(); }
+      U.draw(tick % 10 !== 0); requestAnimationFrame(loop);
+    }
+    document.addEventListener('visibilitychange', function () { if (document.hidden && playing) pb.click(); });
+  }
+  wireControls();
+  U.draw();
+
+  /* ---------- API for the tasks and for tests ---------- */
+  window.Ss = {
+    set: function (o) { Object.keys(o).forEach(function (k) { if (k === 'tg') Object.assign(s.tg, o.tg); else s[k] = o[k]; }); U.draw(); },
+    snap: function () { return { s: JSON.parse(JSON.stringify(s)) }; },
+    U: U, D: D
+  };
+})();
+
+
+</script>
+
+<script>
+(function () {
+  'use strict';
+  var Ss = window.Ss, U = window.SSU, D = window.SSD, MINUS = '−', AU = 149597870.7, C = 299792.458;
+  function f(x, d) { return (Math.abs(x) < 5e-13 ? 0 : x).toFixed(d).replace('-', MINUS); }
+  var BASE = { t: Date.UTC(2026, 10, 27, 12, 0), mode: 'sat', sel: 'Mars', q2: 'g', log2: false, sunD: 22, w: 50, p4: 'Mars', sp4: 5, p5: 'Mars', sp5: 3, p6: 'Mars',
+    tg: { orbits: true, names: true, line: true, pluto: false, rings: true } };
+  function go(o) { Ss.set(Object.assign({}, BASE, o)); }
+  var G = 6.674e-11, GM = 0.01720209895 * 0.01720209895;
+  function vv(r, a) { return Math.sqrt(GM * (2 / r - 1 / a)) * AU / 86400; }
+  function ret(b, ms) { var a = U.geoEcl(b, ms - 43200000)[0], c = U.geoEcl(b, ms + 43200000)[0], d = c - a; while (d > 180) d -= 360; while (d < -180) d += 360; return d; }
+  var aMars = U.orbit('Mars').a, aMerc = U.orbit('Mercury').a;
+  var Pm = D.P[3], SunD = D.SUN.d;
+
+  var P = [
+    /* ---------- Theory: choose ---------- */
+    { id: 'm1', group: 'Theory', kind: 'mcq', q: "Why is <b>Pluto</b> called a dwarf planet and not a planet?",
+      options: ["It goes round the Sun and is nearly round, but it has not cleared the neighbourhood of its orbit", "It is smaller than the Moon", "It does not go round the Sun", "It has no moons"], answer: 0,
+      explain: "The IAU definition of 2006 (from memory) needs three things: orbiting the Sun, nearly round, and having cleared the neighbourhood. Pluto fails the third. It is smaller than the Moon (2376 km against 3475 km, as in the NASA table) but that is not the criterion, and it has five known moons." },
+    { id: 'm2', group: 'Theory', kind: 'mcq', q: "According to Kepler’s <b>first</b> law, where is the Sun in a planet’s orbit?",
+      options: ["At one focus of the ellipse", "At the centre of the ellipse", "At the end of the longer axis", "Anywhere inside the orbit, and it changes"], answer: 0,
+      explain: "The orbit is an ellipse with the Sun at one focus; the other focus is empty. The distance then varies between a(1 − e) and a(1 + e)." },
+    { id: 'm3', group: 'Theory', kind: 'mcq', q: "At which point of its orbit is a planet <b>fastest</b>?",
+      options: ["At perihelion, nearest to the Sun", "At aphelion, farthest from the Sun", "At the ends of the shorter axis", "It moves at the same speed everywhere"], answer: 0,
+      explain: "The equal-areas law (conservation of angular momentum, r v = constant at the two extremes) gives v<sub>p</sub>/v<sub>a</sub> = (1 + e)/(1 − e) > 1. For Mars the chart in panel 6 runs from 26.5 km/s at 1.38 AU to 22.0 km/s at 1.67 AU." },
+    { id: 'm4', group: 'Theory', kind: 'mcq', q: "Why is T² ÷ a³ the <b>same for all the planets</b>?",
+      options: ["The planet’s own mass cancels from the equation; only the Sun’s mass is left", "All the planets have the same mass", "All the planets have circular orbits", "Because the planets were made at the same time"], answer: 0,
+      explain: "GMm/r² = mv²/r with v = 2πr/T gives T² = 4π² r³/(GM): m cancels. For ellipses r becomes the semi-major axis a. The result is T² = a³ in years and AU." },
+    { id: 'm5', group: 'Theory', kind: 'mcq', q: "What happens to your <b>mass</b> and your <b>weight</b> if you travel from the Earth to Mars?",
+      options: ["The mass stays the same; the weight becomes about 0.38 of the Earth value", "Both become 0.38 of the Earth value", "The weight stays the same; the mass becomes 0.38 of the Earth value", "Neither changes"], answer: 0,
+      explain: "Mass is the amount of matter. Weight is the pull of the planet, m g, and g = 3.7 m/s² on Mars against 9.8 on the Earth: 3.7 ÷ 9.8 = 0.38." },
+    { id: 'm6', group: 'Theory', kind: 'mcq', q: "On which planet is the <b>solar day (noon to noon) longer than the year</b>?",
+      options: ["Mercury: 176 Earth days for the day against 88 for the year", "Venus: 117 days for the day against 225 for the year", "Mars", "The Earth"], answer: 0,
+      explain: "Mercury turns three times in two orbits, so the Sun takes 4223 hours (176 days) to return to the same place in its sky, two whole years. Venus turns backwards so that its solar day is only 117 Earth days, shorter than its year. (Its rotation takes 243 days.)" },
+    { id: 'm7', group: 'Theory', kind: 'mcq', q: "Why does an outer planet such as Mars sometimes seem to move <b>backwards</b> among the stars?",
+      options: ["The Earth, on the inside track, overtakes it, as a faster car seems to push a slower one back against the far hills", "The planet really stops and reverses", "The Sun’s gravity pushes it back", "The stars move forward"], answer: 0,
+      explain: "It is an effect of the viewpoint, not of the planet’s own motion in space: seen from the Sun the planets never reverse. The backward stretch is centred on opposition (Mars 61 to 81 days, 11° to 19.5°, in the years 2026–2040, from the engine)." },
+    { id: 'm8', group: 'Theory', kind: 'mcq', q: "At <b>opposition</b> an outer planet is…",
+      options: ["On the opposite side of the Earth from the Sun, nearest to the Earth, and rises at sunset", "Behind the Sun, as far away as it can be", "Between the Earth and the Sun", "At right angles to the Sun in the sky"], answer: 0,
+      explain: "At opposition the Sun, the Earth and the planet are in a line with the Earth between: the planet is at its nearest and brightest and is up all night. At conjunction it is behind the Sun, farthest, and lost in its glare." },
+    { id: 'm9', group: 'Theory', kind: 'mcq', q: "Which planet’s axis is tilted by <b>97.8°</b>, so that it rolls round the Sun on its side?",
+      options: ["Uranus", "Neptune", "Saturn", "Venus"], answer: 0,
+      explain: "Uranus (97.8° in the NASA table). Venus’s tilt of 177.4° means that it spins backwards, nearly upside down." },
+    { id: 'm10', group: 'Theory', kind: 'mcq', q: "How old is the sunlight you see, when it arrives?",
+      options: ["About 8 minutes", "About 8 seconds", "About 8 hours", "It is not delayed"], answer: 0,
+      explain: "1 AU = 149,597,870.7 km and c = 299,792.458 km/s: t = 499.0 s = 8.32 minutes." },
+    { id: 'm11', group: 'Theory', kind: 'mcq', q: "Why are <b>Mercury and Venus</b> never seen high in the sky at midnight?",
+      options: ["Their orbits are inside the Earth’s, so they never get far from the Sun in the sky (at most about 28° and 47°)", "They are too faint", "They are hidden by the atmosphere", "They only move in the daytime"], answer: 0,
+      explain: "The angle at the Earth between the Sun and an inner planet cannot exceed the greatest elongation (about 28° for Mercury, 47° for Venus, from memory). So they are seen low in the west after sunset or in the east before sunrise." },
+    { id: 'm12', group: 'Theory', kind: 'mcq', q: "The compressed view of panel 1 (“whole system”) lets you see all the planets together. What is the price?",
+      options: ["Distances on the chart go as the square root of the real distance, so it is not to scale", "The planets move at the wrong speed", "The orbits are no longer ellipses", "The planets’ order is changed"], answer: 0,
+      explain: "A linear picture that reaches Neptune (30 AU) puts the four rocky planets, which lie inside 1.6 AU, within 5 % of the radius of the chart. The square-root scale reveals them, but it distorts every distance." },
+    { id: 'm13', group: 'Theory', kind: 'mcq', q: "A radio message takes 11 minutes to reach a rover on Mars. Why can it not be driven in real time with a joystick?",
+      options: ["The reply to each command would take twice as long as the one-way time: more than 20 minutes", "Radio waves cannot reach Mars", "The rover has no engine", "The Earth’s atmosphere blocks the signal"], answer: 0,
+      explain: "A command and the picture showing its result take 2d/c, e.g. 2 × 11 = 22 minutes. The rover must make small decisions by itself." },
+
+    /* ---------- Theory: numbers ---------- */
+    { id: 'n1', group: 'Theory', kind: 'num', unit: 'm/s²', answer: G * 5.97e24 / Math.pow(6.378e6, 2), rel: 0.01, abs: 0,
+      q: "Find the surface gravity of the Earth from G = 6.674 × 10⁻¹¹ N m²/kg², M = 5.97 × 10²⁴ kg and R = 6378 km.",
+      hint: "g = GM ÷ R².", explain: "g = 6.674 × 10⁻¹¹ × 5.97 × 10²⁴ ÷ (6.378 × 10⁶)² = <b>" + f(G * 5.97e24 / Math.pow(6.378e6, 2), 2) + " m/s²</b>." },
+    { id: 'n2', group: 'Theory', kind: 'num', unit: 'km/s', answer: Math.sqrt(2 * 9.8 * 6.371e6) / 1000, rel: 0.01, abs: 0,
+      q: "Find the escape speed of the Earth from g = 9.8 m/s² and R = 6371 km.",
+      hint: "v = √(2 g R), from GM = g R².", explain: "v = √(2 × 9.8 × 6.371 × 10⁶) = 11,175 m/s = <b>" + f(Math.sqrt(2 * 9.8 * 6.371e6) / 1000, 2) + " km/s</b>." },
+    { id: 'n3', group: 'Theory', kind: 'num', unit: 'N', answer: 60 * 3.7, rel: 0.01, abs: 0,
+      q: "What is the <b>weight on Mars</b> (g = 3.7 m/s²) of a person of mass 60 kg?",
+      hint: "W = m g.", explain: "W = 60 × 3.7 = <b>222 N</b> (on the Earth 588 N)." },
+    { id: 'n4', group: 'Theory', kind: 'num', unit: 'years', answer: 8, rel: 0.005, abs: 0,
+      q: "An asteroid orbits the Sun at a mean distance of 4 AU. What is its period, in years?",
+      hint: "T² = a³.", explain: "T² = 4³ = 64, so T = <b>8 years</b>." },
+    { id: 'n5', group: 'Theory', kind: 'num', unit: 'AU', answer: 9, rel: 0.005, abs: 0,
+      q: "A body takes 27 years to go round the Sun. What is its mean distance, in AU?",
+      hint: "a = T^(2/3).", explain: "a³ = 27² = 729, so a = <b>9 AU</b> (about the distance of Saturn, 9.5 AU)." },
+    { id: 'n6', group: 'Theory', kind: 'num', unit: 'years', answer: Math.pow(aMars, 1.5), rel: 0.005, abs: 0,
+      q: "Mars is at a mean distance of " + f(aMars, 4) + " AU. What is its period, in years?",
+      hint: "T = a^(3/2).", explain: "T = " + f(aMars, 4) + "^1.5 = <b>" + f(Math.pow(aMars, 1.5), 3) + " years</b> = " + f(Math.pow(aMars, 1.5) * 365.25, 0) + " days (the engine’s value for Mars is 686.98 days)." },
+    { id: 'n7', group: 'Theory', kind: 'num', unit: 'minutes', answer: AU / C / 60, rel: 0.005, abs: 0,
+      q: "How many <b>minutes</b> does light take to come from the Sun to the Earth (1 AU = 149,597,870.7 km, c = 299,792.458 km/s)?",
+      hint: "t = d ÷ c, then divide by 60.", explain: "t = 149,597,870.7 ÷ 299,792.458 = 499.0 s = <b>" + f(AU / C / 60, 2) + " minutes</b>." },
+    { id: 'n8', group: 'Theory', kind: 'num', unit: 'minutes', answer: 2 * 0.642 * AU / C / 60, rel: 0.01, abs: 0,
+      q: "At the closest approach of Mars in January 2025 the distance was 0.642 AU. How long would a radio message and its reply take, in minutes?",
+      hint: "2 d ÷ c.", explain: "One way: 0.642 × 499.0 s = 320.4 s = 5.34 min. Round trip <b>" + f(2 * 0.642 * AU / C / 60, 1) + " minutes</b>." },
+    { id: 'n9', group: 'Theory', kind: 'num', unit: 'days', answer: 1 / (1 / 224.70 - 1 / 365.256), rel: 0.01, abs: 0,
+      q: "Venus goes round in 224.70 days and the Earth in 365.256 days. What is the <b>synodic period</b> of Venus (the time between two inferior conjunctions)?",
+      hint: "1/S = 1/224.70 − 1/365.256.", explain: "1/S = 0.0044504 − 0.0027379 = 0.0017125 per day, so S = <b>" + f(1 / (1 / 224.70 - 1 / 365.256), 1) + " days</b> (1.6 years)." },
+    { id: 'n10', group: 'Theory', kind: 'num', unit: 'days', answer: 1 / (1 / 365.256 - 1 / 686.98), rel: 0.01, abs: 0,
+      q: "Mars goes round in 686.98 days. What is the synodic period of Mars (time between two oppositions)?",
+      hint: "1/S = 1/365.256 − 1/686.98.", explain: "1/S = 0.0027379 − 0.0014556 = 0.0012823, so S = <b>" + f(1 / (1 / 365.256 - 1 / 686.98), 1) + " days</b>, about 2 years and 2 months." },
+    { id: 'n11', group: 'Theory', kind: 'num', unit: 'km/s', answer: vv(aMars * (1 - 0.0934), aMars), rel: 0.01, abs: 0,
+      q: "Mars has a = " + f(aMars, 4) + " AU and e = 0.0934. Use the vis-viva equation v² = GM (2/r − 1/a) to find its speed at perihelion, in km/s. (GM = 2.9591 × 10⁻⁴ AU³/day², 1 AU/day = 1731.46 km/s.)",
+      hint: "r = a (1 − e); the speed of a circular orbit at 1 AU is 29.78 km/s.", explain: "r = " + f(aMars * (1 - 0.0934), 3) + " AU. v² = GM (2/r − 1/a) in units of GM/(1 AU): 2/1.381 − 1/1.5237 = 0.7919, so v = 29.78 × √0.7919 = <b>" + f(vv(aMars * (1 - 0.0934), aMars), 2) + " km/s</b>." },
+    { id: 'n12', group: 'Theory', kind: 'num', unit: '', answer: (1 + 0.0167) / (1 - 0.0167), rel: 0.003, abs: 0,
+      q: "The Earth’s eccentricity is 0.0167. By what factor is its speed at perihelion greater than at aphelion?",
+      hint: "v<sub>p</sub>/v<sub>a</sub> = (1 + e)/(1 − e).", explain: "1.0167 ÷ 0.9833 = <b>" + f((1 + 0.0167) / (1 - 0.0167), 3) + "</b>: the Earth is 3.4 % faster in January." },
+    { id: 'n13', group: 'Theory', kind: 'num', unit: 'hours', answer: 1 / (1 / 1407.6 - 1 / 2111.3), rel: 0.005, abs: 0,
+      q: "Mercury turns once in 1407.6 hours and goes round the Sun in 2111.3 hours. How long is its solar day (noon to noon), in hours?",
+      hint: "1/T<sub>solar</sub> = 1/T<sub>rot</sub> − 1/T<sub>orb</sub>.", explain: "1/1407.6 − 1/2111.3 = 7.104 × 10⁻⁴ − 4.736 × 10⁻⁴ = 2.368 × 10⁻⁴; T = <b>" + f(1 / (1 / 1407.6 - 1 / 2111.3), 0) + " hours</b> (176 Earth days)." },
+    { id: 'n14', group: 'Theory', kind: 'num', unit: 'm', answer: 1 * AU * 1000 * (0.22 / (SunD * 1000)), rel: 0.01, abs: 0,
+      q: "The Sun is made a football of diameter 22 cm (real: 1,392,000 km). How far away, in metres, is the Earth (149.6 × 10⁶ km)?",
+      hint: "Use the scale factor 0.22 m ÷ (1.392 × 10⁹ m).", explain: "k = 0.22 ÷ 1.392 × 10⁹ = 1.58 × 10⁻¹⁰; 1.496 × 10¹¹ m × k = <b>" + f(AU * 1000 * (0.22 / (SunD * 1000)), 1) + " m</b>." },
+    { id: 'n15', group: 'Theory', kind: 'num', unit: 'm', answer: 30.07 * AU * 1000 / (SunD * 1000), rel: 0.01, abs: 0,
+      q: "The Sun is a balloon of diameter 1 m. How far from it, in metres, is Neptune (30.07 AU, 1 AU = 149.6 × 10⁶ km)?",
+      hint: "Distance × (1 m ÷ 1.392 × 10⁹ m).", explain: "30.07 × 1.496 × 10¹¹ m = 4.499 × 10¹² m, times 1 ÷ 1.392 × 10⁹ = <b>" + f(30.07 * AU * 1000 / (SunD * 1000), 0) + " m</b>, over three kilometres." },
+    { id: 'n16', group: 'Theory', kind: 'num', unit: 'kg/m³', answer: Pm.m * 1e24 / (4 / 3 * Math.PI * Math.pow(Pm.d / 2 * 1e3, 3)), rel: 0.03, abs: 0,
+      q: "Find the mean density of Mars from its mass 0.642 × 10²⁴ kg and diameter 6792 km.",
+      hint: "ρ = M ÷ (4/3 π R³), R = 3396 km.", explain: "V = 4/3 π (3.396 × 10⁶)³ = 1.641 × 10²⁰ m³, so ρ = 6.42 × 10²³ ÷ 1.641 × 10²⁰ = <b>" + f(Pm.m * 1e24 / (4 / 3 * Math.PI * Math.pow(Pm.d / 2 * 1e3, 3)), 0) + " kg/m³</b> (the sheet has 3934; the mass is given to three figures only)." },
+    { id: 'n17', group: 'Theory', kind: 'num', unit: 'AU', answer: 3600 * C / AU, rel: 0.01, abs: 0,
+      q: "How many AU does light travel in <b>one hour</b>?",
+      hint: "3600 s × 299,792.458 km/s ÷ 149,597,870.7 km.", explain: "3600 × 299,792.458 = 1.0793 × 10⁹ km; ÷ 1.496 × 10⁸ km = <b>" + f(3600 * C / AU, 2) + " AU</b>. Light crosses the whole region of the planets, out to Jupiter, in about 40 minutes." },
+    { id: 'n18', group: 'Theory', kind: 'num', unit: 'km/s', answer: 2 * Math.PI * AU / (365.25 * 86400), rel: 0.005, abs: 0,
+      q: "Find the speed of the Earth on its orbit, taken as a circle of radius 1 AU with a period of 365.25 days.",
+      hint: "v = 2π r ÷ T.", explain: "v = 2π × 149,597,870.7 km ÷ (365.25 × 86,400 s) = <b>" + f(2 * Math.PI * AU / (365.25 * 86400), 2) + " km/s</b> (NASA table: 29.8)." },
+    { id: 'n19', group: 'Theory', kind: 'num', unit: 'AU', answer: aMerc * (1 - 0.2056), rel: 0.01, abs: 0,
+      q: "Mercury has a = " + f(aMerc, 4) + " AU and e = 0.2056. How near to the Sun does it come, in AU?",
+      hint: "r<sub>min</sub> = a (1 − e).", explain: "r = " + f(aMerc, 4) + " × 0.7944 = <b>" + f(aMerc * (1 - 0.2056), 3) + " AU</b> = " + f(aMerc * (1 - 0.2056) * AU / 1e6, 1) + " × 10⁶ km (sheet: 46.0)." },
+    { id: 'n20', group: 'Theory', kind: 'num', unit: 'N', answer: 50 * 23.1, rel: 0.01, abs: 0,
+      q: "What would a person of mass 50 kg weigh at the 1-bar level of Jupiter (g = 23.1 m/s²)?",
+      hint: "W = m g.", explain: "W = 50 × 23.1 = <b>1155 N</b>; on the Earth 490 N, so 2.36 times as much." },
+    { id: 'n21', group: 'Theory', kind: 'num', unit: 'AU', answer: 4.2465 * 9.4607e12 / AU, rel: 0.01, abs: 0,
+      q: "Proxima Centauri is 4.2465 light-years away (1 light-year = 9.4607 × 10¹² km). How many AU is that?",
+      hint: "Divide by 149,597,870.7 km.", explain: "4.2465 × 9.4607 × 10¹² = 4.017 × 10¹³ km; ÷ 1.496 × 10⁸ km = <b>" + f(4.2465 * 9.4607e12 / AU, 0) + " AU</b>, about 6,800 times the distance of Neptune." },
+    { id: 'n22', group: 'Theory', kind: 'num', unit: 'days', answer: 81, rel: 0, abs: 2,
+      q: "From the engine (panel 5): Mars turned retrograde on 10 January 2027 and direct again on 1 April 2027. How many days did the backward stretch last? (within 2 days)",
+      hint: "Count the days from 10 January to 1 April (2027 is not a leap year).", explain: "January 10 → 31: 21 days; February 28; March 31; April 1: 1. Total <b>81 days</b>." },
+
+    /* ---------- Claims ---------- */
+    { id: 'c1', group: 'Theory', kind: 'mcq', q: "“I have heard that the planets move in <b>perfect circles</b> round the Sun.” What is right?",
+      options: ["Their orbits are ellipses, nearly circular for most planets (the Earth’s e = 0.0167), but not for Mercury (0.206) or Pluto (0.244)", "True: every planet has a circular orbit", "False: the orbits are parabolas", "True for the inner planets only"], answer: 0,
+      explain: "Panel 1 draws the engine’s own orbits; panel 6 shows the speed changing with distance, which would not happen on a circle. In the picture the Earth’s ellipse looks circular because 1.7 % is a small difference, and the Sun is off-centre by only 0.017 AU." },
+    { id: 'c2', group: 'Theory', kind: 'mcq', q: "“I have heard that <b>Venus is the hottest planet</b> because it is the nearest to the Sun.” Compare the NASA table.",
+      options: ["Venus is the hottest (464 °C) although Mercury is nearer (167 °C mean): the thick atmosphere traps heat", "Mercury is the hottest because it is the nearest", "Venus is cooler than the Earth", "All the inner planets have the same temperature"], answer: 0,
+      explain: "The sheet’s mean temperatures are 464 °C for Venus and 167 °C for Mercury. Venus’s atmosphere (mostly carbon dioxide, from memory) gives a very strong greenhouse effect; Mercury has almost no atmosphere and loses heat at night." },
+    { id: 'c3', group: 'Theory', kind: 'mcq', q: "“I have heard that it is summer because the Earth is <b>closest to the Sun</b>.” What does panel 4 or panel 1 show?",
+      options: ["False: the Earth is nearest in early January (about 0.983 AU), in the northern winter; the tilt of the axis makes the seasons", "True: the Earth is nearest in June", "True in the southern hemisphere only", "False: the distance never changes"], answer: 0,
+      explain: "Set the date to 3 January and to 4 July in panel 1 and read the distance from the Sun: 0.983 and 1.017 AU. The seasons are explained in the seasons module." },
+    { id: 'c4', group: 'Theory', kind: 'mcq', q: "“I have heard that <b>Saturn would float on water</b>.” Check the table of panel 2.",
+      options: ["Its mean density, 687 kg/m³, is less than that of water (1000 kg/m³), so it would, in a bowl large enough (and ignoring its gas)", "False: it is the densest planet", "True for Jupiter, not Saturn", "False: all planets are denser than water"], answer: 0,
+      explain: "Only Saturn is less dense than water among the planets in the table. The statement is a picture of the density, not a prediction that a bowl could exist, and the planet is mostly gas." },
+    { id: 'c5', group: 'Theory', kind: 'mcq', q: "“I have heard that a planet is <b>‘retrograde’</b> when it spins backwards.” Which meaning is the one in panel 5?",
+      options: ["Retrograde motion in panel 5 means moving westward among the stars as seen from the Earth; a planet spinning backwards (Venus, Uranus) is a different thing", "They mean the same", "Retrograde motion is the planet moving backwards along its orbit", "Retrograde means the planet is closest to the Sun"], answer: 0,
+      explain: "Both words are used: “retrograde rotation” is the backward spin (negative rotation period in the table: Venus, Uranus, Pluto); “retrograde motion” is the apparent loop seen from the Earth." },
+
+    /* ---------- Practical ---------- */
+    { id: 'p1', group: 'Practical', kind: 'task', q: "Set the date to the <b>opposition of Mars in February 2027</b>: Mars on the far side of the Earth from the Sun, within 0.70 AU of the Earth.",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "Step forward by 30 days several times, or type 2027-02-19. Watch the distance in the box under the orrery.",
+      check: function () { var q = Ss.snap().s, d = U.dist('Mars', q.t), el = U.info('Mars', q.t).el; if (q.sel !== 'Mars') return { ok: false, msg: 'The chosen planet is ' + q.sel + '.' }; if (d > 0.70) return { ok: false, msg: 'Mars is ' + f(d, 3) + ' AU from the Earth.' }; return { ok: true, msg: 'Mars is ' + f(d, 3) + ' AU away, ' + (el ? f(el.elongation, 0) + '° from the Sun' : 'near opposition') + '. Light takes ' + f(d * AU / C / 60, 1) + ' minutes.' }; } },
+    { id: 'p2', group: 'Practical', kind: 'task', q: "Choose <b>Jupiter</b> in panel 1 and show the system “To Jupiter” or wider so that it is on the chart.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ mode: 'in' }); },
+      hint: "Use the selector or tap Jupiter; then pick a wider view.",
+      check: function () { var q = Ss.snap().s; if (q.sel !== 'Jupiter') return { ok: false, msg: 'The chosen planet is ' + q.sel + '.' }; if (q.mode === 'in') return { ok: false, msg: 'Jupiter (5 AU) is outside the “Inner planets” view.' }; return { ok: true, msg: 'Jupiter is ' + f(U.len(U.helio('Jupiter', q.t)), 2) + ' AU from the Sun.' }; } },
+    { id: 'p3', group: 'Practical', kind: 'task', q: "Find a date when <b>Venus</b> is within 0.30 AU of the Earth (near inferior conjunction).",
+      setupLabel: 'Set up the simulation', setup: function () { go({ sel: 'Venus' }); },
+      hint: "In 2026 it is about 24 October.",
+      check: function () { var q = Ss.snap().s, d = U.dist('Venus', q.t); if (d > 0.30) return { ok: false, msg: 'Venus is ' + f(d, 3) + ' AU from the Earth.' }; return { ok: true, msg: 'Venus is ' + f(d, 3) + ' AU (' + f(d * AU / 1e6, 1) + ' million km) from the Earth, between the Earth and the Sun.' }; } },
+    { id: 'p4', group: 'Practical', kind: 'task', q: "Set a date at which the Earth is <b>at perihelion</b>: its distance from the Sun under 0.9836 AU.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ sel: 'Earth' }); },
+      hint: "Early January.",
+      check: function () { var r = U.len(U.helio('Earth', Ss.snap().s.t)); if (r > 0.9836) return { ok: false, msg: 'The Earth is ' + f(r, 4) + ' AU from the Sun.' }; return { ok: true, msg: 'Distance ' + f(r, 4) + ' AU: perihelion, in the northern winter.' }; } },
+    { id: 'p5', group: 'Practical', kind: 'task', q: "Set a date at which the Earth is <b>at aphelion</b>: more than 1.0165 AU from the Sun.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ sel: 'Earth' }); },
+      hint: "Early July.",
+      check: function () { var r = U.len(U.helio('Earth', Ss.snap().s.t)); if (r < 1.0165) return { ok: false, msg: 'The Earth is ' + f(r, 4) + ' AU from the Sun.' }; return { ok: true, msg: 'Distance ' + f(r, 4) + ' AU: aphelion, in the northern summer.' }; } },
+    { id: 'p6', group: 'Practical', kind: 'task', q: "In panel 2, show the <b>mass</b> of the planets on a <b>logarithmic</b> scale.",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "Choose the quantity, then press the Logarithmic scale button.",
+      check: function () { var q = Ss.snap().s; if (q.q2 !== 'm') return { ok: false, msg: 'The quantity shown is “' + q.q2 + '”.' }; if (!q.log2) return { ok: false, msg: 'The scale is still linear.' }; return { ok: true, msg: 'Jupiter’s mass is 1898 × 10²⁴ kg and Pluto’s 0.013 × 10²⁴ kg: a ratio of 146,000, which only a log scale can show.' }; } },
+    { id: 'p7', group: 'Practical', kind: 'task', q: "In panel 3, make the Sun a ball <b>1 m across</b>.",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "Choose “Large balloon, 1 m” or type 100 cm.",
+      check: function () { var q = Ss.snap().s; if (Math.abs(q.sunD - 100) > 0.5) return { ok: false, msg: 'The Sun is ' + q.sunD + ' cm across.' }; return { ok: true, msg: 'Earth is then 9.2 mm across, at ' + f(AU * 1000 * (1 / (SunD * 1000)), 1) + ' m; Neptune is at ' + f(30.07 * AU * 1000 / (SunD * 1000), 0) + ' m.' }; } },
+    { id: 'p8', group: 'Practical', kind: 'task', q: "In panel 3, choose the Sun’s size so that the Earth is <b>10 m</b> from it (within 1 m).",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "Earth’s distance in metres = 1.496 × 10¹¹ × (D ÷ 1.392 × 10⁹). Solve for D: about 9.3 cm.",
+      check: function () { var q = Ss.snap().s, dist = AU * 1000 * (q.sunD / 100) / (SunD * 1000); if (Math.abs(dist - 10) > 1) return { ok: false, msg: 'With a Sun of ' + q.sunD + ' cm the Earth is ' + f(dist, 1) + ' m away.' }; return { ok: true, msg: 'Sun of ' + q.sunD + ' cm, Earth at ' + f(dist, 1) + ' m.' }; } },
+    { id: 'p9', group: 'Practical', kind: 'task', q: "In panel 4, show the distance between the Earth and <b>Jupiter</b> over a <b>10-year</b> window.",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "Choose the planet and the window.",
+      check: function () { var q = Ss.snap().s; if (q.p4 !== 'Jupiter') return { ok: false, msg: 'The planet is ' + q.p4 + '.' }; if (q.sp4 !== 10) return { ok: false, msg: 'The window is ' + q.sp4 + ' years.' }; return { ok: true, msg: 'Jupiter’s closest approaches come every 399 days, so you should see about 9 or 10 of them in ten years; its distance stays between about 4 and 6.5 AU.' }; } },
+    { id: 'p10', group: 'Practical', kind: 'task', q: "In panel 5, choose <b>Mars</b> and set the date to a time when Mars is <b>moving backwards</b> (retrograde).",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "Between 10 January and 1 April 2027; the stationary dates are marked on the chart.",
+      check: function () { var q = Ss.snap().s; if (q.p5 !== 'Mars') return { ok: false, msg: 'The planet is ' + q.p5 + '.' }; var r = ret('Mars', q.t); if (r >= 0) return { ok: false, msg: 'Mars is moving forward (' + f(r, 2) + '° a day).' }; return { ok: true, msg: 'Mars moves ' + f(r, 2) + '° a day backwards among the stars on this date.' }; } },
+    { id: 'p11', group: 'Practical', kind: 'task', q: "Find a date when <b>Jupiter is retrograde</b> (choose Jupiter in panel 5).",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "Jupiter’s opposition was on 10 January 2026; the backward stretch is centred on it (about 120 days).",
+      check: function () { var q = Ss.snap().s; if (q.p5 !== 'Jupiter') return { ok: false, msg: 'The planet is ' + q.p5 + '.' }; var r = ret('Jupiter', q.t); if (r >= 0) return { ok: false, msg: 'Jupiter is moving forward (' + f(r, 3) + '° a day).' }; return { ok: true, msg: 'Jupiter moves ' + f(r, 3) + '° a day backwards on this date.' }; } },
+    { id: 'p12', group: 'Practical', kind: 'task', q: "In panel 6 choose <b>Mercury</b> and set a date at which its orbital speed is above <b>57 km/s</b> (near perihelion).",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "The speed chart for Mercury runs from about 39 to 59 km/s; Mercury’s year is 88 days, so step by a few days.",
+      check: function () { var q = Ss.snap().s; if (q.p6 !== 'Mercury') return { ok: false, msg: 'The planet is ' + q.p6 + '.' }; var v = U.speed('Mercury', q.t); if (v < 57) return { ok: false, msg: 'Mercury’s speed is ' + f(v, 1) + ' km/s.' }; return { ok: true, msg: 'Speed ' + f(v, 1) + ' km/s at ' + f(U.len(U.helio('Mercury', q.t)), 3) + ' AU from the Sun.' }; } },
+    { id: 'p13', group: 'Practical', kind: 'task', q: "In panel 1, show <b>Pluto</b> on the compressed “whole system” view.",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "Switch on the Pluto button and choose the last view.",
+      check: function () { var q = Ss.snap().s; if (!q.tg.pluto) return { ok: false, msg: 'Pluto is not switched on.' }; if (q.mode !== 'sq') return { ok: false, msg: 'The view is not the compressed whole-system one.' }; return { ok: true, msg: 'Pluto is ' + f(U.len(U.helio('Pluto', q.t)), 1) + ' AU from the Sun on this date.' }; } },
+    { id: 'p14', group: 'Practical', kind: 'task', q: "Find a date when <b>Mars is on the far side of the Sun</b> from the Earth, more than 2.3 AU away (near conjunction).",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "Mars was behind the Sun on 9 January 2026, at about 2.4 AU; it is more than 2.3 AU away from late October 2025 to about March 2026.",
+      check: function () { var q = Ss.snap().s, d = U.dist('Mars', q.t); if (d < 2.3) return { ok: false, msg: 'Mars is only ' + f(d, 2) + ' AU away.' }; return { ok: true, msg: 'Mars is ' + f(d, 2) + ' AU away; light takes ' + f(d * AU / C / 60, 1) + ' minutes, a round trip of ' + f(2 * d * AU / C / 60, 0) + ' minutes.' }; } }
+  ];
+  window.SsP = (window.SsP || []).concat(P);
+})();
+
+</script>
+<script>
+(function () {
+  'use strict';
+  var A = window.Atlas;
+  A.top('ss1', [['simulate', 'Simulate'], ['theory', 'Theory'], ['formulae', 'Formulae'], ['practice', 'Practice']]);
+  A.quiz(document.getElementById('quiz'), { module: 'ss1', problems: window.SsP });
+})();
+</script>
+</body></html>

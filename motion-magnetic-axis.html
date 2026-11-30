@@ -1,0 +1,837 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The motion of the Earth’s magnetic axis</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="atlas.css">
+<style>
+.top { margin: 22px 0 18px; }
+.kicker { margin: 0 0 4px; font: 600 12px/1.4 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--disc); }
+h1 { margin: 0; font-family: var(--font-display); font-stretch: 85%; font-weight: 700; font-size: clamp(30px, 4.6vw, 46px); line-height: 1.05; letter-spacing: -0.01em; text-wrap: balance; }
+.lede { margin: 8px 0 0; max-width: 66ch; color: var(--ink-2); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 980px) {
+  .layout { grid-template-columns: 330px minmax(0, 1fr); align-items: start; }
+  .controls { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto; }
+}
+.stack { display: grid; gap: 16px; min-width: 0; }
+.duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.duo > * { min-width: 0; }
+.field { display: grid; gap: 6px; margin-bottom: 18px; }
+.field > label, .field > .lab { font-weight: 500; font-size: 14px; }
+.field .seg { width: 100%; }
+.field .seg button { flex: 1 1 0; }
+.hint { font-size: 12.5px; color: var(--ink-2); margin: 0; }
+select { width: 100%; font: 500 14px/1.3 var(--font-body); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.vrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; }
+.num { display: inline-flex; align-items: baseline; gap: 6px; }
+.num input { width: 70px; text-align: right; font: 500 14px/1.2 var(--font-mono); padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.slider { -webkit-appearance: none; appearance: none; grid-column: 1 / -1; width: 100%; height: 26px; background: transparent; margin: 0; cursor: pointer; display: block; }
+.slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; border-radius: 4px; }
+.vpre { display: flex; flex-wrap: wrap; gap: 6px; }
+.pb { flex: 1 1 52px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 4px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px/1.2 var(--font-body); }
+.pb small { font: 500 11px var(--font-mono); color: var(--ink-2); }
+.pb[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pb:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.togs { display: flex; flex-wrap: wrap; gap: 6px; }
+.togs .btn { flex: 1 1 130px; }
+.playrow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; }
+
+.stage { background: radial-gradient(ellipse 70% 95% at 50% 42%, #1c2d38 0, #070C10 100%); border-radius: 10px; border: 1px solid #1c2a33; overflow: hidden; }
+.stage svg, .plot svg { display: block; }
+.stage text, .plot text { font-family: var(--font-mono); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0 0 10px; }
+.chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; font: 500 12.5px/1.6 var(--font-mono); background: var(--panel-2); white-space: nowrap; }
+.chip b { font-weight: 600; color: var(--disc); }
+.kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 0 24px; margin: 10px 0 0; }
+.kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.kv dt { color: var(--ink-2); }
+.kv dd { margin: 0; font: 500 14px var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.sub-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 10px; }
+.sub-tools .field { margin: 0; flex: 1 1 200px; }
+.sub-tools .field.sm { flex: 0 1 120px; }
+.exp { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.exp li { padding-top: 14px; border-top: 1px solid var(--line); }
+.exp li:first-child { padding-top: 0; border-top: 0; }
+.exp p { margin: 0 0 4px; }
+.tablewrap table { min-width: 520px; }
+.tablewrap table.fsheet { min-width: 0; }
+tr.pick td { cursor: default; }
+tr.hl td { background: var(--accent-soft); }
+.theory .eq { overflow-x: auto; }
+.theory h3 small { font: 400 13px var(--font-body); color: var(--ink-2); }
+.warn { color: var(--vr); }
+.trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; }
+.trio > * { min-width: 0; }
+.cv { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: pan-y; }
+.cvwrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.cvwrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; font-size: 13px; color: var(--ink-2); align-items: center; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.legend .wheel { width: 90px; height: 12px; border-radius: 6px; display: inline-block; vertical-align: -2px; margin: 0 6px; background: linear-gradient(90deg, hsl(0,80%,60%), hsl(60,80%,55%), hsl(120,70%,50%), hsl(180,75%,50%), hsl(240,80%,65%), hsl(300,75%,60%), hsl(360,80%,60%)); }
+.eqline { margin: 12px 0 0; padding: 10px 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; font: 500 14px/1.6 var(--font-mono); text-align: center; overflow-x: auto; }
+.eqline b { color: var(--disc); }
+.mini { font-size: 12.5px; color: var(--ink-2); margin: 6px 0 0; text-align: center; }
+.mseg { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; width: 100%; }
+.mseg button { flex: 1 1 34px; font: 500 12px/1.2 var(--font-body); padding: 8px 4px; min-height: 36px; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; margin: 0 -1px -1px 0; }
+.mseg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.mseg button:focus-visible { outline: 2px solid var(--disc); outline-offset: -2px; }
+.tabrow { margin-bottom: 12px; }
+.trans td, .trans th { white-space: nowrap; }
+@media (max-width: 640px) { .fsheet td:last-child { white-space: normal; overflow-wrap: anywhere; } .fsheet td:first-child { width: 38%; } }
+
+.scene { width: 100%; display: block; border-radius: 10px; touch-action: pan-y; cursor: grab; }
+.scenewrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.scenewrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.ebar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); margin: 10px 0 4px; font: 600 12px/26px var(--font-mono); color: #07121a; }
+.ebar > div { white-space: nowrap; overflow: hidden; text-align: center; transition: none; }
+.lisgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start; }
+.lisgrid > * { min-width: 0; }
+.pillrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.pillrow .btn { padding: 6px 10px; min-height: 34px; font-size: 12.5px; }
+.state { margin: 6px 0 0; padding: 6px 10px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--line); font-size: 13px; }
+.medgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.medgrid .pb { flex: none; min-height: 52px; }
+.medgrid .pb[disabled] { opacity: 0.4; cursor: not-allowed; }
+.seg button[disabled] { opacity: 0.4; cursor: not-allowed; }
+.explain { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid var(--disc); background: var(--panel-2); border-radius: 0 8px 8px 0; font-size: 14px; }
+.sptab tr.sel td { background: var(--accent-soft); font-weight: 600; }
+.sptab { min-width: 640px; }
+.sptab td, .sptab th { text-align: left; vertical-align: top; }
+.sptab td:nth-child(3) { font-family: var(--font-mono); white-space: nowrap; }
+.sptab td:nth-child(1) { white-space: nowrap; }
+.sptab td:nth-child(2), .sptab td:nth-child(4) { white-space: normal; }
+
+.chk { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); color: var(--ink); }
+.phbox { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; margin: 0 0 10px; font: 500 13px/1.3 var(--font-mono); }
+.phbox > div { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); }
+.phbox > span { align-self: center; color: var(--ink-2); font-weight: 600; }
+.phbox b { display: block; font-size: 15px; }
+.phbox small { display: block; font: 500 11px var(--font-body); color: var(--ink-2); }
+.pb1 { border-left: 4px solid #FFB347 !important; } .pb2 { border-left: 4px solid #4FD1E0 !important; } .pb3 { border-left: 4px solid #FF86B4 !important; } .pb4 { border-left: 4px solid var(--disc) !important; }
+.phgrid { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 700px) { .phgrid { grid-template-columns: minmax(0, 1fr); } }
+.d3 { touch-action: pan-y; cursor: grab; }
+.togs .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pre { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.pre .btn { padding: 5px 10px; min-height: 32px; font-size: 12.5px; }
+
+.wsel { display: flex; flex-wrap: wrap; gap: 6px; }
+.wsel button { flex: 1 1 60px; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px var(--font-body); }
+.wsel button i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.wsel button.off i { opacity: 0.25; }
+.wsel button.off { color: var(--ink-2); font-weight: 500; }
+.wsel button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.wsel button:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.swrow { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.swrow input { width: 18px; height: 18px; accent-color: var(--disc); }
+.wlist { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font: 500 13px/1.5 var(--font-mono); }
+.wlist li { display: flex; gap: 8px; align-items: baseline; }
+.wlist i { flex: none; width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.wlist li.off { opacity: 0.4; }
+.cohgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px 18px; margin: 12px 0 0; }
+.cohgrid .field { margin: 0; }
+.bar2 { display: grid; gap: 6px; margin: 12px 0 0; font: 500 12.5px var(--font-mono); }
+.bar2 > div { display: grid; grid-template-columns: 150px minmax(0, 1fr) 70px; gap: 8px; align-items: center; }
+.bar2 .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.bar2 .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.bar2 .tr u { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ink); }
+@media (max-width: 520px) { .bar2 > div { grid-template-columns: 110px minmax(0, 1fr) 56px; } }
+
+details.grp { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 10px; }
+details.grp > summary { cursor: pointer; font: 600 12px var(--font-display); font-stretch: 90%; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); list-style: none; display: flex; justify-content: space-between; padding: 4px 0 10px; }
+details.grp > summary::after { content: '+'; font-weight: 700; }
+details.grp[open] > summary::after { content: '−'; }
+details.grp > summary::-webkit-details-marker { display: none; }
+.swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1px solid #0003; }
+.vb { display: grid; gap: 8px; margin: 6px 0 0; font: 500 13px var(--font-mono); }
+.vb > div { display: grid; grid-template-columns: 190px minmax(0, 1fr) 62px; gap: 8px; align-items: center; }
+.vb .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.vb .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.vb > div.tot { padding-top: 8px; border-top: 1px solid var(--line); font-weight: 600; }
+@media (max-width: 560px) { .vb > div { grid-template-columns: 120px minmax(0, 1fr) 54px; font-size: 12px; } }
+.mdl { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 0 0 10px; }
+.mdl .field { margin: 0; flex: 1 1 220px; }
+.phgrid.pg2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 700px) { .phgrid.pg2 { grid-template-columns: minmax(0, 1fr); } }
+
+.stages { margin: 0 0 16px; }
+.dsteps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.dstep { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: start; }
+.dn { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--disc); color: #fff; font: 700 13px var(--font-body); margin-top: 2px; }
+.dstep p { margin: 0 0 4px; }
+.dstep .eqline { text-align: left; margin: 6px 0 0; font-size: 13.5px; }
+.live { color: var(--disc); font-weight: 600; }
+.ok { color: var(--ok); font-weight: 600; }
+.predict { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.predict input { width: 110px; font: 500 14px/1.2 var(--font-mono); padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.sgn { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 8px 0 0; font-size: 13px; color: var(--ink-2); }
+.sgn b { color: var(--ink); }
+
+.brow { display: grid; grid-template-columns: 22px 1fr; gap: 6px 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.brow:first-child { border-top: 0; }
+.dotb { width: 18px; height: 18px; border-radius: 50%; display: inline-block; box-shadow: 0 0 8px currentColor; }
+.brow .num { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.brow .num input[type=text] { width: 86px; }
+.brow .rm { margin-left: auto; min-width: 32px; padding: 2px 8px; }
+.brow .slider { grid-column: 1 / -1; }
+.cvwrap canvas { touch-action: none; cursor: grab; }
+table.mini { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.mini th, table.mini td { padding: 6px 8px; border-top: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.mini th:first-child, table.mini td:first-child { text-align: left; }
+table.mini th { font: 600 11.5px var(--font-body); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); border-top: 0; }
+table.mini.lc th { text-transform: none; letter-spacing: 0; font-size: 12px; }
+table.mini td.mono { font-family: var(--font-mono); }
+.tw { overflow-x: auto; }
+.subh { margin: 14px 0 6px; font: 600 12px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.subh:first-child { margin-top: 0; }
+.gtools { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 10px; }
+.gtools .mseg { width: auto; flex: 1 1 260px; }
+.gtools select { width: auto; min-width: 110px; }
+.tmrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin: 6px 0 0; font-size: 14px; }
+.tmrow input { width: 80px; font: 500 14px var(--font-mono); padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.pre { margin: 0 0 14px; }
+@media (max-width: 560px) { table.mini { font-size: 11.5px; } table.mini th, table.mini td { padding: 5px 4px; white-space: normal; } }
+
+.cs { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line); padding: 0; cursor: pointer; position: relative; box-shadow: inset 0 -4px 6px rgba(0,0,0,.28), inset 0 3px 4px rgba(255,255,255,.35); }
+.cs[aria-pressed="true"] { border-color: var(--ink); outline: 2px solid var(--disc); outline-offset: 1px; }
+.cs:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.cs.nonec { background: repeating-linear-gradient(45deg, transparent 0 4px, var(--line) 4px 5px); box-shadow: none; }
+.bandrow { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 6px 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.bandrow:first-child { border-top: 0; }
+.bandrow > b { font-size: 13px; font-weight: 600; }
+.bandrow > b small { display: block; font: 500 11.5px var(--font-mono); color: var(--ink-2); }
+.swlist { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 560px) { .bandrow { grid-template-columns: minmax(0, 1fr); } }
+.inrow { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; margin: 0 0 12px; }
+.inrow .field { margin: 0; flex: 1 1 150px; }
+.inrow input[type=text] { width: 100%; font: 500 15px/1.2 var(--font-mono); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.bigval { font: 700 clamp(26px, 5vw, 38px)/1.1 var(--font-display); font-stretch: 85%; letter-spacing: -0.01em; }
+.bigval small { font: 500 clamp(14px, 2.4vw, 18px) var(--font-mono); color: var(--ink-2); margin-left: 8px; }
+.resrow { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: baseline; margin: 12px 0 4px; }
+.good { color: var(--ok); font-weight: 600; } .bad { color: var(--vr); font-weight: 600; }
+.stage svg text { font-family: var(--font-mono); }
+.stage > svg { max-width: 900px; margin: 0 auto; }
+.stage .key { color: #c6d6dd; }
+.explain:empty { display: none; }
+.kv.txt { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+.kv.txt > div { flex-direction: column; align-items: flex-start; gap: 2px; }
+.kv.txt dd { text-align: left; font: 400 14px/1.4 var(--font-body); }
+#btab th:nth-child(2), #btab td:nth-child(2), #btab th:nth-child(3), #btab td:nth-child(3) { text-align: left; }
+.key { margin: 10px 14px 12px; padding-left: 22px; font-size: 13.5px; color: var(--ink-2); } .key li { margin: 2px 0; } .key li::marker { color: var(--disc); font-weight: 700; }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); }
+
+.bar { display: grid; gap: 10px 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); align-items: end; }
+.bar .field { margin: 0; }
+.bar input[type=time], .bar input[type=date], .bar input[type=text], .bar input[type=number] { width: 100%; font: 500 14px var(--font-mono); padding: 8px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.bar2 { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+.bar2 .btn { padding: 6px 10px; min-height: 34px; font-size: 13px; }
+.sky { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: manipulation; cursor: crosshair; }
+.tgl { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.tgl .btn { padding: 5px 10px; min-height: 32px; font-size: 12.5px; }
+.infobox { margin: 10px 0 0; padding: 10px 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; font-size: 14px; min-height: 44px; }
+.infobox b { color: var(--disc); }
+.three { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 10px; margin: 10px 0; }
+.three > div { padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }
+.three small { display: block; font: 600 11px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.three b { display: block; font: 600 17px var(--font-display); font-stretch: 90%; margin-top: 2px; }
+.three i { display: block; font-style: normal; font-size: 12.5px; color: var(--ink-2); margin-top: 2px; }
+table.nk { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.nk th, table.nk td { padding: 6px 8px; border-top: 1px solid var(--line); text-align: left; vertical-align: top; }
+table.nk th { font: 600 11.5px var(--font-body); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); border-top: 0; white-space: nowrap; }
+table.nk td.n { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.nk tr.sel td { background: var(--accent-soft); font-weight: 600; }
+table.nk tr.clk { cursor: pointer; }
+table.nk tr.clk:hover td { background: var(--panel-2); }
+table.nk .dv { font-size: 12px; color: var(--ink-2); display: block; }
+.pgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 860px) { .pgrid { grid-template-columns: minmax(0, 1fr); } }
+.legendk { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 8px 0 0; font-size: 13px; color: var(--ink-2); }
+.legendk i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+.tw { overflow-x: auto; }
+.yr { display: grid; grid-template-columns: minmax(0, 1fr) 110px; gap: 10px; align-items: center; }
+.cvwrap.scrollx { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.scrollnote { display: none; margin: 6px 0 0; }
+@media (max-width: 760px) {
+  #cv1 { width: 600px; max-width: none; }
+  #cv2, #cv3, #cv4 { width: 720px; max-width: none; }
+  .scrollnote { display: block; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="simulate" class="at-sec" style="margin-top:0">
+  <header class="top">
+    <p class="kicker">Astronomy · The solar system</p>
+    <h1>The motion of the Earth’s magnetic axis</h1>
+    <p class="lede">The axis of the Earth’s magnetic dipole is not fixed. From the three largest numbers of the International Geomagnetic Reference Field, listed every five years from 1900 to 2025, this page works out where the dipole’s axis comes out of the Earth, how much it is tilted from the spin axis, and how strong the dipole is, and lets you follow the change. It also shows how slowly this pole moves compared with the “north magnetic pole” that a compass seeks, and why drawing a straight line through the weakening is not a forecast of a flip.</p>
+  </header>
+
+  <div class="stack" style="margin-top:16px">
+
+    <section class="panel" aria-labelledby="h-1">
+      <div class="ph"><h2 id="h-1" class="eyebrow">1 · The pole on a map of the Arctic</h2></div>
+      <div class="gtools">
+        <div class="field" style="margin:0;flex:1 1 300px"><label for="kyr">Year: <b id="kyro"></b></label><input id="kyr" class="slider" type="range" min="1900" max="2030" step="0.5" value="2025" style="grid-column:auto"></div>
+        <button type="button" class="btn primary" id="kplay" aria-pressed="false">Play from the year chosen</button>
+        <button type="button" class="btn" id="kgo">Go to 2025</button>
+      </div>
+      <div class="gtools"><div class="mseg" id="kzoom" role="group" aria-label="How much of the Arctic to show" style="flex:1 1 360px"></div></div>
+      <div class="tgl" id="ktg" role="group" aria-label="What to draw"></div>
+      <div class="three" id="k1big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv1" aria-label="Map of the Arctic with the path of the geomagnetic pole"></canvas></div></div>
+      <p class="hint scrollnote">The map is wide: slide it sideways.</p>
+      <p class="explain">The map looks down on the north pole; the circles are latitudes and the straight lines meridians. The yellow line is the place where the axis of the Earth’s dipole comes out of the Earth in the northern hemisphere, the <b>geomagnetic north pole</b>, worked out for every fifth year from 1900 to 2025 and carried to 2030 with the rate of change that the field model gives for those years. In 125 years it has moved only a little: closer to the geographic pole, and slightly westward. The orange diamond is something else: the <b>north magnetic pole</b>, the point where the real, whole field points straight down. In 2025 the two are about 1400 km apart on the ground. Use the three views: the wide one shows the Arctic, the middle one both poles and the path, and the close one only the yellow path.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-2">
+      <div class="ph"><h2 id="h-2" class="eyebrow">2 · The numbers behind the motion</h2></div>
+      <div class="gtools"><div class="field" style="margin:0;flex:1 1 320px"><label for="kq">Quantity to plot</label><select id="kq"></select></div></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv2" aria-label="The chosen quantity against the year"></canvas></div></div>
+      <p class="hint scrollnote">The chart is wide: slide it sideways.</p>
+      <dl class="kv" id="kv2"></dl>
+      <div class="subh">All the epochs (click a row to go to that year)</div>
+      <div class="tw" style="max-height:420px;overflow-y:auto"><table class="nk" id="tb2"></table></div>
+      <p class="explain">Three numbers describe the whole dipole. g<sub>10</sub> is the part along the spin axis, and is much the largest; g<sub>11</sub> and h<sub>11</sub> are the two parts across it, along the meridian of the Greenwich and that of 90° east. The size of the dipole is the root of the sum of their squares, B<sub>0</sub> = √(g<sub>10</sub>² + g<sub>11</sub>² + h<sub>11</sub>²), and the direction of its axis is fixed by their ratios. All three are in nanotesla in the table. The tilt of the axis from the spin axis is arccos(−g<sub>10</sub> ÷ B<sub>0</sub>). In these 125 years the dipole has become weaker and also more nearly upright.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-3">
+      <div class="ph"><h2 id="h-3" class="eyebrow">3 · How fast does it move?</h2></div>
+      <div class="three" id="k3big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv3" aria-label="Speed of the geomagnetic pole in each five-year interval"></canvas></div></div>
+      <p class="hint scrollnote">The chart is wide: slide it sideways.</p>
+      <p class="explain" id="ex3"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-4">
+      <div class="ph"><h2 id="h-4" class="eyebrow">4 · Why a straight line is not a forecast</h2></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv4" aria-label="Dipole strength with a fitted straight line extended into the future"></canvas></div></div>
+      <p class="hint scrollnote">The chart is wide: slide it sideways.</p>
+      <dl class="kv" id="kv4"></dl>
+      <p class="explain">You will sometimes hear that “the field has been weakening for 150 years, so it will soon be gone or flip”. The red line shows what that argument amounts to if taken literally: the dipole’s strength has fallen by about six per cent per century, and a ruler laid over the data reaches zero some 1500 years from now. That is arithmetic, not physics. The real field has varied irregularly in the past, the dipole is only part of it, and the best-known way to learn how fast and how often it changes is the rock record, not a 125-year line. The reversals that are known took thousands of years (from memory). Note also that the last five years show a slower rate than the long-term average; draw your own line, and see how much it depends on which years you use.</p>
+    </section>
+  </div>
+</section>
+
+
+<section id="theory" class="at-sec">
+  <div class="at-sec-h"><h2>Theory</h2><span>How three numbers fix the dipole’s axis, what the table of 1900 to 2025 shows, why the geomagnetic pole and the north magnetic pole are different points, and what a trend line can and cannot tell</span></div>
+  <div class="panel theory"><div class="col">
+    <div class="callout" style="margin-top:0"><b>How to read this section.</b> Section 1 shows how the position of the pole and the strength of the dipole follow from three coefficients. Section 2 reads the table of the field model. Section 3 separates the two poles. Section 4 is about why the field changes at all and Section 5 about the “weakening” and the reversals. Section 6 is what the page leaves out. The coefficients are those of the <b>International Geomagnetic Reference Field</b> (IGRF-14), read from the table of the National Centers for Environmental Information through a web summary (the 2025 row agrees with the row I used in the magnetosphere page, which came from a different source). The speeds of the north magnetic pole are those of the British Geological Survey; the geomagnetic pole of 2025 and its tilt are NOAA’s. A value marked <b>from memory</b> was not checked against a source in this session.</div>
+
+    <h3>1. Three numbers fix the dipole</h3>
+    <p>The magnetic field of the Earth outside the Earth can be written as the sum of terms of increasing complexity, labelled by two numbers, the degree n and the order m: n = 1 is the <b>dipole</b>, n = 2 the <b>quadrupole</b>, and so on. Each term has a <b>Gauss coefficient</b>, called g or h, in nanotesla. The dipole has just three: <b>g<sub>10</sub></b>, <b>g<sub>11</sub></b> and <b>h<sub>11</sub></b>. The dipole’s part of the potential, from which the field follows, is V = (a³ ÷ r²) [ g<sub>10</sub> cos θ + (g<sub>11</sub> cos φ + h<sub>11</sub> sin φ) sin θ ], where a = 6371.2 km is the reference radius of the model, θ the colatitude and φ the longitude. This has the form (a³ ÷ r²) (<b>q</b> · r̂) of a dipole, with the vector <b>q</b> = (g<sub>11</sub>, h<sub>11</sub>, g<sub>10</sub>) in the (x, y, z) directions of the Greenwich meridian, the meridian of 90° east and the spin axis. So the three numbers are the three components of one vector, and everything about the dipole follows from it:</p>
+    <div class="eq"><b>B<sub>0</sub> = √(g<sub>10</sub>² + g<sub>11</sub>² + h<sub>11</sub>²)</b> &nbsp;&nbsp; m = <span class="fr"><span>4π a³ B<sub>0</sub></span><span>µ<sub>0</sub></span></span> &nbsp;&nbsp; <b>sin φ<sub>p</sub> = − g<sub>10</sub> ÷ B<sub>0</sub></b> &nbsp;&nbsp; <b>λ<sub>p</sub> = atan2 (−h<sub>11</sub>, −g<sub>11</sub>)</b> &nbsp;&nbsp; tilt = 90° − φ<sub>p</sub></div>
+    <p>B<sub>0</sub> is the field at the equator of the surface that the dipole alone would give, m the dipole moment, and (φ<sub>p</sub>, λ<sub>p</sub>) the latitude and longitude of the <b>geomagnetic north pole</b>, the point where the axis of the dipole comes out in the north. The minus signs are there because the field points <em>into</em> the Earth at that pole, and g<sub>10</sub> is negative: the vector q points mostly south, and the pole is where the opposite direction meets the surface. <b>Worked example, 2025.0:</b> g<sub>10</sub> = −29,350.0, g<sub>11</sub> = −1,410.3, h<sub>11</sub> = 4,545.5 nT. B<sub>0</sub> = √(8.614 × 10⁸ + 1.989 × 10⁶ + 2.066 × 10⁷) = 29,733 nT; sin φ<sub>p</sub> = 29,350 ÷ 29,733 = 0.98712, φ<sub>p</sub> = <b>80.79° N</b>; λ<sub>p</sub> = atan2(−4545.5, 1410.3) = <b>−72.76°</b>, that is 72.76° W; the tilt is 9.21°; m = 7.69 × 10²² A m². NOAA’s own value for the 2025.0 geomagnetic pole is 80.85° N (a <em>geodetic</em> latitude, which differs from the geocentric one used here by a few hundredths of a degree at this latitude), 72.76° W, with the axis inclined 9.21° to the rotation axis. The page and NOAA agree.</p>
+
+    <h3>2. What the table shows</h3>
+    <p>The IGRF is a mathematical model of the field, revised every five years (a “generation” is valid for an interval of five years starting at its epoch: for the fourteenth, from 1 January 2025 to 1 January 2030). It also gives, for the next five years, the rate at which each coefficient is changing, the <b>secular variation</b>: for the 2025–30 interval, +12.6 nT/yr for g<sub>10</sub>, +10.0 nT/yr for g<sub>11</sub> and −21.5 nT/yr for h<sub>11</sub>. The page uses it for the years after 2025 (a forecast: g<sub>10</sub> = −29,287 nT, g<sub>11</sub> = −1,360.3 nT and h<sub>11</sub> = 4,438.0 nT for 2030.0, which give B<sub>0</sub> = 29,653 nT and a pole at 80.99° N, 72.96° W). Between the five-year epochs, the page interpolates linearly. The older epochs rest on far fewer measurements than the recent ones (<b>from memory</b>), so the 1900 values should be treated with more caution than the 2025 ones.</p>
+    <p>Worked out by the page from the table:</p>
+    <ul>
+      <li><b>Strength.</b> B<sub>0</sub> fell from 32,176 nT in 1900 to 29,733 nT in 2025, a decrease of 2443 nT or <b>7.6 %</b>, which is 6.1 % per century. The moment fell from 8.32 to 7.69 × 10²² A m².</li>
+      <li><b>Tilt.</b> It rose slightly from 11.39° (1900) to 11.54° (1955) and then fell, to <b>9.21°</b> in 2025; so the geomagnetic pole is now 9.21° from the geographic pole, against 11.39° in 1900: 1024 km against 1266 km on the ground, at 111.2 km per degree.</li>
+      <li><b>Path.</b> The geomagnetic pole was at 78.61° N, 68.79° W in 1900 and is at 80.79° N, 72.76° W in 2025, a displacement along the ground of <b>254 km</b> in 125 years, an average of <b>2.0 km per year</b>. It hardly moved before 1945 (under 1 km per year), then speeded up: 1.4 to 1.9 km per year in 1945–70, 3 to 5 km per year in 1975–2005 and a peak of 6.8 km per year in 2010–15, after which the model has it slowing (4.5 km per year in 2020–25), as panel 3 shows.</li>
+    </ul>
+
+    <h3>3. Two different “north poles”</h3>
+    <p>The <b>geomagnetic pole</b> is the end of the dipole’s axis: an idealisation, computed from the three coefficients above. The <b>north magnetic pole</b>, or <b>dip pole</b>, is where the whole field, dipole and the rest, points straight down. A compass needle and a navigator care about the second; the first is the pole that organises the aurora and the radiation belts. For 2025 the World Magnetic Model puts the dip pole at <b>85.762° N, 139.298° E</b> (NOAA), about 1450 km from the geomagnetic pole at 80.79° N, 72.76° W (great-circle distance, computed by the page), on the other side of the geographic pole.</p>
+    <p>The dip pole’s speed is known from surveys and models. The British Geological Survey gives about 10 km per year on average from 1600 to 1990, a record of up to 55 km per year in the 2000s, about 50 km per year in 2019, and about 35 km per year over the five years before its latest update, and says it has been moving towards Siberia after about 400 years in Canada. NOAA’s survey figure is “approximately 55 km per year” north-north-west. By comparison, the dipole pole of the page moved at most about 7 km per year in any five-year interval since 1900, because the non-dipole parts of the field vary faster than the dipole does (<b>from memory</b>); panel 3 draws the dipole’s speed against the three speeds of the dip pole.</p>
+
+    <h3>4. Why the poles move</h3>
+    <p>The magnetic field is generated in the Earth’s liquid outer core by the flow of molten iron, and as the flow changes the field changes (<b>from memory</b>). The slow change of the field over years to centuries is the <b>secular variation</b>. Because the flow is not directly observed, the models extrapolate from recent measurements, which is why the IGRF is revised every five years and why a forecast, such as the dashed part of the path, is only reliable for a few years. Navigation systems that need the field’s direction, such as the compasses in phones and aircraft, use models of this kind and update them regularly (<b>from memory</b>).</p>
+
+    <h3>5. “Weakening” and reversals</h3>
+    <p>The dipole’s strength has fallen by 7.6 % in 125 years and is now falling at about 14 nT per year (from 2020 to 2025: (29,733 − 29,805) ÷ 5 = −14.3 nT per year), a little more slowly than the long-term average of 19.6 nT per year. Panel 4 draws what a ruler laid over the data gives. A least-squares straight line through the 26 epochs has a slope of −19.6 nT/yr and reaches zero in the year 3539, about 1500 years from now. This is not a prediction: a trend measured over 125 years says nothing reliable about the next thousand. Two sets of facts are known from other sources (<b>from memory</b>): the dipole has reversed many times in the past, the last complete reversal being about 780,000 years ago, and each reversal took thousands of years; and records from rocks and sediments show that the strength has varied a great deal. Neither is evidence that a reversal has begun now. The test for a claim of this kind is to ask which data it uses and over how long.</p>
+
+    <h3>6. What the page leaves out</h3>
+    <ul>
+      <li>The page uses only the three dipole coefficients. The field at the surface also has the quadrupole, octupole and higher terms, which are why the dip pole is not at the geomagnetic pole, and which change faster; they are not in the table.</li>
+      <li>The path is interpolated linearly between epochs five years apart, so the wiggles of a year or two are not shown. The older epochs rest on far less data than the new ones.</li>
+      <li>The dip pole is shown only for 2025; its earlier positions are not in the table used here, so panel 3 compares speeds only, quoted from the British Geological Survey.</li>
+      <li>The 2025–30 forecast is the model’s own, valid for the five years only.</li>
+      <li>The page does not show the declination at a place, nor any prediction for any other year; those need the full field model.</li>
+    </ul>
+  </div></div>
+</section>
+
+
+<section id="formulae" class="at-sec">
+  <div class="at-sec-h"><h2>Formulae</h2><span>Everything from the theory, ready for use</span></div>
+  <div class="panel"><div class="col">
+    <div class="tw">
+      <table class="fsheet">
+        <thead><tr><th>Quantity</th><th>Formula</th></tr></thead>
+        <tbody>
+          <tr class="grp"><td colspan="2">From the three coefficients</td></tr>
+          <tr><td>Strength of the dipole</td><td>B<sub>0</sub> = √(g<sub>10</sub>² + g<sub>11</sub>² + h<sub>11</sub>²); &nbsp; 2025: 29,733 nT</td></tr>
+          <tr><td>Dipole moment</td><td>m = 4π a³ B<sub>0</sub> ÷ µ<sub>0</sub>; &nbsp; a = 6371.2 km; &nbsp; 2025: 7.69 × 10²² A m²</td></tr>
+          <tr><td>Geomagnetic north pole</td><td>sin φ<sub>p</sub> = −g<sub>10</sub> ÷ B<sub>0</sub>; &nbsp; λ<sub>p</sub> = atan2(−h<sub>11</sub>, −g<sub>11</sub>); &nbsp; 2025: 80.79° N, 72.76° W</td></tr>
+          <tr><td>Tilt of the axis</td><td>tilt = 90° − φ<sub>p</sub> = arccos(−g<sub>10</sub> ÷ B<sub>0</sub>); &nbsp; 2025: 9.21°</td></tr>
+          <tr><td>The dipole vector</td><td>q = (g<sub>11</sub>, h<sub>11</sub>, g<sub>10</sub>) along the Greenwich meridian, the 90° E meridian and the spin axis; &nbsp; V = (a³ ÷ r²) q · r̂</td></tr>
+          <tr class="grp"><td colspan="2">Changes with time</td></tr>
+          <tr><td>Between epochs (linear)</td><td>g(t) = g<sub>i</sub> + (t − t<sub>i</sub>) ÷ 5 × (g<sub>i+1</sub> − g<sub>i</sub>), t in years</td></tr>
+          <tr><td>After 2025 (forecast)</td><td>g(t) = g(2025) + SV × (t − 2025) up to 2030; &nbsp; SV = +12.6, +10.0, −21.5 nT/yr for g<sub>10</sub>, g<sub>11</sub>, h<sub>11</sub></td></tr>
+          <tr><td>Change in percent</td><td>(B<sub>2</sub> ÷ B<sub>1</sub> − 1) × 100; &nbsp; 1900 to 2025: −7.6 %</td></tr>
+          <tr><td>Distance between two points</td><td>d = R arccos( sin φ<sub>1</sub> sin φ<sub>2</sub> + cos φ<sub>1</sub> cos φ<sub>2</sub> cos Δλ ); &nbsp; R = 6371.2 km; &nbsp; 1° ≈ 111.2 km</td></tr>
+          <tr><td>Speed of the pole</td><td>d ÷ 5 yr between two five-year epochs</td></tr>
+          <tr><td>Straight-line extension</td><td>B(t) = B(t<sub>1</sub>) + k (t − t<sub>1</sub>); &nbsp; zero at t = t<sub>1</sub> − B(t<sub>1</sub>) ÷ k; &nbsp; k = (B<sub>2</sub> − B<sub>1</sub>) ÷ (t<sub>2</sub> − t<sub>1</sub>)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div></div>
+</section>
+
+
+<section id="practice" class="at-sec">
+  <div class="at-sec-h"><h2>Practice</h2><span>Work them out, click the answer, or set the simulation above</span></div>
+  <div class="panel"><div id="quiz"></div></div>
+</section>
+
+<section id="credits" class="at-sec">
+  <div class="at-sec-h"><h2>Credits and sources</h2><span>What is used, where it comes from, and what is mine</span></div>
+  <div class="panel"><div class="col">
+    <ul>
+      <li><b>Coefficients.</b> The degree-one Gauss coefficients g<sub>10</sub>, g<sub>11</sub>, h<sub>11</sub> at the five-year epochs 1900.0 to 2025.0, and the secular variation for 2025 to 2030, are those of the 14th generation of the International Geomagnetic Reference Field (IAGA), as listed in the coefficient file served by the NOAA National Centers for Environmental Information (igrf14coeffs.txt). I read the table through a web summary, so a transcription error in one of the 78 numbers is possible; the 2025.0 row agrees with the row obtained earlier from a second source, and the poles and tilt computed from it agree with NOAA’s published values.</li>
+      <li><b>Poles.</b> NOAA National Centers for Environmental Information: the geomagnetic pole of 2025.0 (80.85° N geodetic, 72.76° W, the axis inclined 9.21° to the spin axis) and the north magnetic pole of the World Magnetic Model 2025 (85.762° N, 139.298° E; about 55 km per year in the latest survey). British Geological Survey: speeds of the north magnetic pole (about 10 km per year from 1600 to 1990, up to 55 km per year in the 2000s, about 50 km per year in 2019, about 35 km per year recently) and the direction towards Siberia.</li>
+      <li><b>From memory.</b> The generation of the field in the outer core; that the older epochs have less data behind them; that the non-dipole terms change faster; the reversals (last about 780,000 years ago, thousands of years long); the use of field models in navigation. These are marked in the text.</li>
+      <li><b>Mine.</b> The text, the drawings, the projection, the interpolation, the straight-line fit and the problems are original. All the derived numbers (tilts, pole positions, moments, speeds, the 2030 forecast, the year at which the line reaches zero) were computed by the page’s code and were also computed outside the page; they are not taken from a published table. The positions of the places on the map (Thule, Alert, Resolute, Longyearbyen) are from memory.</li>
+    </ul>
+  </div></div>
+</section>
+
+</div>
+<script src="atlas.js"></script>
+<script>
+/* data.js: degree-1 Gauss coefficients of the IGRF (g10, g11, h11, nT) at five-year epochs, 1900.0 to 2025.0, and the 2025-30 secular variation (nT per year) */
+window.MXD = {
+  RE: 6371.2, MU0: 1.25663706212e-6,
+  EP: [1900, 1905, 1910, 1915, 1920, 1925, 1930, 1935, 1940, 1945, 1950, 1955, 1960, 1965, 1970, 1975, 1980, 1985, 1990, 1995, 2000, 2005, 2010, 2015, 2020, 2025],
+  G10: [-31543, -31464, -31354, -31212, -31060, -30926, -30805, -30715, -30654, -30594, -30554, -30500, -30421, -30334, -30220, -30100, -29992, -29873, -29775, -29692, -29619.4, -29554.63, -29496.57, -29441.46, -29403.41, -29350.0],
+  G11: [-2298, -2298, -2297, -2306, -2317, -2318, -2316, -2306, -2292, -2285, -2250, -2215, -2169, -2119, -2068, -2013, -1956, -1905, -1848, -1784, -1728.2, -1669.05, -1586.42, -1501.77, -1451.37, -1410.3],
+  H11: [5922, 5909, 5898, 5875, 5845, 5817, 5808, 5812, 5821, 5810, 5815, 5820, 5791, 5776, 5737, 5675, 5604, 5500, 5406, 5306, 5186.1, 5077.99, 4944.26, 4795.99, 4653.35, 4545.5],
+  SV: [12.6, 10.0, -21.5],
+  DIP2025: [85.762, 139.298],     // north magnetic (dip) pole, WMM 2025, NOAA
+  PLACES: [['Thule (Qaanaaq), Greenland', 77.47, -69.23], ['Alert, Nunavut', 82.50, -62.35], ['Resolute, Nunavut', 74.70, -94.83], ['Longyearbyen, Svalbard', 78.22, 15.65], ['North geographic pole', 90, 0]]
+};
+
+
+</script>
+<script>
+/* ui1.js: the dipole through time (IGRF degree-1 terms), four panels */
+(function () {
+  'use strict';
+  var D = window.MXD, MINUS = '−', D2R = Math.PI / 180, R2D = 180 / Math.PI;
+  var $ = function (id) { return document.getElementById(id); };
+  var U = window.MXU = { panels: [], $: $ };
+  var FONT = '"IBM Plex Mono", ui-monospace, monospace';
+  var s = U.s = { yr: 2025, zoom: 'mid', q: 'B', play: false, show: { path: true, dip: true, places: true } };
+  function f(x, d) { var v = Math.abs(x) < 5e-13 ? 0 : x; return v.toFixed(d).replace('-', MINUS); }
+  U.f = f;
+  U.cvs = function (id, w, h) {
+    var c = $(id), dpr = Math.min(2, window.devicePixelRatio || 1);
+    c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); c.style.aspectRatio = w + ' / ' + h; c.style.maxWidth = w + 'px';
+    var g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { c: c, g: g, w: w, h: h };
+  };
+  U.txt = function (g, t, x, y, size, col, al, w) { g.font = (w || 500) + ' ' + size + 'px ' + FONT; g.fillStyle = col; g.textAlign = al || 'left'; g.textBaseline = 'middle'; g.fillText(t, x, y); };
+  U.three = function (id, rows) { $(id).innerHTML = rows.map(function (r) { return '<div><small>' + r[0] + '</small><b>' + r[1] + '</b><i>' + r[2] + '</i></div>'; }).join(''); };
+  U.kv = function (id, rows) { $(id).innerHTML = rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join(''); };
+  U.seg = function (host, items, cur, on) {
+    host.innerHTML = '';
+    items.forEach(function (it) {
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = it[1]; b.setAttribute('aria-pressed', it[0] === cur ? 'true' : 'false');
+      b.addEventListener('click', function () { on(it[0]); });
+      host.appendChild(b);
+    });
+  };
+  U.segSet = function (host, items, cur) { Array.prototype.forEach.call(host.children, function (c, k) { c.setAttribute('aria-pressed', items[k][0] === cur ? 'true' : 'false'); }); };
+  U.ticks = function (lo, hi, n) {
+    var span = hi - lo, raw = span / n, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p, st = (m < 1.5 ? 1 : m < 3 ? 2 : m < 7 ? 5 : 10) * p, out = [];
+    for (var v = Math.ceil(lo / st - 1e-9) * st; v <= hi + 1e-9; v += st) out.push(+v.toPrecision(12));
+    return out;
+  };
+
+  /* ---------- the dipole at a given year ---------- */
+  var M = U.M = {};
+  M.coef = function (yr) {
+    var E = D.EP, n = E.length, i;
+    if (yr >= E[n - 1]) { var dt = Math.min(5, yr - E[n - 1]); return [D.G10[n - 1] + D.SV[0] * dt, D.G11[n - 1] + D.SV[1] * dt, D.H11[n - 1] + D.SV[2] * dt]; }
+    yr = Math.max(E[0], yr); i = Math.min(n - 2, Math.floor((yr - E[0]) / 5)); var t = (yr - E[i]) / 5;
+    return [D.G10[i] + t * (D.G10[i + 1] - D.G10[i]), D.G11[i] + t * (D.G11[i + 1] - D.G11[i]), D.H11[i] + t * (D.H11[i + 1] - D.H11[i])];
+  };
+  M.axis = function (yr) {
+    var c = M.coef(yr), B = Math.sqrt(c[0] * c[0] + c[1] * c[1] + c[2] * c[2]), lat = Math.asin(-c[0] / B) * R2D, lon = Math.atan2(c[2], c[1]) * R2D + 180;
+    lon = ((lon + 180) % 360 + 360) % 360 - 180;
+    return { g10: c[0], g11: c[1], h11: c[2], B: B, lat: lat, lon: lon, tilt: 90 - lat, m: 4 * Math.PI * Math.pow(D.RE * 1000, 3) * B * 1e-9 / D.MU0 };
+  };
+  M.gc = function (la1, lo1, la2, lo2) {   // great-circle distance, km
+    var a = la1 * D2R, b = la2 * D2R, dl = (lo2 - lo1) * D2R, c = Math.sin(a) * Math.sin(b) + Math.cos(a) * Math.cos(b) * Math.cos(dl);
+    return Math.acos(Math.max(-1, Math.min(1, c))) * D.RE;
+  };
+  M.ep = D.EP.map(function (y) { return M.axis(y); });
+  M.speed = function (i) { var a = M.ep[i], b = M.ep[i + 1]; return M.gc(a.lat, a.lon, b.lat, b.lon) / 5; };   // km per year between epochs i and i+1
+  // least-squares line of B0 against year over 1900 to 2025
+  (function () { var n = D.EP.length, sx = 0, sy = 0, sxx = 0, sxy = 0; D.EP.forEach(function (y, i) { var b = M.ep[i].B; sx += y; sy += b; sxx += y * y; sxy += y * b; }); var k = (n * sxy - sx * sy) / (n * sxx - sx * sx), c = (sy - k * sx) / n; M.fit = { k: k, c: c, zero: -c / k }; })();
+
+  /* ---------- panel 1: the pole on a polar map ---------- */
+  var cv1, VIEWS = { wide: { c: [90, 0], z: 22 }, mid: { c: [90, 0], z: 13.5 }, close: { c: [79.7, -70.5], z: 3.2 } };
+  // azimuthal equidistant projection about (lat0, lon0), north up (at the pole, Greenwich is at the bottom)
+  function proj(lat, lon, V, cx, cy, pd) {
+    var p = lat * D2R, p0 = V.c[0] * D2R, dl = (lon - V.c[1]) * D2R, cc = Math.sin(p0) * Math.sin(p) + Math.cos(p0) * Math.cos(p) * Math.cos(dl), c = Math.acos(Math.max(-1, Math.min(1, cc)));
+    var k = c < 1e-9 ? 1 : c / Math.sin(c), x = k * Math.cos(p) * Math.sin(dl), y = k * (Math.cos(p0) * Math.sin(p) - Math.sin(p0) * Math.cos(p) * Math.cos(dl));
+    return [cx + x * R2D * pd, cy - y * R2D * pd];
+  }
+  function drawMap() {
+    var g = cv1.g, W = cv1.w, H = cv1.h, cx = W / 2, cy = H / 2, R = 262, V = VIEWS[s.zoom], z = V.z, pd = R / z, a = M.axis(s.yr), i, j;
+    var P = function (la, lo) { return proj(la, lo, V, cx, cy, pd); };
+    g.fillStyle = '#070C10'; g.fillRect(0, 0, W, H);
+    g.save(); g.beginPath(); g.arc(cx, cy, R, 0, 6.2832); g.clip(); g.fillStyle = '#0c141a'; g.fillRect(0, 0, W, H);
+    g.strokeStyle = 'rgba(160,190,205,0.16)'; g.lineWidth = 1;
+    var pst = s.zoom === 'wide' ? 5 : s.zoom === 'mid' ? 2 : 1, mst = s.zoom === 'close' ? 5 : 30;
+    for (var la = 60; la < 90; la += pst) { g.beginPath(); for (j = 0; j <= 180; j++) { var q = P(la, -180 + j * 2); if (j === 0) g.moveTo(q[0], q[1]); else g.lineTo(q[0], q[1]); } g.stroke(); }
+    for (var lo = -180; lo < 180; lo += mst) { g.beginPath(); for (j = 0; j <= 60; j++) { var q2 = P(60 + j * 0.5, lo); if (j === 0) g.moveTo(q2[0], q2[1]); else g.lineTo(q2[0], q2[1]); } g.stroke(); }
+    g.restore();
+    g.strokeStyle = 'rgba(160,190,205,0.4)'; g.beginPath(); g.arc(cx, cy, R, 0, 6.2832); g.stroke();
+    // labels of the parallels along the central meridian
+    for (la = 60; la < 90; la += pst) { var ql = P(la, V.c[1]); if (Math.hypot(ql[0] - cx, ql[1] - cy) < R - 8) U.txt(g, la + '° N', ql[0] + (s.zoom === 'close' ? 110 : 3), ql[1] - 6, 10.5, 'rgba(160,190,205,0.8)', 'left'); }
+    if (s.zoom !== 'close') [[0, '0°'], [90, '90° E'], [180, '180°'], [-90, '90° W']].forEach(function (m) { var l = m[0] * D2R; U.txt(g, m[1], cx + (R + 18) * Math.sin(l), cy + (R + 14) * Math.cos(l), 11.5, 'rgba(160,190,205,0.85)', 'center'); });
+    else U.txt(g, 'north is up; the circles are 1° of latitude apart, the straight lines 5° of longitude', cx, cy + R + 14, 11.5, 'rgba(160,190,205,0.85)', 'center');
+    function inside(p) { return Math.hypot(p[0] - cx, p[1] - cy) < R - 4; }
+    if (s.show.places) D.PLACES.forEach(function (pl) { var p = P(pl[1], pl[2]); if (pl[1] < 89.9 && inside(p)) { g.fillStyle = 'rgba(223,233,238,0.8)'; g.fillRect(p[0] - 2.5, p[1] - 2.5, 5, 5); U.txt(g, pl[0], p[0] + 7, p[1], 11, 'rgba(223,233,238,0.8)', 'left'); } });
+    var gp = P(90, 0); if (inside(gp)) { g.fillStyle = '#fff'; g.beginPath(); g.arc(gp[0], gp[1], 4, 0, 6.2832); g.fill(); U.txt(g, 'geographic pole', gp[0] + 8, gp[1] + 12, 11.5, '#fff', 'left', 600); }
+    if (s.show.dip) { var dp = P(D.DIP2025[0], D.DIP2025[1]); if (inside(dp)) { g.fillStyle = '#ff9f43'; g.save(); g.translate(dp[0], dp[1]); g.rotate(0.785); g.fillRect(-5, -5, 10, 10); g.restore(); U.txt(g, 'north magnetic (dip) pole 2025', dp[0] - 10, dp[1] - 14, 11.5, '#ff9f43', 'right', 600); U.txt(g, '85.76° N, 139.30° E', dp[0] - 10, dp[1] + 2, 11, '#ff9f43', 'right'); } }
+    if (s.show.path) {
+      g.beginPath(); for (i = 0; i < M.ep.length; i++) { var p = P(M.ep[i].lat, M.ep[i].lon); if (i === 0) g.moveTo(p[0], p[1]); else g.lineTo(p[0], p[1]); }
+      var e30 = M.axis(2030), p30 = P(e30.lat, e30.lon), p25 = P(M.ep[M.ep.length - 1].lat, M.ep[M.ep.length - 1].lon);
+      g.strokeStyle = '#ffd23f'; g.lineWidth = 2.2; g.stroke();
+      g.beginPath(); g.moveTo(p25[0], p25[1]); g.lineTo(p30[0], p30[1]); g.setLineDash([4, 4]); g.lineWidth = 1.6; g.stroke(); g.setLineDash([]);
+      var lab = s.zoom === 'close' ? 5 : 5;
+      var placed = []; [25, 20, 15, 10, 5, 0].forEach(function (ii) { var qq = P(M.ep[ii].lat, M.ep[ii].lon); if (inside(qq)) { g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(qq[0], qq[1], 3.4, 0, 6.2832); g.fill(); if (placed.every(function (pp) { return Math.hypot(pp[0] - qq[0], pp[1] - qq[1]) > 26; })) { placed.push(qq); U.txt(g, String(D.EP[ii]), qq[0] - 7, qq[1] + 2, 11, '#ffd23f', 'right'); } } });
+      if (inside(p30)) U.txt(g, '2030 (forecast)', p30[0] + 7, p30[1] - 7, 11, 'rgba(255,210,63,0.8)', 'left');
+    }
+    var cp = P(a.lat, a.lon); if (inside(cp)) { g.strokeStyle = '#5fd3a8'; g.lineWidth = 2.4; g.beginPath(); g.arc(cp[0], cp[1], 8, 0, 6.2832); g.stroke(); g.fillStyle = '#5fd3a8'; g.beginPath(); g.arc(cp[0], cp[1], 3, 0, 6.2832); g.fill(); }
+    U.txt(g, 'Yellow: the geomagnetic (dipole) pole 1900 to 2025. Green ring: the year chosen.', 10, 16, 12, '#dfe9ee', 'left', 600);
+    if (s.zoom !== 'close' && s.zoom !== 'mid') { /* nothing */ }
+  }
+  function info1() {
+    var a = M.axis(s.yr), a0 = M.ep[0], moved = M.gc(a0.lat, a0.lon, a.lat, a.lon);
+    $('kyro').textContent = f(s.yr, 1) + (s.yr > 2025 ? ' (forecast from the 2025–30 secular variation)' : '');
+    U.three('k1big', [
+      ['Geomagnetic north pole', f(a.lat, 2) + '° N', (a.lon < 0 ? f(-a.lon, 2) + '° W' : f(a.lon, 2) + '° E') + ', ' + f(a.tilt, 2) + '° from the geographic pole'],
+      ['Strength of the dipole', f(a.B / 1000, 2) + ' µT', 'field at the equator of the surface; moment ' + f(a.m / 1e22, 3) + ' × 10²² A m²'],
+      ['Moved since 1900', f(moved, 0) + ' km', 'by the axis’s end point; the dip pole’s speed is quoted in panel 3']
+    ]);
+  }
+  function wire1() {
+    cv1 = U.cvs('cv1', 640, 600);
+    var ky = $('kyr'); ky.addEventListener('input', function () { s.yr = +ky.value; U.draw(); });
+    var ZI = [['wide', 'Wide: down to 68° N'], ['mid', 'Poles and path: to 77° N'], ['close', 'Close on the geomagnetic pole']];
+    U.seg($('kzoom'), ZI, s.zoom, function (v) { s.zoom = v; U.draw(); });
+    var tg = [['path', 'Path of the pole'], ['dip', 'Dip pole 2025'], ['places', 'Places']];
+    tg.forEach(function (t) { var b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = t[1]; b.setAttribute('aria-pressed', 'true'); b.addEventListener('click', function () { s.show[t[0]] = !s.show[t[0]]; U.draw(); }); b.dataset.k = t[0]; $('ktg').appendChild(b); });
+    $('kplay').addEventListener('click', function () { s.play = !s.play; U.draw(); if (s.play) { last = 0; if (s.yr >= 2030) s.yr = 1900; requestAnimationFrame(loop); } });
+    $('kgo').addEventListener('click', function () { s.yr = 2025; U.draw(); });
+  }
+  var last = 0;
+  function loop(ts) { if (!s.play) return; if (!last) last = ts; var dt = Math.min(0.1, (ts - last) / 1000); last = ts; s.yr += dt * 12; if (s.yr >= 2030) { s.yr = 2030; s.play = false; } U.draw(); if (s.play) requestAnimationFrame(loop); }
+  U.panels.push(function () {
+    if (!cv1) wire1();
+    $('kyr').value = s.yr; U.segSet($('kzoom'), [['wide'], ['mid'], ['close']], s.zoom);
+    Array.prototype.forEach.call($('ktg').children, function (b) { b.setAttribute('aria-pressed', s.show[b.dataset.k] ? 'true' : 'false'); });
+    $('kplay').textContent = s.play ? 'Pause' : 'Play from the year chosen'; $('kplay').setAttribute('aria-pressed', s.play ? 'true' : 'false');
+    drawMap(); info1();
+  });
+
+  /* ---------- panel 2: how the numbers change ---------- */
+  var cv2, QS = [
+    ['B', 'Dipole strength B0 (nT)', function (a) { return a.B; }, 0],
+    ['m', 'Dipole moment (10²² A m²)', function (a) { return a.m / 1e22; }, 3],
+    ['tilt', 'Tilt of the axis (°)', function (a) { return a.tilt; }, 2],
+    ['lat', 'Pole latitude (° N)', function (a) { return a.lat; }, 2],
+    ['lon', 'Pole longitude (° E, negative = west)', function (a) { return a.lon; }, 2],
+    ['g10', 'Coefficient g₁0 (nT)', function (a) { return a.g10; }, 1],
+    ['g11', 'Coefficient g11 (nT)', function (a) { return a.g11; }, 1],
+    ['h11', 'Coefficient h11 (nT)', function (a) { return a.h11; }, 1]
+  ];
+  U.QS = QS;
+  function drawQ() {
+    var q = QS.filter(function (x) { return x[0] === s.q; })[0], g = cv2.g, W = cv2.w, H = cv2.h, ml = 74, mr = 18, mt = 30, mb = 34, pw = W - ml - mr, ph = H - mt - mb;
+    var ys = M.ep.map(q[2]), e30 = q[2](M.axis(2030)), lo = Math.min.apply(null, ys.concat([e30])), hi = Math.max.apply(null, ys.concat([e30])), pad = (hi - lo) * 0.12 || 1; lo -= pad; hi += pad;
+    var X = function (y) { return ml + (y - 1900) / 130 * pw; }, Y = function (v) { return mt + ph - (v - lo) / (hi - lo) * ph; };
+    g.fillStyle = '#070C10'; g.fillRect(0, 0, W, H);
+    g.strokeStyle = 'rgba(160,190,205,0.16)'; g.lineWidth = 1;
+    U.ticks(lo, hi, 5).forEach(function (v) { g.beginPath(); g.moveTo(ml, Y(v)); g.lineTo(W - mr, Y(v)); g.stroke(); U.txt(g, f(v, q[3] > 1 ? 1 : q[3]).replace(/\B(?=(\d{3})+(?!\d))/g, ','), ml - 6, Y(v), 11.5, 'rgba(160,190,205,0.85)', 'right'); });
+    for (var y = 1900; y <= 2030; y += 10) { g.beginPath(); g.moveTo(X(y), mt); g.lineTo(X(y), mt + ph); g.stroke(); if (y % 20 === 0 || y === 2030) U.txt(g, String(y), X(y), mt + ph + 14, 11.5, 'rgba(160,190,205,0.85)', 'center'); }
+    g.beginPath(); ys.forEach(function (v, i) { var x = X(D.EP[i]); if (i === 0) g.moveTo(x, Y(v)); else g.lineTo(x, Y(v)); }); g.strokeStyle = '#ffd23f'; g.lineWidth = 2.2; g.stroke();
+    g.beginPath(); g.moveTo(X(2025), Y(ys[ys.length - 1])); g.lineTo(X(2030), Y(e30)); g.setLineDash([4, 4]); g.stroke(); g.setLineDash([]);
+    ys.forEach(function (v, i) { g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(X(D.EP[i]), Y(v), 3, 0, 6.2832); g.fill(); });
+    var cur = q[2](M.axis(s.yr)); g.strokeStyle = '#5fd3a8'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(X(s.yr), mt); g.lineTo(X(s.yr), mt + ph); g.stroke();
+    g.fillStyle = '#5fd3a8'; g.beginPath(); g.arc(X(s.yr), Y(cur), 6, 0, 6.2832); g.fill();
+    U.txt(g, q[1] + ': points are the IGRF five-year epochs; dashed: 2025 to 2030 forecast', 10, 14, 12, '#dfe9ee', 'left', 600);
+  }
+  function table2() {
+    var h = '<tr><th>Year</th><th style="text-align:right">g₁0 (nT)</th><th style="text-align:right">g11 (nT)</th><th style="text-align:right">h11 (nT)</th><th style="text-align:right">B0 (nT)</th><th style="text-align:right">Moment (10²² A m²)</th><th style="text-align:right">Tilt</th><th style="text-align:right">Pole</th></tr>';
+    D.EP.forEach(function (y, i) { var a = M.ep[i]; h += '<tr class="clk' + (Math.abs(s.yr - y) < 2.5 ? ' sel' : '') + '" data-y="' + y + '"><td class="n" style="text-align:left">' + y + '</td><td class="n">' + f(a.g10, 1) + '</td><td class="n">' + f(a.g11, 1) + '</td><td class="n">' + f(a.h11, 1) + '</td><td class="n">' + f(a.B, 0) + '</td><td class="n">' + f(a.m / 1e22, 3) + '</td><td class="n">' + f(a.tilt, 2) + '°</td><td class="n">' + f(a.lat, 2) + '° N, ' + f(Math.abs(a.lon), 2) + '° ' + (a.lon < 0 ? 'W' : 'E') + '</td></tr>'; });
+    $('tb2').innerHTML = h; Array.prototype.forEach.call($('tb2').querySelectorAll('tr.clk'), function (tr) { tr.addEventListener('click', function () { s.yr = +tr.dataset.y; U.draw(); }); });
+  }
+  U.panels.push(function (light) {
+    if (!cv2) { cv2 = U.cvs('cv2', 900, 380); var sel = $('kq'); QS.forEach(function (x) { var o = document.createElement('option'); o.value = x[0]; o.textContent = x[1]; sel.appendChild(o); }); sel.addEventListener('change', function () { s.q = sel.value; U.draw(); }); }
+    $('kq').value = s.q; drawQ(); if (!light) table2();
+    var a = M.axis(s.yr), a0 = M.ep[0], a1 = M.ep[M.ep.length - 1];
+    U.kv('kv2', [['Change of B0 from 1900 to 2025', f((a1.B / a0.B - 1) * 100, 1) + ' % (' + f((a1.B / a0.B - 1) * 100 / 1.25, 1) + ' % per century)'], ['Change of the tilt from 1900 to 2025', f(a0.tilt, 2) + '° → ' + f(a1.tilt, 2) + '°'], ['Value at the chosen year', f(a.B, 0) + ' nT, tilt ' + f(a.tilt, 2) + '°']]);
+  });
+
+  /* ---------- panel 3: how fast does the pole move? ---------- */
+  var cv3;
+  function drawSpeed() {
+    var g = cv3.g, W = cv3.w, H = cv3.h, ml = 56, mr = 18, mt = 30, mb = 34, pw = W - ml - mr, ph = H - mt - mb, ymax = 60, n = D.EP.length - 1;
+    var X = function (y) { return ml + (y - 1900) / 125 * pw; }, Y = function (v) { return mt + ph - v / ymax * ph; };
+    g.fillStyle = '#070C10'; g.fillRect(0, 0, W, H);
+    g.strokeStyle = 'rgba(160,190,205,0.16)'; g.lineWidth = 1; [0, 10, 20, 30, 40, 50, 60].forEach(function (v) { g.beginPath(); g.moveTo(ml, Y(v)); g.lineTo(W - mr, Y(v)); g.stroke(); U.txt(g, String(v), ml - 6, Y(v), 11.5, 'rgba(160,190,205,0.85)', 'right'); });
+    for (var y = 1900; y <= 2025; y += 25) U.txt(g, String(y), X(y), mt + ph + 14, 11.5, 'rgba(160,190,205,0.85)', 'center');
+    for (var i = 0; i < n; i++) { var v = M.speed(i), x0 = X(D.EP[i]) + 2, x1 = X(D.EP[i + 1]) - 2; g.fillStyle = (D.EP[i] + 2.5 <= s.yr && s.yr < D.EP[i + 1] + 2.5) ? '#5fd3a8' : '#ffd23f'; g.fillRect(x0, Y(v), x1 - x0, Y(0) - Y(v)); }
+    [[10, 'dip pole, average 1600 to 1990 (BGS): about 10'], [35, 'dip pole, recent (BGS): about 35'], [55, 'dip pole, record in the 2000s (BGS): up to 55']].forEach(function (r) {
+      g.strokeStyle = '#ff9f43'; g.lineWidth = 1.5; g.setLineDash([6, 4]); g.beginPath(); g.moveTo(ml, Y(r[0])); g.lineTo(W - mr, Y(r[0])); g.stroke(); g.setLineDash([]); U.txt(g, r[1], ml + 8, Y(r[0]) - 9, 11.5, '#ff9f43', 'left');
+    });
+    U.txt(g, 'Speed of the geomagnetic pole between epochs, km per year (bars); lines: the north magnetic pole', 10, 14, 12, '#dfe9ee', 'left', 600);
+  }
+  function info3() {
+    var sp = []; for (var i = 0; i < D.EP.length - 1; i++) sp.push(M.speed(i));
+    var mx = Math.max.apply(null, sp), im = sp.indexOf(mx), tot = 0; for (i = 0; i < sp.length; i++) tot += sp[i] * 5;
+    var a0 = M.ep[0], a1 = M.ep[M.ep.length - 1], net = M.gc(a0.lat, a0.lon, a1.lat, a1.lon);
+    U.three('k3big', [['Fastest, geomagnetic pole', f(mx, 1) + ' km/yr', 'between ' + D.EP[im] + ' and ' + D.EP[im + 1]], ['Average, 1900 to 2025', f(net / 125, 1) + ' km/yr', 'net displacement ' + f(net, 0) + ' km in 125 years'], ['North magnetic pole, recent', 'about 35 km/yr', 'British Geological Survey; up to 55 km/yr in the 2000s']]);
+    $('ex3').innerHTML = 'The <b>geomagnetic pole</b> is the end of the dipole’s axis, computed here from three numbers; the <b>north magnetic pole</b> is where the whole field (dipole and the rest) points straight down. They are different points (panel 1, the orange diamond), and the second moves much faster, because the small, local parts of the field that are not in the dipole change faster than the dipole does. The bars use only the dipole.';
+  }
+  U.panels.push(function (light) { if (!cv3) cv3 = U.cvs('cv3', 900, 340); drawSpeed(); info3(); });
+
+  /* ---------- panel 4: a straight line, extended ---------- */
+  var cv4;
+  function drawExt() {
+    var g = cv4.g, W = cv4.w, H = cv4.h, ml = 62, mr = 18, mt = 30, mb = 34, pw = W - ml - mr, ph = H - mt - mb, y0 = 1900, y1 = 3700, X = function (y) { return ml + (y - y0) / (y1 - y0) * pw; }, Y = function (v) { return mt + ph - v / 34000 * ph; };
+    g.fillStyle = '#070C10'; g.fillRect(0, 0, W, H);
+    g.strokeStyle = 'rgba(160,190,205,0.16)'; g.lineWidth = 1; [0, 10000, 20000, 30000].forEach(function (v) { g.beginPath(); g.moveTo(ml, Y(v)); g.lineTo(W - mr, Y(v)); g.stroke(); U.txt(g, f(v / 1000, 0) + ' µT', ml - 6, Y(v), 11.5, 'rgba(160,190,205,0.85)', 'right'); });
+    [2000, 2500, 3000, 3500].forEach(function (y) { g.beginPath(); g.moveTo(X(y), mt); g.lineTo(X(y), mt + ph); g.stroke(); U.txt(g, String(y), X(y), mt + ph + 14, 11.5, 'rgba(160,190,205,0.85)', 'center'); });
+    g.beginPath(); g.moveTo(X(y0), Y(M.fit.c + M.fit.k * y0)); g.lineTo(X(Math.min(y1, M.fit.zero)), Y(Math.max(0, M.fit.c + M.fit.k * Math.min(y1, M.fit.zero)))); g.setLineDash([6, 5]); g.strokeStyle = '#ff7a7a'; g.lineWidth = 2; g.stroke(); g.setLineDash([]);
+    g.beginPath(); M.ep.forEach(function (a, i) { var x = X(D.EP[i]); if (i === 0) g.moveTo(x, Y(a.B)); else g.lineTo(x, Y(a.B)); }); g.strokeStyle = '#ffd23f'; g.lineWidth = 3; g.stroke();
+    g.fillStyle = '#ff7a7a'; g.beginPath(); g.arc(X(M.fit.zero), Y(0), 5, 0, 6.2832); g.fill(); U.txt(g, 'the straight line reaches zero in the year ' + f(M.fit.zero, 0), X(M.fit.zero) - 8, Y(0) - 16, 12, '#ff7a7a', 'right', 600);
+    U.txt(g, 'Dipole strength B0: the data (yellow) and the straight line fitted to them, extended (red). NOT a forecast.', 10, 14, 12, '#dfe9ee', 'left', 600);
+  }
+  U.panels.push(function (light) {
+    if (!cv4) cv4 = U.cvs('cv4', 900, 320); if (light) return; drawExt();
+    U.kv('kv4', [['Slope of the fitted line', f(M.fit.k, 1) + ' nT per year'], ['Value of the line in 2025', f(M.fit.c + M.fit.k * 2025, 0) + ' nT (the data: ' + f(M.ep[M.ep.length - 1].B, 0) + ' nT)'], ['The line reaches zero in', 'the year ' + f(M.fit.zero, 0), ], ['Rate of the last five years (2020 to 2025)', f((M.ep[25].B - M.ep[24].B) / 5, 1) + ' nT per year']]);
+  });
+
+  U.draw = function (light) { U.panels.forEach(function (fn) { fn(light); }); };
+  U.draw();
+  window.Mx = {
+    set: function (o) { Object.keys(o).forEach(function (k) { if (k === 'show') Object.assign(s.show, o.show); else s[k] = o[k]; }); U.draw(); },
+    snap: function () { return { s: JSON.parse(JSON.stringify(s)), a: M.axis(s.yr) }; },
+    U: U, M: M, D: D
+  };
+})();
+
+
+
+
+</script>
+
+<script>
+(function () {
+  'use strict';
+  var Mx = window.Mx, U = window.MXU, M = U.M, D = window.MXD, MINUS = '−', R2D = 180 / Math.PI;
+  function f(x, d) { return (Math.abs(x) < 5e-13 ? 0 : x).toFixed(d).replace('-', MINUS); }
+  var BASE = { yr: 2025, zoom: 'mid', q: 'B', play: false, show: { path: true, dip: true, places: true } };
+  function go(o) { Mx.set(Object.assign({}, BASE, { show: { path: true, dip: true, places: true } }, o)); }
+  var E = M.ep, N = E.length - 1, a25 = E[N], a00 = E[0];
+  var GCD = function (i, j) { return M.gc(E[i].lat, E[i].lon, E[j].lat, E[j].lon); };
+  var dist = GCD(0, N), dipd = M.gc(a25.lat, a25.lon, D.DIP2025[0], D.DIP2025[1]);
+  var c30 = M.axis(2030), rate = (E[N].B - E[N - 1].B) / 5, avg = (a00.B - a25.B) / 125;
+  var sp1015 = M.gc(80.02, -72.21, 80.31, -72.61) / 5;
+  var P = [
+    /* ---------- Theory: choose ---------- */
+    { id: 'm1', group: 'Theory', kind: 'mcq', q: "The three numbers g<sub>10</sub>, g<sub>11</sub> and h<sub>11</sub> of the IGRF are what?",
+      options: ["The three components of one vector that describes the dipole part of the field", "The field strengths at three observatories", "Three separate magnets inside the Earth", "The strengths of the field at the equator, at the pole and at 45°"], answer: 0,
+      explain: "They are the components of q = (g<sub>11</sub>, h<sub>11</sub>, g<sub>10</sub>) along the Greenwich meridian, the 90° E meridian and the spin axis. Their length is B<sub>0</sub> and their direction is the axis of the dipole." },
+    { id: 'm2', group: 'Theory', kind: 'mcq', q: "g<sub>10</sub> is negative at every epoch from 1900 to 2025. What does that tell you about the dipole?",
+      options: ["Its moment points roughly southward, so the field at the geomagnetic north pole points <em>into</em> the Earth", "The field is zero at the equator", "The dipole is weakening", "The magnetic axis is exactly along the spin axis"], answer: 0,
+      explain: "The vector q points mostly to −z (south). The geomagnetic north pole is where the opposite direction meets the surface, and there the field points downward. The sign says nothing about the weakening: that is shown by the size of B<sub>0</sub>." },
+    { id: 'm3', group: 'Theory', kind: 'mcq', q: "What is the difference between the <b>geomagnetic</b> north pole and the <b>north magnetic</b> (dip) pole?",
+      options: ["The first is where the axis of the best-fitting dipole leaves the Earth; the second is where the actual field points straight down", "They are the same point under two names", "The first is in the north and the second in the south", "The first is measured, the second is a model"], answer: 0,
+      explain: "The actual field has more than the dipole, so the two points differ: in 2025 they are about " + f(dipd, 0) + " km apart. A compass needle responds to the full field; the aurora and the belts are organised by the dipole’s pole." },
+    { id: 'm4', group: 'Theory', kind: 'mcq', q: "According to the IGRF dipole, where is the geomagnetic north pole in 2025?",
+      options: ["Near 81° N, 73° W, north of Ellesmere Island and north-west Greenland", "At the geographic North Pole", "Over northern Siberia", "Near 81° N, 73° E"], answer: 0,
+      explain: "λ<sub>p</sub> = atan2(−h<sub>11</sub>, −g<sub>11</sub>) = " + f(a25.lon, 2) + "° and the latitude is " + f(a25.lat, 2) + "° N. The dip pole is on the other side of the geographic pole, near 139° E." },
+    { id: 'm5', group: 'Theory', kind: 'mcq', q: "Claim: “The Earth’s field is about to reverse within our lifetimes, because the dipole has weakened by 7.6 % since 1900.” What does the page’s table say?",
+      options: ["Nothing of the kind: a fall of this size over 125 years is not a sign of a reversal, which (from memory) took thousands of years in the past", "It is true: a fall of 7.6 % means a reversal has begun", "It is false, because the field has actually grown", "It is true, because the tilt is falling"], answer: 0,
+      explain: "A reversal is not read from one number. The straight line through the data reaches zero in the year " + f(M.fit.zero, 0) + ", and the rate itself has changed (" + f(avg, 1) + " nT/yr on average, " + f(rate, 1) + " nT/yr in the last five years). Rocks show that the strength has varied a lot and that reversals took thousands of years (from memory)." },
+    { id: 'm6', group: 'Theory', kind: 'mcq', q: "Which pole moves faster, according to the sources used on this page?",
+      options: ["The north magnetic (dip) pole: about 35 to 55 km per year recently, against at most about 7 km per year for the dipole’s pole", "The geomagnetic pole, by a factor of ten", "They move at the same speed", "Neither moves"], answer: 0,
+      explain: "The dip pole depends on all the terms of the field, including those that change fast (from memory). Panel 3 puts the two on one scale." },
+    { id: 'm7', group: 'Theory', kind: 'mcq', q: "Why does a compass needle not point at the geomagnetic pole?",
+      options: ["Because the real field includes terms beyond the dipole, which also change with place and time", "Because the geomagnetic pole is underground", "Because the needle is attracted by the Sun", "Because the geomagnetic pole is in the south"], answer: 0,
+      explain: "The needle follows the direction of the actual field at its place. The difference between that direction and the geographic north is the declination, which needs the full model." },
+    { id: 'm8', group: 'Theory', kind: 'mcq', q: "The “secular variation” in the IGRF table is what?",
+      options: ["The rate of change of each coefficient in nT per year, for the next five years", "A correction for the Sun’s activity", "A religious term for the magnetic field", "The error in the measurement"], answer: 0,
+      explain: "For 2025 to 2030: +12.6 nT/yr for g<sub>10</sub>, +10.0 for g<sub>11</sub> and −21.5 for h<sub>11</sub>. The page multiplies these by the years after 2025." },
+    { id: 'm9', group: 'Theory', kind: 'mcq', q: "How far into the future may the page’s dashed line after 2025 be trusted?",
+      options: ["Five years, the interval for which the model’s own rates are valid", "A hundred years", "As far as the plot goes", "Not at all, because the coefficients are random"], answer: 0,
+      explain: "The model is revised every five years because the flow in the core changes in ways that are not predicted far ahead (from memory)." },
+    { id: 'm10', group: 'Theory', kind: 'mcq', q: "Which part of the page’s table do you trust <b>least</b>, and why?",
+      options: ["The early epochs (1900 onwards), because there were far fewer measurements then (from memory)", "The year 2025, because it is the newest", "All parts equally", "The tilt, because it is an angle"], answer: 0,
+      explain: "The early coefficients were found from sparse data; later ones from many more observatories and, from the late twentieth century, satellites (from memory). So a small change between early epochs is less certain than the same change today." },
+    { id: 'm11', group: 'Theory', kind: 'mcq', q: "How did the tilt of the dipole’s axis change from 1900 to 2025 in the table?",
+      options: ["It rose slightly to a maximum of 11.54° around 1955 and has fallen since, to 9.21°", "It grew steadily from 9° to 11°", "It stayed at 11.4° throughout", "It fell steadily from 1900"], answer: 0,
+      explain: "Tilt = 90° − latitude of the pole: " + f(a00.tilt, 2) + "° (1900), " + f(E[11].tilt, 2) + "° (1955), " + f(a25.tilt, 2) + "° (2025). Panel 2 draws it." },
+    { id: 'm12', group: 'Theory', kind: 'mcq', q: "If the tilt were 0°, where would the geomagnetic poles be?",
+      options: ["At the geographic poles, so the aurora would centre on them", "At the equator", "At 45° N and S", "Nowhere: there would be no poles"], answer: 0,
+      explain: "Tilt is the angle between the dipole’s axis and the spin axis. At 0° the axis is the spin axis, and the oval would be a circle about the geographic pole." },
+    { id: 'm13', group: 'Theory', kind: 'mcq', q: "Between two epochs five years apart the page <b>interpolates</b> the coefficients in a straight line. What is lost?",
+      options: ["Changes lasting a year or two between the epochs", "The overall decrease of the field", "The position of the pole in 2025", "Nothing"], answer: 0,
+      explain: "The model gives the coefficients only at the epochs. Anything that happened within a five-year interval is not in the table, so the path is smooth by construction." },
+    { id: 'm14', group: 'Theory', kind: 'mcq', q: "Claim: “A straight line fitted to the data of 1900 to 2025 shows that the field will vanish in the year 3539.” The right response is:",
+      options: ["That is what a ruler gives, but a 125-year trend does not tell what happens in 1500 years", "That is a forecast made by the IGRF", "The line is wrong, because the field is increasing", "The field cannot vanish, since it is a law of nature"], answer: 0,
+      explain: "The IGRF forecasts only five years. Using the 2020 to 2025 rate (" + f(rate, 1) + " nT/yr) instead puts zero in the year " + f(2025 + a25.B / -rate, 0) + ": two straight lines, two answers, which shows that the line is not a forecast." },
+
+    /* ---------- Theory: numbers ---------- */
+    { id: 'n1', group: 'Theory', kind: 'num', unit: 'nT', answer: Math.sqrt(29350 * 29350 + 1410.3 * 1410.3 + 4545.5 * 4545.5), rel: 0.001, abs: 0,
+      q: "For 2025.0, g<sub>10</sub> = −29,350.0 nT, g<sub>11</sub> = −1,410.3 nT and h<sub>11</sub> = 4,545.5 nT. Find the strength B<sub>0</sub> of the dipole.",
+      hint: "B<sub>0</sub> = √(g<sub>10</sub>² + g<sub>11</sub>² + h<sub>11</sub>²).", explain: "√(8.614 × 10⁸ + 1.989 × 10⁶ + 2.066 × 10⁷) = <b>" + f(a25.B, 0) + " nT</b>." },
+    { id: 'n2', group: 'Theory', kind: 'num', unit: '°', answer: Math.acos(29350 / a25.B) * R2D, rel: 0.01, abs: 0,
+      q: "With B<sub>0</sub> = 29,733 nT and g<sub>10</sub> = −29,350 nT, find the tilt of the dipole’s axis from the spin axis in 2025.",
+      hint: "cos(tilt) = −g<sub>10</sub> ÷ B<sub>0</sub>.", explain: "cos(tilt) = 29,350 ÷ 29,733 = 0.987, so the tilt is <b>" + f(a25.tilt, 2) + "°</b>; the latitude of the pole is 90° − tilt = " + f(a25.lat, 2) + "° N." },
+    { id: 'n3', group: 'Theory', kind: 'num', unit: '° W', answer: Math.atan2(4545.5, 1410.3) * R2D, rel: 0.005, abs: 0,
+      q: "With g<sub>11</sub> = −1,410.3 nT and h<sub>11</sub> = 4,545.5 nT, find the longitude of the geomagnetic north pole in 2025, in degrees <b>west</b>.",
+      hint: "λ = atan2(−h<sub>11</sub>, −g<sub>11</sub>); the answer is negative, meaning west.", explain: "atan2(−4545.5, 1410.3) = −72.76°, which is <b>72.76° W</b>. Check the quadrant: g<sub>11</sub> is negative and h<sub>11</sub> positive." },
+    { id: 'n4', group: 'Theory', kind: 'num', unit: '× 10²² A m²', answer: 4 * Math.PI * Math.pow(6.3712e6, 3) * 29733.4e-9 / (4 * Math.PI * 1e-7) / 1e22, rel: 0.01, abs: 0,
+      q: "Find the dipole moment in 2025 from B<sub>0</sub> = 29,733 nT and a = 6371.2 km, using m = 4π a³ B<sub>0</sub> ÷ µ<sub>0</sub>.",
+      hint: "µ<sub>0</sub> = 4π × 10<sup>−7</sup> T m/A, so m = 10⁷ a³ B<sub>0</sub>.", explain: "m = 10⁷ × (6.3712 × 10⁶)³ × 2.9733 × 10<sup>−5</sup> = <b>" + f(a25.m / 1e22, 2) + " × 10²² A m²</b>." },
+    { id: 'n5', group: 'Theory', kind: 'num', unit: 'µT', answer: 2 * a25.B / 1000, rel: 0.01, abs: 0,
+      q: "The dipole field at the magnetic poles of the surface is twice B<sub>0</sub>. Find it in 2025, in µT.",
+      hint: "B = B<sub>0</sub> √(1 + 3 sin² λ), and sin 90° = 1.", explain: "2 × 29,733 nT = <b>" + f(2 * a25.B / 1000, 1) + " µT</b>." },
+    { id: 'n6', group: 'Theory', kind: 'num', unit: '%', answer: (a00.B - a25.B) / a00.B * 100, rel: 0.01, abs: 0,
+      q: "B<sub>0</sub> was 32,176 nT in 1900 and 29,733 nT in 2025. By what percent did it fall?",
+      hint: "(difference ÷ the 1900 value) × 100.", explain: "(32,176 − 29,733) ÷ 32,176 = 2443 ÷ 32,176 = <b>" + f((a00.B - a25.B) / a00.B * 100, 2) + " %</b>." },
+    { id: 'n7', group: 'Theory', kind: 'num', unit: 'nT per year', answer: avg, rel: 0.01, abs: 0,
+      q: "What was the average rate of fall of B<sub>0</sub> from 1900 to 2025 (32,176 nT to 29,733 nT), as a positive number?",
+      hint: "The change ÷ 125 years.", explain: "2443 ÷ 125 = <b>" + f(avg, 1) + " nT per year</b>." },
+    { id: 'n8', group: 'Theory', kind: 'num', unit: 'nT per year', answer: rate, rel: 0.02, abs: 0,
+      q: "B<sub>0</sub> was 29,805 nT in 2020 and 29,733 nT in 2025. Find the rate of change in nT per year (give it as a negative number).",
+      hint: "Change ÷ 5 years.", explain: "(29,733 − 29,805) ÷ 5 = <b>" + f(rate, 1) + " nT per year</b>, slower than the long-term average of " + f(-avg, 1) + "." },
+    { id: 'n9', group: 'Theory', kind: 'num', unit: 'year', answer: 2025 + a25.B / avg, rel: 0.002, abs: 0,
+      q: "Extend the straight line through the 1900 and 2025 values of B<sub>0</sub> (the average rate you found). In which year does it reach zero? (This is not a forecast.)",
+      hint: "2025 + 29,733 ÷ rate.", explain: "29,733 ÷ " + f(avg, 2) + " = " + f(a25.B / avg, 0) + " years after 2025, so the year <b>" + f(2025 + a25.B / avg, 0) + "</b>." },
+    { id: 'n10', group: 'Theory', kind: 'num', unit: 'year', answer: 2025 + a25.B / -rate, rel: 0.002, abs: 0,
+      q: "Now extend from 2025 with the rate of the last five years instead (−14.27 nT/yr). In which year does it reach zero?",
+      hint: "2025 + 29,733 ÷ 14.27.", explain: "29,733 ÷ " + f(-rate, 2) + " = " + f(a25.B / -rate, 0) + " years, so the year <b>" + f(2025 + a25.B / -rate, 0) + "</b>. Two straight lines give two answers about 560 years apart: neither is a prediction." },
+    { id: 'n11', group: 'Theory', kind: 'num', unit: 'years', answer: 0.01 * a25.B / -rate, rel: 0.02, abs: 0,
+      q: "At the rate of the last five years (−14.27 nT/yr), how many years would it take B<sub>0</sub> to fall by 1 % of its 2025 value?",
+      hint: "1 % of 29,733 nT is 297 nT.", explain: "297.3 ÷ 14.27 = <b>" + f(0.01 * a25.B / -rate, 1) + " years</b>." },
+    { id: 'n12', group: 'Theory', kind: 'num', unit: 'km', answer: (90 - a25.lat) * Math.PI / 180 * 6371.2, rel: 0.01, abs: 0,
+      q: "In 2025 the geomagnetic pole is at 80.79° N. How far is it from the geographic North Pole along the ground? (1° = 111.2 km.)",
+      hint: "(90° − 80.79°) × 111.2 km.", explain: "9.21° × 111.2 = <b>" + f((90 - a25.lat) * Math.PI / 180 * 6371.2, 0) + " km</b>." },
+    { id: 'n13', group: 'Theory', kind: 'num', unit: 'km', answer: dist, rel: 0.03, abs: 0,
+      q: "The geomagnetic pole was at 78.61° N, 68.79° W in 1900 and is at 80.79° N, 72.76° W in 2025. Estimate the distance between the two points, in km (great circle, R = 6371.2 km).",
+      hint: "Δlat = 2.18° = 242 km; Δlon = 3.97° at cos 79.7° = 0.18 is 4.0° × 0.18 × 111.2 ≈ 80 km. Combine them.", explain: "The great-circle distance is <b>" + f(dist, 0) + " km</b>. A flat-map estimate: √(242² + 79²) = 254 km. Over 125 years that is " + f(dist / 125, 1) + " km per year." },
+    { id: 'n14', group: 'Theory', kind: 'num', unit: 'km per year', answer: dist / 125, rel: 0.03, abs: 0,
+      q: "The geomagnetic pole moved about 254 km between 1900 and 2025. What was its average speed?",
+      hint: "Distance ÷ 125 years.", explain: "254 ÷ 125 = <b>" + f(dist / 125, 1) + " km per year</b>: a thirtieth of the 55 km per year quoted for the dip pole in the 2000s." },
+    { id: 'n15', group: 'Theory', kind: 'num', unit: 'km per year', answer: sp1015, rel: 0.05, abs: 0,
+      q: "Between 2010 and 2015 the geomagnetic pole went from 80.02° N, 72.21° W to 80.31° N, 72.61° W. Find its speed.",
+      hint: "Δlat = 0.29° = 32 km; Δlon = 0.40° × cos 80.2° × 111.2 ≈ 7.6 km; combine, divide by 5 yr.", explain: "√(32.2² + 7.6²) ≈ 33 km in five years: <b>" + f(sp1015, 1) + " km per year</b> from these rounded positions; the page, using the unrounded coefficients, gets " + f(M.speed(22), 1) + " km per year for 2010–15, the largest of any interval." },
+    { id: 'n16', group: 'Theory', kind: 'num', unit: 'nT', answer: -29350 + 12.6 * 5, rel: 0.0005, abs: 0,
+      q: "The secular variation of g<sub>10</sub> for 2025–30 is +12.6 nT/yr. Find the forecast g<sub>10</sub> for 2030.0 (it is negative).",
+      hint: "g<sub>10</sub>(2025) = −29,350 nT; add the rate for five years.", explain: "−29,350 + 5 × 12.6 = <b>" + f(c30.g10, 0) + " nT</b>: it becomes <em>less</em> negative, so the dipole is still weakening." },
+    { id: 'n17', group: 'Theory', kind: 'num', unit: 'nT', answer: c30.B, rel: 0.0005, abs: 0,
+      q: "For 2030.0 the forecast coefficients are g<sub>10</sub> = −29,287.0, g<sub>11</sub> = −1,360.3 and h<sub>11</sub> = 4,438.0 nT. Find B<sub>0</sub>.",
+      hint: "The square root of the sum of squares.", explain: "√(29,287² + 1,360.3² + 4,438²) = <b>" + f(c30.B, 0) + " nT</b>, which is 80 nT below the 2025 value." },
+    { id: 'n18', group: 'Theory', kind: 'num', unit: 'km', answer: dipd, rel: 0.03, abs: 0,
+      q: "In 2025 the geomagnetic pole is at 80.79° N, 72.76° W and the dip pole (WMM 2025) at 85.762° N, 139.298° E. Find the distance between them. (Both are near the pole: use colatitudes 9.21° and 4.24°, and the angle 147.9° between the meridians, in the law of cosines on a flat map.)",
+      hint: "d² = 9.21² + 4.24² − 2 × 9.21 × 4.24 × cos 147.9°, in degrees; then 111.2 km per degree.", explain: "d² ≈ 84.8 + 18.0 + 66.1 = 168.9, d ≈ 13.0°, so about 1445 km: <b>" + f(dipd, 0) + " km</b> by the exact formula." },
+
+    /* ---------- Practical: read the simulation ---------- */
+    { id: 'n19', group: 'Practical', kind: 'num', unit: '°', answer: E[20].tilt, rel: 0.005, abs: 0,
+      q: "In panel 1 set the year to <b>2000</b>. What is the tilt of the axis?",
+      hint: "Set the year to 2000.0 and read the tilt.", explain: "<b>" + f(E[20].tilt, 2) + "°</b>, a pole at " + f(E[20].lat, 2) + "° N." },
+    { id: 'n20', group: 'Practical', kind: 'num', unit: 'nT', answer: E[10].B, rel: 0.001, abs: 0,
+      q: "In panel 1 set the year to <b>1950</b>. What is B<sub>0</sub>?",
+      hint: "Set the slider to 1950.", explain: "<b>" + f(E[10].B, 0) + " nT</b>: between 1900 and 1950 the dipole fell by " + f(a00.B - E[10].B, 0) + " nT, and between 1950 and 2025 by " + f(E[10].B - a25.B, 0) + " nT." },
+    { id: 'n21', group: 'Practical', kind: 'num', unit: '° N', answer: E[16].lat, rel: 0.002, abs: 0,
+      q: "In panel 1 set the year to <b>1980</b>. What is the latitude of the geomagnetic pole?",
+      hint: "Read the latitude next to the year.", explain: "<b>" + f(E[16].lat, 2) + "° N</b>." },
+    { id: 'n22', group: 'Practical', kind: 'num', unit: 'km per year', answer: M.speed(21), rel: 0.03, abs: 0,
+      q: "In panel 3 read the speed of the geomagnetic pole for the interval <b>2005–2010</b>.",
+      hint: "The bars are labelled by the starting year of each five-year interval.", explain: "<b>" + f(M.speed(21), 1) + " km per year</b>: more than the 2.5 km per year of 1970–75, but far below the dip pole’s 50 km per year." },
+
+    /* ---------- Practical: set the simulation ---------- */
+    { id: 'p1', group: 'Practical', kind: 'task', q: "In panel 1 choose the <b>close</b> view and the year <b>1900</b>.",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "Use the three buttons under the map, and the year slider.",
+      check: function () { var q = Mx.snap(); if (q.s.zoom !== 'close') return { ok: false, msg: 'The view is “' + q.s.zoom + '”.' }; if (Math.abs(q.s.yr - 1900) > 0.5) return { ok: false, msg: 'The year is ' + f(q.s.yr, 1) + '.' }; return { ok: true, msg: 'In 1900 the pole was at ' + f(q.a.lat, 2) + '° N, ' + f(-q.a.lon, 2) + '° W.' }; } },
+    { id: 'p2', group: 'Practical', kind: 'task', q: "Find the year in which the tilt of the axis was <b>largest</b> (within 2 years).",
+      setupLabel: 'Set up the simulation', setup: function () { go({ yr: 2025 }); },
+      hint: "Look at the tilt in panel 2, or move the slider and read it.",
+      check: function () { var q = Mx.snap(); if (Math.abs(q.s.yr - 1955) > 2) return { ok: false, msg: 'In ' + f(q.s.yr, 1) + ' the tilt is ' + f(q.a.tilt, 2) + '°.' }; return { ok: true, msg: 'The tilt is ' + f(q.a.tilt, 2) + '°, the maximum of the table (' + f(E[11].tilt, 2) + '° in 1955).' }; } },
+    { id: 'p3', group: 'Practical', kind: 'task', q: "Set the year so that B<sub>0</sub> is <b>31,000 nT</b>, within 60 nT.",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "B<sub>0</sub> was 31,043 nT in 1960 and 30,952 nT in 1965.",
+      check: function () { var q = Mx.snap(); if (Math.abs(q.a.B - 31000) > 60) return { ok: false, msg: 'In ' + f(q.s.yr, 1) + ' B0 is ' + f(q.a.B, 0) + ' nT.' }; return { ok: true, msg: 'In ' + f(q.s.yr, 1) + ' B0 is ' + f(q.a.B, 0) + ' nT.' }; } },
+    { id: 'p4', group: 'Practical', kind: 'task', q: "Move the year past 2025, to <b>2030</b> (the dashed forecast).",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "The slider goes to 2030.",
+      check: function () { var q = Mx.snap(); if (q.s.yr < 2029.5) return { ok: false, msg: 'The year is ' + f(q.s.yr, 1) + '.' }; return { ok: true, msg: 'Forecast for 2030: ' + f(q.a.lat, 2) + '° N, ' + f(-q.a.lon, 2) + '° W, B0 = ' + f(q.a.B, 0) + ' nT. Valid for five years only.' }; } },
+    { id: 'p5', group: 'Practical', kind: 'task', q: "In panel 2 plot the <b>tilt of the axis</b>.",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "Use the menu above the chart.",
+      check: function () { var q = Mx.snap().s; if (q.q !== 'tilt') return { ok: false, msg: 'The chart shows “' + q.q + '”.' }; return { ok: true, msg: 'The tilt rises to 11.54° and falls to 9.21°.' }; } },
+    { id: 'p6', group: 'Practical', kind: 'task', q: "In panel 2 plot the coefficient <b>g<sub>10</sub></b>.",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "It is in the same menu.",
+      check: function () { var q = Mx.snap().s; if (q.q !== 'g10') return { ok: false, msg: 'The chart shows “' + q.q + '”.' }; return { ok: true, msg: 'g10 goes from ' + f(D.G10[0], 0) + ' to ' + f(D.G10[N], 0) + ' nT: it becomes less negative as the field weakens.' }; } },
+    { id: 'p7', group: 'Practical', kind: 'task', q: "Show <b>only the yellow path</b> on the map: hide the dip pole and the places.",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "Use the tick buttons under the map.",
+      check: function () { var q = Mx.snap().s; if (!q.show.path) return { ok: false, msg: 'The path is hidden.' }; if (q.show.dip) return { ok: false, msg: 'The dip pole is still shown.' }; if (q.show.places) return { ok: false, msg: 'The places are still shown.' }; return { ok: true, msg: 'Only the path is drawn.' }; } },
+    { id: 'p8', group: 'Practical', kind: 'task', q: "Set the year at which the geomagnetic pole was at a latitude of <b>80.0° N</b> (within 0.05°).",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "It is between the 2005 and 2010 epochs.",
+      check: function () { var q = Mx.snap(); if (Math.abs(q.a.lat - 80) > 0.05) return { ok: false, msg: 'In ' + f(q.s.yr, 1) + ' the latitude is ' + f(q.a.lat, 2) + '°.' }; return { ok: true, msg: 'In ' + f(q.s.yr, 1) + ' the pole is at ' + f(q.a.lat, 2) + '° N.' }; } },
+    { id: 'p9', group: 'Practical', kind: 'task', q: "Find the year in which the tilt <b>fell below 10°</b>: set the slider to within 0.03° of it.",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "The tilt was 10.25° in 2005 and 9.98° in 2010.",
+      check: function () { var q = Mx.snap(); if (q.s.yr < 1980) return { ok: false, msg: 'The year is ' + f(q.s.yr, 1) + '.' }; if (Math.abs(q.a.tilt - 10) > 0.03) return { ok: false, msg: 'In ' + f(q.s.yr, 1) + ' the tilt is ' + f(q.a.tilt, 2) + '°.' }; return { ok: true, msg: 'In ' + f(q.s.yr, 1) + ' the tilt is ' + f(q.a.tilt, 2) + '°.' }; } },
+    { id: 'p10', group: 'Practical', kind: 'task', q: "Choose the <b>wide</b> view at the year <b>2025</b>, to see how small the path is on the scale of the Arctic.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ zoom: 'close', yr: 1950 }); },
+      hint: "Use the view buttons and the slider.",
+      check: function () { var q = Mx.snap(); if (q.s.zoom !== 'wide') return { ok: false, msg: 'The view is “' + q.s.zoom + '”.' }; if (Math.abs(q.s.yr - 2025) > 0.5) return { ok: false, msg: 'The year is ' + f(q.s.yr, 1) + '.' }; return { ok: true, msg: 'The pole is ' + f(90 - q.a.lat, 1) + '° (' + f((90 - q.a.lat) * 111.2, 0) + ' km) from the geographic pole.' }; } },
+    { id: 'p11', group: 'Practical', kind: 'task', q: "Set the year at which the dipole moment fell below <b>8.0 × 10²² A m²</b>: set the slider to within 0.005 of it.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ q: 'm' }); },
+      hint: "It is between 1965 (8.005) and 1970 (7.973).",
+      check: function () { var q = Mx.snap(), m = q.a.m / 1e22; if (q.s.yr < 1940) return { ok: false, msg: 'The year is ' + f(q.s.yr, 1) + '.' }; if (Math.abs(m - 8) > 0.005) return { ok: false, msg: 'In ' + f(q.s.yr, 1) + ' the moment is ' + f(m, 3) + ' × 10²² A m².' }; return { ok: true, msg: 'In ' + f(q.s.yr, 1) + ' the moment is ' + f(m, 3) + ' × 10²² A m².' }; } },
+    { id: 'p12', group: 'Practical', kind: 'task', q: "Find the year at which B<sub>0</sub> was <b>32,000 nT</b>, within 40 nT.",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "Between 1905 (32,096) and 1910 (31,987).",
+      check: function () { var q = Mx.snap(); if (Math.abs(q.a.B - 32000) > 40) return { ok: false, msg: 'In ' + f(q.s.yr, 1) + ' B0 is ' + f(q.a.B, 0) + ' nT.' }; return { ok: true, msg: 'In ' + f(q.s.yr, 1) + ' B0 is ' + f(q.a.B, 0) + ' nT.' }; } }
+  ];
+  window.MxP = (window.MxP || []).concat(P);
+})();
+
+</script>
+<script>
+(function () {
+  'use strict';
+  var A = window.Atlas;
+  A.top('mx1', [['simulate', 'Simulate'], ['theory', 'Theory'], ['formulae', 'Formulae'], ['practice', 'Practice']]);
+  A.quiz(document.getElementById('quiz'), { module: 'mx1', problems: window.MxP });
+})();
+</script>
+</body></html>

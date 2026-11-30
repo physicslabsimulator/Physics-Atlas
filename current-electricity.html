@@ -1,0 +1,1310 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Current electricity</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="atlas.css">
+<style>
+.top { margin: 22px 0 18px; }
+.kicker { margin: 0 0 4px; font: 600 12px/1.4 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--disc); }
+h1 { margin: 0; font-family: var(--font-display); font-stretch: 85%; font-weight: 700; font-size: clamp(30px, 4.6vw, 46px); line-height: 1.05; letter-spacing: -0.01em; text-wrap: balance; }
+.lede { margin: 8px 0 0; max-width: 66ch; color: var(--ink-2); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 980px) {
+  .layout { grid-template-columns: 330px minmax(0, 1fr); align-items: start; }
+  .controls { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto; }
+}
+.stack { display: grid; gap: 16px; min-width: 0; }
+.duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.duo > * { min-width: 0; }
+.field { display: grid; gap: 6px; margin-bottom: 18px; }
+.field > label, .field > .lab { font-weight: 500; font-size: 14px; }
+.field .seg { width: 100%; }
+.field .seg button { flex: 1 1 0; }
+.hint { font-size: 12.5px; color: var(--ink-2); margin: 0; }
+select { width: 100%; font: 500 14px/1.3 var(--font-body); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.vrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; }
+.num { display: inline-flex; align-items: baseline; gap: 6px; }
+.num input { width: 70px; text-align: right; font: 500 14px/1.2 var(--font-mono); padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.slider { -webkit-appearance: none; appearance: none; grid-column: 1 / -1; width: 100%; height: 26px; background: transparent; margin: 0; cursor: pointer; display: block; }
+.slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; border-radius: 4px; }
+.vpre { display: flex; flex-wrap: wrap; gap: 6px; }
+.pb { flex: 1 1 52px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 4px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px/1.2 var(--font-body); }
+.pb small { font: 500 11px var(--font-mono); color: var(--ink-2); }
+.pb[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pb:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.togs { display: flex; flex-wrap: wrap; gap: 6px; }
+.togs .btn { flex: 1 1 130px; }
+.playrow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; }
+
+.stage { background: radial-gradient(ellipse 70% 95% at 50% 42%, #1c2d38 0, #070C10 100%); border-radius: 10px; border: 1px solid #1c2a33; overflow: hidden; }
+.stage svg, .plot svg { display: block; }
+.stage text, .plot text { font-family: var(--font-mono); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0 0 10px; }
+.chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; font: 500 12.5px/1.6 var(--font-mono); background: var(--panel-2); white-space: nowrap; }
+.chip b { font-weight: 600; color: var(--disc); }
+.kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 0 24px; margin: 10px 0 0; }
+.kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.kv dt { color: var(--ink-2); }
+.kv dd { margin: 0; font: 500 14px var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.sub-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 10px; }
+.sub-tools .field { margin: 0; flex: 1 1 200px; }
+.sub-tools .field.sm { flex: 0 1 120px; }
+.exp { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.exp li { padding-top: 14px; border-top: 1px solid var(--line); }
+.exp li:first-child { padding-top: 0; border-top: 0; }
+.exp p { margin: 0 0 4px; }
+.tablewrap table { min-width: 520px; }
+.tablewrap table.fsheet { min-width: 0; }
+tr.pick td { cursor: default; }
+tr.hl td { background: var(--accent-soft); }
+.theory .eq { overflow-x: auto; }
+.theory h3 small { font: 400 13px var(--font-body); color: var(--ink-2); }
+.warn { color: var(--vr); }
+.trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; }
+.trio > * { min-width: 0; }
+.cv { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: pan-y; }
+.cvwrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.cvwrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; font-size: 13px; color: var(--ink-2); align-items: center; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.legend .wheel { width: 90px; height: 12px; border-radius: 6px; display: inline-block; vertical-align: -2px; margin: 0 6px; background: linear-gradient(90deg, hsl(0,80%,60%), hsl(60,80%,55%), hsl(120,70%,50%), hsl(180,75%,50%), hsl(240,80%,65%), hsl(300,75%,60%), hsl(360,80%,60%)); }
+.eqline { margin: 12px 0 0; padding: 10px 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; font: 500 14px/1.6 var(--font-mono); text-align: center; overflow-x: auto; }
+.eqline b { color: var(--disc); }
+.mini { font-size: 12.5px; color: var(--ink-2); margin: 6px 0 0; text-align: center; }
+.mseg { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; width: 100%; }
+.mseg button { flex: 1 1 34px; font: 500 12px/1.2 var(--font-body); padding: 8px 4px; min-height: 36px; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; margin: 0 -1px -1px 0; }
+.mseg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.mseg button:focus-visible { outline: 2px solid var(--disc); outline-offset: -2px; }
+.tabrow { margin-bottom: 12px; }
+.trans td, .trans th { white-space: nowrap; }
+@media (max-width: 640px) { .fsheet td:last-child { white-space: normal; overflow-wrap: anywhere; } .fsheet td:first-child { width: 38%; } }
+
+.scene { width: 100%; display: block; border-radius: 10px; touch-action: pan-y; cursor: grab; }
+.scenewrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.scenewrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.ebar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); margin: 10px 0 4px; font: 600 12px/26px var(--font-mono); color: #07121a; }
+.ebar > div { white-space: nowrap; overflow: hidden; text-align: center; transition: none; }
+.lisgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start; }
+.lisgrid > * { min-width: 0; }
+.pillrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.pillrow .btn { padding: 6px 10px; min-height: 34px; font-size: 12.5px; }
+.state { margin: 6px 0 0; padding: 6px 10px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--line); font-size: 13px; }
+.medgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.medgrid .pb { flex: none; min-height: 52px; }
+.medgrid .pb[disabled] { opacity: 0.4; cursor: not-allowed; }
+.seg button[disabled] { opacity: 0.4; cursor: not-allowed; }
+.explain { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid var(--disc); background: var(--panel-2); border-radius: 0 8px 8px 0; font-size: 14px; }
+.sptab tr.sel td { background: var(--accent-soft); font-weight: 600; }
+.sptab { min-width: 640px; }
+.sptab td, .sptab th { text-align: left; vertical-align: top; }
+.sptab td:nth-child(3) { font-family: var(--font-mono); white-space: nowrap; }
+.sptab td:nth-child(1) { white-space: nowrap; }
+.sptab td:nth-child(2), .sptab td:nth-child(4) { white-space: normal; }
+
+.chk { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); color: var(--ink); }
+.phbox { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; margin: 0 0 10px; font: 500 13px/1.3 var(--font-mono); }
+.phbox > div { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); }
+.phbox > span { align-self: center; color: var(--ink-2); font-weight: 600; }
+.phbox b { display: block; font-size: 15px; }
+.phbox small { display: block; font: 500 11px var(--font-body); color: var(--ink-2); }
+.pb1 { border-left: 4px solid #FFB347 !important; } .pb2 { border-left: 4px solid #4FD1E0 !important; } .pb3 { border-left: 4px solid #FF86B4 !important; } .pb4 { border-left: 4px solid var(--disc) !important; }
+.phgrid { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 700px) { .phgrid { grid-template-columns: minmax(0, 1fr); } }
+.d3 { touch-action: pan-y; cursor: grab; }
+.togs .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pre { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.pre .btn { padding: 5px 10px; min-height: 32px; font-size: 12.5px; }
+
+.wsel { display: flex; flex-wrap: wrap; gap: 6px; }
+.wsel button { flex: 1 1 60px; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px var(--font-body); }
+.wsel button i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.wsel button.off i { opacity: 0.25; }
+.wsel button.off { color: var(--ink-2); font-weight: 500; }
+.wsel button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.wsel button:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.swrow { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.swrow input { width: 18px; height: 18px; accent-color: var(--disc); }
+.wlist { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font: 500 13px/1.5 var(--font-mono); }
+.wlist li { display: flex; gap: 8px; align-items: baseline; }
+.wlist i { flex: none; width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.wlist li.off { opacity: 0.4; }
+.cohgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px 18px; margin: 12px 0 0; }
+.cohgrid .field { margin: 0; }
+.bar2 { display: grid; gap: 6px; margin: 12px 0 0; font: 500 12.5px var(--font-mono); }
+.bar2 > div { display: grid; grid-template-columns: 150px minmax(0, 1fr) 70px; gap: 8px; align-items: center; }
+.bar2 .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.bar2 .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.bar2 .tr u { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ink); }
+@media (max-width: 520px) { .bar2 > div { grid-template-columns: 110px minmax(0, 1fr) 56px; } }
+
+details.grp { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 10px; }
+details.grp > summary { cursor: pointer; font: 600 12px var(--font-display); font-stretch: 90%; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); list-style: none; display: flex; justify-content: space-between; padding: 4px 0 10px; }
+details.grp > summary::after { content: '+'; font-weight: 700; }
+details.grp[open] > summary::after { content: '−'; }
+details.grp > summary::-webkit-details-marker { display: none; }
+.swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1px solid #0003; }
+.vb { display: grid; gap: 8px; margin: 6px 0 0; font: 500 13px var(--font-mono); }
+.vb > div { display: grid; grid-template-columns: 190px minmax(0, 1fr) 62px; gap: 8px; align-items: center; }
+.vb .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.vb .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.vb > div.tot { padding-top: 8px; border-top: 1px solid var(--line); font-weight: 600; }
+@media (max-width: 560px) { .vb > div { grid-template-columns: 120px minmax(0, 1fr) 54px; font-size: 12px; } }
+.mdl { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 0 0 10px; }
+.mdl .field { margin: 0; flex: 1 1 220px; }
+.phgrid.pg2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 700px) { .phgrid.pg2 { grid-template-columns: minmax(0, 1fr); } }
+
+.stages { margin: 0 0 16px; }
+.dsteps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.dstep { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: start; }
+.dn { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--disc); color: #fff; font: 700 13px var(--font-body); margin-top: 2px; }
+.dstep p { margin: 0 0 4px; }
+.dstep .eqline { text-align: left; margin: 6px 0 0; font-size: 13.5px; }
+.live { color: var(--disc); font-weight: 600; }
+.ok { color: var(--ok); font-weight: 600; }
+.predict { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.predict input { width: 110px; font: 500 14px/1.2 var(--font-mono); padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.sgn { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 8px 0 0; font-size: 13px; color: var(--ink-2); }
+.sgn b { color: var(--ink); }
+
+.brow { display: grid; grid-template-columns: 22px 1fr; gap: 6px 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.brow:first-child { border-top: 0; }
+.dotb { width: 18px; height: 18px; border-radius: 50%; display: inline-block; box-shadow: 0 0 8px currentColor; }
+.brow .num { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.brow .num input[type=text] { width: 86px; }
+.brow .rm { margin-left: auto; min-width: 32px; padding: 2px 8px; }
+.brow .slider { grid-column: 1 / -1; }
+.cvwrap canvas { touch-action: none; cursor: grab; }
+table.mini { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.mini th, table.mini td { padding: 6px 8px; border-top: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.mini th:first-child, table.mini td:first-child { text-align: left; }
+table.mini th { font: 600 11.5px var(--font-body); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); border-top: 0; }
+table.mini.lc th { text-transform: none; letter-spacing: 0; font-size: 12px; }
+table.mini td.mono { font-family: var(--font-mono); }
+.tw { overflow-x: auto; }
+.subh { margin: 14px 0 6px; font: 600 12px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.subh:first-child { margin-top: 0; }
+.gtools { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 10px; }
+.gtools .mseg { width: auto; flex: 1 1 260px; }
+.gtools select { width: auto; min-width: 110px; }
+.tmrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin: 6px 0 0; font-size: 14px; }
+.tmrow input { width: 80px; font: 500 14px var(--font-mono); padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.pre { margin: 0 0 14px; }
+@media (max-width: 560px) { table.mini { font-size: 11.5px; } table.mini th, table.mini td { padding: 5px 4px; white-space: normal; } }
+
+.cs { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line); padding: 0; cursor: pointer; position: relative; box-shadow: inset 0 -4px 6px rgba(0,0,0,.28), inset 0 3px 4px rgba(255,255,255,.35); }
+.cs[aria-pressed="true"] { border-color: var(--ink); outline: 2px solid var(--disc); outline-offset: 1px; }
+.cs:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.cs.nonec { background: repeating-linear-gradient(45deg, transparent 0 4px, var(--line) 4px 5px); box-shadow: none; }
+.bandrow { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 6px 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.bandrow:first-child { border-top: 0; }
+.bandrow > b { font-size: 13px; font-weight: 600; }
+.bandrow > b small { display: block; font: 500 11.5px var(--font-mono); color: var(--ink-2); }
+.swlist { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 560px) { .bandrow { grid-template-columns: minmax(0, 1fr); } }
+.inrow { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; margin: 0 0 12px; }
+.inrow .field { margin: 0; flex: 1 1 150px; }
+.inrow input[type=text] { width: 100%; font: 500 15px/1.2 var(--font-mono); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.bigval { font: 700 clamp(26px, 5vw, 38px)/1.1 var(--font-display); font-stretch: 85%; letter-spacing: -0.01em; }
+.bigval small { font: 500 clamp(14px, 2.4vw, 18px) var(--font-mono); color: var(--ink-2); margin-left: 8px; }
+.resrow { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: baseline; margin: 12px 0 4px; }
+.good { color: var(--ok); font-weight: 600; } .bad { color: var(--vr); font-weight: 600; }
+.stage svg text { font-family: var(--font-mono); }
+.stage > svg { max-width: 900px; margin: 0 auto; }
+.stage .key { color: #c6d6dd; }
+.explain:empty { display: none; }
+.kv.txt { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+.kv.txt > div { flex-direction: column; align-items: flex-start; gap: 2px; }
+.kv.txt dd { text-align: left; font: 400 14px/1.4 var(--font-body); }
+#btab th:nth-child(2), #btab td:nth-child(2), #btab th:nth-child(3), #btab td:nth-child(3) { text-align: left; }
+.key { margin: 10px 14px 12px; padding-left: 22px; font-size: 13.5px; color: var(--ink-2); } .key li { margin: 2px 0; } .key li::marker { color: var(--disc); font-weight: 700; }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); }
+
+.ctls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 10px 22px; margin: 0 0 10px; }
+.three { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 10px; margin: 10px 0; }
+.three > div { padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }
+.three small { display: block; font: 600 11px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.three b { display: block; font: 600 17px var(--font-display); font-stretch: 90%; margin-top: 2px; }
+.three i { display: block; font-style: normal; font-size: 12.5px; color: var(--ink-2); margin-top: 2px; }
+.sky { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: manipulation; }
+.tgl { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.cvwrap.scrollx { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.stage + .stage { margin-top: 10px; }
+.scrollnote { display: none; margin: 6px 0 0; }
+.tw { overflow-x: auto; }
+@media (max-width: 760px) {
+  #cv1, #cv2, #cv3, #cv4, #cv5, #cv6, #cv7, #cv8 { width: 760px; max-width: none; }
+  .scrollnote { display: block; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="simulate" class="at-sec" style="margin-top:0">
+  <header class="top">
+    <p class="kicker">Classical Physics · Current electricity</p>
+    <h1>Current electricity</h1>
+    <p class="lede">A current is charge on the move, and the circuit is the story of where its energy goes. Here you can watch the slow drift of electrons that makes a current, see how resistance depends on a wire’s shape, material and temperature, find the EMF and internal resistance of a cell from its terminal voltage, join cells in series and parallel, learn why the best load is not the most efficient one, heat water with a resistor, and deposit metal by electrolysis. The boxes give the answers with their formulas, and the Theory section derives them.</p>
+  </header>
+
+  <div class="stack" style="margin-top:16px">
+
+    <section class="panel" aria-labelledby="h-1">
+      <div class="ph"><h2 id="h-1" class="eyebrow">1 · Drift velocity: what is moving when a current flows</h2></div>
+      <div class="gtools"><div class="mseg" id="k1m" role="group" aria-label="Choose the metal" style="flex:1 1 420px"></div></div>
+      <div class="ctls" id="k1sl"></div>
+      <div class="gtools"><button type="button" class="btn primary" id="k1play">Run</button></div>
+      <div class="three" id="k1big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv1" aria-label="A length of wire with fixed ions and moving electrons, and a graph of drift speed against current for copper, aluminium and silver"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv1"></dl>
+      <p class="explain">A metal is a lattice of fixed positive ions in a gas-like sea of <b>free electrons</b>, about 10²⁸ to 10²⁹ of them in every cubic metre (the values on the page are from memory). With no battery they move at random, at speeds of the order of a million metres per second (also from memory), and as many go one way as the other: no current. A battery sets up an electric field E in the wire; every electron is pushed against it between collisions, so the whole sea slips slowly along, at the <b>drift speed v_d</b>, on top of the random motion. Count the charge crossing a section of area A in one second: it is all the electrons within v_d of the section, so <b>I = n A v_d e</b>, where n is the number of free electrons per unit volume and e = 1.602 × 10⁻¹⁹ C; the <b>current density</b> is J = I ÷ A = n e v_d. The surprise is how small v_d is: a 2 A current in a 1.5 mm² copper wire needs only about 0.1 mm/s, so one electron takes hours to travel a metre. The lamp lights at once because the field is set up through the whole wire at nearly the speed of light, and the electrons everywhere start to drift together. The <b>Drude picture</b> gives the resistivity from the mean time τ between collisions, <b>ρ = m ÷ (n e² τ)</b>, and the page uses it backwards: it takes ρ and n and finds τ, which comes out near 10⁻¹⁴ s for copper. (The model is classical; the real electrons obey quantum rules, but the formulae for v_d and for J do not depend on that.) A thinner wire carries the same current with a faster drift; a metal with fewer free electrons also needs a faster drift.</p>
+    </section>
+    <section class="panel" aria-labelledby="h-2">
+      <div class="ph"><h2 id="h-2" class="eyebrow">2 · Ohm's law and resistivity</h2></div>
+      <div class="gtools"><div class="mseg" id="k2m" role="group" aria-label="Choose the metal" style="flex:1 1 420px"></div></div>
+      <div class="ctls" id="k2sl"></div>
+      <div class="three" id="k2big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv2" aria-label="A wire with its length and diameter, a straight-line graph of current against voltage, and bars of the resistance of the same wire made of eight different metals on a logarithmic scale"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv2"></dl>
+      <p class="explain">For most metals at a steady temperature the current is proportional to the voltage: <b>V = I R</b>, <b>Ohm’s law</b>, where the constant R is the <b>resistance</b>, measured in ohms (1 Ω = 1 V/A). The graph of I against V is a straight line through the origin with the slope 1 ÷ R. What the resistance depends on is the shape and the material: <b>R = ρ L ÷ A</b>. A longer wire has more collisions to go through, so R grows in proportion to L; a thicker wire gives the current more paths side by side, so R falls in proportion to the area A = π d² ÷ 4 (halve the diameter and R becomes four times as great). The <b>resistivity ρ</b>, in Ω m, belongs to the material: about 1.7 × 10⁻⁸ Ω m for copper and 1.1 × 10⁻⁶ for nichrome, 65 times larger (all the values on the page are for 20 °C and come from memory, so treat the last digit with caution). That is why connecting wires are copper and heating elements are nichrome, which also resists oxidation when red hot. The reciprocal 1 ÷ ρ = σ is the <b>conductivity</b> and 1 ÷ R the <b>conductance</b> G, in siemens. The heat produced in the wire is P = V I = V² ÷ R. Ohm’s law is not a law of nature like energy conservation, but a property of some materials: filament lamps, diodes and thermistors do not obey it (see the next panel); the page shows the metal wire only, and assumes its temperature does not change when the current changes. The wire is drawn schematically and not to scale: the length and the thickness are shown on logarithmic scales.</p>
+    </section>
+    <section class="panel" aria-labelledby="h-3">
+      <div class="ph"><h2 id="h-3" class="eyebrow">3 · How resistance changes with temperature</h2></div>
+      <div class="gtools"><div class="mseg" id="k3m" role="group" aria-label="Choose the material" style="flex:1 1 420px"></div></div>
+      <div class="ctls" id="k3sl"></div>
+      <div class="three" id="k3big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv3" aria-label="A graph of resistance against temperature for the chosen material, and bars comparing the ratio of the resistance at the chosen temperature to the resistance at 20 °C for nine materials on a logarithmic scale"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv3"></dl>
+      <p class="explain">When a metal is heated, its ions vibrate more strongly and the electrons collide more often, so its resistance goes up. Over a limited range the rise is a straight line: <b>R = R₀ [1 + α (T − T₀)]</b>, where R₀ is the resistance at the reference temperature T₀ (here 20 °C) and <b>α</b> is the <b>temperature coefficient of resistance</b>, about +0.004 per kelvin for most pure metals (the values here are from memory). A tungsten lamp filament, at about 2500 °C, has a resistance about twelve times its cold value (a figure from memory), so a lamp draws a large current for a moment after it is switched on, and it is at that moment that old lamps usually burn out. Alloys are made for the opposite purpose: <b>constantan</b> and <b>manganin</b> have an α near zero, so that standard resistors and meter shunts keep their values, and nichrome changes only a little. A <b>thermistor</b> is a semiconductor, and its behaviour is the reverse: heat frees more charge carriers, and the resistance <b>falls</b> steeply. The common model for an NTC (negative temperature coefficient) thermistor is <b>R = R₀ exp[B (1 ÷ T − 1 ÷ T₀)]</b> with T in kelvin and B a constant of the material, a few thousand kelvins (the 3500 K on the page is a typical value from memory). It gives α = −B ÷ T², about −4 % per kelvin at room temperature, ten times as sensitive as a metal and of the opposite sign, which makes thermistors good thermometers and, in series with a circuit, good limiters of the switch-on current. For the metals the page uses the straight-line formula even far from 20 °C, where it is only a rough guide: the real curve bends, and near the melting point the formula fails. Pick a material and a temperature to see how its resistance compares.</p>
+    </section>
+    <section class="panel" aria-labelledby="h-4">
+      <div class="ph"><h2 id="h-4" class="eyebrow">4 · EMF, internal resistance and terminal voltage</h2></div>
+      <div class="ctls" id="k4sl"></div>
+      <div class="three" id="k4big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv4" aria-label="A circuit with a cell and its internal resistance, a load resistor and a voltmeter, and a graph of the terminal voltage against the current with the load line"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv4"></dl>
+      <p class="explain">A cell does work on each coulomb that passes through it, and this work per unit charge is its <b>electromotive force (EMF)</b> E, in volts: the voltage across its terminals when no current flows. The chemicals and plates of the cell, however, resist the current, and this is its <b>internal resistance r</b>. It acts like a resistor in series with the ideal source. When a current I flows, a part I r of the EMF is used up inside the cell, so the voltage across the terminals, which is what the voltmeter reads, is <b>V = E − I r</b>. In the circuit the same current goes through r and through the load R, so <b>I = E ÷ (R + r)</b> and V = I R = E R ÷ (R + r). The graph shows the same as a straight line: V starts at E when I = 0 and falls with the slope −r; the line reaches zero at the <b>short-circuit current E ÷ r</b>. Every operating point is where this line meets the load line V = I R. A fresh dry cell has an r of a fraction of an ohm, an old one several ohms (which is why an old battery still reads about 1.5 V on a voltmeter, which draws almost nothing, and still cannot light a torch); a car battery has r of a few thousandths of an ohm and can give hundreds of amperes (the figures are from memory). The same relation is used in an experiment to find r: read V for two or more values of I and take the slope of the line V against I. The page treats E and r as constants, which is a good approximation for a cell that is not nearly flat and is not made to give large currents.</p>
+    </section>
+    <section class="panel" aria-labelledby="h-5">
+      <div class="ph"><h2 id="h-5" class="eyebrow">5 · Cells in series, in parallel and in mixed groups</h2></div>
+      <div class="ctls" id="k5sl"></div>
+      <div class="three" id="k5big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv5" aria-label="Rows of cells joined in series, with the rows in parallel, joined to a load, and bars of the load current for every way of arranging the same number of cells"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv5"></dl>
+      <p class="explain">To get a bigger voltage or a bigger current than one cell gives, cells are joined in groups. In <b>series</b> the same current goes through every cell and the voltages add: n cells have the EMF <b>n E</b> and the internal resistance <b>n r</b>. In <b>parallel</b> (all the + terminals joined and all the − terminals joined) the EMF stays E, but the current is shared, so m cells have the internal resistance <b>r ÷ m</b>. A <b>mixed group</b> of m rows, each with n cells in series, has <b>E_eff = n E</b> and <b>r_eff = n r ÷ m</b>, and the load R takes the current <b>I = n E ÷ (R + n r ÷ m)</b>, of which each row gives I ÷ m. (This assumes identical cells; with different cells the parallel branches may push current round through each other and waste energy.) The best way to arrange a fixed number N = n m of cells for a given load follows from this formula: the current is the greatest when <b>r_eff = R</b>, or as nearly so as the whole numbers allow (the bars show that the best choice is only an approximation when no pair of numbers gives the exact match). A load of high resistance wants cells in series, because r does not matter much and E should be large; a load of low resistance wants them in parallel (as the starter motor on a car, which takes hundreds of amperes through a few milliohms). The page assumes all the cells are alike and the connecting wires have no resistance.</p>
+    </section>
+    <section class="panel" aria-labelledby="h-6">
+      <div class="ph"><h2 id="h-6" class="eyebrow">6 · Power in the load and the matching of resistances</h2></div>
+      <div class="ctls" id="k6sl"></div>
+      <div class="three" id="k6big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv6" aria-label="A graph of the power in the load, the power lost in the cell and the total power against the load resistance, and a graph of the efficiency"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv6"></dl>
+      <p class="explain">The load R takes the power <b>P = I² R = E² R ÷ (R + r)²</b> from a cell of EMF E and internal resistance r. At a very small R the current is large but the voltage across the load is small, so P is small; at a very large R the voltage is nearly E but the current is small, so P is small again. In between P has a peak, at <b>R = r</b>: the <b>maximum power transfer theorem</b>. (Setting the derivative to zero gives R = r; the peak value is <b>P_max = E² ÷ 4r</b>.) At the peak, however, the same power I² r is wasted as heat inside the source, so the <b>efficiency η = R ÷ (R + r)</b> is only 50 %. The right-hand graph shows that η rises steadily with R. The two aims therefore differ. For a power supply where the efficiency matters, as in a power line or a mains outlet, R is made much larger than r, and the supply is said to be stiff; for a signal source, such as a microphone or an antenna, which has little power to spare, the load is matched to the source and R = r, because the largest signal then reaches the load (an audio amplifier connected to a speaker of the same impedance is an example, in the more general form that uses impedance for alternating current). Moving the load resistance in either direction from r lowers P: with R = r ÷ 2 or R = 2r the power is still 89 % of the maximum (it is 8 ⁄ 9), so the peak is broad. The page assumes a direct current and a source whose E and r do not change.</p>
+    </section>
+    <section class="panel" aria-labelledby="h-7">
+      <div class="ph"><h2 id="h-7" class="eyebrow">7 · Joule heating: heaters, kettles and the energy bill</h2></div>
+      <div class="ctls" id="k7sl"></div>
+      <div class="gtools"><button type="button" class="btn primary" id="k7play">Run</button></div>
+      <div class="three" id="k7big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv7" aria-label="A heater in a vessel of water, bars of the electrical energy, the heat that reaches the water and the heat lost, and a graph of the water temperature against time"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv7"></dl>
+      <p class="explain">A current does work as the charges move through a resistance, and the energy goes into heat. The charge dq falls through the voltage V and gives V dq; dividing by the time dt gives <b>P = V I</b>, and with Ohm’s law <b>P = I² R = V² ÷ R</b> (<b>Joule’s law</b>). The heat in a time t is Q = I² R t. It is why one current heats a thin wire to red heat but leaves the thick wire that carries it cool: the same I, a much larger R per metre. A <b>fuse</b> is a deliberately weak link, a thin wire which melts when the current is too high, and so protects the other wires from overheating; plug fuses are 3 A, 5 A and 13 A (the values are from memory, and they are British ones), and the rule is to choose the next value above the current of the appliance. Heating the water needs the heat <b>Q = m c ΔT</b>, with c = 4186 J/(kg K) for water (from memory). If the heater could deliver all of its energy to the water, the time would be m c ΔT ÷ P; a real kettle loses some to the air and to the vessel, and the fraction η that is useful makes the time <b>t = m c ΔT ÷ (η P)</b>. The dashed line shows the ideal heating. Electricity is sold in <b>kilowatt-hours</b>: 1 kWh = 1000 W × 3600 s = 3.6 × 10⁶ J. The page assumes a steady heater whose resistance does not change as it warms (a real element changes a little) and stops at the chosen rise, well below the boiling point, so that no steam has to be counted.</p>
+    </section>
+    <section class="panel" aria-labelledby="h-8">
+      <div class="ph"><h2 id="h-8" class="eyebrow">8 · Electrolysis and Faraday's laws</h2></div>
+      <div class="gtools"><div class="mseg" id="k8m" role="group" aria-label="Choose the metal deposited" style="flex:1 1 420px"></div></div>
+      <div class="ctls" id="k8sl"></div>
+      <div class="three" id="k8big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv8" aria-label="A cell with an anode and a cathode in a solution, the cathode coated with metal, and a graph of the mass deposited against time for five metals"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv8"></dl>
+      <p class="explain">In <b>electrolysis</b> a current passing through a solution (or a molten salt) of a compound makes chemical changes at the two electrodes. Positive ions go to the cathode and take electrons from it to become atoms: M<sup>z+</sup> + z e⁻ → M, and the metal is deposited as a coat. <b>Faraday’s first law</b>: the mass deposited is proportional to the charge passed, <b>m = Z Q = Z I t</b>, where Z is the <b>electrochemical equivalent</b>. <b>The second law</b>: for the same charge the masses deposited are in proportion to the <b>equivalent masses M ÷ z</b> (the molar mass divided by the number of electrons for each atom). Both laws follow from one idea: the charge carried by one mole of electrons is <b>F = N_A e = 96 485 C/mol</b>, the <b>Faraday constant</b>, so a charge Q brings Q ÷ F moles of electrons, which make Q ÷ (z F) moles of the metal: <b>m = M I t ÷ (z F)</b> (and Z = M ÷ (z F)). With silver, z = 1, so 96 485 C deposit 107.87 g; with copper, z = 2, so the same charge deposits 31.8 g, a mass inversely proportional to the number of electrons per atom. Counting the atoms that arrive, N = Q ÷ (z e), is one of the ways in which e was measured and N_A found. Electroplating, refining copper and extracting aluminium work this way, and the experiment with a copper voltameter in the school laboratory measures Z. The molar masses, charges and densities in the page are from memory. The page assumes the current efficiency to be 100 % (every electron goes to the deposit; in practice some of the current may go to side reactions such as the release of hydrogen), a steady current, and a smooth coat.</p>
+    </section>
+
+  </div>
+</section>
+
+
+<section id="theory" class="at-sec">
+  <div class="at-sec-h"><h2>Theory</h2><span>Current and drift; Ohm’s law and resistivity; temperature; EMF and internal resistance; groups of cells; maximum power; Joule heating; electrolysis</span></div>
+  <div class="panel theory"><div class="col">
+    <div class="callout" style="margin-top:0"><b>How to read this section.</b> Section 1 sets out charge, current and potential difference. Sections 2 to 9 take the eight simulations in turn, with the derivations. <b>Sources.</b> The elementary charge e, Avogadro’s constant N_A and Boltzmann’s constant are exact SI values, and the Faraday constant F = N_A e is calculated from them. The <b>resistivities, the temperature coefficients, the free-electron densities, the thermistor constant B, the molar masses, the charge numbers and the densities of the deposited metals, the specific heat of water and the plug-fuse ratings</b> are values that I give <b>from memory</b>; I did not look them up in this session, and tables differ in the last digit. The Credits section lists them all.</div>
+
+    <h3>1. Charge, current and potential difference</h3>
+    <p>Matter is built of charged particles, and charge is conserved. Its unit is the coulomb (C); the charge of one electron is −e, with e = 1.602 176 634 × 10⁻¹⁹ C, so one coulomb is the charge of about 6.24 × 10¹⁸ electrons. An electric <b>current</b> is the rate at which charge passes a section of a conductor: <b>I = dq ÷ dt</b>, in amperes (1 A = 1 C/s). By an old convention the direction of the current is that in which positive charge would move, so in a metal, where the carriers are electrons, it is opposite to their motion. The <b>potential difference</b> V between two points is the work done per unit charge in taking charge from one to the other: V = W ÷ q, in volts (1 V = 1 J/C). Charges flow in a closed path only if something keeps pushing them round, and that is the source of EMF (section 5). In a steady current the charge does not pile up anywhere, so the same current passes every section of a single path: this is the first thing used in every circuit calculation.</p>
+
+    <h3>2. Drift velocity (panel 1)</h3>
+    <p>In a metal each atom gives up one or more outer electrons to a <b>free electron gas</b>, with n electrons per unit volume. Without a field they move at random with speeds near 10⁶ m/s (a figure from memory), and their average velocity is zero. A field E gives each one the acceleration a = eE ÷ m between collisions. If the mean time between collisions is τ, the average velocity gained is the <b>drift velocity v_d = e E τ ÷ m</b>: a collision removes the memory of the previous direction, so the electron starts again from the random motion. To find the current, take a wire of cross-section A. In a time t, every electron within the length v_d t of a section passes it: that is n A v_d t electrons, with the charge n A v_d t e. Hence <b>I = n A v_d e</b> and the <b>current density</b> J = I ÷ A = n e v_d. Putting v_d into J gives J = (n e² τ ÷ m) E, which is Ohm’s law in the form <b>J = σ E</b>, with the conductivity <b>σ = n e² τ ÷ m</b> and the resistivity ρ = 1 ÷ σ = m ÷ (n e² τ) (the <b>Drude model</b>). The page uses it backwards to find τ from ρ and n, and gets about 2.5 × 10⁻¹⁴ s for copper. As a check of size: copper has n = 8.5 × 10²⁸ per m³, so 2 A in 1.5 mm² gives v_d = 2 ÷ (8.5 × 10²⁸ × 1.5 × 10⁻⁶ × 1.602 × 10⁻¹⁹) = 9.8 × 10⁻⁵ m/s. The drift is tiny compared with the random speeds, and compared with the signal speed: the electrons are all pushed together because the field is set up along the wire at nearly the speed of light, as water starts flowing at once from a tap at the end of a full pipe. The <b>mobility</b> μ = v_d ÷ E = e τ ÷ m is the drift speed per unit field.</p>
+
+    <h3>3. Ohm’s law, resistance and resistivity (panel 2)</h3>
+    <p><b>Ohm’s law</b>: for a conductor kept at a steady temperature, the current is proportional to the voltage across it, V = I R. A device that obeys it is <b>ohmic</b>, and its V–I graph is a straight line through the origin; a lamp filament, a diode and a thermistor do not obey it. The resistance of a uniform wire of length L and cross-section A follows from J = σ E. The field in the wire is E = V ÷ L and the current is I = J A = σ (V ÷ L) A, so <b>R = V ÷ I = L ÷ (σ A) = ρ L ÷ A</b>. The resistance is proportional to the length (the same current meets more collisions), inversely proportional to the area (more parallel paths), and depends on the material through <b>ρ</b>, in Ω m. Because A = π d² ÷ 4, R is proportional to 1 ÷ d²: halve the diameter and R is four times as large. Resistivities range over many powers of ten: about 10⁻⁸ Ω m for the good metals (copper, silver), 10⁻⁶ for nichrome, and 10¹⁰ to 10¹⁶ for good insulators (the order of magnitude is from memory). The reciprocals are the conductivity σ (S/m) and the conductance G = 1 ÷ R (S). The power dissipated is P = V I = I² R = V² ÷ R.</p>
+
+    <h3>4. Resistance and temperature (panel 3)</h3>
+    <p>As a metal warms, its ions vibrate with larger amplitudes and the electrons collide with them more often, so τ falls and the resistivity rises. The number of electrons hardly changes. Over a limited range the rise is linear: <b>ρ = ρ₀ [1 + α (T − T₀)]</b>, so for a given wire <b>R = R₀ [1 + α (T − T₀)]</b>, where α is the temperature coefficient of resistance, in K⁻¹ (the length and thickness change too, but by far less than ρ). For the pure metals α is near 0.004 K⁻¹; for the alloys <b>constantan</b> and <b>manganin</b> it is close to zero, which is the reason for their use in standard resistors. The formula is only a local description: it would give R = 0 at T = T₀ − 1 ÷ α, which for copper is about −237 °C, but the real resistance of a pure metal does not vanish there (it falls to a small residual value set by impurities, and some metals become <b>superconductors</b>, with R exactly zero, below a critical temperature). In a <b>semiconductor</b> or in the oxide ceramic of an NTC thermistor, the heat raises the number of charge carriers, which outweighs the shorter τ, and R falls with temperature. A common model is <b>R = R₀ exp[B (1 ÷ T − 1 ÷ T₀)]</b> (T in kelvin), whose local α is −B ÷ T²: with B = 3500 K and T = 293 K, α = −4.1 % per kelvin. Resistance thermometers use this sensitivity, and a platinum one uses the steadiness of a metal.</p>
+
+    <h3>5. EMF, internal resistance and terminal voltage (panel 4)</h3>
+    <p>A <b>source</b> (a cell, a generator) moves charge from its low-potential terminal to its high-potential one against the electric force, at the expense of chemical or mechanical energy. The work done per unit charge is its <b>EMF</b> E, in volts. Despite the name, EMF is not a force, but an energy per charge. Inside the source the charge meets resistance, the <b>internal resistance r</b>. If the source drives a current I through an external resistance R, the energy balance per unit charge is E = I R + I r: the work done by the source goes partly to the load and partly into heat in the source. Hence <b>I = E ÷ (R + r)</b>. The voltage between the terminals, the <b>terminal voltage</b>, is that across the load: <b>V = I R = E − I r</b>. It equals E only when I = 0 (an open circuit) and falls linearly as the current grows; if the terminals are joined by a wire of negligible resistance, the current is the <b>short-circuit current E ÷ r</b>, with V = 0. To measure r, join the cell to a variable resistor and read V and I at two or more settings: the line V = E − I r has the intercept E and the slope −r. A voltmeter of very high resistance across an unloaded cell reads E, the reason why a worn-out cell can show its full voltage and still be useless. A cell being <b>charged</b>, with the current going into the + terminal, has V = E + I r.</p>
+
+    <h3>6. Cells in series, in parallel and in mixed groups (panel 5)</h3>
+    <p><b>In series</b> (the + terminal of one joined to the − of the next) the current I is common, and the voltages and the internal resistances add: E_eff = E₁ + E₂ + … + E_n and r_eff = r₁ + … + r_n. <b>In parallel</b> (all the + joined together, all the − together) the voltage is common and the currents add: for identical cells each gives I ÷ m, so E_eff = E and, from V = E − (I ÷ m) r, r_eff = r ÷ m. Parallel cells give no more voltage, but a larger current for the same drop of voltage, and a longer life, because each supplies only a part of the charge. A <b>mixed group</b> has m rows in parallel, each of n cells in series: <b>E_eff = n E, r_eff = n r ÷ m, I = n E ÷ (R + n r ÷ m) = n m E ÷ (m R + n r)</b>. To find the best way of using N = n m identical cells, differentiate or complete the square: the denominator m R + n r, with n m fixed, is smallest when m R = n r, that is when <b>R = n r ÷ m = r_eff</b>. A load of resistance R much greater than r wants all the cells in series; a load much smaller than r wants all of them in parallel. When no whole numbers n and m satisfy m R = n r, the pair that comes closest is the best. If the cells are not identical, or if the rows have different numbers of cells, some current circulates round the rows, which is wasteful and can damage the weaker cells.</p>
+
+    <h3>7. Maximum power transfer (panel 6)</h3>
+    <p>The power in the load is P = I² R = E² R ÷ (R + r)². To find the maximum for a fixed source, differentiate with respect to R: dP ÷ dR = E² [(R + r)² − 2R (R + r)] ÷ (R + r)⁴ = E² (r − R) ÷ (R + r)³, which is zero at <b>R = r</b>, positive before and negative after, so this is a maximum, with <b>P_max = E² ÷ 4r</b>. (An alternative proof: P = E² ÷ [(R − r)² ÷ R + 4r], which is largest when (R − r)² = 0.) The total power delivered by the chemistry is E I = E² ÷ (R + r), half of which is wasted as I² r at the peak, so the efficiency is <b>η = P ÷ (E I) = R ÷ (R + r)</b>, 50 % at R = r, and it approaches 100 % only when R ≫ r, at a low power. The peak is broad: at R = r ÷ 2 and at R = 2r the power is 8 ⁄ 9 of the maximum. The theorem is used in matching a source to a load when the power available is small (an antenna to a receiver, an amplifier to a loudspeaker, with impedances in alternating-current circuits), while a power supply is designed with r small, for efficiency, and is far from matched to its loads.</p>
+
+    <h3>8. Heating effect of a current (panel 7)</h3>
+    <p>When a charge dq moves through a potential difference V, the electric field does the work V dq. In a resistor this work is not stored as kinetic energy of the carriers, which drift at a constant average speed: the carriers lose it in collisions and it becomes the vibrational energy of the lattice, which is to say heat. The rate is <b>P = V I</b>, and with V = I R, <b>P = I² R = V² ÷ R</b>, the <b>Joule heating</b> law. The energy in a time t is H = I² R t, in joules; the commercial unit is the <b>kilowatt-hour</b>, 1 kWh = 3.6 × 10⁶ J. When the same current passes through two parts in series, the larger R gets more heat (I² R); when the same voltage is across two parts in parallel, the smaller R gets more (V² ÷ R). To warm a mass m of water through ΔT needs Q = m c ΔT, where c = 4186 J/(kg K) (from memory). If a fraction η of the electrical energy reaches the water, then η P t = m c ΔT, giving <b>t = m c ΔT ÷ (η P)</b>. For example, with V = 230 V and R = 25 Ω, P = 2116 W, and warming 1 kg of water by 60 K at η = 0.9 takes 251 160 ÷ (0.9 × 2116) = 132 s. A <b>fuse</b> is a short piece of wire of low melting point, in series with a circuit. If the current exceeds its rating the wire heats up faster than it can lose heat, melts, and breaks the circuit; the rating must therefore be a little above the normal current of the appliance, and the wiring must be able to carry more than the fuse allows.</p>
+
+    <h3>9. Electrolysis and Faraday’s laws (panel 8)</h3>
+    <p>Conduction in a solution or a melt is by ions. At the cathode (− electrode) positive ions gain electrons, and at the anode (+) negative ions give them up (or the metal of the anode dissolves). For a metal M with an ion M<sup>z+</sup>, the cathode reaction is M<sup>z+</sup> + z e⁻ → M. <b>Faraday’s first law</b>: the mass deposited is proportional to the charge that passed, <b>m = Z Q = Z I t</b>. <b>Second law</b>: when the same charge passes through different electrolytes in series, the masses are proportional to their equivalent masses, M ÷ z. Both follow from counting. One mole of electrons carries the charge <b>F = N_A e = 6.02214076 × 10²³ × 1.602176634 × 10⁻¹⁹ = 96 485.3 C/mol</b>, the Faraday constant. The charge Q = I t therefore brings Q ÷ F moles of electrons; each atom of the metal needs z of them, so the amount of metal is Q ÷ (z F) mol and its mass <b>m = M I t ÷ (z F)</b>. The electrochemical equivalent is therefore <b>Z = M ÷ (z F)</b>, which for copper (M = 63.55 g/mol, z = 2, both from memory) is 3.29 × 10⁻⁷ kg/C. The number of atoms deposited, N = Q ÷ (z e), gives a way to find e from the mass, or N_A from the charge, if the other is known. The thickness of the coat is the volume m ÷ ρ divided by the area: with 2 A for 30 minutes on 20 cm², copper (ρ = 8960 kg/m³, from memory) gains 1.185 g and a coat of 66 µm. Real cells are not perfectly efficient: some of the current may release gas instead of the metal, so the real mass is lower than the formula gives; the formula is exact only when the current efficiency is 100 %.</p>
+  </div></div>
+</section>
+
+
+<section id="formulae" class="at-sec">
+  <div class="at-sec-h"><h2>Formulae</h2><span>Everything from the theory, ready for use</span></div>
+  <div class="panel"><div class="col">
+    <div class="tw">
+      <table class="fsheet">
+        <thead><tr><th>Quantity</th><th>Formula</th></tr></thead>
+        <tbody>
+          <tr class="grp"><td colspan="2">Current and drift</td></tr>
+          <tr><td>Current; potential difference</td><td>I = dq ÷ dt; &nbsp; V = W ÷ q; &nbsp; e = 1.602 × 10⁻¹⁹ C</td></tr>
+          <tr><td>Drift velocity and current</td><td>I = n A v_d e; &nbsp; J = I ÷ A = n e v_d; &nbsp; v_d = e E τ ÷ m; &nbsp; μ = v_d ÷ E = e τ ÷ m</td></tr>
+          <tr><td>Drude model</td><td>J = σ E; &nbsp; σ = n e² τ ÷ m; &nbsp; ρ = 1 ÷ σ = m ÷ (n e² τ)</td></tr>
+          <tr class="grp"><td colspan="2">Ohm’s law and resistivity</td></tr>
+          <tr><td>Ohm’s law</td><td>V = I R; &nbsp; conductance G = 1 ÷ R (siemens)</td></tr>
+          <tr><td>Resistance of a wire</td><td>R = ρ L ÷ A = ρ L ÷ (π d² ÷ 4); &nbsp; R ∝ L, &nbsp; R ∝ 1 ÷ d²</td></tr>
+          <tr><td>Stretching a wire (volume fixed)</td><td>L → k L makes A → A ÷ k and R → k² R</td></tr>
+          <tr><td>Resistors in series; in parallel</td><td>R = R₁ + R₂ + …; &nbsp; 1 ÷ R = 1 ÷ R₁ + 1 ÷ R₂ + …</td></tr>
+          <tr class="grp"><td colspan="2">Temperature</td></tr>
+          <tr><td>Metals</td><td>R = R₀ [1 + α (T − T₀)]; &nbsp; α = (R − R₀) ÷ (R₀ ΔT); &nbsp; α ≈ 0.004 K⁻¹ for pure metals</td></tr>
+          <tr><td>Between two temperatures</td><td>R₂ ÷ R₁ = [1 + α t₂] ÷ [1 + α t₁], with t in °C from the reference</td></tr>
+          <tr><td>NTC thermistor</td><td>R = R₀ exp[B (1 ÷ T − 1 ÷ T₀)]; &nbsp; α = −B ÷ T²; &nbsp; T in kelvin</td></tr>
+          <tr class="grp"><td colspan="2">EMF and internal resistance</td></tr>
+          <tr><td>Cell with a load</td><td>I = E ÷ (R + r); &nbsp; V = I R = E − I r; &nbsp; E = V + I r</td></tr>
+          <tr><td>Special cases</td><td>open circuit: V = E; &nbsp; short circuit: I = E ÷ r, V = 0</td></tr>
+          <tr><td>Finding r</td><td>r = R (E ÷ V − 1); &nbsp; or the slope of V against I, with the sign changed</td></tr>
+          <tr><td>Cell being charged</td><td>V = E + I r</td></tr>
+          <tr class="grp"><td colspan="2">Groups of cells</td></tr>
+          <tr><td>n in series</td><td>E_eff = n E; &nbsp; r_eff = n r</td></tr>
+          <tr><td>m in parallel</td><td>E_eff = E; &nbsp; r_eff = r ÷ m; &nbsp; each gives I ÷ m</td></tr>
+          <tr><td>Mixed: m rows of n</td><td>E_eff = n E; &nbsp; r_eff = n r ÷ m; &nbsp; I = n E ÷ (R + n r ÷ m) = n m E ÷ (m R + n r)</td></tr>
+          <tr><td>Best arrangement of N cells</td><td>R = r_eff, that is m R = n r, with n m = N</td></tr>
+          <tr class="grp"><td colspan="2">Power</td></tr>
+          <tr><td>Electrical power</td><td>P = V I = I² R = V² ÷ R; &nbsp; energy = P t; &nbsp; 1 kWh = 3.6 × 10⁶ J</td></tr>
+          <tr><td>Power in a load</td><td>P = E² R ÷ (R + r)²; &nbsp; peak at R = r; &nbsp; P_max = E² ÷ 4r</td></tr>
+          <tr><td>Efficiency of the source</td><td>η = P_load ÷ (E I) = R ÷ (R + r) = V ÷ E; &nbsp; 50 % at R = r</td></tr>
+          <tr class="grp"><td colspan="2">Heating</td></tr>
+          <tr><td>Joule heating</td><td>H = I² R t = V² t ÷ R = V I t</td></tr>
+          <tr><td>Heating water</td><td>Q = m c ΔT; &nbsp; η P t = m c ΔT; &nbsp; c = 4186 J/(kg K)</td></tr>
+          <tr><td>Fuse</td><td>rating a little above the working current I = P ÷ V</td></tr>
+          <tr class="grp"><td colspan="2">Electrolysis</td></tr>
+          <tr><td>Faraday’s laws</td><td>m = Z Q = Z I t; &nbsp; m ∝ M ÷ z for the same charge</td></tr>
+          <tr><td>Combined</td><td>m = M I t ÷ (z F); &nbsp; Z = M ÷ (z F); &nbsp; F = N_A e = 96 485 C/mol</td></tr>
+          <tr><td>Atoms; thickness</td><td>N = Q ÷ (z e); &nbsp; thickness = m ÷ (ρ A)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div></div>
+</section>
+
+
+<section id="practice" class="at-sec">
+  <div class="at-sec-h"><h2>Practice</h2><span>Work them out, click the answer, or set the simulation above</span></div>
+  <div class="panel"><div id="quiz"></div></div>
+</section>
+
+<section id="credits" class="at-sec">
+  <div class="at-sec-h"><h2>Credits and sources</h2><span>What is used, where it comes from, and what is mine</span></div>
+  <div class="panel"><div class="col">
+    <ul>
+      <li><b>Constants.</b> e = 1.602176634 × 10⁻¹⁹ C, N_A = 6.02214076 × 10²³ per mole and k = 1.380649 × 10⁻²³ J/K are exact in the SI. The Faraday constant F = N_A e = 96 485.33 C/mol is calculated from them in the page. The electron mass 9.109 × 10⁻³¹ kg (used for the relaxation time τ) is a value that I give <b>from memory</b>.</li>
+      <li><b>Metals.</b> The resistivities at 20 °C (copper 1.68, aluminium 2.65, silver 1.59, iron 9.7, tungsten 56, platinum 106 in 10⁻⁹ Ω m; nichrome 1.10 and constantan 0.49 in 10⁻⁶ Ω m), the temperature coefficients (about 0.0039 for copper, aluminium and platinum, 0.0038 silver, 0.0050 iron, 0.0045 tungsten, 0.0004 nichrome, 0.00001 constantan, in K⁻¹) and the free-electron densities (copper 8.5 × 10²⁸, aluminium 1.81 × 10²⁹, silver 5.86 × 10²⁸ per m³) are values that I give <b>from memory</b>. I did not look them up in this session. The tables differ in the last digit, the alloys depend on the exact composition, and the number of free electrons per atom is a matter of the model.</li>
+      <li><b>Thermistor.</b> The constant B = 3500 K is a typical value that I give <b>from memory</b>; real thermistors have B from about 2000 to 5000 K. The exponential model is itself an approximation.</li>
+      <li><b>Electrolysis.</b> The molar masses (copper 63.55, silver 107.87, zinc 65.38, nickel 58.69, gold 196.97 g/mol), the charge numbers (2, 1, 2, 2, 3) and the densities (8960, 10 490, 7140, 8908, 19 300 kg/m³) are <b>from memory</b>. Nickel and gold can appear with other charge numbers in other solutions; the page uses the common one.</li>
+      <li><b>Other figures from memory.</b> The specific heat of water 4186 J/(kg K); the British plug fuses of 3, 5 and 13 A; the speed of the random motion of the free electrons (of the order of 10⁶ m/s); the ratio of about 12 between the hot and the cold resistance of a tungsten filament at about 2500 °C; the order of magnitude of the resistivity of insulators; the range of B for thermistors.</li>
+      <li><b>Example values.</b> The currents, voltages, lengths, areas and times on the sliders were chosen by me to give clear pictures; none of them is a measurement.</li>
+      <li><b>Models.</b> The metal wire is ohmic at a fixed temperature; the Drude model is classical; the straight-line formula for the resistance is used over the whole range of the slider and is only a guide far from 20 °C; cells have a constant EMF and internal resistance; groups are made of identical cells and the connecting wires have no resistance; the Joule-heating heater keeps a fixed resistance and a fixed share of its heat goes to the water; the electrolysis has 100 % current efficiency, a steady current and a smooth coat, and the coat is drawn thicker than it is.</li>
+      <li><b>Equations.</b> Everything here is standard physics. The equations as coded and all the practice problems were written for this atlas, and the numerical answers were recomputed independently.</li>
+    </ul>
+  </div></div>
+</section>
+
+</div>
+<script src="atlas.js"></script>
+<script>
+
+</script>
+<script>
+/* ui0.js: helpers, constants and the shared models for the Current electricity page */
+(function () {
+  'use strict';
+  var MINUS = '−', PI = Math.PI, TAU = 2 * PI;
+  var $ = function (id) { return document.getElementById(id); };
+  var U = window.CEU = { panels: [], $: $ };
+  var FONT = '"IBM Plex Mono", ui-monospace, monospace';
+  var GRID = 'rgba(160,190,205,0.16)', TXT = 'rgba(160,190,205,0.85)', BG = '#070C10';
+  U.GRID = GRID; U.TXT = TXT; U.BG = BG;
+  function f(x, d) { var v = Math.abs(x) < 5e-13 ? 0 : x; return v.toFixed(d).replace('-', MINUS); }
+  U.f = f;
+  /* a number with a power of ten, as text: 6.02 × 10²³ */
+  var SUP = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻' };
+  U.sci = function (x, d) { if (x === 0) return '0'; var e = Math.floor(Math.log10(Math.abs(x))), m = x / Math.pow(10, e); if (+m.toFixed(d) >= 10) { m /= 10; e += 1; } return f(m, d) + ' × 10' + String(e).split('').map(function (c) { return SUP[c]; }).join(''); };
+  U.cvs = function (id, w, h) {
+    var c = $(id), dpr = Math.min(2, window.devicePixelRatio || 1);
+    c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); c.style.aspectRatio = w + ' / ' + h; c.style.maxWidth = w + 'px';
+    var g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { c: c, g: g, w: w, h: h };
+  };
+  U.txt = function (g, t, x, y, size, col, al, w) { g.font = (w || 500) + ' ' + size + 'px ' + FONT; g.fillStyle = col; g.textAlign = al || 'left'; g.textBaseline = 'middle'; g.fillText(t, x, y); };
+  U.three = function (id, rows) { $(id).innerHTML = rows.map(function (r) { return '<div><small>' + r[0] + '</small><b>' + r[1] + '</b><i>' + r[2] + '</i></div>'; }).join(''); };
+  U.kv = function (id, rows) { $(id).innerHTML = rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join(''); };
+  U.seg = function (host, items, cur, on) {
+    host.innerHTML = '';
+    items.forEach(function (it) { var b = document.createElement('button'); b.type = 'button'; b.textContent = it[1]; b.setAttribute('aria-pressed', it[0] === cur ? 'true' : 'false'); b.addEventListener('click', function () { on(it[0]); }); host.appendChild(b); });
+  };
+  U.segSet = function (host, items, cur) { Array.prototype.forEach.call(host.children, function (c, k) { c.setAttribute('aria-pressed', items[k][0] === cur ? 'true' : 'false'); }); };
+  U.ticks = function (lo, hi, n) {
+    var span = hi - lo, raw = span / n, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p, st = (m < 1.5 ? 1 : m < 3 ? 2 : m < 7 ? 5 : 10) * p, out = [];
+    for (var v = Math.ceil(lo / st - 1e-9) * st; v <= hi + 1e-9; v += st) out.push(+v.toPrecision(12));
+    return out;
+  };
+  U.tk = function (v) { var a = Math.abs(v); if (a >= 1e5 || (a > 0 && a < 1e-2)) return U.sci(v, 0); return f(v, Math.abs(v % 1) > 1e-9 ? (a < 10 ? 1 : 0) : 0); };
+  U.frame = function (g, x0, y0, w, h, lo, hi, xlab, ylab, xlo, xhi, ytk, xtk, fy, fx) {
+    g.strokeStyle = GRID; g.lineWidth = 1; g.strokeRect(x0 + 0.5, y0 + 0.5, w, h);
+    U.ticks(lo, hi, ytk || 4).forEach(function (v) { var y = y0 + h - (v - lo) / (hi - lo) * h; g.beginPath(); g.moveTo(x0, y); g.lineTo(x0 + w, y); g.stroke(); U.txt(g, fy ? fy(v) : U.tk(v), x0 - 5, y, 10.5, TXT, 'right'); });
+    U.ticks(xlo, xhi, xtk || 5).forEach(function (t) { var x = x0 + (t - xlo) / (xhi - xlo) * w; g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y0 + h); g.stroke(); U.txt(g, fx ? fx(t) : U.tk(t), x, y0 + h + 12, 10.5, TXT, 'center'); });
+    if (lo < 0 && hi > 0) { var yz = y0 + h - (0 - lo) / (hi - lo) * h; g.strokeStyle = 'rgba(223,233,238,0.5)'; g.beginPath(); g.moveTo(x0, yz); g.lineTo(x0 + w, yz); g.stroke(); }
+    U.txt(g, ylab, x0, y0 - 9, 11.5, '#dfe9ee', 'left', 600); U.txt(g, xlab, x0 + w, y0 + h + 26, 10.5, TXT, 'right');
+  };
+  /* a mapping from data to pixels, and a polyline of a function */
+  U.map = function (x0, y0, w, h, xlo, xhi, ylo, yhi) { return { X: function (x) { return x0 + (x - xlo) / (xhi - xlo) * w; }, Y: function (y) { return y0 + h - (y - ylo) / (yhi - ylo) * h; } }; };
+  U.curve = function (g, m, fn, a, b, n, col, lw, clip) {
+    g.strokeStyle = col; g.lineWidth = lw || 2.4; g.beginPath(); var go = false, i;
+    for (i = 0; i <= n; i++) { var x = a + (b - a) * i / n, y = fn(x); if (!isFinite(y)) { go = false; continue; } var px = m.X(x), py = m.Y(y); if (go) g.lineTo(px, py); else { g.moveTo(px, py); go = true; } }
+    g.stroke();
+  };
+  U.dot = function (g, x, y, col, r) { g.fillStyle = col || '#ffd23f'; g.beginPath(); g.arc(x, y, r || 5.5, 0, TAU); g.fill(); };
+  U.arrow = function (g, x0, y0, x1, y1, col, wd) {
+    var dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy); if (L < 1.5) return; var ux = dx / L, uy = dy / L, hs = Math.min(9, L * 0.5);
+    g.strokeStyle = col; g.fillStyle = col; g.lineWidth = wd || 2.4; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1 - ux * hs * 0.6, y1 - uy * hs * 0.6); g.stroke();
+    g.beginPath(); g.moveTo(x1, y1); g.lineTo(x1 - ux * hs - uy * hs * 0.5, y1 - uy * hs + ux * hs * 0.5); g.lineTo(x1 - ux * hs + uy * hs * 0.5, y1 - uy * hs - ux * hs * 0.5); g.closePath(); g.fill();
+  };
+
+  /* ---------- constants (SI exact values) ---------- */
+  var K = U.K = { e: 1.602176634e-19, NA: 6.02214076e23, me: 9.1093837015e-31, kB: 1.380649e-23 };
+  K.F = K.NA * K.e;
+  /* metals: resistivity at 20 C (ohm m), temperature coefficient (per K) and free-electron density (per m^3): all given from memory */
+  U.met = {
+    cu: { n: 'Copper', rho: 1.68e-8, al: 0.0039, ne: 8.5e28 },
+    al: { n: 'Aluminium', rho: 2.65e-8, al: 0.0039, ne: 1.81e29 },
+    ag: { n: 'Silver', rho: 1.59e-8, al: 0.0038, ne: 5.86e28 },
+    fe: { n: 'Iron', rho: 9.7e-8, al: 0.0050 },
+    w: { n: 'Tungsten', rho: 5.6e-8, al: 0.0045 },
+    pt: { n: 'Platinum', rho: 1.06e-7, al: 0.0039 },
+    ni: { n: 'Nichrome', rho: 1.10e-6, al: 0.0004 },
+    co: { n: 'Constantan', rho: 4.9e-7, al: 0.00001 }
+  };
+  U.mkeys = ['cu', 'al', 'ag', 'fe', 'w', 'pt', 'ni', 'co'];
+  U.dkeys = ['cu', 'al', 'ag'];
+  U.B = 3500;          /* NTC thermistor constant, K: from memory */
+  /* substances for electrolysis: molar mass g/mol, charge number z, density kg/m^3 (from memory) */
+  U.ion = { cu: { n: 'Copper', M: 63.55, z: 2, rho: 8960 }, ag: { n: 'Silver', M: 107.87, z: 1, rho: 10490 }, zn: { n: 'Zinc', M: 65.38, z: 2, rho: 7140 }, ni: { n: 'Nickel', M: 58.69, z: 2, rho: 8908 }, au: { n: 'Gold', M: 196.97, z: 3, rho: 19300 } };
+  U.ikeys = ['cu', 'ag', 'zn', 'ni', 'au'];
+  U.CW = 4186;         /* specific heat of water, J/(kg K): from memory */
+
+  var s = U.s = {
+    mt1: 'cu', I1: 2, A1: 1.5, play1: false, t1: 0,                         // panel 1: drift velocity (A in mm2)
+    mt2: 'cu', L2: 10, d2: 1, V2: 6,                                        // panel 2: resistivity (d in mm)
+    mt3: 'cu', R03: 100, T3: 80,                                            // panel 3: temperature dependence
+    E4: 1.5, r4: 0.5, R4: 4,                                                // panel 4: EMF and internal resistance
+    E5: 1.5, r5: 0.3, n5: 3, m5: 2, R5: 2,                                  // panel 5: groups of cells
+    E6: 12, r6: 2, R6: 5,                                                   // panel 6: power transfer
+    V7: 230, R7: 25, m7: 1, dT7: 60, eta7: 90, play7: false, t7: 6,         // panel 7: Joule heating
+    mt8: 'cu', I8: 2, t8: 30, A8: 20                                        // panel 8: electrolysis (t in min, A in cm2)
+  };
+
+  /* ---------- the models ---------- */
+  var M = U.M = {};
+  M.drift = function (mt, I, Amm) { var m = U.met[mt], A = Amm * 1e-6, vd = I / (m.ne * K.e * A), J = I / A, E = m.rho * J; return { ne: m.ne, A: A, vd: vd, J: J, E: E, tau: K.me / (m.ne * K.e * K.e * m.rho), mu: vd / E, rate: I / K.e, t1m: 1 / vd, rho: m.rho }; };
+  M.res = function (mt, L, dmm, V) { var m = U.met[mt], A = Math.PI * Math.pow(dmm * 1e-3, 2) / 4, R = m.rho * L / A, I = V / R; return { rho: m.rho, A: A, R: R, I: I, P: V * I, G: 1 / R, sigma: 1 / m.rho }; };
+  M.temp = function (mt, R0, T) {
+    if (mt === 'ntc') { var R = R0 * Math.exp(U.B * (1 / (T + 273.15) - 1 / 293.15)); return { R: R, dR: R - R0, frac: R / R0 - 1, alpha: -U.B / Math.pow(T + 273.15, 2), Td: NaN }; }
+    var al = U.met[mt].al, Rm = R0 * (1 + al * (T - 20)); return { R: Rm, dR: Rm - R0, frac: Rm / R0 - 1, alpha: al, Td: 20 + 1 / al };
+  };
+  M.cell = function (E, r, R) { var I = E / (R + r), V = E - I * r; return { I: I, V: V, Isc: E / r, P: I * I * R, Pin: E * I, Ploss: I * I * r, eff: R / (R + r) }; };
+  M.group = function (E, r, n, m, R) { var Ee = n * E, re = n * r / m, I = Ee / (R + re); return { Ee: Ee, re: re, I: I, Icell: I / m, V: I * R, N: n * m, P: I * I * R }; };
+  M.pairs = function (N) { var out = [], i; for (i = 1; i <= N; i++) if (N % i === 0) out.push([i, N / i]); return out; };
+  M.pw = function (E, r, R) { var I = E / (R + r); return { I: I, P: E * E * R / Math.pow(R + r, 2), Pmax: E * E / (4 * r), eff: R / (R + r), Ploss: I * I * r, Pin: E * I }; };
+  M.joule = function (V, R, m, dT, eta) { var P = V * V / R, I = V / R, Q = m * U.CW * dT, t = Q / (eta / 100 * P); return { P: P, I: I, Q: Q, t: t, E: P * t, kWh: P * t / 3.6e6, useful: Q }; };
+  M.elec = function (mt, I, tmin, Acm) { var o = U.ion[mt], Q = I * tmin * 60, mole = Q / K.F, mol = mole / o.z, m = mol * o.M / 1000, N = mol * K.NA, th = m / (o.rho * Acm * 1e-4); return { Q: Q, mole: mole, mol: mol, m: m, N: N, th: th, Z: o.M / 1000 / (o.z * K.F), z: o.z, M: o.M, rho: o.rho }; };
+  U.sliders = [];
+  U.slider = function (host, spec) {
+    var id = 'sl_' + spec.id, wrap = document.createElement('div'); wrap.className = 'field'; wrap.style.margin = '0';
+    var lab = document.createElement('label'); lab.setAttribute('for', id); wrap.appendChild(lab);
+    var inp = document.createElement('input'); inp.type = 'range'; inp.className = 'slider'; inp.id = id; inp.style.gridColumn = 'auto';
+    var lg = !!spec.log; inp.min = lg ? Math.log10(spec.min) : spec.min; inp.max = lg ? Math.log10(spec.max) : spec.max; inp.step = lg ? 0.005 : spec.step; wrap.appendChild(inp);
+    inp.addEventListener('input', function () { var v = lg ? Math.pow(10, +inp.value) : +inp.value; if (spec.round) v = Math.round(v / spec.round) * spec.round; s[spec.k] = v; U.draw(); });
+    host.appendChild(wrap);
+    var rec = { spec: spec, wrap: wrap, sync: function () { if (spec.maxf) inp.max = lg ? Math.log10(spec.maxf()) : spec.maxf(); var v = s[spec.k]; inp.value = lg ? Math.log10(v) : v; lab.innerHTML = spec.lab + ': <b>' + spec.fmt(v) + '</b>'; } };
+    U.sliders.push(rec); return rec;
+  };
+})();
+
+/* ui1.js: shared drawing helpers, panels 1 and 2 (drift velocity, resistivity) */
+(function () {
+  'use strict';
+  var U = window.CEU, s = U.s, $ = U.$, f = U.f, M = U.M, K = U.K, TAU = 2 * Math.PI, BG = U.BG, TXT = U.TXT;
+  var COL = { cu: '#ff9f43', al: '#5fb0ff', ag: '#5fd3a8', fe: '#c9a0ff', w: '#ffd23f', pt: '#9fb3bd', ni: '#ff7a7a', co: '#7fe0e0', ntc: '#ffffff' };
+  U.COL = COL;
+  U.mitems = function (keys) { return keys.map(function (k) { return [k, U.met[k] ? U.met[k].n : 'NTC thermistor']; }); };
+  /* seconds as text */
+  U.dur = function (t) { if (t < 120) return f(t, t < 10 ? 2 : 1) + ' s'; if (t < 7200) return f(t / 60, 1) + ' min'; if (t < 172800) return f(t / 3600, 1) + ' h'; return f(t / 86400, 1) + ' days'; };
+  function rnd(seed) { var x = seed; return function () { x = (x * 16807) % 2147483647; return x / 2147483647; }; }
+  U.rnd = rnd;
+  /* horizontal bars on a logarithmic scale: rows [{name, v, col, label}] */
+  U.hbars = function (g, x0, y0, w, rh, rows, lo, hi, mark, xlab) {
+    var a = Math.log10(lo), b = Math.log10(hi), n = rows.length, d, v;
+    g.strokeStyle = U.GRID; g.lineWidth = 1; g.strokeRect(x0 + 0.5, y0 + 0.5, w, rh * n);
+    for (d = Math.ceil(a); d <= b + 1e-9; d++) { var x = x0 + (d - a) / (b - a) * w; g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y0 + rh * n); g.stroke(); U.txt(g, U.sci(Math.pow(10, d), 0).replace('1 × ', ''), x, y0 + rh * n + 12, 10, TXT, 'center'); }
+    rows.forEach(function (r, i) {
+      var len = Math.max(2, Math.min(w, (Math.log10(Math.max(r.v, lo)) - a) / (b - a) * w)), y = y0 + i * rh + rh * 0.2;
+      g.fillStyle = r.col; g.globalAlpha = r.hot ? 1 : 0.55; g.fillRect(x0 + 1, y, len, rh * 0.6); g.globalAlpha = 1;
+      U.txt(g, r.name, x0 - 6, y0 + i * rh + rh / 2, 10.5, r.hot ? '#ffd23f' : TXT, 'right', r.hot ? 700 : 500);
+      var fits = len + 8 + r.label.length * 6.4 < w; U.txt(g, r.label, fits ? x0 + len + 5 : x0 + len - 4, y0 + i * rh + rh / 2, 10.5, fits ? '#dfe9ee' : '#0b1217', fits ? 'left' : 'right', 600);
+    });
+    if (mark) { var xm = x0 + (Math.log10(mark) - a) / (b - a) * w; g.setLineDash([4, 4]); g.strokeStyle = 'rgba(255,210,63,0.9)'; g.beginPath(); g.moveTo(xm, y0 - 4); g.lineTo(xm, y0 + rh * n); g.stroke(); g.setLineDash([]); }
+    if (xlab) U.txt(g, xlab, x0 + w, y0 + rh * n + 27, 10.5, TXT, 'right');
+  };
+  /* a resistor box, a cell and a few wires, for the circuit pictures */
+  U.box = function (g, cx, cy, w, h, label, col) { g.strokeStyle = col || '#dfe9ee'; g.lineWidth = 2.2; g.strokeRect(cx - w / 2, cy - h / 2, w, h); if (label) U.txt(g, label, cx, cy, 11.5, col || '#dfe9ee', 'center', 600); };
+  U.wire = function (g, pts, col) { g.strokeStyle = col || '#9fb3bd'; g.lineWidth = 2.2; g.beginPath(); pts.forEach(function (p, i) { if (i) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); }); g.stroke(); };
+  /* a cell with the long (positive) plate on the right, centred at cx, cy, drawn horizontally */
+  U.cell = function (g, cx, cy, sz, col, mode) {
+    /* mode: undefined = horizontal with the long (+) plate on the right; 'L' = long plate on the left; 'U' = vertical wire, long plate on top */
+    g.strokeStyle = col || '#dfe9ee';
+    var a = sz * 0.18, sh = sz * 0.22, lo = sz * 0.42;
+    if (mode === 'U') {
+      g.lineWidth = 3.6; g.beginPath(); g.moveTo(cx - lo, cy - a); g.lineTo(cx + lo, cy - a); g.stroke();
+      g.lineWidth = 2.2; g.beginPath(); g.moveTo(cx - sh, cy + a); g.lineTo(cx + sh, cy + a); g.stroke();
+    } else {
+      var d = mode === 'L' ? -1 : 1;
+      g.lineWidth = 2.2; g.beginPath(); g.moveTo(cx - d * a, cy - sh); g.lineTo(cx - d * a, cy + sh); g.stroke();
+      g.lineWidth = 3.6; g.beginPath(); g.moveTo(cx + d * a, cy - lo); g.lineTo(cx + d * a, cy + lo); g.stroke();
+    }
+  };
+  U.nt = function (v) { return String(+v.toPrecision(3)).replace('-', '\u2212'); };
+
+  /* ---------- panel 1: drift velocity ---------- */
+  var cv1, run1 = false, last1 = 0, dk = U.dkeys;
+  function draw1() {
+    var g = cv1.g, W = cv1.w, H = cv1.h, q = M.drift(s.mt1, s.I1, s.A1), i, r = rnd(11);
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    var x0 = 24, x1 = 520, yc = 205, hh = 26 + 11 * Math.sqrt(s.A1), len = x1 - x0;
+    g.fillStyle = 'rgba(255,159,67,0.10)'; g.fillRect(x0, yc - hh, len, 2 * hh); g.strokeStyle = '#9fb3bd'; g.lineWidth = 2.2; g.strokeRect(x0, yc - hh, len, 2 * hh);
+    for (i = 0; i < 13; i++) for (var j = 0; j * 30 < 2 * hh - 14; j++) { var lx = x0 + 22 + i * 38, ly = yc - hh + 16 + j * 30; g.fillStyle = 'rgba(255,122,122,0.55)'; g.beginPath(); g.arc(lx, ly, 5, 0, TAU); g.fill(); }
+    var disp = Math.max(6, 22 * (1 + Math.log10(q.vd / 1e-5))), t = s.t1;
+    for (i = 0; i < 38; i++) {
+      var bx = r() * len, by = (r() * 2 - 1) * (hh - 9), f1 = 2 + r() * 5, f2 = 2 + r() * 5, p1 = r() * TAU, p2 = r() * TAU;
+      var ex = x0 + (((bx + disp * t) % len) + len) % len + 7 * Math.sin(f1 * t + p1), ey = yc + by + 7 * Math.cos(f2 * t + p2);
+      ex = Math.min(x1 - 4, Math.max(x0 + 4, ex)); ey = Math.min(yc + hh - 4, Math.max(yc - hh + 4, ey));
+      g.fillStyle = '#5fb0ff'; g.beginPath(); g.arc(ex, ey, 3.4, 0, TAU); g.fill();
+    }
+    var xs = (x0 + x1) / 2; g.setLineDash([5, 4]); g.strokeStyle = '#ffd23f'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(xs, yc - hh - 14); g.lineTo(xs, yc + hh + 14); g.stroke(); g.setLineDash([]);
+    U.txt(g, 'cross-section A = ' + f(s.A1, 1) + ' mm²', xs, yc + hh + 28, 11, '#ffd23f', 'center', 600);
+    U.arrow(g, x1 - 20, 92, x0 + 60, 92, '#ff7a7a', 3); U.txt(g, 'conventional current I', (x0 + x1) / 2 + 20, 70, 11.5, '#ff7a7a', 'center', 600);
+    U.arrow(g, x0 + 60, yc + hh + 56, x1 - 20, yc + hh + 56, '#5fb0ff', 2.6); U.txt(g, 'the electrons drift the other way', (x0 + x1) / 2, yc + hh + 72 > H - 8 ? H - 8 : yc + hh + 72, 11, '#5fb0ff', 'center', 600);
+    U.txt(g, U.met[s.mt1].n + ': ' + U.sci(U.met[s.mt1].ne, 2) + ' free electrons per m³ (from memory)', 12, 18, 12, '#ff9f43', 'left', 600);
+    U.txt(g, 'Red: the fixed ions. Blue: electrons, wiggling at random; the drift is drawn far too fast.', 12, 36, 10.5, TXT, 'left');
+    /* graph: drift speed against current for the three metals */
+    var gx = 600, gw = 290, gy = 70, gh = 270, ymx = 0;
+    dk.forEach(function (k) { ymx = Math.max(ymx, M.drift(k, 20, s.A1).vd * 1e3); }); ymx *= 1.05;
+    var m = U.map(gx, gy, gw, gh, 0, 20, 0, ymx);
+    U.frame(g, gx, gy, gw, gh, 0, ymx, 'current I, A', 'drift speed v_d, mm/s', 0, 20, 4, 5, U.nt);
+    dk.forEach(function (k) { var hot = k === s.mt1; U.curve(g, m, function (I) { return M.drift(k, I, s.A1).vd * 1e3; }, 0, 20, 2, COL[k], hot ? 3.2 : 1.5); U.txt(g, U.met[k].n, gx + gw - 4, m.Y(M.drift(k, 20, s.A1).vd * 1e3) - 9, 10.5, COL[k], 'right', 600); });
+    U.dot(g, m.X(s.I1), m.Y(q.vd * 1e3));
+  }
+  function info1() {
+    var q = M.drift(s.mt1, s.I1, s.A1);
+    U.three('k1big', [
+      ['Drift speed', U.sci(q.vd * 1e3, 3) + ' mm/s', 'v_d = I ÷ (n A e), the average speed along the wire'],
+      ['Current density', f(q.J / 1e6, 3) + ' A/mm²', 'J = I ÷ A = ' + U.sci(q.J, 3) + ' A/m²'],
+      ['Electrons through a cross-section', U.sci(q.rate, 3) + ' per s', 'I ÷ e, with e = 1.602 × 10⁻¹⁹ C']
+    ]);
+    U.kv('kv1', [['Time for one electron to drift 1 m', U.dur(q.t1m)], ['Electric field in the wire, E = ρ J', U.sci(q.E, 3) + ' V/m (ρ = ' + U.sci(q.rho, 3) + ' Ω m)'], ['Mean time between collisions, τ = m ÷ (n e² ρ)', U.sci(q.tau, 2) + ' s'], ['Mobility, v_d ÷ E', U.sci(q.mu, 2) + ' m²/(V s)'], ['Charge on the free electrons in 1 m of wire', U.sci(q.ne * q.A * K.e, 3) + ' C (and the wire is neutral: the ions cancel it)']]);
+  }
+  function loop1(ts) { if (!s.play1) { run1 = false; return; } if (!last1) last1 = ts; var dt = Math.min(0.1, (ts - last1) / 1000); last1 = ts; s.t1 += dt; U.draw(true); if (s.play1) requestAnimationFrame(loop1); else run1 = false; }
+  U.panels.push(function (light) {
+    if (!cv1) {
+      cv1 = U.cvs('cv1', 920, 410); var h = $('k1sl');
+      U.seg($('k1m'), U.mitems(dk), s.mt1, function (k) { s.mt1 = k; U.draw(); });
+      U.slider(h, { id: 'I1', k: 'I1', lab: 'Current I', min: 0.1, max: 20, step: 0.1, fmt: function (v) { return f(v, 1) + ' A'; } });
+      U.slider(h, { id: 'A1', k: 'A1', lab: 'Cross-section A', min: 0.5, max: 10, step: 0.1, fmt: function (v) { return f(v, 1) + ' mm²'; } });
+      $('k1play').addEventListener('click', function () { s.play1 = !s.play1; if (s.play1) { last1 = 0; if (!run1) { run1 = true; requestAnimationFrame(loop1); } } U.draw(); });
+    }
+    U.segSet($('k1m'), U.mitems(dk), s.mt1); $('k1play').textContent = s.play1 ? 'Pause' : 'Run'; draw1(); if (!light) info1();
+  });
+
+  /* ---------- panel 2: Ohm's law and resistivity ---------- */
+  var cv2;
+  function draw2() {
+    var g = cv2.g, W = cv2.w, H = cv2.h, q = M.res(s.mt2, s.L2, s.d2, s.V2), i;
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    var Lp = 90 + 62 * Math.log10(s.L2 / 0.5), dp = 8 + 14 * Math.log10(s.d2 / 0.1), xa = 30, yc = 200;
+    g.fillStyle = COL[s.mt2]; g.globalAlpha = 0.75; g.fillRect(xa, yc - dp / 2, Lp, dp); g.globalAlpha = 1; g.strokeStyle = '#dfe9ee'; g.lineWidth = 1.6; g.strokeRect(xa + 0.5, yc - dp / 2 + 0.5, Lp, dp);
+    U.arrow(g, xa, yc + dp / 2 + 22, xa + Lp, yc + dp / 2 + 22, '#ffd23f', 1.8); U.arrow(g, xa + Lp, yc + dp / 2 + 22, xa, yc + dp / 2 + 22, '#ffd23f', 1.8);
+    U.txt(g, 'L = ' + f(s.L2, s.L2 < 10 ? 2 : 1) + ' m', xa + Lp / 2, yc + dp / 2 + 38, 11.5, '#ffd23f', 'center', 600);
+    U.arrow(g, xa + Lp + 22, yc, xa + Lp + 22, yc - dp / 2, '#5fd3a8', 1.8); U.arrow(g, xa + Lp + 22, yc, xa + Lp + 22, yc + dp / 2, '#5fd3a8', 1.8);
+    U.txt(g, 'd = ' + f(s.d2, 2) + ' mm', xa + Lp + 30, yc, 11.5, '#5fd3a8', 'left', 600);
+    U.txt(g, U.met[s.mt2].n + ' wire (not to scale)', 12, 18, 12, COL[s.mt2], 'left', 600);
+    U.txt(g, 'R = ρ L ÷ A = ' + U.sci(q.rho, 2) + ' × ' + f(s.L2, 2) + ' ÷ ' + U.sci(q.A, 2) + ' = ' + f(q.R, q.R < 10 ? 3 : 1) + ' Ω', 12, 36, 11, TXT, 'left');
+    U.txt(g, 'Battery ' + f(s.V2, 1) + ' V across the ends', 30, 84, 11, '#ff7a7a', 'left', 600);
+    U.arrow(g, 30, 110, 30 + Math.min(Lp, 150), 110, '#ff7a7a', 2.4);
+    /* graph I against V */
+    var gx = 365, gw = 235, gy = 70, gh = 270, Imax = 24 / q.R * 1.04, m = U.map(gx, gy, gw, gh, 0, 24, 0, Imax);
+    U.frame(g, gx, gy, gw, gh, 0, Imax, 'voltage V, V', 'current I, A', 0, 24, 4, 4, U.nt);
+    U.curve(g, m, function (V) { return V / q.R; }, 0, 24, 2, COL[s.mt2], 3); U.dot(g, m.X(s.V2), m.Y(q.I));
+    U.txt(g, 'slope = 1 ÷ R', gx + gw - 6, gy + gh - 12, 10.5, TXT, 'right');
+    /* bars: R of the same wire in every metal */
+    var rows = U.mkeys.map(function (k) { var Rk = M.res(k, s.L2, s.d2, s.V2).R; return { name: U.met[k].n, v: Rk, col: COL[k], hot: k === s.mt2, label: U.sci(Rk, 2) + ' Ω' }; });
+    var lo = 1e9, hi = 0; rows.forEach(function (r) { lo = Math.min(lo, r.v); hi = Math.max(hi, r.v); });
+    lo = Math.pow(10, Math.floor(Math.log10(lo)) - 1); hi = Math.pow(10, Math.ceil(Math.log10(hi)) + 1);
+    U.txt(g, 'the same wire in each metal, R in Ω', 645, 56, 11.5, '#dfe9ee', 'left', 600);
+    U.hbars(g, 722, 72, 178, 31, rows, lo, hi, 0, '');
+  }
+  function info2() {
+    var q = M.res(s.mt2, s.L2, s.d2, s.V2), L1 = 1 * q.A / q.rho;
+    U.three('k2big', [
+      ['Resistance', f(q.R, q.R < 10 ? 4 : 2) + ' Ω', 'R = ρ L ÷ A, with A = π d² ÷ 4 = ' + f(q.A * 1e6, 4) + ' mm²'],
+      ['Current', f(q.I, q.I < 1 ? 4 : 3) + ' A', 'I = V ÷ R (Ohm’s law, for a metal at steady temperature)'],
+      ['Power as heat', f(q.P, q.P < 10 ? 3 : 1) + ' W', 'P = V I = V² ÷ R']
+    ]);
+    U.kv('kv2', [['Resistivity ρ (20 °C, from memory)', U.sci(q.rho, 3) + ' Ω m'], ['Conductivity σ = 1 ÷ ρ', U.sci(q.sigma, 3) + ' S/m'], ['Conductance G = 1 ÷ R', U.sci(q.G, 3) + ' S'], ['Length of this wire that has a resistance of 1 Ω', f(L1, L1 < 100 ? 2 : 0) + ' m'], ['Doubling d changes R by', '× 0.25, because A grows four times']]);
+  }
+  U.panels.push(function (light) {
+    if (!cv2) {
+      cv2 = U.cvs('cv2', 920, 410); var h = $('k2sl');
+      U.seg($('k2m'), U.mitems(U.mkeys), s.mt2, function (k) { s.mt2 = k; U.draw(); });
+      U.slider(h, { id: 'L2', k: 'L2', lab: 'Length L', min: 0.5, max: 100, log: true, fmt: function (v) { return f(v, v < 10 ? 2 : 1) + ' m'; } });
+      U.slider(h, { id: 'd2', k: 'd2', lab: 'Diameter d', min: 0.1, max: 3, log: true, fmt: function (v) { return f(v, 2) + ' mm'; } });
+      U.slider(h, { id: 'V2', k: 'V2', lab: 'Voltage V', min: 1, max: 24, step: 0.5, fmt: function (v) { return f(v, 1) + ' V'; } });
+    }
+    U.segSet($('k2m'), U.mitems(U.mkeys), s.mt2); draw2(); if (!light) info2();
+  });
+})();
+
+/* ui2.js: panels 3 and 4 (temperature dependence, EMF and internal resistance) */
+(function () {
+  'use strict';
+  var U = window.CEU, s = U.s, $ = U.$, f = U.f, M = U.M, K = U.K, TAU = 2 * Math.PI, BG = U.BG, TXT = U.TXT, COL = U.COL;
+  var k3 = U.mkeys.concat(['ntc']);
+  var items3 = U.mitems(k3);
+  function tmax3() { return s.mt3 === 'ntc' ? 200 : 1000; }
+  U.tmax3 = tmax3;
+  function nm3(k) { return k === 'ntc' ? 'NTC thermistor' : U.met[k].n; }
+
+  /* ---------- panel 3 ---------- */
+  var cv3;
+  function draw3() {
+    var g = cv3.g, W = cv3.w, H = cv3.h, q = M.temp(s.mt3, s.R03, s.T3), xhi = tmax3(), xlo = -50, i;
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    var ymx = Math.max(M.temp(s.mt3, s.R03, xhi).R, M.temp(s.mt3, s.R03, xlo).R, s.R03) * 1.06, x0 = 66, y0 = 64, w = 380, h = 280, m = U.map(x0, y0, w, h, xlo, xhi, 0, ymx);
+    U.frame(g, x0, y0, w, h, 0, ymx, 'temperature T, °C', 'resistance R, Ω', xlo, xhi, 4, 5, U.nt);
+    g.setLineDash([4, 4]); g.strokeStyle = 'rgba(255,210,63,0.7)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(m.X(20), y0); g.lineTo(m.X(20), y0 + h); g.moveTo(x0, m.Y(s.R03)); g.lineTo(x0 + w, m.Y(s.R03)); g.stroke(); g.setLineDash([]);
+    U.txt(g, 'R₀ at 20 °C', x0 + w - 4, m.Y(s.R03) - 9, 10.5, '#ffd23f', 'right', 600);
+    U.curve(g, m, function (T) { return M.temp(s.mt3, s.R03, T).R; }, xlo, xhi, 200, COL[s.mt3], 3);
+    U.dot(g, m.X(s.T3), m.Y(q.R));
+    U.txt(g, nm3(s.mt3) + (s.mt3 === 'ntc' ? ': R = R₀ exp[B (1 ÷ T − 1 ÷ 293.15 K)], B = ' + U.B + ' K' : ': R = R₀ [1 + α (T − 20 °C)], α = ' + U.sci(q.alpha, 2) + ' per K'), 12, 18, 12, COL[s.mt3], 'left', 600);
+    U.txt(g, s.mt3 === 'ntc' ? 'It is a semiconductor: more carriers when hot, so R falls steeply.' : 'The straight line is only a fair guide over a few hundred degrees.', 12, 36, 10.5, TXT, 'left');
+    var rows = k3.map(function (k) { var r = M.temp(k, 100, s.T3).R / 100; return { name: nm3(k), v: r, col: COL[k], hot: k === s.mt3, label: f(r, r < 0.1 ? 4 : r < 10 ? 3 : 1) }; });
+    U.txt(g, 'R at ' + f(s.T3, 0) + ' °C ÷ R at 20 °C, for each material', 540, 56, 11.5, '#dfe9ee', 'left', 600);
+    U.hbars(g, 640, 72, 262, 30, rows, 0.01, 100, 1, '');
+  }
+  function info3() {
+    var q = M.temp(s.mt3, s.R03, s.T3), ntc = s.mt3 === 'ntc';
+    U.three('k3big', [
+      ['Resistance at ' + f(s.T3, 0) + ' °C', f(q.R, q.R < 10 ? 3 : 1) + ' Ω', ntc ? 'R = R₀ exp[B (1 ÷ T − 1 ÷ T₀)], T in kelvin' : 'R = R₀ [1 + α (T − T₀)], with T₀ = 20 °C'],
+      ['Change in resistance', (q.dR >= 0 ? '+' : '') + f(q.dR, Math.abs(q.dR) < 10 ? 3 : 1) + ' Ω', 'that is ' + f(100 * q.frac, 1) + ' % of R₀'],
+      [ntc ? 'α at this temperature' : 'Temperature coefficient α', ntc ? f(q.alpha * 100, 2) + ' % per K' : f(q.alpha * 1000, 3) + ' × 10⁻³ per K', ntc ? 'α = −B ÷ T²: it gets weaker as it warms' : 'α = (ΔR ÷ R₀) ÷ ΔT, from memory']
+    ]);
+    U.kv('kv3', ntc ? [['R₀ (at 20 °C)', f(s.R03, 0) + ' Ω'], ['B (from memory)', U.B + ' K'], ['Resistance ratio R ÷ R₀', f(q.R / s.R03, 4)], ['Use', 'temperature sensors, inrush limiters, thermostats']] :
+      [['R₀ (at 20 °C)', f(s.R03, 0) + ' Ω'], ['Resistance ratio R ÷ R₀', f(q.R / s.R03, 4)], ['Where the straight line would reach R = 0', f(q.Td, 0) + ' °C (never real: the formula is only a local guide)'], ['Use', ({ cu: 'wiring; copper thermometers', al: 'power cables', ag: 'contacts', fe: 'old bulb ballasts', w: 'filament lamps: hot R is about 12 × cold R', pt: 'platinum thermometers (Pt100)', ni: 'heating elements: R barely changes', co: 'standard resistors: R almost constant' })[s.mt3]]]);
+  }
+  U.panels.push(function (light) {
+    if (!cv3) {
+      cv3 = U.cvs('cv3', 920, 410); var h = $('k3sl');
+      U.seg($('k3m'), items3, s.mt3, function (k) { s.mt3 = k; U.draw(); });
+      U.slider(h, { id: 'R03', k: 'R03', lab: 'Resistance at 20 °C, R₀', min: 10, max: 500, step: 5, fmt: function (v) { return f(v, 0) + ' Ω'; } });
+      U.slider(h, { id: 'T3', k: 'T3', lab: 'Temperature T', min: -50, max: 1000, maxf: tmax3, step: 1, fmt: function (v) { return f(v, 0) + ' °C'; } });
+    }
+    U.segSet($('k3m'), items3, s.mt3); draw3(); if (!light) info3();
+  });
+
+  /* ---------- panel 4: EMF and internal resistance ---------- */
+  var cv4;
+  function draw4() {
+    var g = cv4.g, W = cv4.w, H = cv4.h, q = M.cell(s.E4, s.r4, s.R4), i;
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    var xl = 50, xr = 290, yt = 90, yb = 320;
+    /* the loop */
+    U.wire(g, [[xl, 160], [xl, yt], [118, yt]]); U.wire(g, [[182, yt], [xr, yt], [xr, 140]]); U.wire(g, [[xr, 230], [xr, yb], [xl, yb], [xl, 215]]);
+    U.box(g, 150, yt, 64, 24, 'r', '#ff7a7a'); U.box(g, xr, 185, 26, 90, 'R', '#5fb0ff');
+    U.cell(g, xl, 188, 52, '#ffd23f', 'U'); U.txt(g, 'E', xl - 22, 188, 13, '#ffd23f', 'right', 700); U.txt(g, '+', xl + 20, 176, 13, '#ffd23f', 'left', 700); U.txt(g, '−', xl + 20, 202, 13, '#ffd23f', 'left', 700);
+    U.wire(g, [[xl, 160], [xl, 179]]); U.wire(g, [[xl, 197], [xl, 215]]);
+    U.arrow(g, 120, yb - 12, 196, yb - 12, '#ff7a7a', 2.8); U.txt(g, 'I = ' + f(q.I, q.I < 10 ? 3 : 2) + ' A', 158, yb + 6, 11.5, '#ff7a7a', 'center', 600);
+    U.wire(g, [[xr, 150], [338, 150], [338, 170]]); U.wire(g, [[338, 202], [338, 220], [xr, 220]]); g.strokeStyle = '#dfe9ee'; g.lineWidth = 2; g.beginPath(); g.arc(338, 186, 16, 0, TAU); g.stroke(); U.txt(g, 'V', 338, 186, 13, '#dfe9ee', 'center', 700);
+    U.txt(g, 'the cell: EMF E = ' + f(s.E4, 2) + ' V, internal resistance r = ' + f(s.r4, 2) + ' Ω', 12, 18, 11.5, '#ffd23f', 'left', 600);
+    U.txt(g, 'The voltmeter reads the terminal voltage V = ' + f(q.V, 3) + ' V.', 12, 36, 10.5, TXT, 'left');
+    /* graph V against I */
+    var gx = 440, gw = 440, gy = 70, gh = 270, xhi = q.Isc * 1.04, yhi = s.E4 * 1.12, m = U.map(gx, gy, gw, gh, 0, xhi, 0, yhi);
+    U.frame(g, gx, gy, gw, gh, 0, yhi, 'current I, A', 'voltage, V', 0, xhi, 4, 6, function (v) { return f(v, v < 1 ? 2 : 1); });
+    g.save(); g.beginPath(); g.rect(gx, gy, gw, gh); g.clip();
+    U.curve(g, m, function (I) { return s.E4 - I * s.r4; }, 0, q.Isc, 2, '#5fd3a8', 3);
+    U.curve(g, m, function (I) { return I * s.R4; }, 0, xhi, 2, '#5fb0ff', 2.2);
+    g.restore();
+    g.setLineDash([4, 4]); g.strokeStyle = '#ffd23f'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(gx, m.Y(s.E4)); g.lineTo(gx + gw, m.Y(s.E4)); g.stroke(); g.setLineDash([]);
+    U.txt(g, 'E (open circuit)', gx + gw - 4, m.Y(s.E4) + 11, 10.5, '#ffd23f', 'right', 600);
+    g.strokeStyle = '#ff7a7a'; g.lineWidth = 3; g.beginPath(); g.moveTo(m.X(q.I), m.Y(s.E4)); g.lineTo(m.X(q.I), m.Y(q.V)); g.stroke();
+    U.txt(g, 'I r', m.X(q.I) + 6, m.Y((s.E4 + q.V) / 2), 10.5, '#ff7a7a', 'left', 600);
+    U.dot(g, m.X(q.I), m.Y(q.V));
+    U.txt(g, 'V = E − I r', m.X(q.Isc * 0.55) + 8, m.Y(s.E4 - q.Isc * 0.55 * s.r4) - 9, 10.5, '#5fd3a8', 'left', 600);
+    U.txt(g, 'V = I R', m.X(Math.min(xhi, yhi / s.R4) * 0.62) - 6, m.Y(Math.min(xhi, yhi / s.R4) * 0.62 * s.R4) - 10, 10.5, '#5fb0ff', 'right', 600);
+    U.txt(g, 'short-circuit current E ÷ r = ' + f(q.Isc, 1) + ' A', gx + gw, gy - 9, 10.5, '#5fd3a8', 'right', 600);
+  }
+  function info4() {
+    var q = M.cell(s.E4, s.r4, s.R4);
+    U.three('k4big', [
+      ['Current', f(q.I, q.I < 10 ? 4 : 3) + ' A', 'I = E ÷ (R + r), the same through r and R'],
+      ['Terminal voltage', f(q.V, 3) + ' V', 'V = E − I r = I R, what a voltmeter across the cell reads'],
+      ['Lost volts', f(s.E4 - q.V, 3) + ' V', 'I r: the part of E that is used up inside the cell']
+    ]);
+    U.kv('kv4', [['Short-circuit current E ÷ r', f(q.Isc, 2) + ' A (the most the cell can give)'], ['Power delivered to R', f(q.P, 3) + ' W'], ['Power wasted as heat in the cell', f(q.Ploss, 4) + ' W'], ['Power the chemistry supplies, E I', f(q.Pin, 3) + ' W = ' + f(q.P, 3) + ' + ' + f(q.Ploss, 4)], ['Efficiency, V ÷ E = R ÷ (R + r)', f(100 * q.eff, 1) + ' %']]);
+  }
+  U.panels.push(function (light) {
+    if (!cv4) {
+      cv4 = U.cvs('cv4', 920, 410); var h = $('k4sl');
+      U.slider(h, { id: 'E4', k: 'E4', lab: 'EMF E', min: 1, max: 12, step: 0.1, fmt: function (v) { return f(v, 1) + ' V'; } });
+      U.slider(h, { id: 'r4', k: 'r4', lab: 'Internal resistance r', min: 0.05, max: 5, log: true, fmt: function (v) { return f(v, 2) + ' Ω'; } });
+      U.slider(h, { id: 'R4', k: 'R4', lab: 'Load resistance R', min: 0.1, max: 50, log: true, fmt: function (v) { return f(v, v < 10 ? 2 : 1) + ' Ω'; } });
+    }
+    draw4(); if (!light) info4();
+  });
+})();
+
+/* ui3.js: panels 5 and 6 (groups of cells, maximum power transfer) */
+(function () {
+  'use strict';
+  var U = window.CEU, s = U.s, $ = U.$, f = U.f, M = U.M, K = U.K, TAU = 2 * Math.PI, BG = U.BG, TXT = U.TXT;
+
+  /* ---------- panel 5: cells in series and in parallel ---------- */
+  var cv5;
+  function best5(N) { var b = null; M.pairs(N).forEach(function (p) { var q = M.group(s.E5, s.r5, p[0], p[1], s.R5); if (!b || q.I > b.I + 1e-12) b = { n: p[0], m: p[1], I: q.I }; }); return b; }
+  function draw5() {
+    var g = cv5.g, W = cv5.w, H = cv5.h, q = M.group(s.E5, s.r5, s.n5, s.m5, s.R5), n = s.n5, m = s.m5, i, j;
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    var xl = 44, xr = 372, ytop = 86, cw = (xr - xl) / n, rh = Math.min(62, 230 / m), yend = ytop + rh * (m - 1), ybot = yend + 34;
+    for (j = 0; j < m; j++) {
+      var y = ytop + j * rh; U.wire(g, [[xl, y], [xr, y]], '#9fb3bd');
+      for (i = 0; i < n; i++) { var cx = xl + cw * (i + 0.5); g.fillStyle = BG; g.fillRect(cx - 9, y - 14, 18, 28); U.cell(g, cx, y, Math.min(34, cw * 0.8), '#ffd23f'); }
+    }
+    U.wire(g, [[xl, ytop], [xl, ybot]], '#9fb3bd'); U.wire(g, [[xr, ytop], [xr, ybot]], '#9fb3bd');
+    U.wire(g, [[xl, ybot], [(xl + xr) / 2 - 24, ybot]]); U.wire(g, [[(xl + xr) / 2 + 24, ybot], [xr, ybot]]); U.box(g, (xl + xr) / 2, ybot, 48, 20, 'R', '#5fb0ff');
+    U.txt(g, '−', xl - 12, ytop, 14, '#ffd23f', 'center', 700); U.txt(g, '+', xr + 12, ytop, 14, '#ffd23f', 'center', 700);
+    U.txt(g, n + ' in series × ' + m + ' in parallel = ' + (n * m) + ' cells', 12, 18, 12, '#ffd23f', 'left', 600);
+    U.txt(g, 'each cell: E = ' + f(s.E5, 2) + ' V, r = ' + f(s.r5, 2) + ' Ω; the load is R = ' + f(s.R5, s.R5 < 10 ? 2 : 1) + ' Ω', 12, 36, 10.5, TXT, 'left');
+    U.txt(g, 'a row is a chain: E adds, r adds; the rows share the current', 12, ybot + 38 > H - 6 ? H - 6 : ybot + 38, 10.5, TXT, 'left');
+    /* bars: current for each way of arranging the same number of cells */
+    var prs = M.pairs(n * m), b = best5(n * m), cur = n + '×' + m, rows = prs.map(function (p) { var gq = M.group(s.E5, s.r5, p[0], p[1], s.R5); return { name: p[0] + ' × ' + p[1], v: gq.I, hot: p[0] === n && p[1] === m, best: p[0] === b.n && p[1] === b.m }; });
+    var mx = 0; rows.forEach(function (r) { mx = Math.max(mx, r.v); }); mx *= 1.25;
+    var bx = 540, by = 72, bw = 340, rhh = Math.min(30, 270 / rows.length);
+    U.txt(g, 'the same ' + (n * m) + ' cells, arranged in every possible way: current in R', 440, 52, 11.5, '#dfe9ee', 'left', 600);
+    g.strokeStyle = U.GRID; g.lineWidth = 1; g.strokeRect(bx + 0.5, by + 0.5, bw, rhh * rows.length);
+    U.ticks(0, mx, 4).forEach(function (v) { var x = bx + v / mx * bw; g.beginPath(); g.moveTo(x, by); g.lineTo(x, by + rhh * rows.length); g.stroke(); U.txt(g, U.tk(v), x, by + rhh * rows.length + 12, 10, TXT, 'center'); });
+    U.txt(g, 'current, A     (n in series × m in parallel)', bx + bw, by + rhh * rows.length + 27, 10.5, TXT, 'right');
+    rows.forEach(function (r, k) {
+      var y = by + k * rhh + rhh * 0.2, len = r.v / mx * bw; g.fillStyle = r.hot ? '#ffd23f' : '#5fb0ff'; g.globalAlpha = r.hot ? 1 : 0.55; g.fillRect(bx + 1, y, len, rhh * 0.6); g.globalAlpha = 1;
+      U.txt(g, r.name, bx - 6, by + k * rhh + rhh / 2, 10.5, r.hot ? '#ffd23f' : TXT, 'right', r.hot ? 700 : 500);
+      U.txt(g, f(r.v, r.v < 10 ? 3 : 2) + (r.best ? '   ← best' : ''), bx + len + 5, by + k * rhh + rhh / 2, 10.5, r.best ? '#5fd3a8' : '#dfe9ee', 'left', 600);
+    });
+  }
+  function info5() {
+    var q = M.group(s.E5, s.r5, s.n5, s.m5, s.R5), b = best5(s.n5 * s.m5), qb = M.group(s.E5, s.r5, b.n, b.m, s.R5);
+    U.three('k5big', [
+      ['Effective EMF', f(q.Ee, 2) + ' V', 'E_eff = n E: only the cells in one row add up'],
+      ['Effective internal resistance', f(q.re, 3) + ' Ω', 'r_eff = n r ÷ m: a row has n r, and m rows share the current'],
+      ['Current in the load', f(q.I, q.I < 10 ? 4 : 3) + ' A', 'I = n E ÷ (R + n r ÷ m)']
+    ]);
+    U.kv('kv5', [['Current out of each cell, I ÷ m', f(q.Icell, 4) + ' A'], ['Voltage across the load, I R', f(q.V, 3) + ' V'], ['Power in the load', f(q.P, 3) + ' W'], ['Best arrangement of ' + (s.n5 * s.m5) + ' cells for this R', b.n + ' in series × ' + b.m + ' in parallel, I = ' + f(qb.I, 4) + ' A'], ['Match when r_eff = R (the best)', 'r_eff = ' + f(q.re, 3) + ' Ω against R = ' + f(s.R5, 3) + ' Ω']]);
+  }
+  U.panels.push(function (light) {
+    if (!cv5) {
+      cv5 = U.cvs('cv5', 920, 410); var h = $('k5sl');
+      U.slider(h, { id: 'E5', k: 'E5', lab: 'EMF of each cell E', min: 0.5, max: 3, step: 0.1, fmt: function (v) { return f(v, 1) + ' V'; } });
+      U.slider(h, { id: 'r5', k: 'r5', lab: 'Internal resistance of each cell r', min: 0.05, max: 3, log: true, fmt: function (v) { return f(v, 2) + ' Ω'; } });
+      U.slider(h, { id: 'n5', k: 'n5', lab: 'Cells in series (per row) n', min: 1, max: 8, step: 1, round: 1, fmt: function (v) { return f(v, 0); } });
+      U.slider(h, { id: 'm5', k: 'm5', lab: 'Rows in parallel m', min: 1, max: 6, step: 1, round: 1, fmt: function (v) { return f(v, 0); } });
+      U.slider(h, { id: 'R5', k: 'R5', lab: 'Load resistance R', min: 0.05, max: 50, log: true, fmt: function (v) { return f(v, v < 10 ? 2 : 1) + ' Ω'; } });
+    }
+    draw5(); if (!light) info5();
+  });
+
+  /* ---------- panel 6: power transfer ---------- */
+  var cv6;
+  function xmax6() { return Math.max(4 * s.r6, 1.6 * s.R6); }
+  function draw6() {
+    var g = cv6.g, W = cv6.w, H = cv6.h, q = M.pw(s.E6, s.r6, s.R6), xm = xmax6(), i;
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    var Pm = q.Pmax, ymx = Pm * 2.4, x0 = 62, y0 = 64, w = 470, h = 280, m = U.map(x0, y0, w, h, 0, xm, 0, ymx);
+    U.frame(g, x0, y0, w, h, 0, ymx, 'load resistance R, Ω', 'power, W', 0, xm, 4, 6, function (v) { return f(v, v < 10 ? 1 : 0); });
+    g.save(); g.beginPath(); g.rect(x0, y0, w, h); g.clip();
+    U.curve(g, m, function (R) { return s.E6 * s.E6 / (R + s.r6); }, 0, xm, 200, '#5fb0ff', 1.8);
+    U.curve(g, m, function (R) { var I = s.E6 / (R + s.r6); return I * I * s.r6; }, 0, xm, 200, '#ff7a7a', 1.8);
+    U.curve(g, m, function (R) { return M.pw(s.E6, s.r6, R).P; }, 0, xm, 300, '#5fd3a8', 3.2);
+    g.restore();
+    g.setLineDash([4, 4]); g.strokeStyle = '#ffd23f'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(m.X(s.r6), y0); g.lineTo(m.X(s.r6), y0 + h); g.moveTo(x0, m.Y(Pm)); g.lineTo(x0 + w, m.Y(Pm)); g.stroke(); g.setLineDash([]);
+    U.txt(g, 'R = r: the peak, ' + f(Pm, 2) + ' W', m.X(s.r6) + 8, y0 + 14, 10.5, '#ffd23f', 'left', 600);
+    U.dot(g, m.X(s.R6), m.Y(q.P));
+    var xl = xm * 0.8, Pl = M.pw(s.E6, s.r6, xl);
+    U.txt(g, 'in the load, I² R', m.X(xl), m.Y(Pl.P) + 14, 10.5, '#5fd3a8', 'center', 600);
+    U.txt(g, 'lost in the cell, I² r', m.X(xl), m.Y(Pl.Ploss) + 14, 10.5, '#ff7a7a', 'center', 600);
+    U.txt(g, 'total from the cell, E I', m.X(xl), m.Y(Pl.Pin) - 11, 10.5, '#5fb0ff', 'center', 600);
+    U.txt(g, 'E = ' + f(s.E6, 1) + ' V, r = ' + f(s.r6, 2) + ' Ω', 12, 18, 12, '#ffd23f', 'left', 600);
+    /* efficiency graph */
+    var ex = 610, ew = 280, m2 = U.map(ex, y0, ew, h, 0, xm, 0, 100);
+    U.frame(g, ex, y0, ew, h, 0, 100, 'load resistance R, Ω', 'efficiency, %', 0, xm, 4, 4, function (v) { return f(v, 0); });
+    U.curve(g, m2, function (R) { return 100 * R / (R + s.r6); }, 0, xm, 200, '#ff9f43', 3);
+    U.dot(g, m2.X(s.R6), m2.Y(100 * q.eff)); g.setLineDash([4, 4]); g.strokeStyle = '#ffd23f'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(m2.X(s.r6), y0); g.lineTo(m2.X(s.r6), y0 + h); g.stroke(); g.setLineDash([]);
+    U.txt(g, '50 % at R = r', m2.X(s.r6) + 14, m2.Y(50) + 16, 10.5, '#ffd23f', 'left', 600);
+  }
+  function info6() {
+    var q = M.pw(s.E6, s.r6, s.R6);
+    U.three('k6big', [
+      ['Power in the load', f(q.P, 3) + ' W', 'P = I² R = E² R ÷ (R + r)²'],
+      ['Largest possible', f(q.Pmax, 3) + ' W', 'at R = r = ' + f(s.r6, 2) + ' Ω: P_max = E² ÷ 4 r'],
+      ['Efficiency', f(100 * q.eff, 1) + ' %', 'η = R ÷ (R + r); only 50 % at the peak']
+    ]);
+    U.kv('kv6', [['Current', f(q.I, 4) + ' A'], ['Power lost in the cell, I² r', f(q.Ploss, 3) + ' W'], ['Total power from the cell, E I', f(q.Pin, 3) + ' W'], ['R ÷ r', f(s.R6 / s.r6, 3)], ['Load power as a share of the largest possible', f(100 * q.P / q.Pmax, 1) + ' %']]);
+  }
+  U.panels.push(function (light) {
+    if (!cv6) {
+      cv6 = U.cvs('cv6', 920, 410); var h = $('k6sl');
+      U.slider(h, { id: 'E6', k: 'E6', lab: 'EMF E', min: 1, max: 24, step: 0.5, fmt: function (v) { return f(v, 1) + ' V'; } });
+      U.slider(h, { id: 'r6', k: 'r6', lab: 'Internal resistance r', min: 0.1, max: 20, log: true, fmt: function (v) { return f(v, v < 10 ? 2 : 1) + ' Ω'; } });
+      U.slider(h, { id: 'R6', k: 'R6', lab: 'Load resistance R', min: 0.05, max: 100, log: true, fmt: function (v) { return f(v, v < 10 ? 2 : 1) + ' Ω'; } });
+    }
+    draw6(); if (!light) info6();
+  });
+})();
+
+/* ui4.js: panels 7 and 8 (Joule heating, electrolysis) */
+(function () {
+  'use strict';
+  var U = window.CEU, s = U.s, $ = U.$, f = U.f, M = U.M, K = U.K, TAU = 2 * Math.PI, BG = U.BG, TXT = U.TXT, COL = U.COL;
+
+  /* ---------- panel 7: Joule heating of water ---------- */
+  var cv7, run7 = false, last7 = 0, T0 = 20;
+  function fuse(I) { return I < 3 ? '3 A' : I < 5 ? '5 A' : I < 13 ? '13 A' : null; }
+  function draw7() {
+    var g = cv7.g, W = cv7.w, H = cv7.h, q = M.joule(s.V7, s.R7, s.m7, s.dT7, s.eta7), p = Math.min(1, s.t7 / 6), i;
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    var T = T0 + s.dT7 * p, hot = Math.min(1, (T - 20) / 80);
+    /* the vessel */
+    var vx = 40, vy = 70, vw = 150, vh = 230, lv = 0.25 + 0.6 * Math.min(1, s.m7 / 5), wh = vh * lv;
+    g.fillStyle = 'rgba(' + Math.round(95 + 160 * hot) + ',' + Math.round(176 - 60 * hot) + ',' + Math.round(255 - 190 * hot) + ',0.40)'; g.fillRect(vx + 2, vy + vh - wh, vw - 4, wh - 2);
+    g.strokeStyle = '#9fb3bd'; g.lineWidth = 3; g.beginPath(); g.moveTo(vx, vy); g.lineTo(vx, vy + vh); g.lineTo(vx + vw, vy + vh); g.lineTo(vx + vw, vy); g.stroke();
+    g.strokeStyle = '#ff7a7a'; g.lineWidth = 4; g.beginPath(); g.moveTo(vx + 22, vy + vh - 14); for (i = 0; i <= 8; i++) g.lineTo(vx + 22 + (vw - 44) * i / 8, vy + vh - 14 - (i % 2 ? 10 : 0)); g.stroke();
+    U.txt(g, 'heater', vx + vw / 2, vy + vh + 14, 10.5, '#ff7a7a', 'center', 600);
+    U.txt(g, f(s.m7, 2) + ' kg water', vx + vw / 2, vy + vh - wh - 12, 11, '#5fb0ff', 'center', 600);
+    U.txt(g, f(T, 1) + ' °C', vx + vw / 2, vy + vh - wh / 2, 15, '#ffffff', 'center', 700);
+    U.txt(g, f(s.V7, 0) + ' V across a heater of ' + f(s.R7, s.R7 < 100 ? 1 : 0) + ' Ω', 12, 18, 12, '#ffd23f', 'left', 600);
+    U.txt(g, 'Running shows the heating; the time is sped up.', 12, 36, 10.5, TXT, 'left');
+    /* energy bars */
+    var bx = 270, by = 70, bh = 230, mx = q.E, scale = (bh - 40) / mx, bw = 52, items = [['electrical', q.E, '#ffd23f'], ['into water', q.useful, '#5fb0ff'], ['lost', q.E - q.useful, '#ff7a7a']];
+    items.forEach(function (it, k) { var x = bx + k * (bw + 16), hh = it[1] * scale; g.fillStyle = it[2]; g.globalAlpha = 0.85; g.fillRect(x, by + bh - hh, bw, hh); g.globalAlpha = 1; U.txt(g, U.sci(it[1], 2), x + bw / 2, by + bh - hh - 10, 10, it[2], 'center', 600); U.txt(g, it[0], x + bw / 2, by + bh + 14, 10.5, TXT, 'center'); });
+    U.txt(g, 'energy, J', bx, by - 4, 11.5, '#dfe9ee', 'left', 600); g.strokeStyle = U.GRID; g.beginPath(); g.moveTo(bx - 4, by + bh + 0.5); g.lineTo(bx + 3 * (bw + 16) - 12, by + bh + 0.5); g.stroke();
+    /* graph T against t */
+    var tu = q.t > 600 ? 60 : 1, tl = q.t > 600 ? 'time t, min' : 'time t, s', xhi = q.t * 1.12 / tu, gx = 580, gw = 320, gy = 70, gh = 230, m = U.map(gx, gy, gw, gh, 0, xhi, 0, 100);
+    U.frame(g, gx, gy, gw, gh, 0, 100, tl, 'water temperature, °C', 0, xhi, 4, 4, U.nt);
+    var Tf = T0 + s.dT7, ti = q.useful / q.P / tu;
+    U.curve(g, m, function (t) { return Math.min(Tf, T0 + (t * tu) * s.eta7 / 100 * q.P / (s.m7 * U.CW)); }, 0, q.t * 1.12 / tu, 60, '#5fd3a8', 3);
+    g.setLineDash([5, 4]); U.curve(g, m, function (t) { return Math.min(Tf, T0 + (t * tu) * q.P / (s.m7 * U.CW)); }, 0, ti, 2, 'rgba(255,210,63,0.9)', 1.6); g.setLineDash([]);
+    U.txt(g, 'dashed: if no heat were lost', gx + 10, gy + 14, 10.5, '#ffd23f', 'left', 600);
+    U.dot(g, m.X(p * q.t / tu), m.Y(T));
+    U.txt(g, 'T = ' + T0 + ' + η P t ÷ (m c)', gx + gw - 4, gy + gh - 12, 10.5, '#5fd3a8', 'right', 600);
+  }
+  function info7() {
+    var q = M.joule(s.V7, s.R7, s.m7, s.dT7, s.eta7), fu = fuse(q.I);
+    U.three('k7big', [
+      ['Power', f(q.P, q.P < 100 ? 2 : 0) + ' W', 'P = V² ÷ R = I² R = V I'],
+      ['Current', f(q.I, 3) + ' A', 'I = V ÷ R'],
+      ['Time to warm the water', U.dur(q.t), 't = m c ΔT ÷ (η P)']
+    ]);
+    U.kv('kv7', [['Heat the water needs, m c ΔT (c = 4186 J/(kg K), from memory)', U.sci(q.useful, 3) + ' J'], ['Electrical energy used, P t', U.sci(q.E, 3) + ' J = ' + f(q.kWh, 4) + ' kWh (“units” on the bill)'], ['Heat lost to the surroundings', U.sci(q.E - q.useful, 3) + ' J, ' + f(100 - s.eta7, 0) + ' % of the energy'], ['A plug fuse for this current (3, 5 or 13 A, from memory)', fu ? fu + ' (the next standard value above ' + f(q.I, 2) + ' A)' : 'none: ' + f(q.I, 1) + ' A is more than a 13 A plug can carry'], ['Final temperature', f(T0 + s.dT7, 0) + ' °C (the water starts at 20 °C)']]);
+  }
+  function loop7(ts) { if (!s.play7) { run7 = false; return; } if (!last7) last7 = ts; var dt = Math.min(0.1, (ts - last7) / 1000); last7 = ts; s.t7 += dt; if (s.t7 >= 6) { s.t7 = 6; s.play7 = false; } U.draw(true); if (s.play7) requestAnimationFrame(loop7); else { run7 = false; U.draw(); } }
+  U.panels.push(function (light) {
+    if (!cv7) {
+      cv7 = U.cvs('cv7', 920, 410); var h = $('k7sl');
+      U.slider(h, { id: 'V7', k: 'V7', lab: 'Supply voltage V', min: 3, max: 250, step: 1, fmt: function (v) { return f(v, 0) + ' V'; } });
+      U.slider(h, { id: 'R7', k: 'R7', lab: 'Heater resistance R', min: 2, max: 400, log: true, fmt: function (v) { return f(v, v < 100 ? 1 : 0) + ' Ω'; } });
+      U.slider(h, { id: 'm7', k: 'm7', lab: 'Mass of water m', min: 0.1, max: 5, step: 0.1, fmt: function (v) { return f(v, 1) + ' kg'; } });
+      U.slider(h, { id: 'dT7', k: 'dT7', lab: 'Temperature rise ΔT', min: 5, max: 70, step: 1, fmt: function (v) { return f(v, 0) + ' K'; } });
+      U.slider(h, { id: 'eta7', k: 'eta7', lab: 'Share of the heat that reaches the water', min: 30, max: 100, step: 1, fmt: function (v) { return f(v, 0) + ' %'; } });
+      $('k7play').addEventListener('click', function () { if (s.t7 >= 6) s.t7 = 0; s.play7 = !s.play7; if (s.play7) { last7 = 0; if (!run7) { run7 = true; requestAnimationFrame(loop7); } } U.draw(); });
+    }
+    $('k7play').textContent = s.play7 ? 'Pause' : (s.t7 >= 6 ? 'Run again' : 'Run'); draw7(); if (!light) info7();
+  });
+
+  /* ---------- panel 8: electrolysis ---------- */
+  var cv8, ik = U.ikeys;
+  function draw8() {
+    var g = cv8.g, W = cv8.w, H = cv8.h, q = M.elec(s.mt8, s.I8, s.t8, s.A8), i;
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    var bx = 30, by = 110, bw = 300, bh = 230;
+    g.fillStyle = 'rgba(95,176,255,0.14)'; g.fillRect(bx + 2, by + 40, bw - 4, bh - 42); g.strokeStyle = '#9fb3bd'; g.lineWidth = 3; g.beginPath(); g.moveTo(bx, by); g.lineTo(bx, by + bh); g.lineTo(bx + bw, by + bh); g.lineTo(bx + bw, by); g.stroke();
+    var ax = bx + 62, cx = bx + bw - 62, ey = by + 6, eh = 170, coat = Math.min(22, 1 + q.th * 1e6 / 5);
+    g.fillStyle = '#9fb3bd'; g.fillRect(ax - 7, ey, 14, eh); g.fillRect(cx - 7, ey, 14, eh);
+    g.fillStyle = COL[s.mt8] || '#ffd23f'; var cc = { cu: '#ff9f43', ag: '#dfe9ee', zn: '#9fb3bd', ni: '#7fe0e0', au: '#ffd23f' }[s.mt8]; g.fillStyle = cc; g.fillRect(cx - 7 - coat, ey + 40, coat, eh - 40); g.fillRect(cx + 7, ey + 40, coat, eh - 40);
+    U.wire(g, [[ax, ey], [ax, by - 28], [cx, by - 28], [cx, ey]], '#9fb3bd'); g.fillStyle = BG; g.fillRect((ax + cx) / 2 - 22, by - 44, 44, 32); U.cell(g, (ax + cx) / 2, by - 28, 30, '#ffd23f', 'L');
+    U.txt(g, '+', ax, by - 40, 13, '#ffd23f', 'center', 700); U.txt(g, '−', cx, by - 40, 13, '#ffd23f', 'center', 700);
+    U.txt(g, 'anode', ax, by + bh + 14, 10.5, TXT, 'center', 600); U.txt(g, 'cathode', cx, by + bh + 14, 10.5, TXT, 'center', 600);
+    U.txt(g, 'positive metal ions', (ax + cx) / 2, by + 112, 11, '#5fb0ff', 'center', 600); U.arrow(g, ax + 24, by + 126, cx - 30, by + 126, '#5fb0ff', 2.2);
+    U.txt(g, U.ion[s.mt8].n + ' (z = ' + U.ion[s.mt8].z + ') is deposited on the cathode', 12, 18, 12, '#ffd23f', 'left', 600);
+    U.txt(g, 'The coat is drawn thicker than it is: ' + f(q.th * 1e6, 1) + ' µm.', 12, 36, 10.5, TXT, 'left');
+    /* graph: mass against time for the five ions at the same current */
+    var gx = 420, gw = 470, gy = 70, gh = 270, tm = 180, ymx = 0; ik.forEach(function (k) { ymx = Math.max(ymx, M.elec(k, s.I8, tm, s.A8).m * 1000); }); ymx *= 1.08;
+    var m = U.map(gx, gy, gw, gh, 0, tm, 0, ymx);
+    U.frame(g, gx, gy, gw, gh, 0, ymx, 'time t, min', 'mass deposited, g (at I = ' + f(s.I8, 1) + ' A)', 0, tm, 4, 6, U.nt);
+    var cols = { cu: '#ff9f43', ag: '#dfe9ee', zn: '#9fb3bd', ni: '#7fe0e0', au: '#ffd23f' };
+    var ly = ik.map(function (k) { return { k: k, y: m.Y(M.elec(k, s.I8, tm, s.A8).m * 1000) }; }).sort(function (a, b) { return a.y - b.y; });
+    for (i = 1; i < ly.length; i++) if (ly[i].y - ly[i - 1].y < 12) ly[i].y = ly[i - 1].y + 12;
+    ik.forEach(function (k) { var hot = k === s.mt8; U.curve(g, m, function (t) { return M.elec(k, s.I8, t, s.A8).m * 1000; }, 0, tm, 2, cols[k], hot ? 3.4 : 1.4); });
+    ly.forEach(function (o) { U.txt(g, U.ion[o.k].n, gx + gw - 4, o.y - 9, 10.5, cols[o.k], 'right', o.k === s.mt8 ? 700 : 500); });
+    U.dot(g, m.X(s.t8), m.Y(q.m * 1000));
+  }
+  function info8() {
+    var q = M.elec(s.mt8, s.I8, s.t8, s.A8), o = U.ion[s.mt8];
+    U.three('k8big', [
+      ['Charge passed', f(q.Q, 0) + ' C', 'Q = I t = ' + f(s.I8, 1) + ' A × ' + f(s.t8 * 60, 0) + ' s'],
+      ['Mass deposited', f(q.m * 1000, q.m * 1000 < 1 ? 4 : 3) + ' g', 'm = Z I t = M I t ÷ (z F), with F = N_A e = 96 485 C/mol'],
+      ['Thickness of the coat', f(q.th * 1e6, 2) + ' µm', 'm ÷ (ρ A), over ' + f(s.A8, 0) + ' cm² of the cathode, one face']
+    ]);
+    U.kv('kv8', [['Moles of electrons, Q ÷ F', U.sci(q.mole, 3) + ' mol'], ['Moles of ' + o.n.toLowerCase() + ', Q ÷ (z F)', U.sci(q.mol, 3) + ' mol'], ['Atoms deposited', U.sci(q.N, 3)], ['Electrochemical equivalent Z = M ÷ (z F)', U.sci(q.Z, 3) + ' kg/C'], ['Equivalent mass M ÷ z (M and ρ from memory)', f(o.M / o.z, 2) + ' g/mol, with M = ' + f(o.M, 2) + ' g/mol and z = ' + o.z]]);
+  }
+  U.panels.push(function (light) {
+    if (!cv8) {
+      cv8 = U.cvs('cv8', 920, 410); var h = $('k8sl');
+      U.seg($('k8m'), ik.map(function (k) { return [k, U.ion[k].n]; }), s.mt8, function (k) { s.mt8 = k; U.draw(); });
+      U.slider(h, { id: 'I8', k: 'I8', lab: 'Current I', min: 0.1, max: 10, step: 0.1, fmt: function (v) { return f(v, 1) + ' A'; } });
+      U.slider(h, { id: 't8', k: 't8', lab: 'Time t', min: 1, max: 180, step: 1, fmt: function (v) { return f(v, 0) + ' min'; } });
+      U.slider(h, { id: 'A8', k: 'A8', lab: 'Area of the cathode face A', min: 5, max: 100, step: 1, fmt: function (v) { return f(v, 0) + ' cm²'; } });
+    }
+    U.segSet($('k8m'), ik.map(function (k) { return [k, U.ion[k].n]; }), s.mt8); draw8(); if (!light) info8();
+  });
+})();
+
+/* ui5.js: start-up and the handle used by the problems */
+(function () {
+  'use strict';
+  var U = window.CEU, s = U.s, M = U.M;
+  U.draw = function (light) {
+    if (s.mt3 === 'ntc') s.T3 = Math.min(s.T3, 200);
+    U.sliders.forEach(function (r) { r.sync(); }); U.panels.forEach(function (fn) { fn(light); }); U.sliders.forEach(function (r) { r.sync(); });
+  };
+  U.draw();
+  window.CE = {
+    set: function (o) { Object.keys(o).forEach(function (k) { s[k] = o[k]; }); U.draw(); },
+    snap: function () { return JSON.parse(JSON.stringify(s)); },
+    U: U, M: M
+  };
+})();
+
+
+</script>
+
+<script>
+(function () {
+  'use strict';
+  var CE = window.CE, U = CE.U, M = U.M, K = U.K, MET = U.met, ION = U.ion, MINUS = '−';
+  function f(x, d) { return (Math.abs(x) < 5e-13 ? 0 : x).toFixed(d).replace('-', MINUS); }
+  var BASE = CE.snap();
+  function go(o) { CE.set(Object.assign({}, BASE, o || {})); }
+  function near(a, b, t) { return Math.abs(a - b) <= t; }
+  function rel(a, b, t) { return Math.abs(a / b - 1) <= t; }
+  var e = K.e, F = K.F, NE = 8.5e28, RHOCU = 1.68e-8, RHONI = 1.1e-6, RHOCU1 = 1.68e-8;
+  var Awire = function (dmm) { return Math.PI * Math.pow(dmm * 1e-3, 2) / 4; };
+  var vdCu = 5 / (NE * e * 2.5e-6), tCu = 2 / vdCu;
+  var P = [
+    /* ---------- Theory: choose ---------- */
+    { id: 'm1', group: 'Theory', kind: 'mcq', q: "One ampere is the same as:", options: ["One coulomb per second", "One joule per coulomb", "One volt per second", "One coulomb per volt"], answer: 0,
+      explain: "Current is the rate of flow of charge, I = dq ÷ dt, so 1 A = 1 C/s. One joule per coulomb is the volt." },
+    { id: 'm2', group: 'Theory', kind: 'mcq', q: "In a copper wire, the conventional current and the electrons move:", options: ["In opposite directions", "In the same direction", "At right angles", "In opposite directions only in direct current; in alternating current they move together"], answer: 0,
+      explain: "By convention the current is the direction in which positive charge would move; the carriers in a metal are electrons, which are negative, so they move the other way (and the drift reverses with the current in an alternating one)." },
+    { id: 'm3', group: 'Theory', kind: 'mcq', q: "The current in a wire is doubled. The drift speed of the electrons:", options: ["Doubles", "Stays the same", "Is halved", "Is multiplied by four"], answer: 0,
+      explain: "I = n A v_d e, and n, A and e do not change, so v_d is proportional to I." },
+    { id: 'm4', group: 'Theory', kind: 'mcq', q: "The same current goes through two copper wires, one of them with half the diameter of the other. The drift speed in the thinner one is:", options: ["Four times as great", "Twice as great", "The same", "Half as great"], answer: 0,
+      explain: "v_d = I ÷ (n A e). Half the diameter is a quarter of the area A, so v_d is four times as great." },
+    { id: 'm5', group: 'Theory', kind: 'mcq', q: "Why does a lamp light almost at once when the switch is closed, although the electrons drift at a fraction of a millimetre per second?", options: ["The electric field is set up along the whole wire at nearly the speed of light, so all the electrons start drifting together", "The electrons from the battery run along the wire at the speed of light", "The electrons in the lamp are moving faster than those in the wire", "The drift speed is large at the moment of switching on"], answer: 0,
+      explain: "The field, not an individual electron, carries the signal. Each electron already in the wire, including those in the filament, feels the field and begins to drift." },
+    { id: 'm6', group: 'Theory', kind: 'mcq', q: "Which of these does <b>not</b> obey Ohm’s law over a wide range of voltages?", options: ["A filament lamp", "A copper wire at a steady temperature", "A nichrome coil kept cool", "A constantan resistor"], answer: 0,
+      explain: "A lamp filament warms as the current grows, so its resistance rises and the V–I graph curves. The others, at a steady temperature, give straight lines." },
+    { id: 'm7', group: 'Theory', kind: 'mcq', q: "A wire is drawn out, with its volume unchanged, to twice its length. Its resistance becomes:", options: ["Four times as great", "Twice as great", "The same", "Eight times as great"], answer: 0,
+      explain: "L doubles and, since L A is fixed, A halves. R = ρ L ÷ A becomes 2 × 2 = 4 times as great." },
+    { id: 'm8', group: 'Theory', kind: 'mcq', q: "The resistivity of a wire depends on:", options: ["The material and the temperature", "The length", "The cross-section", "The length and the cross-section"], answer: 0,
+      explain: "Resistivity is a property of the material (at a given temperature). The resistance depends on the length and the area as well, but ρ does not." },
+    { id: 'm9', group: 'Theory', kind: 'mcq', q: "Two wires of the same length and diameter, one of copper and one of nichrome, are joined to the same battery. Which carries the larger current?", options: ["The copper one, which has the smaller resistivity", "The nichrome one, which has the larger resistivity", "Both carry the same current", "It depends on the length only"], answer: 0,
+      explain: "R = ρ L ÷ A is smaller for copper (about 1.7 × 10⁻⁸ Ω m, against about 1.1 × 10⁻⁶ Ω m, values from memory), so I = V ÷ R is larger." },
+    { id: 'm10', group: 'Theory', kind: 'mcq', q: "The resistance of a metal rises as it is heated because:", options: ["The ions vibrate more, so the electrons collide with them more often", "The number of free electrons falls", "The electrons become heavier", "The wire becomes longer and thinner by a large amount"], answer: 0,
+      explain: "The mean time τ between collisions is shorter. The number of free electrons hardly changes, and the change of the size of the wire is very small by comparison." },
+    { id: 'm11', group: 'Theory', kind: 'mcq', q: "The resistance of an NTC thermistor, as its temperature rises:", options: ["Falls, steeply", "Rises, steeply", "Stays the same", "Rises, like that of a metal, but more slowly"], answer: 0,
+      explain: "Heating releases more charge carriers in the semiconductor, and this outweighs the shorter time between collisions. That is a negative temperature coefficient." },
+    { id: 'm12', group: 'Theory', kind: 'mcq', q: "Constantan and manganin are used for standard resistors and meter shunts because:", options: ["Their resistance hardly changes with temperature", "Their resistivity is the smallest of all the metals", "They are superconductors at room temperature", "They obey Ohm’s law, which other metals do not"], answer: 0,
+      explain: "Their temperature coefficient α is nearly zero, so the resistance stays steady as the current warms them." },
+    { id: 'm13', group: 'Theory', kind: 'mcq', q: "The EMF of a cell is best described as:", options: ["The work done by the cell per unit charge it moves round the circuit", "The force with which the cell pushes the electrons", "The potential difference across it while it gives its largest current", "The current it can give in a short circuit"], answer: 0,
+      explain: "EMF is energy per charge (J/C = V), not a force, and it equals the terminal voltage only when no current is drawn." },
+    { id: 'm14', group: 'Theory', kind: 'mcq', q: "A high-resistance voltmeter connected across a cell in no other circuit reads:", options: ["The EMF of the cell", "Zero", "Less than the EMF, by I r", "The EMF divided by the internal resistance"], answer: 0,
+      explain: "The current is almost zero, so the lost volts I r are almost zero and V = E − I r ≈ E." },
+    { id: 'm15', group: 'Theory', kind: 'mcq', q: "A cell of EMF E and internal resistance r drives a current I. The potential difference across its terminals is:", options: ["E − I r", "E + I r", "I r", "E ÷ r"], answer: 0,
+      explain: "The part I r of the EMF is used up inside the cell, so the terminals give E − I r. (When a cell is being charged the current is reversed and V = E + I r.)" },
+    { id: 'm16', group: 'Theory', kind: 'mcq', q: "The largest current that a cell of EMF E and internal resistance r can give, in a short circuit, is:", options: ["E ÷ r", "E × r", "E ÷ 2r", "E² ÷ r"], answer: 0,
+      explain: "With R = 0, I = E ÷ (R + r) = E ÷ r, and the terminal voltage is zero." },
+    { id: 'm17', group: 'Theory', kind: 'mcq', q: "Five identical cells, each with EMF E and internal resistance r, are joined in series. The effective EMF and internal resistance are:", options: ["5E and 5r", "E and 5r", "5E and r ÷ 5", "E and r ÷ 5"], answer: 0,
+      explain: "In series the EMFs add and so do the internal resistances." },
+    { id: 'm18', group: 'Theory', kind: 'mcq', q: "Four identical cells, each of EMF E and internal resistance r, are joined in parallel. The effective EMF and internal resistance are:", options: ["E and r ÷ 4", "4E and 4r", "4E and r ÷ 4", "E and 4r"], answer: 0,
+      explain: "The voltage across parallel cells is the same as that across one, so E_eff = E; the current is shared, so r_eff = r ÷ 4." },
+    { id: 'm19', group: 'Theory', kind: 'mcq', q: "What is the advantage of joining identical cells in parallel?", options: ["A larger current can be drawn, and the cells last longer, at the same voltage", "The voltage is higher", "The internal resistance is larger", "There is no advantage; they are always used in series"], answer: 0,
+      explain: "The voltage is that of one cell, but each cell supplies only a part of the current, and the effective internal resistance is lower." },
+    { id: 'm20', group: 'Theory', kind: 'mcq', q: "A source of EMF E and internal resistance r gives the greatest power to a load when the load resistance is:", options: ["Equal to r", "Zero", "Much greater than r", "Half of r"], answer: 0,
+      explain: "P = E² R ÷ (R + r)² is a maximum when dP/dR = 0, which gives R = r. For R = 0 the power in the load is zero, and for very large R it is small as well." },
+    { id: 'm21', group: 'Theory', kind: 'mcq', q: "When a load takes the maximum power from a source, the efficiency of the transfer is:", options: ["50 %", "100 %", "25 %", "75 %"], answer: 0,
+      explain: "At R = r the same power goes into the load and into the internal resistance, since the same current passes through both: η = R ÷ (R + r) = ½." },
+    { id: 'm22', group: 'Theory', kind: 'mcq', q: "A heater’s resistance stays constant. If the voltage across it is halved, the power:", options: ["Falls to a quarter", "Is halved", "Is doubled", "Does not change"], answer: 0,
+      explain: "P = V² ÷ R. Half the voltage gives a quarter of the power." },
+    { id: 'm23', group: 'Theory', kind: 'mcq', q: "A 60 W lamp and a 100 W lamp are both rated for 230 V. Which has the larger resistance, when each works at its rating?", options: ["The 60 W lamp", "The 100 W lamp", "They have the same resistance", "It depends on the length of the wires"], answer: 0,
+      explain: "R = V² ÷ P at the same V, so the smaller power means the larger resistance (882 Ω against 529 Ω)." },
+    { id: 'm24', group: 'Theory', kind: 'mcq', q: "Two resistors, 5 Ω and 20 Ω, are joined in series to a battery. Which gets hotter, and why?", options: ["The 20 Ω one, since the same current gives I² R and R is larger", "The 5 Ω one, since the current is larger in it", "Both equally, since the current is the same", "The 5 Ω one, since P = V² ÷ R and R is smaller"], answer: 0,
+      explain: "In series the current is the same, so the heat I² R is larger in the larger resistance (four times as large here). If they were in parallel, the voltage would be the same and the smaller R would get hotter." },
+    { id: 'm25', group: 'Theory', kind: 'mcq', q: "A fuse is joined to an appliance in the circuit:", options: ["In series, with a rating a little above the normal current", "In parallel, with a rating a little above the normal current", "In series, with a rating far below the normal current", "In parallel, with a rating far below the normal current"], answer: 0,
+      explain: "It must carry the whole current of the appliance, so it is in series; it should melt only if the current rises much above normal, so its rating is a little above the working current." },
+    { id: 'm26', group: 'Theory', kind: 'mcq', q: "One kilowatt-hour is equal to:", options: ["3.6 × 10⁶ J", "3.6 × 10³ J", "1000 J", "60 × 10³ J"], answer: 0,
+      explain: "1 kWh = 1000 W × 3600 s = 3.6 × 10⁶ J." },
+    { id: 'm27', group: 'Theory', kind: 'mcq', q: "According to Faraday’s first law of electrolysis, the mass of a substance deposited at an electrode is proportional to:", options: ["The charge passed", "The voltage across the cell, whatever the current", "The square of the current", "The area of the electrode only"], answer: 0,
+      explain: "m = Z Q, with Q = I t; the constant Z is the electrochemical equivalent of the substance." },
+    { id: 'm28', group: 'Theory', kind: 'mcq', q: "The same current passes for the same time through a silver nitrate solution (z = 1 for Ag) and a copper sulphate solution (z = 2 for Cu) in series. The ratio of the mass of silver to the mass of copper deposited is nearest to:", options: ["3.4 : 1", "1.7 : 1", "1 : 1", "6.8 : 1"], answer: 0,
+      explain: "m ∝ M ÷ z: silver 107.87 ÷ 1, copper 63.55 ÷ 2 = 31.8 (molar masses from memory). The ratio is 107.87 ÷ 31.78 = <b>" + f(107.87 / (63.55 / 2), 2) + "</b>." },
+    { id: 'm29', group: 'Theory', kind: 'mcq', q: "The Faraday constant, 96 485 C/mol, is:", options: ["The charge of one mole of electrons", "The charge needed to deposit 1 g of any metal", "The charge of one electron", "The charge needed to deposit one mole of any metal"], answer: 0,
+      explain: "F = N_A e. It deposits one mole only of a metal whose ions have z = 1; for z = 2 it deposits half a mole." },
+    { id: 'm30', group: 'Theory', kind: 'mcq', q: "A fresh cell and a worn-out cell both give 1.5 V on a high-resistance voltmeter, but only the fresh one lights a torch bulb. The best explanation is:", options: ["The worn-out cell has a much larger internal resistance, so the voltage across the bulb collapses", "The worn-out cell has a smaller EMF", "The worn-out cell has a negative internal resistance", "The voltmeter is faulty"], answer: 0,
+      explain: "The voltmeter draws almost no current, so it reads E in both cases. With the bulb, I r in the worn cell is large and the terminal voltage across the bulb is small." },
+    { id: 'm31', group: 'Theory', kind: 'mcq', q: "A graph of the terminal voltage V of a cell against the current I drawn from it is a straight line. Its slope is:", options: ["−r, and its intercept on the V axis is E", "+r, and its intercept on the V axis is E", "−E, and its intercept on the I axis is r", "−1 ÷ r"], answer: 0,
+      explain: "V = E − I r has the form y = c + m x with c = E and m = −r." },
+    { id: 'm32', group: 'Theory', kind: 'mcq', q: "Two metals carry the same current in wires of the same cross-section. The metal with the smaller density of free electrons has:", options: ["The larger drift speed", "The smaller drift speed", "The same drift speed", "No drift speed"], answer: 0,
+      explain: "v_d = I ÷ (n A e): with I and A the same, v_d is inversely proportional to n." },
+
+    /* ---------- Theory: numbers ---------- */
+    { id: 'n1', group: 'Theory', kind: 'num', unit: 'C', answer: 3 * 120, rel: 0.01, abs: 0,
+      q: "A current of 3.0 A flows for 2.0 minutes. What charge passes?", hint: "Q = I t, with t in seconds.", explain: "Q = 3.0 × 120 = <b>360 C</b>." },
+    { id: 'n2', group: 'Theory', kind: 'num', unit: '10¹⁸ per s', answer: 1 / e / 1e18, rel: 0.01, abs: 0,
+      q: "How many electrons pass a section of a wire each second when the current is 1.00 A? (e = 1.602 × 10⁻¹⁹ C)", hint: "N = I ÷ e.", explain: "1 ÷ 1.602 × 10⁻¹⁹ = <b>" + f(1 / e / 1e18, 3) + " × 10¹⁸</b> per second." },
+    { id: 'n3', group: 'Theory', kind: 'num', unit: 'mm/s', answer: vdCu * 1e3, rel: 0.01, abs: 0,
+      q: "A current of 5.0 A flows in a copper wire of cross-section 2.5 mm². Taking 8.5 × 10²⁸ free electrons per m³, what is the drift speed?", hint: "v_d = I ÷ (n A e), with A = 2.5 × 10⁻⁶ m².", explain: "v_d = 5.0 ÷ (8.5 × 10²⁸ × 2.5 × 10⁻⁶ × 1.602 × 10⁻¹⁹) = " + U.sci(vdCu, 3) + " m/s = <b>" + f(vdCu * 1e3, 3) + " mm/s</b>." },
+    { id: 'n4', group: 'Theory', kind: 'num', unit: 'hours', answer: tCu / 3600, rel: 0.01, abs: 0,
+      q: "At the drift speed of the previous problem (5.0 A, 2.5 mm², 8.5 × 10²⁸ electrons per m³), how long does an electron take to drift 2.0 m along the wire?", hint: "t = distance ÷ v_d.", explain: "t = 2.0 ÷ " + U.sci(vdCu, 3) + " = " + f(tCu, 0) + " s = <b>" + f(tCu / 3600, 2) + " hours</b>." },
+    { id: 'n5', group: 'Theory', kind: 'num', unit: 'A/mm²', answer: 10 / 2.5, rel: 0.01, abs: 0,
+      q: "What is the current density in a wire of cross-section 2.5 mm² that carries 10 A?", hint: "J = I ÷ A.", explain: "J = 10 ÷ 2.5 = <b>4.0 A/mm²</b> (= 4.0 × 10⁶ A/m²)." },
+    { id: 'n6', group: 'Theory', kind: 'num', unit: 'fs', answer: K.me / (NE * e * e * RHOCU) * 1e15, rel: 0.02, abs: 0,
+      q: "Use τ = m ÷ (n e² ρ) to find the mean time between collisions in copper, with n = 8.5 × 10²⁸ m⁻³, ρ = 1.68 × 10⁻⁸ Ω m, m = 9.109 × 10⁻³¹ kg. Give it in femtoseconds (1 fs = 10⁻¹⁵ s).", hint: "Put the numbers in the formula; n e² ρ = 8.5 × 10²⁸ × (1.602 × 10⁻¹⁹)² × 1.68 × 10⁻⁸.", explain: "τ = 9.109 × 10⁻³¹ ÷ (8.5 × 10²⁸ × 2.567 × 10⁻³⁸ × 1.68 × 10⁻⁸) = <b>" + f(K.me / (NE * e * e * RHOCU) * 1e15, 1) + " fs</b>." },
+    { id: 'n7', group: 'Theory', kind: 'num', unit: 'Ω', answer: RHOCU * 50 / Awire(1), rel: 0.01, abs: 0,
+      q: "What is the resistance of 50 m of copper wire of diameter 1.0 mm? (ρ = 1.68 × 10⁻⁸ Ω m)", hint: "R = ρ L ÷ A, with A = π d² ÷ 4.", explain: "A = π (0.5 × 10⁻³)² = 7.854 × 10⁻⁷ m²; R = 1.68 × 10⁻⁸ × 50 ÷ 7.854 × 10⁻⁷ = <b>" + f(RHOCU * 50 / Awire(1), 3) + " Ω</b>." },
+    { id: 'n8', group: 'Theory', kind: 'num', unit: 'Ω', answer: RHONI * 2 / Awire(0.4), rel: 0.01, abs: 0,
+      q: "A heating coil is made from 2.0 m of nichrome wire, 0.40 mm in diameter. Taking ρ = 1.10 × 10⁻⁶ Ω m, find its resistance.", hint: "R = ρ L ÷ A, with A = π d² ÷ 4 and d in metres.", explain: "A = π (0.2 × 10⁻³)² = 1.2566 × 10⁻⁷ m²; R = 1.10 × 10⁻⁶ × 2.0 ÷ 1.2566 × 10⁻⁷ = <b>" + f(RHONI * 2 / Awire(0.4), 2) + " Ω</b>." },
+    { id: 'n9', group: 'Theory', kind: 'num', unit: 'Ω', answer: 4 * 9, rel: 0.01, abs: 0,
+      q: "A wire has a resistance of 4.0 Ω. It is melted and drawn into a wire of the same material that is three times as long. What is the new resistance?", hint: "The volume is fixed, so A falls to a third when L triples.", explain: "R ∝ L ÷ A = L² ÷ volume, so R grows by 3² = 9: 4.0 × 9 = <b>36 Ω</b>." },
+    { id: 'n10', group: 'Theory', kind: 'num', unit: 'Ω', answer: 18 * (2 / 1) * Math.pow(1 / 3, 2) * 1, rel: 0.01, abs: 0,
+      q: "Wire A has a resistance of 18 Ω. Wire B is of the same material but twice as long and three times as thick in diameter. What is the resistance of B?", hint: "R ∝ L ÷ d².", explain: "R_B ÷ R_A = (2 ÷ 1) × (1 ÷ 3)² = 2 ÷ 9, so R_B = 18 × 2 ÷ 9 = <b>4.0 Ω</b>." },
+    { id: 'n11', group: 'Theory', kind: 'num', unit: 'Ω', answer: 230 * 230 / 2000, rel: 0.01, abs: 0,
+      q: "A heater is rated 2.0 kW at 230 V. What is its resistance when it is working?", hint: "R = V² ÷ P.", explain: "R = 230² ÷ 2000 = <b>" + f(230 * 230 / 2000, 2) + " Ω</b>." },
+    { id: 'n12', group: 'Theory', kind: 'num', unit: 'Ω', answer: 100 * (1 + 0.004 * 50), rel: 0.005, abs: 0,
+      q: "A coil has a resistance of 100 Ω at 20 °C. If α = 0.0040 per K, what is its resistance at 70 °C?", hint: "R = R₀ [1 + α (T − T₀)].", explain: "R = 100 × [1 + 0.0040 × 50] = <b>120 Ω</b>." },
+    { id: 'n13', group: 'Theory', kind: 'num', unit: '°C', answer: 20 + (14.4 / 12 - 1) / 0.0039, rel: 0.005, abs: 0,
+      q: "A copper coil has a resistance of 12.0 Ω at 20 °C and 14.4 Ω when it is in a furnace. Taking α = 0.0039 per K, find the temperature of the furnace.", hint: "R ÷ R₀ − 1 = α ΔT.", explain: "14.4 ÷ 12.0 − 1 = 0.200 = 0.0039 ΔT, so ΔT = " + f(0.2 / 0.0039, 1) + " K and the temperature is <b>" + f(20 + 0.2 / 0.0039, 1) + " °C</b>." },
+    { id: 'n14', group: 'Theory', kind: 'num', unit: 'Ω', answer: 1000 * Math.exp(3500 * (1 / 323.15 - 1 / 293.15)), rel: 0.01, abs: 0,
+      q: "An NTC thermistor has R₀ = 1000 Ω at 20 °C and B = 3500 K. Using R = R₀ exp[B (1 ÷ T − 1 ÷ T₀)] with T in kelvin and T₀ = 293.15 K, find R at 50 °C.", hint: "T = 323.15 K. Work out the bracket first; it is negative.", explain: "1 ÷ 323.15 − 1 ÷ 293.15 = " + U.sci(1 / 323.15 - 1 / 293.15, 3) + " per K; times 3500 gives " + f(3500 * (1 / 323.15 - 1 / 293.15), 4) + "; R = 1000 × e^(" + f(3500 * (1 / 323.15 - 1 / 293.15), 4) + ") = <b>" + f(1000 * Math.exp(3500 * (1 / 323.15 - 1 / 293.15)), 0) + " Ω</b>." },
+    { id: 'n15', group: 'Theory', kind: 'num', unit: 'A', answer: 1.5 / (4 + 0.5), rel: 0.01, abs: 0,
+      q: "A cell of EMF 1.5 V and internal resistance 0.50 Ω is joined to a 4.0 Ω resistor. What current flows?", hint: "I = E ÷ (R + r).", explain: "I = 1.5 ÷ (4.0 + 0.50) = <b>" + f(1.5 / 4.5, 3) + " A</b>." },
+    { id: 'n16', group: 'Theory', kind: 'num', unit: 'V', answer: 1.5 * 4 / 4.5, rel: 0.01, abs: 0,
+      q: "For the same cell and resistor (E = 1.5 V, r = 0.50 Ω, R = 4.0 Ω), what is the potential difference across the terminals of the cell?", hint: "V = I R, or V = E − I r.", explain: "I = 0.3333 A; V = 0.3333 × 4.0 = <b>" + f(1.5 * 4 / 4.5, 3) + " V</b> (check: 1.5 − 0.3333 × 0.50 = 1.333 V)." },
+    { id: 'n17', group: 'Theory', kind: 'num', unit: 'Ω', answer: 2.4 * (1.5 / 1.2 - 1), rel: 0.01, abs: 0,
+      q: "A cell reads 1.50 V on a high-resistance voltmeter. When it is joined to a 2.4 Ω resistor the voltmeter across it reads 1.20 V. What is its internal resistance?", hint: "r = R (E ÷ V − 1).", explain: "I = 1.20 ÷ 2.4 = 0.50 A; the lost volts are 0.30 V, so r = 0.30 ÷ 0.50 = <b>0.60 Ω</b>." },
+    { id: 'n18', group: 'Theory', kind: 'num', unit: 'A', answer: 12 / 0.02, rel: 0.01, abs: 0,
+      q: "A car battery has an EMF of 12 V and an internal resistance of 0.020 Ω. What is the greatest current it could give, in a short circuit?", hint: "I = E ÷ r.", explain: "I = 12 ÷ 0.020 = <b>600 A</b>." },
+    { id: 'n19', group: 'Theory', kind: 'num', unit: 'Ω', answer: (1.4 - 1.3) / (1.0 - 0.5), rel: 0.01, abs: 0,
+      q: "A cell gives 1.40 V when 0.50 A is drawn from it and 1.30 V when 1.00 A is drawn. What is its internal resistance?", hint: "The slope of V against I is −r.", explain: "r = (1.40 − 1.30) ÷ (1.00 − 0.50) = <b>0.20 Ω</b>; and E = 1.40 + 0.50 × 0.20 = 1.50 V." },
+    { id: 'n20', group: 'Theory', kind: 'num', unit: 'V', answer: 1.4 + 0.5 * 0.2, rel: 0.01, abs: 0,
+      q: "Using the same measurements (1.40 V at 0.50 A and 1.30 V at 1.00 A), what is the EMF of the cell?", hint: "Find r first, then E = V + I r.", explain: "r = 0.20 Ω, so E = 1.40 + 0.50 × 0.20 = <b>1.50 V</b>." },
+    { id: 'n21', group: 'Theory', kind: 'num', unit: 'V', answer: 12.5, rel: 0.005, abs: 0,
+      q: "A 12.0 V battery of internal resistance 0.10 Ω is being charged with a current of 5.0 A. What is the voltage across its terminals?", hint: "In charging, V = E + I r.", explain: "V = 12.0 + 5.0 × 0.10 = <b>12.5 V</b>." },
+    { id: 'n22', group: 'Theory', kind: 'num', unit: 'A', answer: 4 * 1.5 / (5.2 + 4 * 0.2), rel: 0.01, abs: 0,
+      q: "Four cells, each of EMF 1.5 V and internal resistance 0.20 Ω, are joined in series to a resistor of 5.2 Ω. What current flows?", hint: "E_eff = 4E, r_eff = 4r.", explain: "E_eff = 6.0 V, r_eff = 0.80 Ω; I = 6.0 ÷ (5.2 + 0.80) = <b>1.0 A</b>." },
+    { id: 'n23', group: 'Theory', kind: 'num', unit: 'A', answer: 1.5 / (1.8 + 0.6 / 3), rel: 0.01, abs: 0,
+      q: "Three cells, each of EMF 1.5 V and internal resistance 0.60 Ω, are joined in parallel to a resistor of 1.8 Ω. What current flows in the resistor?", hint: "E_eff = E, r_eff = r ÷ 3.", explain: "r_eff = 0.20 Ω; I = 1.5 ÷ (1.8 + 0.20) = <b>0.75 A</b> (each cell gives 0.25 A)." },
+    { id: 'n24', group: 'Theory', kind: 'num', unit: 'A', answer: 4 * 1.5 / (1.0 + 4 * 0.5 / 3), rel: 0.01, abs: 0,
+      q: "Twelve cells, each of EMF 1.5 V and internal resistance 0.50 Ω, are joined in 3 parallel rows of 4 cells in series. They drive a load of 1.0 Ω. What is the current in the load?", hint: "E_eff = n E and r_eff = n r ÷ m, with n = 4 and m = 3.", explain: "E_eff = 6.0 V; r_eff = 4 × 0.50 ÷ 3 = 0.667 Ω; I = 6.0 ÷ 1.667 = <b>" + f(6 / (1 + 2 / 3), 2) + " A</b>." },
+    { id: 'n25', group: 'Theory', kind: 'num', unit: 'A', answer: 8 * 1.5 / (2 + 8 * 0.5 / 2), rel: 0.01, abs: 0,
+      q: "Sixteen cells (E = 1.5 V, r = 0.50 Ω each) are to drive a load of 2.0 Ω. The best arrangement is the one with r_eff = R. What current does that arrangement give?", hint: "n r ÷ m = 2.0 with n m = 16 gives n = 8, m = 2.", explain: "n = 8, m = 2: r_eff = 8 × 0.50 ÷ 2 = 2.0 Ω = R. E_eff = 12 V; I = 12 ÷ (2.0 + 2.0) = <b>3.0 A</b>. (Others give less: 4 × 4 gives 2.4 A, 16 × 1 gives 2.4 A.)" },
+    { id: 'n26', group: 'Theory', kind: 'num', unit: 'W', answer: 144 / 12, rel: 0.01, abs: 0,
+      q: "What is the greatest power that a source of EMF 12 V and internal resistance 3.0 Ω can give to a load?", hint: "P_max = E² ÷ 4r.", explain: "P_max = 144 ÷ (4 × 3.0) = <b>12 W</b>, at R = 3.0 Ω." },
+    { id: 'n27', group: 'Theory', kind: 'num', unit: 'W', answer: 144 * 6 / 64, rel: 0.01, abs: 0,
+      q: "A load of 6.0 Ω is joined to a source of EMF 12 V and internal resistance 2.0 Ω. What power does the load receive?", hint: "I = E ÷ (R + r); P = I² R.", explain: "I = 12 ÷ 8.0 = 1.5 A; P = 1.5² × 6.0 = <b>13.5 W</b>." },
+    { id: 'n28', group: 'Theory', kind: 'num', unit: '%', answer: 75, rel: 0.01, abs: 0,
+      q: "What is the efficiency of the transfer of energy to a 6.0 Ω load from a source of internal resistance 2.0 Ω?", hint: "η = R ÷ (R + r).", explain: "η = 6.0 ÷ 8.0 = <b>75 %</b>." },
+    { id: 'n29', group: 'Theory', kind: 'num', unit: 'Ω', answer: 230 * 230 / 60, rel: 0.01, abs: 0,
+      q: "What is the resistance of a lamp marked 60 W, 230 V when it is working?", hint: "R = V² ÷ P.", explain: "R = 230² ÷ 60 = <b>" + f(230 * 230 / 60, 1) + " Ω</b> (and the current is " + f(60 / 230, 3) + " A)." },
+    { id: 'n30', group: 'Theory', kind: 'num', unit: 'W', answer: 230 * 230 / 25, rel: 0.01, abs: 0,
+      q: "A heater of resistance 25 Ω is connected to a 230 V supply. What is the power?", hint: "P = V² ÷ R.", explain: "P = 230² ÷ 25 = <b>" + f(230 * 230 / 25, 0) + " W</b>." },
+    { id: 'n31', group: 'Theory', kind: 'num', unit: 'kWh', answer: 1.5 * 40 / 60, rel: 0.01, abs: 0,
+      q: "How much energy does a 1.5 kW heater use in 40 minutes?", hint: "Energy = power × time, with the time in hours.", explain: "1.5 kW × (40 ÷ 60) h = <b>1.0 kWh</b> (= 3.6 × 10⁶ J)." },
+    { id: 'n32', group: 'Theory', kind: 'num', unit: 'J', answer: 9 * 4 * 600, rel: 0.01, abs: 0,
+      q: "A current of 3.0 A flows for 10 minutes in a resistor of 4.0 Ω. How much heat is produced?", hint: "H = I² R t, with t in seconds.", explain: "H = 3.0² × 4.0 × 600 = <b>21 600 J</b>." },
+    { id: 'n33', group: 'Theory', kind: 'num', unit: 's', answer: 1.5 * 4186 * 80 / (0.85 * 2000), rel: 0.01, abs: 0,
+      q: "A kettle of power 2.0 kW, of which 85 % reaches the water, heats 1.5 kg of water from 20 °C to 100 °C. How long does it take? (c = 4186 J/(kg K))", hint: "η P t = m c ΔT.", explain: "Q = 1.5 × 4186 × 80 = " + f(1.5 * 4186 * 80, 0) + " J; t = Q ÷ (0.85 × 2000) = <b>" + f(1.5 * 4186 * 80 / 1700, 0) + " s</b>." },
+    { id: 'n34', group: 'Theory', kind: 'num', unit: 'g', answer: 107.87 * 3600 / F, rel: 0.01, abs: 0,
+      q: "How much silver (M = 107.87 g/mol, z = 1) is deposited by a current of 2.0 A in 30 minutes? (F = 96 485 C/mol)", hint: "m = M I t ÷ (z F).", explain: "Q = 2.0 × 1800 = 3600 C; m = 107.87 × 3600 ÷ 96 485 = <b>" + f(107.87 * 3600 / F, 3) + " g</b>." },
+    { id: 'n35', group: 'Theory', kind: 'num', unit: 'g', answer: 63.55 * 3600 / (2 * F), rel: 0.01, abs: 0,
+      q: "How much copper (M = 63.55 g/mol, z = 2) is deposited by a current of 1.5 A in 40 minutes?", hint: "Q = I t = 1.5 × 2400 = 3600 C; m = M Q ÷ (z F).", explain: "m = 63.55 × 3600 ÷ (2 × 96 485) = <b>" + f(63.55 * 3600 / (2 * F), 3) + " g</b>." },
+    { id: 'n36', group: 'Theory', kind: 'num', unit: 'min', answer: 107.87 / 1 * 0 + (1.0 / 107.87 * F) / 0.5 / 60, rel: 0.01, abs: 0,
+      q: "For how long must a current of 0.50 A pass to deposit 1.00 g of silver (M = 107.87 g/mol, z = 1)?", hint: "Q = m z F ÷ M, then t = Q ÷ I.", explain: "Q = 1.00 × 96 485 ÷ 107.87 = " + f(F / 107.87, 1) + " C; t = " + f(F / 107.87, 1) + " ÷ 0.50 = " + f(F / 107.87 / 0.5, 0) + " s = <b>" + f(F / 107.87 / 0.5 / 60, 1) + " min</b>." },
+    { id: 'n37', group: 'Theory', kind: 'num', unit: 'g', answer: (63.55 / 2) / 107.87, rel: 0.01, abs: 0,
+      q: "The same charge deposits 1.00 g of silver in one cell and copper in another, joined in series. What mass of copper? (M: Ag 107.87, Cu 63.55 g/mol; z: Ag 1, Cu 2)", hint: "m ∝ M ÷ z for the same charge.", explain: "m_Cu = 1.00 × (63.55 ÷ 2) ÷ (107.87 ÷ 1) = <b>" + f((63.55 / 2) / 107.87, 3) + " g</b>." },
+    { id: 'n38', group: 'Theory', kind: 'num', unit: 'µm', answer: 107.87e-3 * (0.5 * 1200) / F / (10490 * 40e-4) * 1e6, rel: 0.01, abs: 0,
+      q: "A current of 0.50 A deposits silver on a plate of area 40 cm² (one face) for 20 minutes. Taking ρ = 10 490 kg/m³, M = 107.87 g/mol and z = 1, what is the thickness of the coat?", hint: "m = M Q ÷ (z F); thickness = m ÷ (ρ A).", explain: "Q = 600 C; m = 107.87 × 600 ÷ 96 485 = " + f(107.87 * 600 / F, 4) + " g; thickness = " + f(107.87e-3 * 600 / F, 7) + " ÷ (10 490 × 40 × 10⁻⁴) = <b>" + f(107.87e-3 * 600 / F / (10490 * 40e-4) * 1e6, 1) + " µm</b>." },
+
+    /* ---------- Practical: tasks ---------- */
+    { id: 'p1', group: 'Practical', kind: 'task', q: "In panel 1 choose copper, keep A = 1.5 mm², and set the current so that the drift speed is <b>0.10 mm/s</b>, within 5 %.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ mt1: 'cu', A1: 1.5, I1: 10 }); },
+      hint: "I = n A v_d e = 8.5 × 10²⁸ × 1.5 × 10⁻⁶ × 1.0 × 10⁻⁴ × 1.602 × 10⁻¹⁹ = 2.04 A.",
+      check: function () { var q = CE.snap(); if (q.mt1 !== 'cu' || q.A1 !== 1.5) return { ok: false, msg: 'Keep copper and A = 1.5 mm².' }; var v = M.drift(q.mt1, q.I1, q.A1).vd * 1e3; if (!rel(v, 0.10, 0.05)) return { ok: false, msg: 'v_d = ' + f(v, 4) + ' mm/s; it should be 0.10 ± 5 %.' }; return { ok: true, msg: 'I = ' + f(q.I1, 1) + ' A gives v_d = ' + f(v, 4) + ' mm/s.' }; } },
+    { id: 'p2', group: 'Practical', kind: 'task', q: "In panel 1 keep copper and I = 4.0 A and choose the cross-section so that the drift speed is <b>0.050 mm/s</b>, within 5 %.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ mt1: 'cu', I1: 4, A1: 1 }); },
+      hint: "A = I ÷ (n e v_d) = 4.0 ÷ (8.5 × 10²⁸ × 1.602 × 10⁻¹⁹ × 5.0 × 10⁻⁵) = 5.9 × 10⁻⁶ m² = 5.9 mm².",
+      check: function () { var q = CE.snap(); if (q.mt1 !== 'cu' || q.I1 !== 4) return { ok: false, msg: 'Keep copper and I = 4.0 A.' }; var v = M.drift(q.mt1, q.I1, q.A1).vd * 1e3; if (!rel(v, 0.05, 0.05)) return { ok: false, msg: 'v_d = ' + f(v, 4) + ' mm/s; it should be 0.050 ± 5 %.' }; return { ok: true, msg: 'A = ' + f(q.A1, 1) + ' mm² gives v_d = ' + f(v, 4) + ' mm/s.' }; } },
+    { id: 'p3', group: 'Practical', kind: 'task', q: "In panel 1, with I = 4.0 A and A = 3.0 mm², choose the metal that has the <b>largest drift speed</b>.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ mt1: 'cu', I1: 4, A1: 3 }); },
+      hint: "v_d = I ÷ (n A e): the metal with the smallest n drifts fastest. Compare the three values of n.",
+      check: function () { var q = CE.snap(); if (q.I1 !== 4 || q.A1 !== 3) return { ok: false, msg: 'Keep I = 4.0 A and A = 3.0 mm².' }; var best = U.dkeys.reduce(function (a, k) { return M.drift(k, 4, 3).vd > M.drift(a, 4, 3).vd ? k : a; }, 'cu'); if (q.mt1 !== best) return { ok: false, msg: 'The drift speed of ' + MET[q.mt1].n + ' is ' + f(M.drift(q.mt1, 4, 3).vd * 1e3, 4) + ' mm/s; another metal is larger.' }; return { ok: true, msg: MET[best].n + ' has the fewest free electrons per m³ of the three and drifts at ' + f(M.drift(best, 4, 3).vd * 1e3, 4) + ' mm/s.' }; } },
+    { id: 'p4', group: 'Practical', kind: 'task', q: "In panel 2 choose copper, d = 1.00 mm, and set the length so that the resistance is <b>1.0 Ω</b>, within 3 %.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ mt2: 'cu', d2: 1, L2: 5, V2: 6 }); },
+      hint: "L = R A ÷ ρ = 1.0 × 7.854 × 10⁻⁷ ÷ 1.68 × 10⁻⁸ = 46.8 m.",
+      check: function () { var q = CE.snap(); if (q.mt2 !== 'cu' || Math.abs(q.d2 - 1) > 1e-9) return { ok: false, msg: 'Keep copper and d = 1.00 mm.' }; var r = M.res(q.mt2, q.L2, q.d2, q.V2); if (!rel(r.R, 1, 0.03)) return { ok: false, msg: 'R = ' + f(r.R, 3) + ' Ω; it should be 1.0 ± 3 %.' }; return { ok: true, msg: 'L = ' + f(q.L2, 1) + ' m gives R = ' + f(r.R, 3) + ' Ω.' }; } },
+    { id: 'p5', group: 'Practical', kind: 'task', q: "In panel 2 choose nichrome and L = 5.0 m (keep it) and set the diameter so that the resistance is <b>10 Ω</b>, within 4 %.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ mt2: 'ni', L2: 5, d2: 2, V2: 6 }); },
+      hint: "A = ρ L ÷ R = 1.10 × 10⁻⁶ × 5.0 ÷ 10 = 5.5 × 10⁻⁷ m², so d = √(4A ÷ π) = 0.84 mm.",
+      check: function () { var q = CE.snap(); if (q.mt2 !== 'ni' || Math.abs(q.L2 - 5) > 1e-9) return { ok: false, msg: 'Keep nichrome and L = 5.0 m.' }; var r = M.res(q.mt2, q.L2, q.d2, q.V2); if (!rel(r.R, 10, 0.04)) return { ok: false, msg: 'R = ' + f(r.R, 2) + ' Ω; it should be 10 ± 4 %.' }; return { ok: true, msg: 'd = ' + f(q.d2, 2) + ' mm gives R = ' + f(r.R, 2) + ' Ω.' }; } },
+    { id: 'p6', group: 'Practical', kind: 'task', q: "In panel 2 the wire is nichrome, L = 10 m, d = 1.0 mm (keep them). Set the voltage so that the current is <b>0.50 A</b>, within 4 %.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ mt2: 'ni', L2: 10, d2: 1, V2: 2 }); },
+      hint: "R = ρ L ÷ A = 1.10 × 10⁻⁶ × 10 ÷ 7.854 × 10⁻⁷ = 14.0 Ω; V = I R = 0.50 × 14.0 = 7.0 V.",
+      check: function () { var q = CE.snap(); if (q.mt2 !== 'ni' || Math.abs(q.L2 - 10) > 1e-9 || Math.abs(q.d2 - 1) > 1e-9) return { ok: false, msg: 'Keep nichrome, L = 10 m and d = 1.0 mm.' }; var r = M.res(q.mt2, q.L2, q.d2, q.V2); if (!rel(r.I, 0.5, 0.04)) return { ok: false, msg: 'I = ' + f(r.I, 3) + ' A; it should be 0.50 ± 4 %.' }; return { ok: true, msg: 'V = ' + f(q.V2, 1) + ' V gives I = ' + f(r.I, 3) + ' A.' }; } },
+    { id: 'p7', group: 'Practical', kind: 'task', q: "In panel 3 take tungsten with R₀ = 100 Ω. Find the temperature at which the resistance is <b>450 Ω</b>, within 20 °C.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ mt3: 'w', R03: 100, T3: 20 }); },
+      hint: "1 + α (T − 20) = 4.5 with α = 0.0045: T − 20 = 3.5 ÷ 0.0045 = 778 K, so T = 798 °C.",
+      check: function () { var q = CE.snap(); if (q.mt3 !== 'w' || q.R03 !== 100) return { ok: false, msg: 'Keep tungsten and R₀ = 100 Ω.' }; var r = M.temp(q.mt3, q.R03, q.T3).R; if (!near(r, 450, 450 * 0.025)) return { ok: false, msg: 'R = ' + f(r, 0) + ' Ω at ' + f(q.T3, 0) + ' °C; it should be 450.' }; return { ok: true, msg: f(q.T3, 0) + ' °C gives R = ' + f(r, 0) + ' Ω.' }; } },
+    { id: 'p8', group: 'Practical', kind: 'task', q: "In panel 3 take copper with R₀ = 200 Ω. Find the temperature at which the resistance is <b>240 Ω</b>, within 2 °C.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ mt3: 'cu', R03: 200, T3: 20 }); },
+      hint: "240 ÷ 200 − 1 = 0.20 = 0.0039 ΔT, so ΔT = 51.3 K and T = 71.3 °C.",
+      check: function () { var q = CE.snap(); if (q.mt3 !== 'cu' || q.R03 !== 200) return { ok: false, msg: 'Keep copper and R₀ = 200 Ω.' }; if (!near(q.T3, 20 + 0.2 / 0.0039, 2)) return { ok: false, msg: 'T = ' + f(q.T3, 0) + ' °C gives R = ' + f(M.temp('cu', 200, q.T3).R, 1) + ' Ω; it should be 240.' }; return { ok: true, msg: 'T = ' + f(q.T3, 0) + ' °C gives R = ' + f(M.temp('cu', 200, q.T3).R, 1) + ' Ω.' }; } },
+    { id: 'p9', group: 'Practical', kind: 'task', q: "In panel 3 choose the NTC thermistor with R₀ = 1000 Ω. Find the temperature at which its resistance falls to <b>500 Ω</b>, within 1.5 °C.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ mt3: 'ntc', R03: 1000, T3: 20 }); },
+      hint: "exp[B (1 ÷ T − 1 ÷ T₀)] = 0.5, so 1 ÷ T = 1 ÷ 293.15 − ln 2 ÷ 3500 = 3.2132 × 10⁻³ per K, T = 311.2 K = 38.0 °C.",
+      check: function () { var q = CE.snap(); if (q.mt3 !== 'ntc' || q.R03 !== 1000) return { ok: false, msg: 'Keep the NTC thermistor and R₀ = 1000 Ω.' }; var r = M.temp('ntc', 1000, q.T3).R; if (!near(q.T3, 311.2 - 273.15, 1.5)) return { ok: false, msg: 'T = ' + f(q.T3, 1) + ' °C gives R = ' + f(r, 0) + ' Ω; it should be 500.' }; return { ok: true, msg: 'T = ' + f(q.T3, 1) + ' °C gives R = ' + f(r, 0) + ' Ω.' }; } },
+    { id: 'p10', group: 'Practical', kind: 'task', q: "In panel 3 set T = 400 °C and choose the material whose resistance <b>changes least</b> between 20 °C and that temperature (among the metals and alloys).",
+      setupLabel: 'Set up the simulation', setup: function () { go({ mt3: 'cu', R03: 100, T3: 400 }); },
+      hint: "The smallest α makes the smallest change: look at the alloys, nichrome and constantan.",
+      check: function () { var q = CE.snap(); if (q.T3 !== 400) return { ok: false, msg: 'Keep T = 400 °C.' }; var best = U.mkeys.reduce(function (a, k) { return Math.abs(M.temp(k, 100, 400).frac) < Math.abs(M.temp(a, 100, 400).frac) ? k : a; }, 'cu'); if (q.mt3 !== best) return { ok: false, msg: nm(q.mt3) + ' changes by ' + f(100 * M.temp(q.mt3, 100, 400).frac, 1) + ' %; another changes less.' }; return { ok: true, msg: nm(best) + ' changes by only ' + f(100 * M.temp(best, 100, 400).frac, 2) + ' %.' }; } },
+    { id: 'p11', group: 'Practical', kind: 'task', q: "In panel 4 take E = 1.5 V and r = 0.50 Ω (keep them). Choose the load R so that the terminal voltage is <b>1.20 V</b>, within 3 %.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ E4: 1.5, r4: 0.5, R4: 10 }); },
+      hint: "V = E R ÷ (R + r): 1.2 (R + 0.5) = 1.5 R, so 0.3 R = 0.6 and R = 2.0 Ω.",
+      check: function () { var q = CE.snap(); if (q.E4 !== 1.5 || Math.abs(q.r4 - 0.5) > 1e-9) return { ok: false, msg: 'Keep E = 1.5 V and r = 0.50 Ω.' }; var c = M.cell(q.E4, q.r4, q.R4); if (!rel(c.V, 1.2, 0.03)) return { ok: false, msg: 'V = ' + f(c.V, 3) + ' V; it should be 1.20 ± 3 %.' }; return { ok: true, msg: 'R = ' + f(q.R4, 2) + ' Ω gives V = ' + f(c.V, 3) + ' V.' }; } },
+    { id: 'p12', group: 'Practical', kind: 'task', q: "In panel 4 take E = 6.0 V and R = 4.0 Ω (keep them). Choose the internal resistance so that the terminal voltage is <b>5.0 V</b>, within 4 %.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ E4: 6, R4: 4, r4: 2 }); },
+      hint: "I = V ÷ R = 1.25 A; r = (E − V) ÷ I = 1.0 ÷ 1.25 = 0.80 Ω.",
+      check: function () { var q = CE.snap(); if (q.E4 !== 6 || Math.abs(q.R4 - 4) > 1e-9) return { ok: false, msg: 'Keep E = 6.0 V and R = 4.0 Ω.' }; var c = M.cell(q.E4, q.r4, q.R4); if (!rel(c.V, 5, 0.04)) return { ok: false, msg: 'V = ' + f(c.V, 3) + ' V; it should be 5.0 ± 4 %.' }; return { ok: true, msg: 'r = ' + f(q.r4, 2) + ' Ω gives V = ' + f(c.V, 3) + ' V.' }; } },
+    { id: 'p13', group: 'Practical', kind: 'task', q: "In panel 4 take E = 9.0 V and r = 1.5 Ω (keep them). Choose R so that the current is <b>2.0 A</b>, within 3 %.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ E4: 9, r4: 1.5, R4: 10 }); },
+      hint: "R + r = E ÷ I = 4.5 Ω, so R = 3.0 Ω.",
+      check: function () { var q = CE.snap(); if (q.E4 !== 9 || Math.abs(q.r4 - 1.5) > 1e-9) return { ok: false, msg: 'Keep E = 9.0 V and r = 1.5 Ω.' }; var c = M.cell(q.E4, q.r4, q.R4); if (!rel(c.I, 2, 0.03)) return { ok: false, msg: 'I = ' + f(c.I, 3) + ' A; it should be 2.0 ± 3 %.' }; return { ok: true, msg: 'R = ' + f(q.R4, 2) + ' Ω gives I = ' + f(c.I, 3) + ' A.' }; } },
+    { id: 'p14', group: 'Practical', kind: 'task', q: "In panel 5 (E = 1.5 V, r = 0.30 Ω per cell, R = 0.40 Ω) arrange <b>12 cells</b> (n × m = 12) so that the load current is the <b>largest possible</b>.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ E5: 1.5, r5: 0.3, R5: 0.4, n5: 2, m5: 6 }); },
+      hint: "The best has r_eff = n r ÷ m close to R = 0.40 Ω. Try n = 4, m = 3: r_eff = 0.40 Ω.",
+      check: function () { var q = CE.snap(); if (q.R5 !== 0.4 || Math.abs(q.r5 - 0.3) > 1e-9 || q.E5 !== 1.5) return { ok: false, msg: 'Keep E = 1.5 V, r = 0.30 Ω and R = 0.40 Ω.' }; if (q.n5 * q.m5 !== 12) return { ok: false, msg: 'You have ' + (q.n5 * q.m5) + ' cells; use exactly 12.' }; var best = M.pairs(12).filter(function (p) { return p[0] <= 8 && p[1] <= 6; }).reduce(function (a, p) { return M.group(1.5, 0.3, p[0], p[1], 0.4).I > M.group(1.5, 0.3, a[0], a[1], 0.4).I ? p : a; }, [2, 6]); var I = M.group(q.E5, q.r5, q.n5, q.m5, q.R5).I; if (q.n5 !== best[0]) return { ok: false, msg: 'I = ' + f(I, 3) + ' A with ' + q.n5 + ' × ' + q.m5 + '; another arrangement gives more.' }; return { ok: true, msg: q.n5 + ' × ' + q.m5 + ' gives the largest current, ' + f(I, 3) + ' A.' }; } },
+    { id: 'p15', group: 'Practical', kind: 'task', q: "In panel 5 (E = 1.5 V, r = 0.50 Ω per cell, R = 10 Ω) use <b>6 cells</b> (n × m = 6) in the arrangement that gives the largest current.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ E5: 1.5, r5: 0.5, R5: 10, n5: 1, m5: 6 }); },
+      hint: "The load is large compared with the internal resistance of a cell, so E_eff matters more: put all six in series.",
+      check: function () { var q = CE.snap(); if (Math.abs(q.R5 - 10) > 1e-9 || Math.abs(q.r5 - 0.5) > 1e-9 || q.E5 !== 1.5) return { ok: false, msg: 'Keep E = 1.5 V, r = 0.50 Ω and R = 10 Ω.' }; if (q.n5 * q.m5 !== 6) return { ok: false, msg: 'You have ' + (q.n5 * q.m5) + ' cells; use exactly 6.' }; if (q.n5 !== 6) return { ok: false, msg: q.n5 + ' × ' + q.m5 + ' gives ' + f(M.group(q.E5, q.r5, q.n5, q.m5, q.R5).I, 3) + ' A; another arrangement gives more.' }; return { ok: true, msg: '6 × 1 gives ' + f(M.group(q.E5, q.r5, 6, 1, q.R5).I, 3) + ' A, the most.' }; } },
+    { id: 'p16', group: 'Practical', kind: 'task', q: "In panel 5 (E = 1.5 V, r = 0.30 Ω per cell) make a battery with an effective EMF of <b>6.0 V</b> and an effective internal resistance of <b>no more than 0.20 Ω</b>.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ E5: 1.5, r5: 0.3, n5: 1, m5: 1, R5: 2 }); },
+      hint: "n E = 6.0 gives n = 4; then n r ÷ m = 1.2 ÷ m ≤ 0.20 needs m ≥ 6.",
+      check: function () { var q = CE.snap(); if (q.E5 !== 1.5 || Math.abs(q.r5 - 0.3) > 1e-9) return { ok: false, msg: 'Keep E = 1.5 V and r = 0.30 Ω.' }; var g = M.group(q.E5, q.r5, q.n5, q.m5, q.R5); if (Math.abs(g.Ee - 6) > 1e-9) return { ok: false, msg: 'E_eff = ' + f(g.Ee, 2) + ' V; it should be 6.0 V.' }; if (g.re > 0.2 + 1e-9) return { ok: false, msg: 'r_eff = ' + f(g.re, 3) + ' Ω; it should be at most 0.20 Ω.' }; return { ok: true, msg: q.n5 + ' × ' + q.m5 + ': E_eff = ' + f(g.Ee, 1) + ' V and r_eff = ' + f(g.re, 3) + ' Ω.' }; } },
+    { id: 'p17', group: 'Practical', kind: 'task', q: "In panel 6 take E = 12 V and r = 2.0 Ω (keep them). Choose the load R that receives the <b>greatest power</b>, within 5 %.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ E6: 12, r6: 2, R6: 8 }); },
+      hint: "Maximum power transfer: R = r = 2.0 Ω.",
+      check: function () { var q = CE.snap(); if (q.E6 !== 12 || Math.abs(q.r6 - 2) > 1e-9) return { ok: false, msg: 'Keep E = 12 V and r = 2.0 Ω.' }; if (!rel(q.R6, 2, 0.05)) return { ok: false, msg: 'R = ' + f(q.R6, 2) + ' Ω gives ' + f(M.pw(12, 2, q.R6).P, 2) + ' W; the peak is at R = r.' }; return { ok: true, msg: 'R = ' + f(q.R6, 2) + ' Ω gives ' + f(M.pw(12, 2, q.R6).P, 2) + ' W, the maximum is 18 W.' }; } },
+    { id: 'p18', group: 'Practical', kind: 'task', q: "In panel 6 (E = 12 V, r = 2.0 Ω) choose a load <b>larger than r</b> that receives <b>14 W</b>, within 0.4 W.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ E6: 12, r6: 2, R6: 20 }); },
+      hint: "144 R = 14 (R + 2)² gives 14 R² − 88 R + 56 = 0: R = 5.57 Ω or 0.72 Ω. Take the larger.",
+      check: function () { var q = CE.snap(); if (q.E6 !== 12 || Math.abs(q.r6 - 2) > 1e-9) return { ok: false, msg: 'Keep E = 12 V and r = 2.0 Ω.' }; if (q.R6 <= 2) return { ok: false, msg: 'R must be larger than r = 2.0 Ω.' }; var Pw = M.pw(12, 2, q.R6).P; if (!near(Pw, 14, 0.4)) return { ok: false, msg: 'P = ' + f(Pw, 2) + ' W; it should be 14 ± 0.4.' }; return { ok: true, msg: 'R = ' + f(q.R6, 2) + ' Ω gives P = ' + f(Pw, 2) + ' W.' }; } },
+    { id: 'p19', group: 'Practical', kind: 'task', q: "In panel 6 (E = 12 V, r = 2.0 Ω) choose the load for which the <b>efficiency is 80 %</b>, within 3 %.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ E6: 12, r6: 2, R6: 2 }); },
+      hint: "R ÷ (R + r) = 0.8 gives R = 4 r = 8.0 Ω.",
+      check: function () { var q = CE.snap(); if (q.E6 !== 12 || Math.abs(q.r6 - 2) > 1e-9) return { ok: false, msg: 'Keep E = 12 V and r = 2.0 Ω.' }; var eta = 100 * M.pw(12, 2, q.R6).eff; if (!near(eta, 80, 80 * 0.03)) return { ok: false, msg: 'η = ' + f(eta, 1) + ' %; it should be 80.' }; return { ok: true, msg: 'R = ' + f(q.R6, 2) + ' Ω gives η = ' + f(eta, 1) + ' %.' }; } },
+    { id: 'p20', group: 'Practical', kind: 'task', q: "In panel 7 (V = 230 V) set the heater resistance so that its power is <b>2000 W</b>, within 3 %.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ V7: 230, R7: 50 }); },
+      hint: "R = V² ÷ P = 230² ÷ 2000 = 26.5 Ω.",
+      check: function () { var q = CE.snap(); if (q.V7 !== 230) return { ok: false, msg: 'Keep V = 230 V.' }; var j = M.joule(q.V7, q.R7, q.m7, q.dT7, q.eta7); if (!rel(j.P, 2000, 0.03)) return { ok: false, msg: 'P = ' + f(j.P, 0) + ' W; it should be 2000 ± 3 %.' }; return { ok: true, msg: 'R = ' + f(q.R7, 1) + ' Ω gives ' + f(j.P, 0) + ' W.' }; } },
+    { id: 'p21', group: 'Practical', kind: 'task', q: "In panel 7 take 1.0 kg of water, a rise of 60 K, η = 90 % and V = 230 V (keep them). Set R so that the water takes <b>120 s</b> to heat, within 4 %.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ V7: 230, m7: 1, dT7: 60, eta7: 90, R7: 60 }); },
+      hint: "P = m c ΔT ÷ (η t) = 1.0 × 4186 × 60 ÷ (0.90 × 120) = 2326 W; R = V² ÷ P = 22.7 Ω.",
+      check: function () { var q = CE.snap(); if (q.V7 !== 230 || Math.abs(q.m7 - 1) > 1e-9 || q.dT7 !== 60 || q.eta7 !== 90) return { ok: false, msg: 'Keep V = 230 V, m = 1.0 kg, ΔT = 60 K and η = 90 %.' }; var j = M.joule(q.V7, q.R7, q.m7, q.dT7, q.eta7); if (!rel(j.t, 120, 0.04)) return { ok: false, msg: 't = ' + f(j.t, 0) + ' s; it should be 120 ± 4 %.' }; return { ok: true, msg: 'R = ' + f(q.R7, 1) + ' Ω heats the water in ' + f(j.t, 0) + ' s.' }; } },
+    { id: 'p22', group: 'Practical', kind: 'task', q: "In panel 8 take copper and I = 2.0 A (keep them). Choose the time so that <b>1.00 g</b> of copper is deposited, within 3 %.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ mt8: 'cu', I8: 2, t8: 10, A8: 20 }); },
+      hint: "Q = m z F ÷ M = 1.00 × 2 × 96 485 ÷ 63.55 = 3036 C; t = Q ÷ I = 1518 s = 25.3 min.",
+      check: function () { var q = CE.snap(); if (q.mt8 !== 'cu' || Math.abs(q.I8 - 2) > 1e-9) return { ok: false, msg: 'Keep copper and I = 2.0 A.' }; var m = M.elec(q.mt8, q.I8, q.t8, q.A8).m * 1000; if (!rel(m, 1, 0.03)) return { ok: false, msg: 'm = ' + f(m, 3) + ' g; it should be 1.00 ± 3 %.' }; return { ok: true, msg: 't = ' + f(q.t8, 0) + ' min deposits ' + f(m, 3) + ' g.' }; } },
+    { id: 'p23', group: 'Practical', kind: 'task', q: "In panel 8 take silver and t = 30 min (keep them). Choose the current so that <b>2.0 g</b> of silver is deposited, within 3 %.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ mt8: 'ag', t8: 30, I8: 3, A8: 20 }); },
+      hint: "Q = 2.0 × 96 485 ÷ 107.87 = 1789 C; I = Q ÷ 1800 s = 0.99 A.",
+      check: function () { var q = CE.snap(); if (q.mt8 !== 'ag' || q.t8 !== 30) return { ok: false, msg: 'Keep silver and t = 30 min.' }; var m = M.elec(q.mt8, q.I8, q.t8, q.A8).m * 1000; if (!rel(m, 2, 0.03)) return { ok: false, msg: 'm = ' + f(m, 3) + ' g; it should be 2.0 ± 3 %.' }; return { ok: true, msg: 'I = ' + f(q.I8, 1) + ' A deposits ' + f(m, 3) + ' g.' }; } },
+    { id: 'p24', group: 'Practical', kind: 'task', q: "In panel 8, with I = 2.0 A and t = 30 min, choose the metal that has the <b>largest mass deposited</b>.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ mt8: 'cu', I8: 2, t8: 30 }); },
+      hint: "m ∝ M ÷ z. Work out M ÷ z for each metal and take the largest.",
+      check: function () { var q = CE.snap(); if (q.I8 !== 2 || q.t8 !== 30) return { ok: false, msg: 'Keep I = 2.0 A and t = 30 min.' }; var best = U.ikeys.reduce(function (a, k) { return M.elec(k, 2, 30, 20).m > M.elec(a, 2, 30, 20).m ? k : a; }, 'cu'); if (q.mt8 !== best) return { ok: false, msg: ION[q.mt8].n + ' gives ' + f(M.elec(q.mt8, 2, 30, 20).m * 1000, 3) + ' g; another metal gives more.' }; return { ok: true, msg: ION[best].n + ' (M ÷ z = ' + f(ION[best].M / ION[best].z, 1) + ' g/mol) gives ' + f(M.elec(best, 2, 30, 20).m * 1000, 3) + ' g.' }; } }
+  ];
+  function nm(k) { return k === 'ntc' ? 'The NTC thermistor' : MET[k].n; }
+  window.CEP = (window.CEP || []).concat(P);
+})();
+
+</script>
+<script>
+(function () {
+  'use strict';
+  var A = window.Atlas;
+  A.top('ce1', [['simulate', 'Simulate'], ['theory', 'Theory'], ['formulae', 'Formulae'], ['practice', 'Practice']]);
+  A.quiz(document.getElementById('quiz'), { module: 'ce1', problems: window.CEP });
+})();
+</script>
+</body></html>

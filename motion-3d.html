@@ -1,0 +1,1087 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Motion in 3D</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="atlas.css">
+<style>
+.top { margin: 22px 0 18px; }
+.kicker { margin: 0 0 4px; font: 600 12px/1.4 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--disc); }
+h1 { margin: 0; font-family: var(--font-display); font-stretch: 85%; font-weight: 700; font-size: clamp(30px, 4.6vw, 46px); line-height: 1.05; letter-spacing: -0.01em; text-wrap: balance; }
+.lede { margin: 8px 0 0; max-width: 66ch; color: var(--ink-2); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 980px) {
+  .layout { grid-template-columns: 330px minmax(0, 1fr); align-items: start; }
+  .controls { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto; }
+}
+.stack { display: grid; gap: 16px; min-width: 0; }
+.duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.duo > * { min-width: 0; }
+.field { display: grid; gap: 6px; margin-bottom: 18px; }
+.field > label, .field > .lab { font-weight: 500; font-size: 14px; }
+.field .seg { width: 100%; }
+.field .seg button { flex: 1 1 0; }
+.hint { font-size: 12.5px; color: var(--ink-2); margin: 0; }
+select { width: 100%; font: 500 14px/1.3 var(--font-body); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.vrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; }
+.num { display: inline-flex; align-items: baseline; gap: 6px; }
+.num input { width: 70px; text-align: right; font: 500 14px/1.2 var(--font-mono); padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.slider { -webkit-appearance: none; appearance: none; grid-column: 1 / -1; width: 100%; height: 26px; background: transparent; margin: 0; cursor: pointer; display: block; }
+.slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; border-radius: 4px; }
+.vpre { display: flex; flex-wrap: wrap; gap: 6px; }
+.pb { flex: 1 1 52px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 4px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px/1.2 var(--font-body); }
+.pb small { font: 500 11px var(--font-mono); color: var(--ink-2); }
+.pb[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pb:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.togs { display: flex; flex-wrap: wrap; gap: 6px; }
+.togs .btn { flex: 1 1 130px; }
+.playrow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; }
+
+.stage { background: radial-gradient(ellipse 70% 95% at 50% 42%, #1c2d38 0, #070C10 100%); border-radius: 10px; border: 1px solid #1c2a33; overflow: hidden; }
+.stage svg, .plot svg { display: block; }
+.stage text, .plot text { font-family: var(--font-mono); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0 0 10px; }
+.chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; font: 500 12.5px/1.6 var(--font-mono); background: var(--panel-2); white-space: nowrap; }
+.chip b { font-weight: 600; color: var(--disc); }
+.kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 0 24px; margin: 10px 0 0; }
+.kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.kv dt { color: var(--ink-2); }
+.kv dd { margin: 0; font: 500 14px var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.sub-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 10px; }
+.sub-tools .field { margin: 0; flex: 1 1 200px; }
+.sub-tools .field.sm { flex: 0 1 120px; }
+.exp { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.exp li { padding-top: 14px; border-top: 1px solid var(--line); }
+.exp li:first-child { padding-top: 0; border-top: 0; }
+.exp p { margin: 0 0 4px; }
+.tablewrap table { min-width: 520px; }
+.tablewrap table.fsheet { min-width: 0; }
+tr.pick td { cursor: default; }
+tr.hl td { background: var(--accent-soft); }
+.theory .eq { overflow-x: auto; }
+.theory h3 small { font: 400 13px var(--font-body); color: var(--ink-2); }
+.warn { color: var(--vr); }
+.trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; }
+.trio > * { min-width: 0; }
+.cv { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: pan-y; }
+.cvwrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.cvwrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; font-size: 13px; color: var(--ink-2); align-items: center; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.legend .wheel { width: 90px; height: 12px; border-radius: 6px; display: inline-block; vertical-align: -2px; margin: 0 6px; background: linear-gradient(90deg, hsl(0,80%,60%), hsl(60,80%,55%), hsl(120,70%,50%), hsl(180,75%,50%), hsl(240,80%,65%), hsl(300,75%,60%), hsl(360,80%,60%)); }
+.eqline { margin: 12px 0 0; padding: 10px 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; font: 500 14px/1.6 var(--font-mono); text-align: center; overflow-x: auto; }
+.eqline b { color: var(--disc); }
+.mini { font-size: 12.5px; color: var(--ink-2); margin: 6px 0 0; text-align: center; }
+.mseg { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; width: 100%; }
+.mseg button { flex: 1 1 34px; font: 500 12px/1.2 var(--font-body); padding: 8px 4px; min-height: 36px; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; margin: 0 -1px -1px 0; }
+.mseg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.mseg button:focus-visible { outline: 2px solid var(--disc); outline-offset: -2px; }
+.tabrow { margin-bottom: 12px; }
+.trans td, .trans th { white-space: nowrap; }
+@media (max-width: 640px) { .fsheet td:last-child { white-space: normal; overflow-wrap: anywhere; } .fsheet td:first-child { width: 38%; } }
+
+.scene { width: 100%; display: block; border-radius: 10px; touch-action: pan-y; cursor: grab; }
+.scenewrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.scenewrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.ebar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); margin: 10px 0 4px; font: 600 12px/26px var(--font-mono); color: #07121a; }
+.ebar > div { white-space: nowrap; overflow: hidden; text-align: center; transition: none; }
+.lisgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start; }
+.lisgrid > * { min-width: 0; }
+.pillrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.pillrow .btn { padding: 6px 10px; min-height: 34px; font-size: 12.5px; }
+.state { margin: 6px 0 0; padding: 6px 10px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--line); font-size: 13px; }
+.medgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.medgrid .pb { flex: none; min-height: 52px; }
+.medgrid .pb[disabled] { opacity: 0.4; cursor: not-allowed; }
+.seg button[disabled] { opacity: 0.4; cursor: not-allowed; }
+.explain { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid var(--disc); background: var(--panel-2); border-radius: 0 8px 8px 0; font-size: 14px; }
+.sptab tr.sel td { background: var(--accent-soft); font-weight: 600; }
+.sptab { min-width: 640px; }
+.sptab td, .sptab th { text-align: left; vertical-align: top; }
+.sptab td:nth-child(3) { font-family: var(--font-mono); white-space: nowrap; }
+.sptab td:nth-child(1) { white-space: nowrap; }
+.sptab td:nth-child(2), .sptab td:nth-child(4) { white-space: normal; }
+
+.chk { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); color: var(--ink); }
+.phbox { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; margin: 0 0 10px; font: 500 13px/1.3 var(--font-mono); }
+.phbox > div { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); }
+.phbox > span { align-self: center; color: var(--ink-2); font-weight: 600; }
+.phbox b { display: block; font-size: 15px; }
+.phbox small { display: block; font: 500 11px var(--font-body); color: var(--ink-2); }
+.pb1 { border-left: 4px solid #FFB347 !important; } .pb2 { border-left: 4px solid #4FD1E0 !important; } .pb3 { border-left: 4px solid #FF86B4 !important; } .pb4 { border-left: 4px solid var(--disc) !important; }
+.phgrid { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 700px) { .phgrid { grid-template-columns: minmax(0, 1fr); } }
+.d3 { touch-action: pan-y; cursor: grab; }
+.togs .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pre { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.pre .btn { padding: 5px 10px; min-height: 32px; font-size: 12.5px; }
+
+.wsel { display: flex; flex-wrap: wrap; gap: 6px; }
+.wsel button { flex: 1 1 60px; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px var(--font-body); }
+.wsel button i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.wsel button.off i { opacity: 0.25; }
+.wsel button.off { color: var(--ink-2); font-weight: 500; }
+.wsel button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.wsel button:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.swrow { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.swrow input { width: 18px; height: 18px; accent-color: var(--disc); }
+.wlist { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font: 500 13px/1.5 var(--font-mono); }
+.wlist li { display: flex; gap: 8px; align-items: baseline; }
+.wlist i { flex: none; width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.wlist li.off { opacity: 0.4; }
+.cohgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px 18px; margin: 12px 0 0; }
+.cohgrid .field { margin: 0; }
+.bar2 { display: grid; gap: 6px; margin: 12px 0 0; font: 500 12.5px var(--font-mono); }
+.bar2 > div { display: grid; grid-template-columns: 150px minmax(0, 1fr) 70px; gap: 8px; align-items: center; }
+.bar2 .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.bar2 .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.bar2 .tr u { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ink); }
+@media (max-width: 520px) { .bar2 > div { grid-template-columns: 110px minmax(0, 1fr) 56px; } }
+
+details.grp { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 10px; }
+details.grp > summary { cursor: pointer; font: 600 12px var(--font-display); font-stretch: 90%; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); list-style: none; display: flex; justify-content: space-between; padding: 4px 0 10px; }
+details.grp > summary::after { content: '+'; font-weight: 700; }
+details.grp[open] > summary::after { content: '−'; }
+details.grp > summary::-webkit-details-marker { display: none; }
+.swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1px solid #0003; }
+.vb { display: grid; gap: 8px; margin: 6px 0 0; font: 500 13px var(--font-mono); }
+.vb > div { display: grid; grid-template-columns: 190px minmax(0, 1fr) 62px; gap: 8px; align-items: center; }
+.vb .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.vb .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.vb > div.tot { padding-top: 8px; border-top: 1px solid var(--line); font-weight: 600; }
+@media (max-width: 560px) { .vb > div { grid-template-columns: 120px minmax(0, 1fr) 54px; font-size: 12px; } }
+.mdl { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 0 0 10px; }
+.mdl .field { margin: 0; flex: 1 1 220px; }
+.phgrid.pg2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 700px) { .phgrid.pg2 { grid-template-columns: minmax(0, 1fr); } }
+
+.stages { margin: 0 0 16px; }
+.dsteps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.dstep { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: start; }
+.dn { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--disc); color: #fff; font: 700 13px var(--font-body); margin-top: 2px; }
+.dstep p { margin: 0 0 4px; }
+.dstep .eqline { text-align: left; margin: 6px 0 0; font-size: 13.5px; }
+.live { color: var(--disc); font-weight: 600; }
+.ok { color: var(--ok); font-weight: 600; }
+.predict { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.predict input { width: 110px; font: 500 14px/1.2 var(--font-mono); padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.sgn { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 8px 0 0; font-size: 13px; color: var(--ink-2); }
+.sgn b { color: var(--ink); }
+
+.brow { display: grid; grid-template-columns: 22px 1fr; gap: 6px 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.brow:first-child { border-top: 0; }
+.dotb { width: 18px; height: 18px; border-radius: 50%; display: inline-block; box-shadow: 0 0 8px currentColor; }
+.brow .num { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.brow .num input[type=text] { width: 86px; }
+.brow .rm { margin-left: auto; min-width: 32px; padding: 2px 8px; }
+.brow .slider { grid-column: 1 / -1; }
+.cvwrap canvas { touch-action: none; cursor: grab; }
+table.mini { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.mini th, table.mini td { padding: 6px 8px; border-top: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.mini th:first-child, table.mini td:first-child { text-align: left; }
+table.mini th { font: 600 11.5px var(--font-body); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); border-top: 0; }
+table.mini.lc th { text-transform: none; letter-spacing: 0; font-size: 12px; }
+table.mini td.mono { font-family: var(--font-mono); }
+.tw { overflow-x: auto; }
+.subh { margin: 14px 0 6px; font: 600 12px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.subh:first-child { margin-top: 0; }
+.gtools { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 10px; }
+.gtools .mseg { width: auto; flex: 1 1 260px; }
+.gtools select { width: auto; min-width: 110px; }
+.tmrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin: 6px 0 0; font-size: 14px; }
+.tmrow input { width: 80px; font: 500 14px var(--font-mono); padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.pre { margin: 0 0 14px; }
+@media (max-width: 560px) { table.mini { font-size: 11.5px; } table.mini th, table.mini td { padding: 5px 4px; white-space: normal; } }
+
+.cs { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line); padding: 0; cursor: pointer; position: relative; box-shadow: inset 0 -4px 6px rgba(0,0,0,.28), inset 0 3px 4px rgba(255,255,255,.35); }
+.cs[aria-pressed="true"] { border-color: var(--ink); outline: 2px solid var(--disc); outline-offset: 1px; }
+.cs:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.cs.nonec { background: repeating-linear-gradient(45deg, transparent 0 4px, var(--line) 4px 5px); box-shadow: none; }
+.bandrow { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 6px 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.bandrow:first-child { border-top: 0; }
+.bandrow > b { font-size: 13px; font-weight: 600; }
+.bandrow > b small { display: block; font: 500 11.5px var(--font-mono); color: var(--ink-2); }
+.swlist { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 560px) { .bandrow { grid-template-columns: minmax(0, 1fr); } }
+.inrow { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; margin: 0 0 12px; }
+.inrow .field { margin: 0; flex: 1 1 150px; }
+.inrow input[type=text] { width: 100%; font: 500 15px/1.2 var(--font-mono); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.bigval { font: 700 clamp(26px, 5vw, 38px)/1.1 var(--font-display); font-stretch: 85%; letter-spacing: -0.01em; }
+.bigval small { font: 500 clamp(14px, 2.4vw, 18px) var(--font-mono); color: var(--ink-2); margin-left: 8px; }
+.resrow { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: baseline; margin: 12px 0 4px; }
+.good { color: var(--ok); font-weight: 600; } .bad { color: var(--vr); font-weight: 600; }
+.stage svg text { font-family: var(--font-mono); }
+.stage > svg { max-width: 900px; margin: 0 auto; }
+.stage .key { color: #c6d6dd; }
+.explain:empty { display: none; }
+.kv.txt { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+.kv.txt > div { flex-direction: column; align-items: flex-start; gap: 2px; }
+.kv.txt dd { text-align: left; font: 400 14px/1.4 var(--font-body); }
+#btab th:nth-child(2), #btab td:nth-child(2), #btab th:nth-child(3), #btab td:nth-child(3) { text-align: left; }
+.key { margin: 10px 14px 12px; padding-left: 22px; font-size: 13.5px; color: var(--ink-2); } .key li { margin: 2px 0; } .key li::marker { color: var(--disc); font-weight: 700; }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); }
+
+.ctls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 10px 22px; margin: 0 0 10px; }
+.three { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 10px; margin: 10px 0; }
+.three > div { padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }
+.three small { display: block; font: 600 11px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.three b { display: block; font: 600 17px var(--font-display); font-stretch: 90%; margin-top: 2px; }
+.three i { display: block; font-style: normal; font-size: 12.5px; color: var(--ink-2); margin-top: 2px; }
+.sky { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: manipulation; }
+.tgl { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.cvwrap.scrollx { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.stage + .stage { margin-top: 10px; }
+.scrollnote { display: none; margin: 6px 0 0; }
+.tw { overflow-x: auto; }
+@media (max-width: 760px) {
+  #cv1 { width: 760px; max-width: none; }
+  #cv2, #cv3, #cv4, #cv5 { width: 720px; max-width: none; }
+  .scrollnote { display: block; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="simulate" class="at-sec" style="margin-top:0">
+  <header class="top">
+    <p class="kicker">Classical Physics · Motion in 3D</p>
+    <h1>Motion in three dimensions</h1>
+    <p class="lede">Space has three directions, and a vector has three components, one for each. Nothing new happens in the physics: the three motions along x, y and z are independent, just as the two were in a plane. What is new is the geometry: the dot product that tells how much of one vector lies along another, the cross product that gives a direction at right angles to both, the helix that is a circle with a steady drift, and the clean way to find when two moving things come closest. Here you can add, subtract, dot and cross two vectors and turn the picture, follow a helix, throw a projectile across a crosswind, find the closest approach of two aircraft, and watch an electron, a proton or an alpha particle spiral in a magnetic field with or without an electric field. Drag any 3D drawing with the mouse, or use the two view sliders.</p>
+  </header>
+
+  <div class="stack" style="margin-top:16px">
+
+    <section class="panel" aria-labelledby="h-1">
+      <div class="ph"><h2 id="h-1" class="eyebrow">1 · Two vectors in space</h2></div>
+      <div class="gtools"><div class="mseg" id="k1mode" role="group" aria-label="Choose the operation" style="flex:1 1 420px"></div></div>
+      <div class="ctls" id="k1sl"></div>
+      <div class="ctls" id="k1view"></div>
+      <div class="three" id="k1big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv1" aria-label="Two vectors A and B in three dimensions with their sum, difference, dot product or cross product, and the plane that contains them"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv1"></dl>
+      <p class="explain">A vector in space is three numbers, A = (A<sub>x</sub>, A<sub>y</sub>, A<sub>z</sub>), and the sum and the difference are done one component at a time. The <b>dot product</b> A · B = A<sub>x</sub>B<sub>x</sub> + A<sub>y</sub>B<sub>y</sub> + A<sub>z</sub>B<sub>z</sub> = AB cos θ is a single number: it is the length of A times the length of B’s shadow on A, positive for an angle below 90°, zero at 90°, negative above. It is how work (F · d) and power (F · v) are found. The <b>cross product</b> A × B is a vector. Its length AB sin θ is the area of the parallelogram the two vectors span, and its direction is at right angles to both, along the thumb of the right hand when the fingers turn from A to B. Switch the mode and you will see that the arrow stands on the shaded plane of A and B, and the check line shows (A × B) · A and (A × B) · B equal to zero. Swap A and B and the cross product reverses; the dot product does not. This is why torque r × F, angular momentum r × p and the magnetic force qv × B all point along a direction that is not in the plane of the two things that make them.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-2">
+      <div class="ph"><h2 id="h-2" class="eyebrow">2 · The helix: a circle that drifts</h2></div>
+      <div class="ctls" id="k2sl"></div>
+      <div class="gtools"><button type="button" class="btn primary" id="k2play">Play</button></div>
+      <div class="ctls" id="k2view"></div>
+      <div class="three" id="k2big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv2" aria-label="A helical path in three dimensions with its view from above and the graph of height against time"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv2"></dl>
+      <p class="explain">Put a circular motion in the x–y plane and a steady motion along z, and the path is a helix: r = (R cos ωt, R sin ωt, ut). Seen from above it is only the circle; seen from the side it is a sine wave; the z–t graph is a straight line because the motion along the axis is uniform. The velocity (−Rω sin ωt, Rω cos ωt, u) has the constant speed √(R²ω² + u²), so the <b>speed does not change</b>, and v · a = 0 shows it. The acceleration is still the one of the circle, Rω² pointing at the axis, so it is perpendicular to the axis at every instant. The distance climbed in one turn, 2πu ÷ ω, is called the pitch. The curve itself bends less than the circle seen from above: its radius of curvature is R + u² ÷ (Rω²). A spring, a screw thread, a spiral staircase and the path of a charged particle in a magnetic field with some speed along the field are all of this shape (panel 5).</p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-3">
+      <div class="ph"><h2 id="h-3" class="eyebrow">3 · A projectile in a crosswind</h2></div>
+      <div class="ctls" id="k3sl"></div>
+      <div class="ctls" id="k3view"></div>
+      <div class="three" id="k3big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv3" aria-label="The path of a projectile pushed sideways, in three dimensions, and the same seen from above with the target"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv3"></dl>
+      <p class="explain">The projectile of the plane becomes a three-dimensional problem only when something pushes it sideways. Here a steady wind gives a constant sideways acceleration a<sub>w</sub> (a made-up simple model: a real wind pushes in proportion to the speed of the air relative to the ball, and so changes along the flight). The three directions stay independent. Vertically: z = v sin θ · t − ½ g t², so the time of flight is T = 2 v sin θ ÷ g and <b>is not changed by the wind</b>. Along the line of fire: x = v cos θ cos ψ · t. Sideways: y = v cos θ sin ψ · t + ½ a<sub>w</sub> t², a parabola in time, not a straight line. Seen from above the track bends away from the line of fire. To hit a target straight ahead, the shooter must aim off to the side so that the initial sideways velocity v cos θ sin ψ cancels the sideways push at the end: sin ψ = −a<sub>w</sub> T ÷ (2 v cos θ). The readout gives that angle, and you can set it on the azimuth slider and see the miss distance fall to zero. Aiming off costs a little range, since part of the horizontal speed now goes sideways.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-4">
+      <div class="ph"><h2 id="h-4" class="eyebrow">4 · Closest approach of two aircraft</h2></div>
+      <div class="ctls" id="k4sl"></div>
+      <div class="ctls" id="k4view"></div>
+      <div class="three" id="k4big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv4" aria-label="Two aircraft tracks in three dimensions and the track of one as seen from the other, with a protected circle"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv4"></dl>
+      <p class="explain">To ask “how close will they get?”, stand on A and watch B. B’s position relative to A is r(t) = r₀ + v<sub>rel</sub> t, with v<sub>rel</sub> = v<sub>B</sub> − v<sub>A</sub>: a straight line at a constant velocity, whatever the two paths look like in the ground frame. The distance from the origin to that line is least when r(t) is perpendicular to v<sub>rel</sub>, which gives <b>t<sub>CPA</sub> = −(r₀ · v<sub>rel</sub>) ÷ v<sub>rel</sub>²</b> and d<sub>CPA</sub> = |r₀ + v<sub>rel</sub> t<sub>CPA</sub>|. If the numerator is negative (the time would be in the past) they are already moving apart and the closest is now. In three dimensions the closest distance is usually larger than in the horizontal plane alone, since the two aircraft are at different heights: that is why the page shows both. The red circle in the right-hand view is the protected zone. The figures used, 5 nautical miles (9.26 km) horizontally and 1000 ft (305 m) vertically, are typical en-route separation values quoted from memory, not a statement of any one authority’s rule; the page only tests whether the two are inside both at once. The same relative-velocity idea is used for ships at sea (the bearing that does not change is the sign of a collision), for satellites and for particles in a detector.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-5">
+      <div class="ph"><h2 id="h-5" class="eyebrow">5 · A charged particle in a magnetic field, with or without an electric field</h2></div>
+      <div class="gtools"><div class="mseg" id="k5sp" role="group" aria-label="Choose the particle" style="flex:1 1 420px"></div></div>
+      <div class="ctls" id="k5sl"></div>
+      <div class="gtools"><button type="button" class="btn primary" id="k5play">Play</button></div>
+      <div class="ctls" id="k5view"></div>
+      <div class="three" id="k5big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv5" aria-label="The spiral path of a charged particle in a magnetic field in three dimensions and the same seen along the field"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv5"></dl>
+      <p class="explain">The magnetic force F = qv × B is at right angles to the velocity, so it <b>does no work and cannot change the speed</b>; it only turns the velocity. For the part of the velocity across B the force supplies the centripetal force, q v⊥ B = m v⊥² ÷ r, so r = m v⊥ ÷ (|q| B), and the angular speed ω = qB ÷ m does not depend on the speed: fast particles go round a bigger circle in the same time, which is how a cyclotron works. The part of the velocity along B feels no force and goes on unchanged, so the path is a helix of pitch v∥ T. A positive and a negative charge turn in opposite senses (see the view from above), and a lighter particle turns on a much smaller circle than a heavier one at the same speed. With an electric field across B as well, the circle slides sideways at the <b>drift speed E ÷ B</b> in the direction E × B, <b>the same for every charge and mass</b>; the page draws the exact solution of the equations of motion (non-relativistic, no radiation). The speeds above a few per cent of c would need relativity, and the page says so. The particle masses and charges are standard values (m<sub>e</sub> = 9.109 × 10⁻³¹ kg, m<sub>p</sub> = 1.673 × 10⁻²⁷ kg, e = 1.602 × 10⁻¹⁹ C), and the alpha particle is taken as 6.645 × 10⁻²⁷ kg with charge 2e.</p>
+    </section>
+
+  </div>
+</section>
+
+
+<section id="theory" class="at-sec">
+  <div class="at-sec-h"><h2>Theory</h2><span>Vectors in space; the dot and cross products; the helix; a projectile with a sideways push; relative motion and closest approach; a charged particle in electric and magnetic fields</span></div>
+  <div class="panel theory"><div class="col">
+    <div class="callout" style="margin-top:0"><b>How to read this section.</b> Sections 1 and 2 are the mathematics of vectors in three dimensions, which the rest uses. Section 3 is the helix, Section 4 a projectile with a sideways acceleration, Section 5 the relative motion of two bodies, and Sections 6 and 7 the motion of a charged particle in a magnetic field and in crossed fields. <b>Sources.</b> The electron, proton and alpha-particle masses and the elementary charge are standard values that I give <b>from memory</b> (9.109 × 10⁻³¹ kg, 1.673 × 10⁻²⁷ kg, 6.645 × 10⁻²⁷ kg, 1.602 × 10⁻¹⁹ C). The aircraft separation figures (5 nautical miles, 1000 feet) are typical values I recall and are <b>not a quotation of any authority’s rule</b>. The constant sideways acceleration of the wind in Panel 3 is a <b>made-up simple model</b>. The mathematics is derived here, and the answers of the numerical problems were recomputed independently.</div>
+
+    <h3>1. Vectors in three dimensions</h3>
+    <p>A vector in space has three components, A = (A<sub>x</sub>, A<sub>y</sub>, A<sub>z</sub>), and a length A = √(A<sub>x</sub>² + A<sub>y</sub>² + A<sub>z</sub>²). Sums, differences and multiples are done component by component. The unit vector along A is Â = A ÷ A. The angles that A makes with the three axes are α, β, γ, and their cosines, the <b>direction cosines</b>, are A<sub>x</sub> ÷ A, A<sub>y</sub> ÷ A and A<sub>z</sub> ÷ A. Because A<sub>x</sub>² + A<sub>y</sub>² + A<sub>z</sub>² = A², the squares of the direction cosines add to 1.</p>
+    <p>The position, velocity and acceleration are r = (x, y, z), v = dr/dt and a = dv/dt. As in the plane, <b>Newton’s second law holds along each axis separately</b>: F<sub>x</sub> = m a<sub>x</sub> and so on. The three motions run on one clock and are independent whenever the forces along the axes are.</p>
+
+    <h3>2. The dot and the cross product</h3>
+    <p>The <b>dot (scalar) product</b> is A · B = A<sub>x</sub>B<sub>x</sub> + A<sub>y</sub>B<sub>y</sub> + A<sub>z</sub>B<sub>z</sub> = A B cos θ, where θ is the angle between them, from 0° to 180°. It is a number. It is zero for perpendicular vectors, equals A B for parallel ones, and A · A = A². The component of B along A is A · B ÷ A. Work is F · d and power is F · v.</p>
+    <p>The <b>cross (vector) product</b> is A × B = (A<sub>y</sub>B<sub>z</sub> − A<sub>z</sub>B<sub>y</sub>, A<sub>z</sub>B<sub>x</sub> − A<sub>x</sub>B<sub>z</sub>, A<sub>x</sub>B<sub>y</sub> − A<sub>y</sub>B<sub>x</sub>). Its length is A B sin θ, which is the <b>area of the parallelogram</b> with sides A and B (half of it is the area of the triangle). Its direction is at right angles to both A and B, given by the right-hand rule: turn the fingers from A to B through the smaller angle and the thumb gives the direction. It follows that B × A = −(A × B), that A × A = 0, and that for the unit vectors x̂ × ŷ = ẑ, ŷ × ẑ = x̂, ẑ × x̂ = ŷ. Torque is r × F, angular momentum r × p, and the magnetic force qv × B. Two useful tests: A · B = 0 tells that two vectors are perpendicular, and A × B = 0 that they are parallel.</p>
+    <p>The two products are tied together by (A · B)² + |A × B|² = A²B², since cos² θ + sin² θ = 1. Try it with the numbers in panel 1.</p>
+
+    <h3>3. The helix</h3>
+    <p>A circle in the x–y plane and a steady drift along z: r(t) = (R cos ωt, R sin ωt, ut). Then v = (−Rω sin ωt, Rω cos ωt, u) and a = (−Rω² cos ωt, −Rω² sin ωt, 0). Three facts follow. The speed √(R²ω² + u²) is constant. The acceleration Rω² points straight at the axis and has no z part. And v · a = 0, which is the same fact seen another way: the acceleration is at right angles to the velocity, so it can turn the velocity but not change its size. One full turn takes T = 2π ÷ ω and moves the body along the axis by the <b>pitch</b> p = u T = 2πu ÷ ω. Unrolling one turn on to a flat sheet gives a right-angled triangle, with sides 2πR and p, so the length of wire in one turn is √((2πR)² + p²).</p>
+    <p>The path is curved less than the circle seen from above, since part of the velocity is along the axis. The radius of curvature, found from ρ = v² ÷ a<sub>⊥</sub> with v² = R²ω² + u² and a<sub>⊥</sub> = Rω², is ρ = R + u² ÷ (Rω²). If u = 0 it is just R, and for u large it is much more.</p>
+
+    <h3>4. A projectile with a sideways push</h3>
+    <p>Let the launch speed be v, the elevation θ above the horizontal and the azimuth ψ measured from the line to the target (the x-axis). Let the wind give a constant acceleration a<sub>w</sub> along y. Then</p>
+    <p style="text-align:center">x = v cos θ cos ψ · t, &nbsp; y = v cos θ sin ψ · t + ½ a<sub>w</sub> t², &nbsp; z = v sin θ · t − ½ g t².</p>
+    <p>The time of flight, from z = 0, is T = 2 v sin θ ÷ g <b>whatever the wind</b>. The ground track in the x–y plane is a parabola in time that bends towards the side of the push. To land on the line of fire, y(T) = 0, the sideways launch velocity must cancel the push: v cos θ sin ψ = −a<sub>w</sub> T ÷ 2. Then the downrange distance is v cos θ cos ψ · T, a little less than without wind because part of the horizontal speed goes sideways. The landing speed has three components, v cos θ cos ψ, v cos θ sin ψ + a<sub>w</sub> T and −v sin θ.</p>
+    <p>A real wind does not give a constant acceleration: the force depends on the velocity of the ball relative to the air, so the push changes along the path. The constant-acceleration model is the simplest picture of the effect and is the one drawn on the page.</p>
+
+    <h3>5. Relative motion and the closest approach</h3>
+    <p>For two bodies with positions r<sub>A</sub>(t) = r<sub>A0</sub> + v<sub>A</sub> t and r<sub>B</sub>(t) = r<sub>B0</sub> + v<sub>B</sub> t, let r = r<sub>B</sub> − r<sub>A</sub> be the position of B relative to A, and v<sub>rel</sub> = v<sub>B</sub> − v<sub>A</sub>. Then r(t) = r₀ + v<sub>rel</sub> t, a straight line traced at constant speed. The square of the distance, |r₀ + v<sub>rel</sub> t|² = r₀² + 2 (r₀ · v<sub>rel</sub>) t + v<sub>rel</sub>² t², is least where its derivative vanishes:</p>
+    <p style="text-align:center"><b>t<sub>CPA</sub> = −(r₀ · v<sub>rel</sub>) ÷ v<sub>rel</sub>²</b>, &nbsp; d<sub>CPA</sub> = |r₀ + v<sub>rel</sub> t<sub>CPA</sub>|.</p>
+    <p>At that moment r is perpendicular to v<sub>rel</sub>. If t<sub>CPA</sub> comes out negative, the bodies are already moving apart and the least distance is now. If v<sub>rel</sub> = 0 the distance never changes. The same formula, applied to the horizontal components only, gives the closest approach in plan, which is how air-traffic displays show two tracks crossing; two aircraft can cross in plan and still miss by a thousand feet or more in height. For ships, a constant bearing with a decreasing range means that r₀ and v<sub>rel</sub> are along one line, so d<sub>CPA</sub> = 0: a collision.</p>
+
+    <h3>6. A charged particle in a magnetic field</h3>
+    <p>The force on a charge q moving with velocity v in a magnetic field B is F = q v × B. It is perpendicular to v, so it does no work (F · v = 0) and the speed does not change. Take B along z and split the velocity into v∥ (along B) and v⊥ (across B). The force has no component along B, so <b>v∥ is constant</b>. Across B, the force has constant size q v⊥ B at right angles to the velocity, which is exactly what is needed for uniform circular motion:</p>
+    <p style="text-align:center">q v⊥ B = m v⊥² ÷ r, &nbsp; so &nbsp; <b>r = m v⊥ ÷ (|q| B)</b>, &nbsp; ω = |q| B ÷ m, &nbsp; f = |q| B ÷ (2π m), &nbsp; T = 2π m ÷ (|q| B).</p>
+    <p>The period and the frequency do not depend on the speed. This is why the cyclotron works: particles at all energies, going round circles of different sizes, keep in step with one oscillating electric field. The sense of the circling depends on the sign of the charge: seen with B pointing towards you, a positive charge goes clockwise and a negative charge anticlockwise. The combined path is a helix with the radius r and the pitch v∥ T. At the same speed and field, a particle’s radius is proportional to m ÷ |q|: an electron’s is 1836 times smaller than a proton’s, and an alpha particle’s (mass 3.97 m<sub>p</sub>, charge 2e) is about 1.99 times a proton’s.</p>
+    <p>Everything on this page is <b>non-relativistic</b>. At speeds above a few per cent of the speed of light the mass in the formulae has to be replaced by γ m, and the period then does depend on the energy; the page prints a warning when v is above 10 % of c. Radiation by the accelerating charge is also ignored.</p>
+
+    <h3>7. Crossed electric and magnetic fields</h3>
+    <p>Add an electric field E at right angles to B. The equation of motion is m dv/dt = q (E + v × B). Look at the problem from a frame that moves with the velocity v<sub>d</sub> = E × B ÷ B². In that frame the electric field is cancelled (to the lowest order in v ÷ c), and the particle simply circles with its velocity relative to that frame, v − v<sub>d</sub>. Going back to the laboratory frame: <b>the circle drifts at the speed E ÷ B in the direction E × B</b>. The drift speed does not involve q or m, so every particle drifts the same way, whatever its charge. With the initial velocity v⊥0 the velocity across B is v⊥(t) = v<sub>d</sub> + Rot(−ωt)(v⊥0 − v<sub>d</sub>), which is the solution the page draws; the radius is m |v⊥0 − v<sub>d</sub>| ÷ (|q| B).</p>
+    <p>A particle with v = E ÷ B, with v at right angles to both fields in the right direction, feels equal and opposite electric and magnetic forces and goes straight: that is the <b>velocity selector</b>. With E and B both along z, in contrast, there is no drift, only an acceleration along the field.</p>
+
+    <h3>8. Common mistakes</h3>
+    <ul>
+      <li>Treating A × B as a number: it is a vector, and its sign changes when the order is swapped. A · B is a number, and does not change.</li>
+      <li>Using the difference of the speeds instead of the vector difference of the velocities when finding the closest approach.</li>
+      <li>Thinking that the wind changes the time of flight: the vertical motion is independent of the sideways one.</li>
+      <li>Believing that a magnetic field can speed a particle up: it only turns the velocity. A particle speeds up only in an electric field (or when the magnetic field changes with time, which creates one).</li>
+      <li>Forgetting the charge 2e of the alpha particle, or using the same circling sense for a negative charge as for a positive one.</li>
+      <li>Using the formulae for a particle moving close to the speed of light.</li>
+    </ul>
+  </div></div>
+</section>
+
+
+<section id="formulae" class="at-sec">
+  <div class="at-sec-h"><h2>Formulae</h2><span>Everything from the theory, ready for use</span></div>
+  <div class="panel"><div class="col">
+    <div class="tw">
+      <table class="fsheet">
+        <thead><tr><th>Quantity</th><th>Formula</th></tr></thead>
+        <tbody>
+          <tr class="grp"><td colspan="2">Vectors</td></tr>
+          <tr><td>Length, direction cosines</td><td>A = √(A<sub>x</sub>² + A<sub>y</sub>² + A<sub>z</sub>²); &nbsp; cos α = A<sub>x</sub> ÷ A etc.; &nbsp; cos²α + cos²β + cos²γ = 1</td></tr>
+          <tr><td>Dot product</td><td>A · B = A<sub>x</sub>B<sub>x</sub> + A<sub>y</sub>B<sub>y</sub> + A<sub>z</sub>B<sub>z</sub> = A B cos θ</td></tr>
+          <tr><td>Cross product</td><td>A × B = (A<sub>y</sub>B<sub>z</sub> − A<sub>z</sub>B<sub>y</sub>, A<sub>z</sub>B<sub>x</sub> − A<sub>x</sub>B<sub>z</sub>, A<sub>x</sub>B<sub>y</sub> − A<sub>y</sub>B<sub>x</sub>); &nbsp; |A × B| = A B sin θ</td></tr>
+          <tr><td>Rules</td><td>B × A = −A × B; &nbsp; A × A = 0; &nbsp; (A · B)² + |A × B|² = A²B²; &nbsp; x̂ × ŷ = ẑ</td></tr>
+          <tr><td>Component, area</td><td>B along A = A · B ÷ A; &nbsp; parallelogram area = |A × B|; &nbsp; triangle = ½ |A × B|</td></tr>
+          <tr><td>Work, power, torque</td><td>W = F · d; &nbsp; P = F · v; &nbsp; τ = r × F</td></tr>
+          <tr class="grp"><td colspan="2">Helix</td></tr>
+          <tr><td>Position</td><td>r = (R cos ωt, R sin ωt, u t)</td></tr>
+          <tr><td>Velocity, speed</td><td>v = (−Rω sin ωt, Rω cos ωt, u); &nbsp; v = √(R²ω² + u²) (constant)</td></tr>
+          <tr><td>Acceleration</td><td>a = Rω², towards the axis; &nbsp; v · a = 0</td></tr>
+          <tr><td>Period, pitch, length of a turn</td><td>T = 2π ÷ ω; &nbsp; p = u T = 2π u ÷ ω; &nbsp; √((2πR)² + p²)</td></tr>
+          <tr><td>Radius of curvature</td><td>ρ = R + u² ÷ (R ω²)</td></tr>
+          <tr class="grp"><td colspan="2">Projectile with a sideways acceleration a<sub>w</sub></td></tr>
+          <tr><td>Position</td><td>x = v cos θ cos ψ · t; &nbsp; y = v cos θ sin ψ · t + ½ a<sub>w</sub> t²; &nbsp; z = v sin θ · t − ½ g t²</td></tr>
+          <tr><td>Time of flight</td><td>T = 2 v sin θ ÷ g (not changed by the wind)</td></tr>
+          <tr><td>Aim-off to land on the line</td><td>sin ψ = −a<sub>w</sub> T ÷ (2 v cos θ)</td></tr>
+          <tr class="grp"><td colspan="2">Relative motion</td></tr>
+          <tr><td>Relative position</td><td>r = r₀ + v<sub>rel</sub> t; &nbsp; v<sub>rel</sub> = v<sub>B</sub> − v<sub>A</sub></td></tr>
+          <tr><td>Closest approach</td><td>t<sub>CPA</sub> = −(r₀ · v<sub>rel</sub>) ÷ v<sub>rel</sub>² (if negative, use 0); &nbsp; d<sub>CPA</sub> = |r₀ + v<sub>rel</sub> t<sub>CPA</sub>|</td></tr>
+          <tr class="grp"><td colspan="2">Charged particle in B</td></tr>
+          <tr><td>Force</td><td>F = q v × B; &nbsp; F = q v B sin θ; &nbsp; does no work</td></tr>
+          <tr><td>Radius</td><td>r = m v⊥ ÷ (|q| B) = p⊥ ÷ (|q| B)</td></tr>
+          <tr><td>Angular speed, frequency, period</td><td>ω = |q| B ÷ m; &nbsp; f = |q| B ÷ (2π m); &nbsp; T = 2π m ÷ (|q| B) (independent of the speed)</td></tr>
+          <tr><td>Pitch</td><td>p = v∥ T = 2π m v∥ ÷ (|q| B)</td></tr>
+          <tr><td>Accelerated through V</td><td>½ m v² = q V</td></tr>
+          <tr class="grp"><td colspan="2">Crossed E and B</td></tr>
+          <tr><td>Drift</td><td>v<sub>d</sub> = E × B ÷ B², speed E ÷ B, for any charge and mass</td></tr>
+          <tr><td>Velocity selector</td><td>q E = q v B, so v = E ÷ B</td></tr>
+          <tr class="grp"><td colspan="2">Constants used</td></tr>
+          <tr><td>Values</td><td>e = 1.602 × 10⁻¹⁹ C; &nbsp; m<sub>e</sub> = 9.109 × 10⁻³¹ kg; &nbsp; m<sub>p</sub> = 1.673 × 10⁻²⁷ kg; &nbsp; m<sub>α</sub> = 6.645 × 10⁻²⁷ kg (charge 2e); &nbsp; g = 9.80 m/s²; &nbsp; c = 2.998 × 10⁸ m/s</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div></div>
+</section>
+
+
+<section id="practice" class="at-sec">
+  <div class="at-sec-h"><h2>Practice</h2><span>Work them out, click the answer, or set the simulation above</span></div>
+  <div class="panel"><div id="quiz"></div></div>
+</section>
+
+<section id="credits" class="at-sec">
+  <div class="at-sec-h"><h2>Credits and sources</h2><span>What is used, where it comes from, and what is mine</span></div>
+  <div class="panel"><div class="col">
+    <ul>
+      <li><b>Particle constants.</b> The elementary charge, the masses of the electron, the proton and the alpha particle (9.109 × 10⁻³¹, 1.673 × 10⁻²⁷ and 6.645 × 10⁻²⁷ kg) and the speed of light are standard values that I give from memory and did not look up in this session. They agree with the usual tables to the four figures shown.</li>
+      <li><b>Aircraft separation.</b> The 5 nautical miles (9.26 km) horizontally and 1000 feet (305 m) vertically are values I recall as typical of en-route separation. They are used only to draw a circle and to test two conditions, and they are <b>not a statement of any authority’s rule</b>, which varies with the airspace, the radar and the aircraft.</li>
+      <li><b>Crosswind.</b> The constant sideways acceleration is a <b>made-up, simple model</b>. A real wind acts through the velocity of the ball relative to the air, with drag, so its effect varies along the flight.</li>
+      <li><b>Charged particles.</b> The paths use the exact solution of the equation of motion for constant E and B, without relativity and without radiation. The page prints a warning when the speed exceeds 10 % of c.</li>
+      <li><b>Drawings and code.</b> The 3D drawings are an orthographic projection written for this atlas, turned with the mouse or the two view sliders. All the equations as coded and the practice problems were written for this atlas, and the answers of the numerical problems are recomputed independently.</li>
+    </ul>
+  </div></div>
+</section>
+
+</div>
+<script src="atlas.js"></script>
+<script>
+
+</script>
+<script>
+/* ui0.js: helpers for the Motion in 3D page */
+(function () {
+  'use strict';
+  var MINUS = '−', PI = Math.PI, TAU = 2 * PI;
+  var $ = function (id) { return document.getElementById(id); };
+  var U = window.M3U = { panels: [], $: $ };
+  var FONT = '"IBM Plex Mono", ui-monospace, monospace';
+  var GRID = 'rgba(160,190,205,0.16)', TXT = 'rgba(160,190,205,0.85)', BG = '#070C10';
+  U.GRID = GRID; U.TXT = TXT; U.BG = BG;
+  function f(x, d) { var v = Math.abs(x) < 5e-13 ? 0 : x; return v.toFixed(d).replace('-', MINUS); }
+  U.f = f;
+  U.fh = function (x) { var a = Math.abs(x); return a >= 1e6 ? f(x / 1e6, a >= 1e7 ? 2 : 3) + ' MHz' : a >= 1e3 ? f(x / 1e3, a >= 1e4 ? 2 : 3) + ' kHz' : f(x, a >= 100 ? 1 : 2) + ' Hz'; };
+  U.si = function (x, unit) { var a = Math.abs(x), p = [[1e9, 'G'], [1e6, 'M'], [1e3, 'k'], [1, ''], [1e-3, 'm'], [1e-6, 'µ'], [1e-9, 'n'], [1e-12, 'p'], [1e-15, 'f']], i; for (i = 0; i < p.length; i++) if (a >= p[i][0] * 0.9995) return String(+(x / p[i][0]).toPrecision(3)).replace('-', MINUS) + ' ' + p[i][1] + unit; return String(+(x * 1e15).toPrecision(3)).replace('-', MINUS) + ' f' + unit; };
+  U.cvs = function (id, w, h) {
+    var c = $(id), dpr = Math.min(2, window.devicePixelRatio || 1);
+    c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); c.style.aspectRatio = w + ' / ' + h; c.style.maxWidth = w + 'px';
+    var g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { c: c, g: g, w: w, h: h };
+  };
+  U.txt = function (g, t, x, y, size, col, al, w) { g.font = (w || 500) + ' ' + size + 'px ' + FONT; g.fillStyle = col; g.textAlign = al || 'left'; g.textBaseline = 'middle'; g.fillText(t, x, y); };
+  U.three = function (id, rows) { $(id).innerHTML = rows.map(function (r) { return '<div><small>' + r[0] + '</small><b>' + r[1] + '</b><i>' + r[2] + '</i></div>'; }).join(''); };
+  U.kv = function (id, rows) { $(id).innerHTML = rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join(''); };
+  U.seg = function (host, items, cur, on) {
+    host.innerHTML = '';
+    items.forEach(function (it) { var b = document.createElement('button'); b.type = 'button'; b.textContent = it[1]; b.setAttribute('aria-pressed', it[0] === cur ? 'true' : 'false'); b.addEventListener('click', function () { on(it[0]); }); host.appendChild(b); });
+  };
+  U.segSet = function (host, items, cur) { Array.prototype.forEach.call(host.children, function (c, k) { c.setAttribute('aria-pressed', items[k][0] === cur ? 'true' : 'false'); }); };
+  U.ticks = function (lo, hi, n) {
+    var span = hi - lo, raw = span / n, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p, st = (m < 1.5 ? 1 : m < 3 ? 2 : m < 7 ? 5 : 10) * p, out = [];
+    for (var v = Math.ceil(lo / st - 1e-9) * st; v <= hi + 1e-9; v += st) out.push(+v.toPrecision(12));
+    return out;
+  };
+  var s = U.s = {
+    az: 35, el: 25,
+    A: [3, 2, 1], B: [1, 3, 2], mode: 'cross',                                  // panel 1
+    Rh: 2, wh: 1.5, uh: 0.6, th: 2.5, play2: false,                               // panel 2
+    v3: 30, e3: 40, psi: 0, aw: 2, D: 60, t3: 1.5,                              // panel 3
+    p0: [-20, 15, 1.2], vA: 250, hdA: 90, vB: 230, hdB: 200, zB: 1.5, tc: 20,   // panel 4
+    sp: 'e', Bf: 1, vp: 1, vz: 0.2, Ef: 0, t5: 1.2, play5: false               // panel 5
+  };
+  U.sm = [];
+  /* sliders made from a list of specs; each writes s[k] (or s[a][b]) and redraws */
+  U.slider = function (host, spec) {
+    var id = 'sl_' + spec.id, wrap = document.createElement('div'); wrap.className = 'field'; wrap.style.margin = '0';
+    var lab = document.createElement('label'); lab.setAttribute('for', id); wrap.appendChild(lab);
+    var inp = document.createElement('input'); inp.type = 'range'; inp.className = 'slider'; inp.id = id; inp.style.gridColumn = 'auto';
+    var lg = !!spec.log; inp.min = lg ? Math.log10(spec.min) : spec.min; inp.max = lg ? Math.log10(spec.max) : spec.max; inp.step = lg ? 0.005 : spec.step; wrap.appendChild(inp);
+    function get() { var o = s; if (spec.o) o = s[spec.o]; return o[spec.k]; }
+    function set(v) { var o = s; if (spec.o) o = s[spec.o]; o[spec.k] = v; }
+    inp.addEventListener('input', function () { var v = lg ? Math.pow(10, +inp.value) : +inp.value; if (spec.round) v = Math.round(v / spec.round) * spec.round; set(v); U.draw(); });
+    host.appendChild(wrap);
+    var rec = { spec: spec, sync: function () { if (spec.maxf) inp.max = lg ? Math.log10(spec.maxf()) : spec.maxf(); var v = get(); inp.value = lg ? Math.log10(v) : v; lab.innerHTML = spec.lab + ': <b>' + spec.fmt(v) + '</b>'; } };
+    U.sliders.push(rec); return rec;
+  };
+  U.sliders = [];
+  /* a simple orthographic camera: z is up; az turns the scene about z, el tilts it */
+  U.cam = function (cx, cy, unit) {
+    var a = s.az * Math.PI / 180, e = s.el * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a), ce = Math.cos(e), se = Math.sin(e);
+    var P = function (x, y, z) { return [cx + unit * (x * ca + y * sa), cy - unit * (z * ce + (-x * sa + y * ca) * se)]; };
+    var C = { P: P, unit: unit };
+    C.line = function (g, p, q, col, w, dash) { var a1 = P(p[0], p[1], p[2]), b1 = P(q[0], q[1], q[2]); g.strokeStyle = col; g.lineWidth = w || 1; g.setLineDash(dash || []); g.beginPath(); g.moveTo(a1[0], a1[1]); g.lineTo(b1[0], b1[1]); g.stroke(); g.setLineDash([]); };
+    C.arrow = function (g, p, q, col, w) { var a1 = P(p[0], p[1], p[2]), b1 = P(q[0], q[1], q[2]); U.arrow(g, a1[0], a1[1], b1[0], b1[1], col, w); };
+    C.dot = function (g, p, r, col) { var a1 = P(p[0], p[1], p[2]); g.fillStyle = col; g.beginPath(); g.arc(a1[0], a1[1], r, 0, TAU); g.fill(); };
+    C.text = function (g, t, p, size, col, al) { var a1 = P(p[0], p[1], p[2]); U.txt(g, t, a1[0], a1[1], size, col, al || 'center', 600); };
+    C.floor = function (g, L, step, z0) { var k; z0 = z0 || 0; for (k = -L; k <= L + 1e-9; k += step) { C.line(g, [k, -L, z0], [k, L, z0], GRID, 1); C.line(g, [-L, k, z0], [L, k, z0], GRID, 1); } };
+    C.axes = function (g, L, labels) { C.arrow(g, [0, 0, 0], [L, 0, 0], 'rgba(255,122,122,0.85)', 1.6); C.arrow(g, [0, 0, 0], [0, L, 0], 'rgba(95,211,168,0.85)', 1.6); C.arrow(g, [0, 0, 0], [0, 0, L], 'rgba(95,176,255,0.85)', 1.6); var lab = labels || ['x', 'y', 'z']; C.text(g, lab[0], [L * 1.08, 0, 0], 12, '#ff7a7a'); C.text(g, lab[1], [0, L * 1.08, 0], 12, '#5fd3a8'); C.text(g, lab[2], [0, 0, L * 1.08], 12, '#5fb0ff'); };
+    C.path = function (g, pts, col, w, dash) { g.beginPath(); pts.forEach(function (p, k) { var q = P(p[0], p[1], p[2]); if (k === 0) g.moveTo(q[0], q[1]); else g.lineTo(q[0], q[1]); }); g.strokeStyle = col; g.lineWidth = w || 2; g.setLineDash(dash || []); g.stroke(); g.setLineDash([]); };
+    return C;
+  };
+  /* drag a canvas with the mouse to turn the scene */
+  U.drag = function (cv) { var down = null; cv.c.style.cursor = 'grab'; cv.c.addEventListener('pointerdown', function (e) { if (e.pointerType !== 'mouse') return; down = [e.clientX, e.clientY, s.az, s.el]; cv.c.setPointerCapture(e.pointerId); cv.c.style.cursor = 'grabbing'; }); cv.c.addEventListener('pointermove', function (e) { if (!down) return; s.az = ((down[2] + (e.clientX - down[0]) * 0.5) % 360 + 360) % 360; s.el = Math.max(0, Math.min(90, down[3] + (e.clientY - down[1]) * 0.4)); U.draw(); }); function up() { down = null; cv.c.style.cursor = 'grab'; } cv.c.addEventListener('pointerup', up); cv.c.addEventListener('pointercancel', up); };
+  U.frame = function (g, x0, y0, w, h, lo, hi, xlab, ylab, xlo, xhi, ytk, xtk, fy) {
+    g.strokeStyle = GRID; g.lineWidth = 1; g.strokeRect(x0 + 0.5, y0 + 0.5, w, h);
+    U.ticks(lo, hi, ytk || 4).forEach(function (v) { var y = y0 + h - (v - lo) / (hi - lo) * h; g.beginPath(); g.moveTo(x0, y); g.lineTo(x0 + w, y); g.stroke(); U.txt(g, fy ? fy(v) : f(v, Math.abs(v) < 10 && Math.abs(v % 1) > 1e-9 ? 1 : 0), x0 - 5, y, 10.5, TXT, 'right'); });
+    U.ticks(xlo, xhi, xtk || 5).forEach(function (t) { var x = x0 + (t - xlo) / (xhi - xlo) * w; g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y0 + h); g.stroke(); U.txt(g, f(t, Math.abs(t % 1) > 1e-9 ? 1 : 0), x, y0 + h + 12, 10.5, TXT, 'center'); });
+    if (lo < 0 && hi > 0) { var yz = y0 + h - (0 - lo) / (hi - lo) * h; g.strokeStyle = 'rgba(223,233,238,0.5)'; g.beginPath(); g.moveTo(x0, yz); g.lineTo(x0 + w, yz); g.stroke(); }
+    U.txt(g, ylab, x0, y0 - 9, 11.5, '#dfe9ee', 'left', 600); U.txt(g, xlab, x0 + w, y0 + h + 26, 10.5, TXT, 'right');
+  };
+  U.arrow = function (g, x0, y0, x1, y1, col, wd) {
+    var dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy); if (L < 1.5) return; var ux = dx / L, uy = dy / L, hs = Math.min(9, L * 0.5);
+    g.strokeStyle = col; g.fillStyle = col; g.lineWidth = wd || 2.4; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1 - ux * hs * 0.6, y1 - uy * hs * 0.6); g.stroke();
+    g.beginPath(); g.moveTo(x1, y1); g.lineTo(x1 - ux * hs - uy * hs * 0.5, y1 - uy * hs + ux * hs * 0.5); g.lineTo(x1 - ux * hs + uy * hs * 0.5, y1 - uy * hs - ux * hs * 0.5); g.closePath(); g.fill();
+  };
+})();
+
+/* ui1.js: the vector model and panels 1 and 2 (3D vectors, the helix) */
+(function () {
+  'use strict';
+  var U = window.M3U, s = U.s, $ = U.$, f = U.f, TAU = 2 * Math.PI, RAD = Math.PI / 180, BG = U.BG, GRID = U.GRID, TXT = U.TXT, frame = U.frame, G = 9.80;
+  var M = U.M = {};
+  M.dot = function (a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; };
+  M.cross = function (a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; };
+  M.norm = function (a) { return Math.sqrt(M.dot(a, a)); };
+  M.add = function (a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; };
+  M.sub = function (a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; };
+  M.mul = function (a, k) { return [a[0] * k, a[1] * k, a[2] * k]; };
+  M.angle = function (a, b) { var n = M.norm(a) * M.norm(b); return n < 1e-12 ? NaN : Math.acos(Math.max(-1, Math.min(1, M.dot(a, b) / n))) / RAD; };
+  M.helix = function (R, w, u, t) { return { r: [R * Math.cos(w * t), R * Math.sin(w * t), u * t], v: [-R * w * Math.sin(w * t), R * w * Math.cos(w * t), u], a: [-R * w * w * Math.cos(w * t), -R * w * w * Math.sin(w * t), 0] }; };
+  function v3(a, d) { return '(' + f(a[0], d) + ', ' + f(a[1], d) + ', ' + f(a[2], d) + ')'; }
+
+  /* ---------- panel 1: vectors ---------- */
+  var cv1, MODES = [['sum', 'A + B'], ['diff', 'A − B'], ['dot', 'A · B'], ['cross', 'A × B']];
+  function draw1() {
+    var g = cv1.g, W = cv1.w, H = cv1.h, A = s.A, B = s.B, i;
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    var R = s.mode === 'sum' ? M.add(A, B) : s.mode === 'diff' ? M.sub(A, B) : s.mode === 'cross' ? M.cross(A, B) : null;
+    var na = M.norm(A), nb = M.norm(B), kk = 1, L = Math.max(4, Math.max.apply(null, A.concat(B).map(Math.abs)) * 1.15);
+    if (R) { var nr = M.norm(R); if (s.mode === 'cross' && nr > 1.3 * Math.max(na, nb, 1)) kk = 1.3 * Math.max(na, nb, 1) / nr; L = Math.max(L, Math.max.apply(null, M.mul(R, kk).map(Math.abs)) * 1.1); }
+    var C = U.cam(250, 270, 190 / L);
+    C.floor(g, Math.ceil(L), Math.max(1, Math.round(L / 4))); C.axes(g, L * 1.05);
+    function proj(p) { return [p[0], p[1], 0]; }
+    C.line(g, A, proj(A), 'rgba(255,210,63,0.35)', 1, [3, 3]); C.line(g, B, proj(B), 'rgba(95,176,255,0.35)', 1, [3, 3]);
+    if (s.mode === 'sum' || s.mode === 'cross') { var Bk = s.mode === 'sum' ? B : B; C.path(g, [[0, 0, 0], A, M.add(A, Bk), Bk, [0, 0, 0]], 'rgba(255,255,255,0.25)', 1, [4, 3]); }
+    if (s.mode === 'diff') C.line(g, B, A, 'rgba(255,255,255,0.45)', 1.5, [4, 3]);
+    C.arrow(g, [0, 0, 0], A, '#ffd23f', 2.8); C.text(g, 'A', M.mul(A, 1.06), 13, '#ffd23f');
+    C.arrow(g, [0, 0, 0], B, '#5fb0ff', 2.8); C.text(g, 'B', M.mul(B, 1.06), 13, '#5fb0ff');
+    if (R) { C.arrow(g, [0, 0, 0], M.mul(R, kk), '#5fd3a8', 3); C.text(g, s.mode === 'cross' ? 'A × B' + (kk < 1 ? ' (drawn ×' + f(kk, 2) + ')' : '') : s.mode === 'sum' ? 'A + B' : 'A − B', M.mul(R, kk * 1.08), 12, '#5fd3a8'); }
+    U.txt(g, 'Drag with the mouse, or use the view sliders, to turn the scene. Axes: x red, y green, z blue.', 10, 14, 11, TXT, 'left');
+    // the plane of A and B
+    var th = M.angle(A, B), cx = 640, cy = 300, u2 = 200 / Math.max(na, nb, 1e-9);
+    U.txt(g, 'The plane that contains A and B', 600, 50, 11.5, '#dfe9ee', 'left', 600);
+    if (!isNaN(th)) {
+      var ax = cx + na * u2 * 0.9, bx = cx + nb * u2 * 0.9 * Math.cos(th * RAD), by = cy - nb * u2 * 0.9 * Math.sin(th * RAD);
+      g.strokeStyle = 'rgba(255,255,255,0.15)'; g.lineWidth = 1; g.beginPath(); g.moveTo(cx - 20, cy); g.lineTo(cx + 260, cy); g.stroke();
+      U.arrow(g, cx, cy, ax, cy, '#ffd23f', 2.8); U.arrow(g, cx, cy, bx, by, '#5fb0ff', 2.8);
+      g.setLineDash([3, 3]); g.strokeStyle = 'rgba(95,176,255,0.6)'; g.beginPath(); g.moveTo(bx, by); g.lineTo(bx, cy); g.stroke(); g.setLineDash([]);
+      g.strokeStyle = '#ff9f43'; g.lineWidth = 1.8; g.beginPath(); g.arc(cx, cy, 36, -th * RAD, 0); g.stroke(); U.txt(g, 'θ = ' + f(th, 1) + '°', cx + 50 * Math.cos(-th * RAD / 2), cy + 50 * Math.sin(-th * RAD / 2) - 6, 12, '#ff9f43', 'left', 600);
+      U.txt(g, 'B cos θ = ' + f(nb * Math.cos(th * RAD), 2), bx, cy + 14, 11, '#5fb0ff', 'center', 600);
+      U.txt(g, 'A', ax + 8, cy + 2, 12, '#ffd23f', 'left', 600); U.txt(g, 'B', bx + 8, by, 12, '#5fb0ff', 'left', 600);
+      if (s.mode === 'cross') { U.txt(g, '|A × B| = A B sin θ = ' + f(na * nb * Math.sin(th * RAD), 2), 600, 392, 11.5, '#5fd3a8', 'left', 600); U.txt(g, 'the area of the parallelogram of A and B', 600, 410, 11, '#5fd3a8', 'left', 500); }
+      if (s.mode === 'dot') U.txt(g, 'A · B = A (B cos θ) = ' + f(M.dot(A, B), 2), 600, 410, 11, '#5fd3a8', 'left', 600);
+    } else U.txt(g, 'One of the vectors is zero: no angle', 600, 300, 12, TXT, 'left');
+  }
+  function info1() {
+    var A = s.A, B = s.B, na = M.norm(A), nb = M.norm(B), th = M.angle(A, B), cr = M.cross(A, B), d = M.dot(A, B);
+    U.three('k1big', [
+      ['Dot product A · B', f(d, 2), 'A_x B_x + A_y B_y + A_z B_z = A B cos θ; ' + (isNaN(th) ? 'no angle' : 'θ = ' + f(th, 1) + '°')],
+      ['Cross product A × B', v3(cr, 1), 'size A B sin θ = ' + f(M.norm(cr), 2) + '; at right angles to both A and B'],
+      [s.mode === 'sum' ? 'A + B' : s.mode === 'diff' ? 'A − B' : 'Sizes', s.mode === 'sum' ? v3(M.add(A, B), 1) : s.mode === 'diff' ? v3(M.sub(A, B), 1) : '|A| = ' + f(na, 2), s.mode === 'sum' || s.mode === 'diff' ? 'size ' + f(M.norm(s.mode === 'sum' ? M.add(A, B) : M.sub(A, B)), 2) : '|B| = ' + f(nb, 2)]
+    ]);
+    var cs = na > 1e-12 ? A.map(function (c) { return c / na; }) : [NaN, NaN, NaN];
+    U.kv('kv1', [['|A| and |B|', f(na, 3) + ' and ' + f(nb, 3)], ['Direction cosines of A (cos α, cos β, cos γ)', na > 1e-12 ? v3(cs, 3) + '; their squares add to ' + f(cs[0] * cs[0] + cs[1] * cs[1] + cs[2] * cs[2], 3) : 'A is zero'], ['Angles of A with the x, y, z axes', na > 1e-12 ? f(Math.acos(cs[0]) / RAD, 1) + '°, ' + f(Math.acos(cs[1]) / RAD, 1) + '°, ' + f(Math.acos(cs[2]) / RAD, 1) + '°' : '—'], ['Component of B along A, B · Â', na > 1e-12 ? f(d / na, 3) : '—'], ['Check: (A × B) · A and (A × B) · B', f(M.dot(cr, A), 6) + ' and ' + f(M.dot(cr, B), 6) + ' (both zero)']]);
+  }
+  U.panels.push(function (light) {
+    if (!cv1) {
+      cv1 = U.cvs('cv1', 920, 470); U.drag(cv1); var h = $('k1sl'), nm = ['x', 'y', 'z'];
+      U.seg($('k1mode'), MODES, s.mode, function (k) { s.mode = k; U.draw(); });
+      [0, 1, 2].forEach(function (i) { U.slider(h, { id: 'A' + i, o: 'A', k: i, lab: 'A<sub>' + nm[i] + '</sub>', min: -5, max: 5, step: 0.1, fmt: function (v) { return f(v, 1); } }); });
+      [0, 1, 2].forEach(function (i) { U.slider(h, { id: 'B' + i, o: 'B', k: i, lab: 'B<sub>' + nm[i] + '</sub>', min: -5, max: 5, step: 0.1, fmt: function (v) { return f(v, 1); } }); });
+      U.slider($('k1view'), { id: 'az1', k: 'az', lab: 'View: turn about the vertical', min: 0, max: 360, step: 1, fmt: function (v) { return f(v, 0) + '°'; } });
+      U.slider($('k1view'), { id: 'el1', k: 'el', lab: 'View: tilt', min: 0, max: 90, step: 1, fmt: function (v) { return f(v, 0) + '°'; } });
+    }
+    U.segSet($('k1mode'), MODES, s.mode); draw1(); if (!light) info1();
+  });
+
+  /* ---------- panel 2: the helix ---------- */
+  var cv2, last = 0, running = false;
+  function tmax2() { return 3 * TAU / s.wh; }
+  function draw2() {
+    var g = cv2.g, W = cv2.w, H = cv2.h, R = s.Rh, w = s.wh, u = s.uh, T = tmax2(), t = Math.min(s.th, T), i;
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    var Z = Math.max(u * T, 3), unit = Math.min(180 / Math.max(R * 1.3, 1), 330 / (Z * 1.2)), C = U.cam(240, 400, unit); C.floor(g, Math.ceil(R * 1.2), Math.max(1, Math.round(R / 2))); C.axes(g, Math.max(R * 1.3, 1.2), ['x', 'y', 'z']); C.arrow(g, [0, 0, 0], [0, 0, Z * 0.98], 'rgba(95,176,255,0.85)', 1.6);
+    var pts = []; for (i = 0; i <= 240; i++) { var tt = T * i / 240, p = M.helix(R, w, u, tt).r; pts.push(p); }
+    C.path(g, pts.map(function (p) { return [p[0], p[1], 0]; }), 'rgba(255,255,255,0.28)', 1.2, [3, 3]);
+    C.path(g, pts, 'rgba(255,210,63,0.45)', 1.8);
+    var hc = M.helix(R, w, u, t); C.path(g, pts.filter(function (p, k) { return T * k / 240 <= t; }), '#ffd23f', 2.6);
+    C.line(g, hc.r, [hc.r[0], hc.r[1], 0], 'rgba(255,255,255,0.35)', 1, [3, 3]); C.dot(g, [hc.r[0], hc.r[1], 0], 3, 'rgba(255,255,255,0.6)');
+    C.arrow(g, hc.r, M.add(hc.r, M.mul(hc.v, 0.5)), '#5fd3a8', 2.6); C.arrow(g, hc.r, M.add(hc.r, M.mul(hc.a, 0.25)), '#ff7a7a', 2.6); C.dot(g, hc.r, 6, '#5fb0ff');
+    U.txt(g, 'green: velocity (1 m for each 2 m/s); red: acceleration (1 m for each 4 m/s²)', 10, 14, 11, TXT, 'left');
+    // top view and side view
+    var cx = 700, cy = 130, q = 90 / Math.max(R, 1e-9) * 0.9, ph = w * t;
+    U.txt(g, 'Seen from above (the xy-plane)', 560, 26, 11.5, '#dfe9ee', 'left', 600);
+    g.strokeStyle = GRID; g.lineWidth = 1; g.beginPath(); g.arc(cx, cy, R * q, 0, TAU); g.moveTo(cx - 110, cy); g.lineTo(cx + 110, cy); g.moveTo(cx, cy - 100); g.lineTo(cx, cy + 100); g.stroke();
+    var px = cx + R * q * Math.cos(ph), py = cy - R * q * Math.sin(ph); U.arrow(g, px, py, px + (-R * w * Math.sin(ph)) * 8, py - (R * w * Math.cos(ph)) * 8, '#5fd3a8', 2.4); U.arrow(g, px, py, px - (R * w * w * Math.cos(ph)) * 4, py + (R * w * w * Math.sin(ph)) * 4, '#ff7a7a', 2.4); g.fillStyle = '#5fb0ff'; g.beginPath(); g.arc(px, py, 5, 0, TAU); g.fill();
+    var gy = 270, gh = 130, gw = 300, gx = 570, Zm = Math.max(u * T, 1);
+    frame(g, gx, gy, gw, gh, 0, Zm, 'time, s', 'height z (m)', 0, T, 3, 4); g.beginPath(); for (i = 0; i <= 80; i++) { var t8 = T * i / 80, xx = gx + t8 / T * gw, yy = gy + gh - u * t8 / Zm * gh; if (i === 0) g.moveTo(xx, yy); else g.lineTo(xx, yy); } g.strokeStyle = '#5fb0ff'; g.lineWidth = 2.4; g.stroke(); g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(gx + t / T * gw, gy + gh - u * t / Zm * gh, 5, 0, TAU); g.fill();
+    U.txt(g, 'z = u t: steady climb; three turns in view', gx, gy + gh + 44, 10.5, TXT, 'left');
+  }
+  function info2() {
+    var R = s.Rh, w = s.wh, u = s.uh, t = Math.min(s.th, tmax2()), h = M.helix(R, w, u, t), sp = Math.sqrt(R * R * w * w + u * u), pitch = TAU * u / w, rho = R + (w > 0 ? u * u / (R * w * w) : 0);
+    U.three('k2big', [
+      ['Speed', f(sp, 2) + ' m/s', 'constant, √((ωR)² + u²); ωR = ' + f(R * w, 2) + ' m/s round the circle and ' + f(u, 2) + ' m/s along the axis'],
+      ['Acceleration', f(R * w * w, 2) + ' m/s²', 'ω² R, towards the axis, at right angles to the velocity; it has no part along z'],
+      ['Pitch', f(pitch, 2) + ' m', '2π u ÷ ω, the rise in one turn; the period is ' + f(TAU / w, 2) + ' s']
+    ]);
+    U.kv('kv2', [['Position now', v3(h.r, 2) + ' m'], ['Velocity now', v3(h.v, 2) + ' m/s; angle with the axis ' + f(Math.acos(u / sp) / RAD, 1) + '°'], ['Acceleration now', v3(h.a, 2) + ' m/s²; v · a = ' + f(M.dot(h.v, h.a), 6) + ' (zero: the speed does not change)'], ['Radius of curvature of the path', f(rho, 2) + ' m, larger than the radius R = ' + f(R, 2) + ' m of the circle seen from above']]);
+  }
+  function loop(ts) { if (!s.play2) { running = false; return; } if (!last) last = ts; var dt = Math.min(0.1, (ts - last) / 1000); last = ts; s.th += dt * 1.0; if (s.th > tmax2()) s.th = 0; U.draw(); if (s.play2) requestAnimationFrame(loop); else running = false; }
+  U.panels.push(function (light) {
+    if (!cv2) {
+      cv2 = U.cvs('cv2', 920, 470); U.drag(cv2); var h = $('k2sl');
+      U.slider(h, { id: 'Rh', k: 'Rh', lab: 'Radius R of the circle', min: 0.5, max: 5, step: 0.1, fmt: function (v) { return f(v, 1) + ' m'; } });
+      U.slider(h, { id: 'wh', k: 'wh', lab: 'Angular speed ω', min: 0.5, max: 4, step: 0.1, fmt: function (v) { return f(v, 1) + ' rad/s'; } });
+      U.slider(h, { id: 'uh', k: 'uh', lab: 'Speed along the axis u', min: 0, max: 5, step: 0.1, fmt: function (v) { return f(v, 1) + ' m/s'; } });
+      U.slider(h, { id: 'th', k: 'th', lab: 'Time now', min: 0, max: 40, step: 0.01, maxf: tmax2, fmt: function (v) { return f(v, 2) + ' s'; } });
+      U.slider($('k2view'), { id: 'az2', k: 'az', lab: 'View: turn about the vertical', min: 0, max: 360, step: 1, fmt: function (v) { return f(v, 0) + '°'; } });
+      U.slider($('k2view'), { id: 'el2', k: 'el', lab: 'View: tilt', min: 0, max: 90, step: 1, fmt: function (v) { return f(v, 0) + '°'; } });
+      $('k2play').addEventListener('click', function () { s.play2 = !s.play2; if (s.play2) { last = 0; if (!running) { running = true; requestAnimationFrame(loop); } } U.draw(); });
+    }
+    $('k2play').textContent = s.play2 ? 'Pause' : 'Play'; draw2(); if (!light) info2();
+  });
+})();
+
+/* ui2.js: panels 3 to 5 (projectile in a crosswind, closest approach, charged particle in B and E) */
+(function () {
+  'use strict';
+  var U = window.M3U, s = U.s, $ = U.$, f = U.f, TAU = 2 * Math.PI, RAD = Math.PI / 180, BG = U.BG, GRID = U.GRID, TXT = U.TXT, M = U.M, frame = U.frame, G = 9.80;
+  function v3(a, d) { return '(' + f(a[0], d) + ', ' + f(a[1], d) + ', ' + f(a[2], d) + ')'; }
+  /* ---------- model ---------- */
+  M.pw = function (v, el, psi, aw, t) { var c = v * Math.cos(el * RAD); return [c * Math.cos(psi * RAD) * t, c * Math.sin(psi * RAD) * t + 0.5 * aw * t * t, v * Math.sin(el * RAD) * t - 0.5 * G * t * t]; };
+  M.pwT = function (v, el) { return 2 * v * Math.sin(el * RAD) / G; };
+  M.cpa = function (r0, vrel) { var vv = M.dot(vrel, vrel), t = vv < 1e-12 ? 0 : Math.max(0, -M.dot(r0, vrel) / vv), r = M.add(r0, M.mul(vrel, t)); return { t: t, d: M.norm(r), r: r }; };
+  M.air = function () {
+    var hA = s.hdA * RAD, hB = s.hdB * RAD, vA = [s.vA * Math.sin(hA), s.vA * Math.cos(hA), 0], vB = [s.vB * Math.sin(hB), s.vB * Math.cos(hB), s.zB], r0 = M.mul(s.p0, 1000), vr = M.sub(vB, vA), c3 = M.cpa(r0, vr), ch = M.cpa([r0[0], r0[1], 0], [vr[0], vr[1], 0]);
+    var loss = null, tt; for (tt = 0; tt <= 600; tt += 0.5) { var r = M.add(r0, M.mul(vr, tt)); if (Math.hypot(r[0], r[1]) < 9260 && Math.abs(r[2]) < 305) { loss = tt; break; } }
+    return { vA: vA, vB: vB, r0: r0, vr: vr, c3: c3, ch: ch, loss: loss, vzAt: r0[2] + vr[2] * ch.t };
+  };
+  M.sp = { e: { nm: 'Electron', q: -1.602177e-19, m: 9.10938e-31 }, p: { nm: 'Proton', q: 1.602177e-19, m: 1.67262e-27 }, a: { nm: 'Alpha particle', q: 3.204354e-19, m: 6.64466e-27 } };
+  M.mag = function () {
+    var S = M.sp[s.sp], B = s.Bf * 1e-3, vp = s.vp * 1e6, vz = s.vz * 1e6, E = s.Ef * 1e3, w = S.q * B / S.m, vd = [0, -E / B], w0 = [vp - vd[0], -vd[1]], absw = Math.abs(w), T = TAU / absw;
+    var w0m = Math.hypot(w0[0], w0[1]);
+    return { S: S, B: B, vp: vp, vz: vz, E: E, w: w, f: absw / TAU, T: T, vd: vd, w0: w0, rg: S.m * w0m / (Math.abs(S.q) * B), rg0: S.m * vp / (Math.abs(S.q) * B), pitch: vz * T, drift: E / B, KE: 0.5 * S.m * (vp * vp + vz * vz) / 1.602177e-19 };
+  };
+  M.magPos = function (m, t) {
+    var c = Math.cos(m.w * t), sn = Math.sin(m.w * t), X = sn / m.w, Y = (c - 1) / m.w, wx = m.w0[0], wy = m.w0[1];
+    return [m.vd[0] * t + wx * X - wy * Y, m.vd[1] * t + wx * Y + wy * X, m.vz * t];
+  };
+
+  /* ---------- panel 3: projectile in a crosswind ---------- */
+  var cv3;
+  function draw3() {
+    var g = cv3.g, W = cv3.w, H = cv3.h, T = M.pwT(s.v3, s.e3), t = Math.min(s.t3, T), L = M.pw(s.v3, s.e3, s.psi, s.aw, T), i, Hm = s.v3 * s.v3 * Math.pow(Math.sin(s.e3 * RAD), 2) / (2 * G);
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    var Lx = Math.max(Math.abs(L[0]), s.D, 10) * 1.12, Ly = Math.max(Math.abs(L[1]), 8) * 1.3, xc = Lx / 2, unit = Math.min(470 / Lx, 240 / Math.max(Ly, 1) / 1.5, 300 / (Hm * 1.3 + 1));
+    var C = U.cam(270, 335, unit), sh = function (p) { return [p[0] - xc, p[1], p[2]]; };
+    var k; for (k = 0; k <= 10; k++) { var xx = Lx * k / 10 - xc; C.line(g, [xx, -Ly, 0], [xx, Ly, 0], GRID, 1); } for (k = -2; k <= 2; k++) C.line(g, [-xc, Ly * k / 2, 0], [Lx - xc, Ly * k / 2, 0], GRID, 1);
+    C.line(g, [-xc, 0, 0], [Lx - xc, 0, 0], 'rgba(255,255,255,0.25)', 1.2, [5, 4]);
+    var pts = [], sd = []; for (i = 0; i <= 120; i++) { var q = M.pw(s.v3, s.e3, s.psi, s.aw, T * i / 120); pts.push(sh(q)); sd.push(sh([q[0], q[1], 0])); }
+    C.path(g, sd, 'rgba(255,255,255,0.35)', 1.2, [3, 3]); C.path(g, pts, '#ffd23f', 2.6);
+    var tg = sh([s.D, 0, 0]); C.path(g, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20].map(function (j) { var a = j / 20 * TAU; return [tg[0] + 3 * Math.cos(a), tg[1] + 3 * Math.sin(a), 0]; }), '#ff9f43', 2); C.dot(g, tg, 3, '#ff9f43');
+    C.dot(g, sh([L[0], L[1], 0]), 4, '#ff7a7a');
+    var pc = sh(M.pw(s.v3, s.e3, s.psi, s.aw, t)); C.line(g, pc, [pc[0], pc[1], 0], 'rgba(255,255,255,0.35)', 1, [3, 3]); C.dot(g, pc, 6, '#5fb0ff');
+    C.arrow(g, sh([0, 0, 0]), sh([0, Ly * 0.5, 0]), 'rgba(95,211,168,0.8)', 1.6); C.text(g, 'y (sideways)', sh([-Lx * 0.02, Ly * 0.62, 0]), 11, '#5fd3a8', 'right'); C.arrow(g, sh([0, 0, 0]), sh([Lx * 0.15, 0, 0]), 'rgba(255,122,122,0.8)', 1.6); C.text(g, 'x', sh([Lx * 0.17, 0, 0]), 11, '#ff7a7a');
+    U.txt(g, 'Yellow: the path in 3D. White dashed: its shadow on the ground. Orange ring: the target. Red dot: where it lands.', 10, 14, 11, TXT, 'left');
+    // plan view
+    var px0 = 590, pw = 300, ph = 250, py0 = 90, sc = Math.min(pw / Lx, (ph / 2) / Ly), X = function (x) { return px0 + x * sc; }, Y = function (y) { return py0 + ph / 2 - y * sc; };
+    U.txt(g, 'Seen from above', px0, 56, 11.5, '#dfe9ee', 'left', 600);
+    g.strokeStyle = GRID; g.lineWidth = 1; g.strokeRect(px0 + 0.5, py0 + 0.5, pw, ph); g.beginPath(); g.moveTo(px0, Y(0)); g.lineTo(px0 + pw, Y(0)); g.stroke();
+    g.beginPath(); for (i = 0; i <= 80; i++) { var q2 = M.pw(s.v3, s.e3, s.psi, s.aw, T * i / 80); if (i === 0) g.moveTo(X(q2[0]), Y(q2[1])); else g.lineTo(X(q2[0]), Y(q2[1])); } g.strokeStyle = '#ffd23f'; g.lineWidth = 2.4; g.stroke();
+    g.strokeStyle = '#ff9f43'; g.lineWidth = 2; g.beginPath(); g.arc(X(s.D), Y(0), 3 * sc, 0, TAU); g.stroke();
+    g.fillStyle = '#ff7a7a'; g.beginPath(); g.arc(X(L[0]), Y(L[1]), 5, 0, TAU); g.fill();
+    g.strokeStyle = 'rgba(255,122,122,0.7)'; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(X(s.D), Y(0)); g.lineTo(X(L[0]), Y(L[1])); g.stroke(); g.setLineDash([]);
+    U.txt(g, 'miss: ' + f(Math.hypot(L[0] - s.D, L[1]), 1) + ' m', px0 + pw, py0 + ph + 18, 11.5, '#ff7a7a', 'right', 600);
+    U.txt(g, 'x downrange →; the ring is 3 m round the target', px0, py0 + ph + 34, 10.5, TXT, 'left');
+  }
+  function info3() {
+    var T = M.pwT(s.v3, s.e3), L = M.pw(s.v3, s.e3, s.psi, s.aw, T), Hm = s.v3 * s.v3 * Math.pow(Math.sin(s.e3 * RAD), 2) / (2 * G), c = s.v3 * Math.cos(s.e3 * RAD), sinp = -s.aw * T / (2 * c), miss = Math.hypot(L[0] - s.D, L[1]);
+    U.three('k3big', [
+      ['Time in the air', f(T, 2) + ' s', 'the same as without wind: the vertical motion is not touched'],
+      ['Lands at', '(' + f(L[0], 1) + ', ' + f(L[1], 1) + ') m', 'sideways push ½ a_w T² = ' + f(0.5 * s.aw * T * T, 1) + ' m; downrange ' + f(L[0], 1) + ' m'],
+      ['Distance from the target', f(miss, 1) + ' m', 'the target is ' + f(s.D, 0) + ' m ahead, on the line of fire']
+    ]);
+    U.kv('kv3', [['Greatest height', f(Hm, 1) + ' m'], ['Aim off to cancel the sideways push', Math.abs(sinp) <= 1 ? 'azimuth ψ = ' + f(Math.asin(sinp) / RAD, 2) + '° (sin ψ = −a_w T ÷ 2 v cos θ); the downrange distance then falls to ' + f(c * Math.cos(Math.asin(sinp)) * T, 1) + ' m' : 'not possible: the push is larger than the sideways speed can cancel'], ['Speed on landing', f(Math.hypot(c * Math.cos(s.psi * RAD), c * Math.sin(s.psi * RAD) + s.aw * T, s.v3 * Math.sin(s.e3 * RAD)), 1) + ' m/s']]);
+  }
+  U.panels.push(function (light) {
+    if (!cv3) {
+      cv3 = U.cvs('cv3', 920, 440); U.drag(cv3); var h = $('k3sl');
+      U.slider(h, { id: 'v3', k: 'v3', lab: 'Launch speed', min: 5, max: 60, step: 0.5, fmt: function (v) { return f(v, 1) + ' m/s'; } });
+      U.slider(h, { id: 'e3', k: 'e3', lab: 'Elevation above the horizontal', min: 5, max: 85, step: 0.5, fmt: function (v) { return f(v, 1) + '°'; } });
+      U.slider(h, { id: 'psi', k: 'psi', lab: 'Azimuth ψ (sideways aim; + to the left of the line to the target)', min: -30, max: 30, step: 0.1, fmt: function (v) { return f(v, 1) + '°'; } });
+      U.slider(h, { id: 'aw', k: 'aw', lab: 'Sideways acceleration from the wind a_w', min: -4, max: 4, step: 0.1, fmt: function (v) { return f(v, 1) + ' m/s²'; } });
+      U.slider(h, { id: 'D', k: 'D', lab: 'Distance of the target', min: 20, max: 200, step: 1, fmt: function (v) { return f(v, 0) + ' m'; } });
+      U.slider(h, { id: 't3', k: 't3', lab: 'Time now', min: 0, max: 12, step: 0.01, maxf: function () { return M.pwT(s.v3, s.e3); }, fmt: function (v) { return f(v, 2) + ' s'; } });
+      U.slider($('k3view'), { id: 'az3', k: 'az', lab: 'View: turn about the vertical', min: 0, max: 360, step: 1, fmt: function (v) { return f(v, 0) + '°'; } });
+      U.slider($('k3view'), { id: 'el3', k: 'el', lab: 'View: tilt', min: 0, max: 90, step: 1, fmt: function (v) { return f(v, 0) + '°'; } });
+    }
+    draw3(); if (!light) info3();
+  });
+
+  /* ---------- panel 4: closest approach of two aircraft ---------- */
+  var cv4;
+  function draw4() {
+    var g = cv4.g, W = cv4.w, H = cv4.h, a = M.air(), T = 300, t = Math.min(s.tc, T), i;
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    var posA = function (tt) { return M.mul(a.vA, tt / 1000); }, posB = function (tt) { return M.add(M.mul(s.p0, 1), M.mul(a.vB, tt / 1000)); };
+    var ext = 10; for (i = 0; i <= 60; i++) { var tt = T * i / 60; [posA(tt), posB(tt)].forEach(function (p) { ext = Math.max(ext, Math.abs(p[0]), Math.abs(p[1])); }); }
+    ext *= 1.1; var unit = 190 / ext, C = U.cam(250, 285, unit), zr = 0.2; [0, T].forEach(function (tt) { zr = Math.max(zr, Math.abs(posB(tt)[2])); }); var zs = Math.min(30, Math.max(1, Math.round(0.4 * ext / zr)));
+    var sz = function (p) { return [p[0], p[1], p[2] * zs]; };
+    C.floor(g, Math.ceil(ext), Math.max(5, Math.round(ext / 4 / 5) * 5)); C.axes(g, ext, ['E', 'N', 'up']);
+    var pa = [], pb = []; for (i = 0; i <= 120; i++) { var t2 = T * i / 120; pa.push(sz(posA(t2))); pb.push(sz(posB(t2))); }
+    C.path(g, pa, 'rgba(255,210,63,0.6)', 2); C.path(g, pb, 'rgba(95,176,255,0.6)', 2);
+    var A1 = sz(posA(t)), B1 = sz(posB(t)); C.line(g, A1, B1, 'rgba(255,255,255,0.5)', 1.2, [4, 3]); C.dot(g, A1, 6, '#ffd23f'); C.dot(g, B1, 6, '#5fb0ff');
+    C.line(g, A1, [A1[0], A1[1], 0], 'rgba(255,210,63,0.3)', 1, [2, 3]); C.line(g, B1, [B1[0], B1[1], 0], 'rgba(95,176,255,0.3)', 1, [2, 3]);
+    var Ac = sz(posA(a.c3.t)), Bc = sz(posB(a.c3.t)); if (a.c3.t <= T) { C.line(g, Ac, Bc, '#ff7a7a', 2); C.dot(g, Ac, 4, '#ff7a7a'); C.dot(g, Bc, 4, '#ff7a7a'); }
+    U.txt(g, 'A (yellow) and B (blue), distances in km (the height is stretched ' + zs + ' times). Red: the closest approach.', 10, 14, 11, TXT, 'left');
+    // relative plan view with the protected circle
+    var cx = 700, cy = 190, rr = 9.26, ps = Math.min(120 / Math.max(rr * 1.6, 1), 1e9), e2 = 1; var rel = function (tt) { return [a.r0[0] / 1000 + a.vr[0] * tt / 1000, a.r0[1] / 1000 + a.vr[1] * tt / 1000]; };
+    var maxr = Math.max(rr * 1.6, Math.hypot(a.r0[0], a.r0[1]) / 1000 * 1.1); ps = 120 / maxr;
+    U.txt(g, 'B as seen from A (plan view, km)', 560, 50, 11.5, '#dfe9ee', 'left', 600);
+    g.strokeStyle = GRID; g.lineWidth = 1; g.strokeRect(560.5, 62.5, 280, 260); g.beginPath(); g.moveTo(560, cy + 0); g.lineTo(840, cy + 0); g.moveTo(cx, 62); g.lineTo(cx, 322); g.stroke();
+    g.fillStyle = 'rgba(255,122,122,0.12)'; g.strokeStyle = 'rgba(255,122,122,0.8)'; g.beginPath(); g.arc(cx, cy + 0, rr * ps, 0, TAU); g.fill(); g.stroke(); U.txt(g, 'circle: 5 NM = 9.26 km', 570, 76, 10.5, '#ff7a7a', 'left', 600);
+    g.save(); g.beginPath(); g.rect(561, 63, 279, 259); g.clip(); g.beginPath(); for (i = 0; i <= 120; i++) { var rp2 = rel(T * i / 120); var X = cx + rp2[0] * ps, Y = cy - rp2[1] * ps; if (i === 0) g.moveTo(X, Y); else g.lineTo(X, Y); } g.strokeStyle = '#5fb0ff'; g.lineWidth = 2.2; g.stroke(); g.restore();
+    var rn = rel(t); g.fillStyle = '#5fb0ff'; g.beginPath(); g.arc(cx + rn[0] * ps, cy - rn[1] * ps, 5, 0, TAU); g.fill(); g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(cx, cy, 4, 0, TAU); g.fill();
+    var rc = rel(a.ch.t); g.fillStyle = '#ff7a7a'; g.beginPath(); g.arc(cx + rc[0] * ps, cy - rc[1] * ps, 4, 0, TAU); g.fill();
+    U.txt(g, 'blue line: keep outside the circle', 560, 345, 10.5, TXT, 'left');
+    U.txt(g, a.loss !== null ? 'Separation is lost at ' + f(a.loss, 0) + ' s (inside 5 NM and within 1000 ft)' : 'Separation is kept: never inside 5 NM and 1000 ft together', 10, H - 16, 12, a.loss !== null ? '#ff7a7a' : '#5fd3a8', 'left', 600);
+  }
+  function info4() {
+    var a = M.air(), hd = function (x) { return f(x, 0) + '°'; };
+    U.three('k4big', [
+      ['Closest approach (3D)', f(a.c3.d / 1000, 2) + ' km', a.c3.t > 0 ? 'at t = ' + f(a.c3.t, 0) + ' s; t = −r · v_rel ÷ v_rel²' : 'they are moving apart already: the closest is now'],
+      ['Closest in the horizontal plane', f(a.ch.d / 1000, 2) + ' km', 'at t = ' + f(a.ch.t, 0) + ' s, when the vertical gap is ' + f(Math.abs(a.vzAt), 0) + ' m'],
+      ['Relative velocity', f(M.norm(a.vr), 1) + ' m/s', 'v_B − v_A = ' + v3(a.vr, 1) + ' m/s']
+    ]);
+    U.kv('kv4', [['Separation standard used', '9.26 km (5 NM) horizontally or 305 m (1000 ft) vertically'], ['Verdict', a.loss !== null ? 'conflict from ' + f(a.loss, 0) + ' s' : 'no conflict in the next 600 s'], ['Time to pass', a.c3.t > 0 ? f(a.c3.t, 0) + ' s (' + f(a.c3.t / 60, 1) + ' min)' : '—']]);
+  }
+  U.panels.push(function (light) {
+    if (!cv4) {
+      cv4 = U.cvs('cv4', 920, 420); U.drag(cv4); var h = $('k4sl');
+      U.slider(h, { id: 'p0x', o: 'p0', k: 0, lab: 'B east of A, at t = 0', min: -60, max: 60, step: 0.5, fmt: function (v) { return f(v, 1) + ' km'; } });
+      U.slider(h, { id: 'p0y', o: 'p0', k: 1, lab: 'B north of A, at t = 0', min: -60, max: 60, step: 0.5, fmt: function (v) { return f(v, 1) + ' km'; } });
+      U.slider(h, { id: 'p0z', o: 'p0', k: 2, lab: 'B above A (height difference)', min: -3, max: 3, step: 0.05, fmt: function (v) { return f(v, 2) + ' km'; } });
+      U.slider(h, { id: 'vA', k: 'vA', lab: 'Speed of A', min: 100, max: 300, step: 1, fmt: function (v) { return f(v, 0) + ' m/s'; } });
+      U.slider(h, { id: 'hdA', k: 'hdA', lab: 'Heading of A (0° north, 90° east)', min: 0, max: 360, step: 1, fmt: function (v) { return f(v, 0) + '°'; } });
+      U.slider(h, { id: 'vB', k: 'vB', lab: 'Speed of B', min: 100, max: 300, step: 1, fmt: function (v) { return f(v, 0) + ' m/s'; } });
+      U.slider(h, { id: 'hdB', k: 'hdB', lab: 'Heading of B', min: 0, max: 360, step: 1, fmt: function (v) { return f(v, 0) + '°'; } });
+      U.slider(h, { id: 'zB', k: 'zB', lab: 'Climb rate of B (A is level)', min: -15, max: 15, step: 0.5, fmt: function (v) { return f(v, 1) + ' m/s'; } });
+      U.slider(h, { id: 'tc', k: 'tc', lab: 'Time now', min: 0, max: 300, step: 1, fmt: function (v) { return f(v, 0) + ' s'; } });
+      U.slider($('k4view'), { id: 'az4', k: 'az', lab: 'View: turn about the vertical', min: 0, max: 360, step: 1, fmt: function (v) { return f(v, 0) + '°'; } });
+      U.slider($('k4view'), { id: 'el4', k: 'el', lab: 'View: tilt', min: 0, max: 90, step: 1, fmt: function (v) { return f(v, 0) + '°'; } });
+    }
+    draw4(); if (!light) info4();
+  });
+
+  /* ---------- panel 5: charged particle in a magnetic (and electric) field ---------- */
+  var cv5, last5 = 0, run5 = false;
+  function draw5() {
+    var g = cv5.g, W = cv5.w, H = cv5.h, m = M.mag(), NT = 6, i, t = Math.min(s.t5, NT) * m.T;
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    var pts = [], N = 360, mx = 0, my = 0, mz = 0, mnx = 0, mny = 0;
+    for (i = 0; i <= N; i++) { var p = M.magPos(m, NT * m.T * i / N); pts.push(p); mx = Math.max(mx, p[0]); mnx = Math.min(mnx, p[0]); my = Math.max(my, p[1]); mny = Math.min(mny, p[1]); mz = Math.max(mz, Math.abs(p[2])); }
+    var xy = Math.max(mx - mnx, my - mny, 1e-12), ext = Math.max(xy * 1.4, mz, 1e-12), cxm = (mx + mnx) / 2, cym = (my + mny) / 2, unit = 300 / ext;
+    var C = U.cam(300, 225, unit), sh = function (p) { return [p[0] - cxm, p[1] - cym, p[2] - mz / 2]; };
+    var Lg = xy * 0.75; C.floor(g, Lg, Lg / 3, -mz / 2);
+    C.arrow(g, [-Lg, -Lg, -mz / 2], [-Lg, -Lg, -mz / 2 + ext * 0.35], '#5fb0ff', 2.4); C.text(g, 'B', [-Lg, -Lg, -mz / 2 + ext * 0.4], 13, '#5fb0ff');
+    if (m.E > 0) { C.arrow(g, [-Lg, Lg, -mz / 2], [-Lg + xy * 0.8, Lg, -mz / 2], '#ff9f43', 2.4); C.text(g, 'E', [-Lg + xy * 0.9, Lg, -mz / 2], 13, '#ff9f43'); }
+    var sp = pts.map(sh); C.path(g, sp.map(function (p) { return [p[0], p[1], -mz / 2]; }), 'rgba(255,255,255,0.28)', 1.2, [3, 3]);
+    C.path(g, sp, 'rgba(255,210,63,0.4)', 1.8); var cur = pts.filter(function (p, k) { return NT * m.T * k / N <= t; }).map(sh); C.path(g, cur, '#ffd23f', 2.6);
+    var pc = sh(M.magPos(m, t)); C.line(g, pc, [pc[0], pc[1], -mz / 2], 'rgba(255,255,255,0.3)', 1, [3, 3]); C.dot(g, pc, 6, m.S.q < 0 ? '#5fd3a8' : '#ff7a7a');
+    U.txt(g, m.S.nm + ' in B along the vertical' + (m.E > 0 ? ' and E along x' : '') + ': the path is a ' + (m.vz > 0 ? 'helix' : 'circle') + (m.E > 0 ? ' that drifts' : '') + '. Drawn to a scale that fits it; the numbers are below.', 10, 14, 11, TXT, 'left');
+    // top view
+    var cx = 740, cy = 190, pe = 100 / Math.max(Math.max(mx - mnx, my - mny) / 2, 1e-12);
+    U.txt(g, 'Seen along B (from above)', 620, 50, 11.5, '#dfe9ee', 'left', 600);
+    g.strokeStyle = GRID; g.lineWidth = 1; g.strokeRect(620.5, 62.5, 240, 250);
+    g.beginPath(); pts.forEach(function (p, k) { var X = 740 + (p[0] - cxm) * pe * 0.95, Y = 190 - (p[1] - cym) * pe * 0.95; if (k === 0) g.moveTo(X, Y); else g.lineTo(X, Y); }); g.strokeStyle = '#ffd23f'; g.lineWidth = 2; g.stroke();
+    var q = M.magPos(m, t); g.fillStyle = m.S.q < 0 ? '#5fd3a8' : '#ff7a7a'; g.beginPath(); g.arc(740 + (q[0] - cxm) * pe * 0.95, 190 - (q[1] - cym) * pe * 0.95, 5, 0, TAU); g.fill();
+    U.txt(g, m.S.q < 0 ? 'a negative charge turns anticlockwise' : 'a positive charge turns clockwise', 620, 330, 11, TXT, 'left');
+    U.txt(g, '(B points towards you)', 620, 346, 11, TXT, 'left');
+  }
+  function eng(x, u) { return U.si(x, u); }
+  function info5() {
+    var m = M.mag();
+    U.three('k5big', [
+      ['Radius of the circle', m.E > 0 ? eng(m.rg, 'm') : eng(m.rg0, 'm'), m.E > 0 ? 'in the frame that drifts (speed |v⊥ − v_d|); with E = 0: ' + eng(m.rg0, 'm') : 'r = m v⊥ ÷ (|q| B): depends on the speed, the mass and the field'],
+      ['Cyclotron frequency', eng(m.f, 'Hz'), 'f = |q| B ÷ 2π m; period ' + eng(m.T, 's') + '; independent of the speed'],
+      ['Pitch of the helix', eng(m.pitch, 'm'), 'v∥ T: the distance moved along B in one turn' + (m.E > 0 ? '; drift speed E ÷ B = ' + eng(m.drift, 'm/s') : '')]
+    ]);
+    U.kv('kv5', [['Angular speed ω = qB ÷ m', eng(m.w, 'rad/s') + (m.w < 0 ? ' (negative: anticlockwise)' : '')], ['Kinetic energy', f(m.KE, m.KE < 100 ? 2 : 0) + ' eV'], ['E × B drift', m.E > 0 ? 'in the −y direction at ' + eng(m.drift, 'm/s') + ', the same for every charge' : 'none (E = 0)'], ['Speed relative to light', f(Math.hypot(m.vp, m.vz) / 2.99792458e8 * 100, 2) + ' % of c' + (Math.hypot(m.vp, m.vz) > 3e7 ? ' (relativistic effects not included)' : '')]]);
+  }
+  function loop5(ts) { if (!s.play5) { run5 = false; return; } if (!last5) last5 = ts; var dt = Math.min(0.1, (ts - last5) / 1000); last5 = ts; s.t5 += dt * 0.5; if (s.t5 > 6) s.t5 = 0; U.draw(); if (s.play5) requestAnimationFrame(loop5); else run5 = false; }
+  U.panels.push(function (light) {
+    if (!cv5) {
+      cv5 = U.cvs('cv5', 920, 420); U.drag(cv5); var h = $('k5sl'), SP = Object.keys(M.sp);
+      U.seg($('k5sp'), SP.map(function (k) { return [k, M.sp[k].nm]; }), s.sp, function (k) { s.sp = k; U.draw(); });
+      U.slider(h, { id: 'Bf', k: 'Bf', lab: 'Magnetic field B', min: 0.1, max: 100, step: 1, log: true, fmt: function (v) { return f(v, v < 1 ? 2 : v < 10 ? 1 : 0) + ' mT'; } });
+      U.slider(h, { id: 'vp', k: 'vp', lab: 'Speed across B, v⊥', min: 0.1, max: 10, step: 0.1, fmt: function (v) { return f(v, 1) + ' × 10⁶ m/s'; } });
+      U.slider(h, { id: 'vz', k: 'vz', lab: 'Speed along B, v∥', min: 0, max: 5, step: 0.1, fmt: function (v) { return f(v, 1) + ' × 10⁶ m/s'; } });
+      U.slider(h, { id: 'Ef', k: 'Ef', lab: 'Electric field E (across B)', min: 0, max: 10, step: 0.1, fmt: function (v) { return f(v, 1) + ' kV/m'; } });
+      U.slider(h, { id: 't5', k: 't5', lab: 'Time now, in periods', min: 0, max: 6, step: 0.01, fmt: function (v) { return f(v, 2); } });
+      U.slider($('k5view'), { id: 'az5', k: 'az', lab: 'View: turn about the vertical', min: 0, max: 360, step: 1, fmt: function (v) { return f(v, 0) + '°'; } });
+      U.slider($('k5view'), { id: 'el5', k: 'el', lab: 'View: tilt', min: 0, max: 90, step: 1, fmt: function (v) { return f(v, 0) + '°'; } });
+      $('k5play').addEventListener('click', function () { s.play5 = !s.play5; if (s.play5) { last5 = 0; if (!run5) { run5 = true; requestAnimationFrame(loop5); } } U.draw(); });
+    }
+    $('k5play').textContent = s.play5 ? 'Pause' : 'Play'; U.segSet($('k5sp'), Object.keys(M.sp).map(function (k) { return [k]; }), s.sp); draw5(); if (!light) info5();
+  });
+})();
+
+/* ui3.js: start-up and the handle used by the problems */
+(function () {
+  'use strict';
+  var U = window.M3U, s = U.s, M = U.M;
+  U.draw = function (light) {
+    var T = 3 * 2 * Math.PI / s.wh; if (s.th > T) s.th = T; var T3 = M.pwT(s.v3, s.e3); if (s.t3 > T3) s.t3 = T3;
+    U.sliders.forEach(function (r) { r.sync(); }); U.panels.forEach(function (fn) { fn(light); }); U.sliders.forEach(function (r) { r.sync(); });
+  };
+  U.draw();
+  window.M3 = {
+    set: function (o) { Object.keys(o).forEach(function (k) { s[k] = (o[k] && typeof o[k] === 'object') ? o[k].slice() : o[k]; }); U.draw(); },
+    snap: function () { return JSON.parse(JSON.stringify(s)); },
+    U: U, M: M
+  };
+})();
+
+
+</script>
+
+<script>
+(function () {
+  'use strict';
+  var M3 = window.M3, U = M3.U, M = M3.M, MINUS = '−', G = 9.80, RAD = Math.PI / 180, TAU = 2 * Math.PI;
+  function f(x, d) { return (Math.abs(x) < 5e-13 ? 0 : x).toFixed(d).replace('-', MINUS); }
+  var BASE = { az: 35, el: 25, A: [3, 2, 1], B: [1, 3, 2], mode: 'cross', Rh: 2, wh: 1.5, uh: 0.6, th: 2.5, play2: false, v3: 30, e3: 40, psi: 0, aw: 2, D: 60, t3: 1.5, p0: [-20, 15, 1.2], vA: 250, hdA: 90, vB: 230, hdB: 200, zB: 1.5, tc: 20, sp: 'e', Bf: 1, vp: 1, vz: 0.2, Ef: 0, t5: 1.2, play5: false };
+  function go(o) { M3.set(Object.assign({}, BASE, o || {})); }
+  var ME = 9.10938e-31, MP = 1.67262e-27, MA = 6.64466e-27, QE = 1.602177e-19;
+  var A1 = [2, -1, 3], B1 = [4, 0, -2], cr1 = M.cross(A1, B1), A2 = [1, 2, 2], B2 = [2, -1, 2], A3 = [1, 2, 3], B3 = [3, 2, 1], cr3 = M.cross(A3, B3), r7 = [0.5, 0.3, 0], F7 = [0, 0, 20], t7 = M.cross(r7, F7);
+  var T15 = M.pwT(30, 40), L15 = M.pw(30, 40, 0, 2, T15);
+  var sin17 = -2 * T15 / (2 * 30 * Math.cos(40 * RAD)), psi17 = Math.asin(sin17) / RAD;
+  var v18 = Math.hypot(30 * Math.cos(40 * RAD), 2 * T15, 30 * Math.sin(40 * RAD));
+  var c20 = M.cpa([40000, 30000, 0], [-100, -50, 0]), c22 = M.cpa([12000, 16000, 2000], [-60, -80, -5]);
+  var eR = ME * 1e6 / (QE * 1e-3), eF = QE * 1e-3 / (TAU * ME), pF = QE * 1 / (TAU * MP), pR = MP * 1e6 / (QE * 0.5), aR = MA * 1e6 / (2 * QE * 0.5);
+  var ePitch = 0.5e6 * (1 / eF);
+  var vk = Math.sqrt(2 * 1000 * QE / MP), rk = MP * vk / (QE * 0.1);
+  var P = [
+    /* ---------- Theory: choose ---------- */
+    { id: 'm1', group: 'Theory', kind: 'mcq', q: "Two non-zero vectors A and B have A · B = 0. What can you say about them?",
+      options: ["They are perpendicular", "They are parallel", "They have equal lengths", "Their sum is zero"], answer: 0,
+      explain: "A · B = A B cos θ. With A and B not zero, the dot product is zero only if cos θ = 0, that is θ = 90°. In panel 1, switch to A · B and look for the case in which the dotted line from B falls on the origin." },
+    { id: 'm2', group: 'Theory', kind: 'mcq', q: "The vector A × B is:",
+      options: ["Perpendicular to both A and B", "In the plane of A and B, half-way between them", "Parallel to A", "A number, not a vector"], answer: 0,
+      explain: "The cross product is a vector at right angles to the plane of A and B (its direction given by the right-hand rule). The check line in panel 1 shows (A × B) · A and (A × B) · B both equal to zero." },
+    { id: 'm3', group: 'Theory', kind: 'mcq', q: "How is B × A related to A × B?",
+      options: ["B × A = −(A × B)", "B × A = A × B", "B × A = 0", "B × A = (A × B) ÷ 2"], answer: 0,
+      explain: "Swapping the order turns the direction of the right-hand rule round, so the sign reverses; the size AB sin θ is the same. The cross product is <b>not</b> commutative, though the dot product is." },
+    { id: 'm4', group: 'Theory', kind: 'mcq', q: "A · A is equal to:",
+      options: ["The square of the length of A", "Zero", "The length of A", "Twice the length of A"], answer: 0,
+      explain: "The angle between A and itself is 0°, so A · A = A × A × cos 0° = A². In components, A<sub>x</sub>² + A<sub>y</sub>² + A<sub>z</sub>²." },
+    { id: 'm5', group: 'Theory', kind: 'mcq', q: "A × A is equal to:",
+      options: ["The zero vector", "A²", "A unit vector", "A vector of length A, at right angles to A"], answer: 0,
+      explain: "sin 0° = 0, so the cross product of any vector with itself, or with a parallel vector, is zero. The parallelogram has no area." },
+    { id: 'm6', group: 'Theory', kind: 'mcq', q: "In the helix r = (R cos ωt, R sin ωt, ut), the speed is:",
+      options: ["Constant, √(R²ω² + u²)", "Changing with time", "Rω only", "u only"], answer: 0,
+      explain: "The velocity (−Rω sin ωt, Rω cos ωt, u) has the same length at every instant. The green velocity arrow in panel 2 turns but does not grow." },
+    { id: 'm7', group: 'Theory', kind: 'mcq', q: "In the helix of panel 2, the acceleration points:",
+      options: ["Towards the axis, at right angles to it", "Along the axis, upward", "Along the velocity", "Away from the axis"], answer: 0,
+      explain: "The motion along the axis is uniform, so it has no acceleration. The circular part gives Rω² towards the axis. Because the acceleration is perpendicular to the velocity (v · a = 0), the speed does not change." },
+    { id: 'm8', group: 'Theory', kind: 'mcq', q: "A ball is thrown and a steady wind gives it a sideways acceleration. Compared with no wind, the time of flight is:",
+      options: ["The same, since the vertical motion is not changed", "Longer", "Shorter", "It depends on the direction of the wind"], answer: 0,
+      explain: "The three directions are independent. The sideways push does not change z(t), so T = 2 v sin θ ÷ g as before. Panel 3 shows the same time for any value of the wind." },
+    { id: 'm9', group: 'Theory', kind: 'mcq', q: "To find how close two aircraft will come, it is easiest to:",
+      options: ["Work with the position and velocity of one relative to the other", "Find the time each takes to reach the origin", "Add their speeds", "Take the difference of their speeds"], answer: 0,
+      explain: "The relative position is a straight line r₀ + v_rel t, and the closest approach is the point of that line nearest to the origin. The vector difference of the velocities is used, not the difference of the speeds." },
+    { id: 'm10', group: 'Theory', kind: 'mcq', q: "Why does a magnetic field not change the kinetic energy of a charged particle?",
+      options: ["The force qv × B is always at right angles to the velocity, so it does no work", "The field is too weak", "The field only acts on slow particles", "The charge cancels the mass"], answer: 0,
+      explain: "Power = F · v = q (v × B) · v = 0. The force turns the velocity but cannot change its size." },
+    { id: 'm11', group: 'Theory', kind: 'mcq', q: "A charged particle goes in a circle in a uniform magnetic field. If its speed is doubled, the time for one circle:",
+      options: ["Does not change", "Doubles", "Halves", "Becomes four times as long"], answer: 0,
+      explain: "r = m v ÷ (|q| B) doubles with v, and the circumference doubles too, so the time T = 2π m ÷ (|q| B) is the same. This independence from the speed is what a cyclotron relies on. Try it in panel 5 and watch the period in the second box." },
+    { id: 'm12', group: 'Theory', kind: 'mcq', q: "An electron and a proton enter the same magnetic field at the same speed, across the field. Which goes round the smaller circle?",
+      options: ["The electron, by a factor of about 1800", "The proton, by a factor of about 1800", "They have the same radius", "The electron, by a factor of about 2"], answer: 0,
+      explain: "r = m v ÷ (|q| B). The charges are equal in size and the speeds equal, so the radius is proportional to the mass. m<sub>p</sub> ÷ m<sub>e</sub> = 1836." },
+    { id: 'm13', group: 'Theory', kind: 'mcq', q: "In the same field, a proton and an electron turn:",
+      options: ["In opposite senses", "In the same sense", "Not at all", "In the same sense but with different periods"], answer: 0,
+      explain: "The force on a charge is q v × B, so reversing the sign of the charge reverses the force and the sense of turning. Look at the view along B in panel 5 as you change particles." },
+    { id: 'm14', group: 'Theory', kind: 'mcq', q: "In crossed electric and magnetic fields, the sideways drift of the circle (E × B drift) is:",
+      options: ["The same for any charge and mass: E ÷ B", "Larger for the heavier particle", "Zero for a negative charge", "Proportional to the charge"], answer: 0,
+      explain: "In the frame moving at E ÷ B the electric field vanishes, and every particle just goes round. That frame speed does not involve q or m. A velocity selector uses this: a particle with v = E ÷ B passes through undeflected." },
+    { id: 'm15', group: 'Theory', kind: 'mcq', q: "A charged particle moves exactly along the direction of a uniform magnetic field. Its path is:",
+      options: ["A straight line, at the same speed", "A circle", "A helix", "A parabola"], answer: 0,
+      explain: "v × B = 0 for parallel vectors, so there is no force. Set v⊥ to its smallest value in panel 5 and the helix almost becomes a straight line." },
+    { id: 'm16', group: 'Theory', kind: 'mcq', q: "With the usual right-handed axes, x̂ × ŷ is:",
+      options: ["ẑ", "−ẑ", "0", "1"], answer: 0,
+      explain: "Turn the fingers from x to y: the thumb points along z. Cyclically, ŷ × ẑ = x̂ and ẑ × x̂ = ŷ." },
+    { id: 'm17', group: 'Theory', kind: 'mcq', q: "The pitch of the helix of a charged particle in a magnetic field depends on:",
+      options: ["The speed along the field (and on q, m and B through the period)", "The speed across the field only", "The electric field only", "Nothing: it is always the same"], answer: 0,
+      explain: "The pitch is v∥ T, with T = 2π m ÷ (|q| B). The speed across the field sets the radius but not the period." },
+    { id: 'm18', group: 'Theory', kind: 'mcq', q: "For two vectors, A · B = |A × B|. The angle between them is:",
+      options: ["45°", "30°", "60°", "90°"], answer: 0,
+      explain: "A B cos θ = A B sin θ, so tan θ = 1 and θ = 45°." },
+    { id: 'm19', group: 'Theory', kind: 'mcq', q: "For given lengths A and B, the size of A × B is greatest when the angle between them is:",
+      options: ["90°", "0°", "45°", "180°"], answer: 0,
+      explain: "|A × B| = A B sin θ, largest for sin θ = 1. That is why a force at right angles to a spanner gives the greatest torque." },
+    { id: 'm20', group: 'Theory', kind: 'mcq', q: "For any vector, the three direction cosines (cos α, cos β, cos γ) satisfy:",
+      options: ["cos²α + cos²β + cos²γ = 1", "cos α + cos β + cos γ = 1", "cos α cos β cos γ = 1", "They have no relation"], answer: 0,
+      explain: "Each is a component divided by the length, and the squares of the components add to the square of the length. Panel 1 shows that the squares add to 1.000." },
+    { id: 'm21', group: 'Theory', kind: 'mcq', q: "Two aircraft fly with exactly the same velocity vector. How does the distance between them change?",
+      options: ["It stays the same", "It decreases", "It increases", "It depends on the speed"], answer: 0,
+      explain: "v_rel = 0, so the relative position r₀ never changes. They never come closer or move apart." },
+    { id: 'm22', group: 'Theory', kind: 'mcq', q: "An alpha particle (mass about 4 m<sub>p</sub>, charge 2e) and a proton have the same speed and enter the same B across the field. The alpha particle’s circle has radius:",
+      options: ["About twice the proton’s", "About half the proton’s", "About four times the proton’s", "The same as the proton’s"], answer: 0,
+      explain: "r = m v ÷ (|q| B): the mass is four times as large (3.97 more exactly) and the charge twice, so the radius is about 2 times. Try it in panel 5." },
+
+    /* ---------- Theory: numbers ---------- */
+    { id: 'n1', group: 'Theory', kind: 'num', unit: '', answer: M.dot(A1, B1), rel: 0.01, abs: 0.05,
+      q: "A = (2, −1, 3) and B = (4, 0, −2). Find A · B.", hint: "Multiply the components in pairs and add.", explain: "2×4 + (−1)×0 + 3×(−2) = 8 + 0 − 6 = <b>" + f(M.dot(A1, B1), 0) + "</b>." },
+    { id: 'n2', group: 'Theory', kind: 'num', unit: '', answer: M.norm(cr1), rel: 0.01, abs: 0,
+      q: "For the same A = (2, −1, 3) and B = (4, 0, −2), find the length of A × B.", hint: "Components: (A<sub>y</sub>B<sub>z</sub> − A<sub>z</sub>B<sub>y</sub>, A<sub>z</sub>B<sub>x</sub> − A<sub>x</sub>B<sub>z</sub>, A<sub>x</sub>B<sub>y</sub> − A<sub>y</sub>B<sub>x</sub>).",
+      explain: "A × B = (2, 16, 4), whose length is √(4 + 256 + 16) = <b>" + f(M.norm(cr1), 2) + "</b>." },
+    { id: 'n3', group: 'Theory', kind: 'num', unit: '°', answer: M.angle(A2, B2), rel: 0, abs: 0.3,
+      q: "Find the angle between A = (1, 2, 2) and B = (2, −1, 2).", hint: "cos θ = A · B ÷ (A B).",
+      explain: "A · B = 2 − 2 + 4 = 4, A = B = 3, so cos θ = 4 ÷ 9 and θ = <b>" + f(M.angle(A2, B2), 1) + "°</b>." },
+    { id: 'n4', group: 'Theory', kind: 'num', unit: '', answer: M.norm(cr3) / 2, rel: 0.01, abs: 0,
+      q: "A triangle has two sides given by the vectors A = (1, 2, 3) and B = (3, 2, 1) from one corner. Find its area (in the same square units).", hint: "Half the length of the cross product.",
+      explain: "A × B = (−4, 8, −4), length √96 = " + f(M.norm(cr3), 2) + ". The triangle is half the parallelogram: <b>" + f(M.norm(cr3) / 2, 2) + "</b>." },
+    { id: 'n5', group: 'Theory', kind: 'num', unit: 'J', answer: 3, rel: 0, abs: 0.05,
+      q: "A force F = (3, −2, 5) N moves a body through d = (2, 4, 1) m. How much work does the force do?", hint: "W = F · d.",
+      explain: "6 − 8 + 5 = <b>3 J</b>." },
+    { id: 'n6', group: 'Theory', kind: 'num', unit: 'W', answer: 12, rel: 0, abs: 0.1,
+      q: "A force F = (10, 4, −5) N acts on a body moving at v = (2, 3, 4) m/s. What is the power of the force?", hint: "P = F · v.",
+      explain: "20 + 12 − 20 = <b>12 W</b>." },
+    { id: 'n7', group: 'Theory', kind: 'num', unit: 'N m', answer: M.norm(t7), rel: 0.01, abs: 0,
+      q: "A force F = (0, 0, 20) N acts at the point r = (0.5, 0.3, 0) m. Find the size of the torque r × F about the origin.", hint: "Take the cross product, then its length.",
+      explain: "r × F = (0.3×20 − 0, 0 − 0.5×20, 0) = (6, −10, 0) N m, of length <b>" + f(M.norm(t7), 2) + " N m</b>." },
+    { id: 'n8', group: 'Theory', kind: 'num', unit: '', answer: 20 / 7, rel: 0.01, abs: 0,
+      q: "Find the component of B = (1, 2, 2) along A = (2, 3, 6).", hint: "B · Â = A · B ÷ A.", explain: "A · B = 2 + 6 + 12 = 20 and A = 7, so the component is 20 ÷ 7 = <b>" + f(20 / 7, 3) + "</b>." },
+    { id: 'n9', group: 'Theory', kind: 'num', unit: '°', answer: Math.acos(6 / 7) / RAD, rel: 0, abs: 0.2,
+      q: "What angle does the vector (2, 3, 6) make with the z-axis?", hint: "cos γ is the z-component divided by the length (which is 7).", explain: "cos γ = 6 ÷ 7, so γ = <b>" + f(Math.acos(6 / 7) / RAD, 1) + "°</b>." },
+    { id: 'n10', group: 'Theory', kind: 'num', unit: 'm/s', answer: Math.sqrt(9 + 0.36), rel: 0.01, abs: 0,
+      q: "A body moves on the helix with R = 2.0 m, ω = 1.5 rad/s, u = 0.6 m/s. Find its speed.", hint: "√((Rω)² + u²).", explain: "Rω = 3.0 m/s; speed = √(9 + 0.36) = <b>" + f(Math.sqrt(9.36), 3) + " m/s</b>." },
+    { id: 'n11', group: 'Theory', kind: 'num', unit: 'm', answer: TAU * 0.6 / 1.5, rel: 0.01, abs: 0,
+      q: "For the same helix, find the pitch, the distance climbed in one turn.", hint: "u × (the time of one turn, 2π ÷ ω).", explain: "T = 2π ÷ 1.5 = 4.19 s, and 0.6 × 4.19 = <b>" + f(TAU * 0.6 / 1.5, 3) + " m</b>." },
+    { id: 'n12', group: 'Theory', kind: 'num', unit: 'm/s²', answer: 2 * 1.5 * 1.5, rel: 0.01, abs: 0,
+      q: "For the same helix, find the size of the acceleration.", hint: "Rω².", explain: "2.0 × 1.5² = <b>4.5 m/s²</b>, towards the axis." },
+    { id: 'n13', group: 'Theory', kind: 'num', unit: 'm', answer: 2 + 0.36 / (2 * 2.25), rel: 0.005, abs: 0,
+      q: "For the same helix, find the radius of curvature of the path.", hint: "R + u² ÷ (Rω²).", explain: "2.0 + 0.36 ÷ 4.5 = <b>" + f(2 + 0.36 / 4.5, 3) + " m</b>, a little larger than the circle’s 2.0 m." },
+    { id: 'n14', group: 'Theory', kind: 'num', unit: 'm', answer: Math.hypot(TAU * 0.1, 0.2), rel: 0.01, abs: 0,
+      q: "A spring is a helix of radius 0.10 m and pitch 0.20 m. How long is the wire in one turn?", hint: "Unroll one turn: a right-angled triangle with sides 2πR and the pitch.", explain: "√((2π × 0.1)² + 0.2²) = √(0.3948 + 0.04) = <b>" + f(Math.hypot(TAU * 0.1, 0.2), 3) + " m</b>." },
+    { id: 'n15', group: 'Theory', kind: 'num', unit: 'm', answer: 0.5 * 2 * T15 * T15, rel: 0.01, abs: 0,
+      q: "A ball is thrown at 30 m/s at 40° above the horizontal, straight ahead (ψ = 0). A wind gives it a steady sideways acceleration of 2.0 m/s². How far sideways does it land from the line of fire? (g = 9.80 m/s²)", hint: "Find the time of flight first: 2 v sin θ ÷ g. The sideways distance is ½ a T².",
+      explain: "T = 2 × 30 × sin 40° ÷ 9.80 = " + f(T15, 3) + " s; ½ × 2.0 × T² = <b>" + f(0.5 * 2 * T15 * T15, 1) + " m</b>." },
+    { id: 'n16', group: 'Theory', kind: 'num', unit: 'm', answer: L15[0], rel: 0.01, abs: 0,
+      q: "For the same throw, how far downrange does it land?", hint: "v cos θ × T.", explain: "30 × cos 40° × " + f(T15, 3) + " = <b>" + f(L15[0], 1) + " m</b>. The wind does not change this." },
+    { id: 'n17', group: 'Theory', kind: 'num', unit: '°', answer: Math.abs(psi17), rel: 0, abs: 0.2,
+      q: "For the same throw, by what angle ψ should the ball be aimed off, away from the side the wind pushes, so that it lands on the line of fire?", hint: "sin ψ = a T ÷ (2 v cos θ).",
+      explain: "The sideways velocity at the start must be a T ÷ 2 against the push: sin ψ = 2 × " + f(T15, 3) + " ÷ (2 × 30 × cos 40°) = " + f(-sin17, 4) + ", so ψ = <b>" + f(Math.abs(psi17), 2) + "°</b>." },
+    { id: 'n18', group: 'Theory', kind: 'num', unit: 'm/s', answer: v18, rel: 0.005, abs: 0,
+      q: "For the same throw (ψ = 0, a<sub>w</sub> = 2.0 m/s²), what is the speed on landing?", hint: "Find the three components at time T: v cos θ along the line, a T sideways, and −v sin θ vertically.",
+      explain: "Components: " + f(30 * Math.cos(40 * RAD), 2) + ", " + f(2 * T15, 2) + " and " + f(-30 * Math.sin(40 * RAD), 2) + " m/s. The speed is <b>" + f(v18, 2) + " m/s</b>." },
+    { id: 'n19', group: 'Theory', kind: 'num', unit: 's', answer: c20.t, rel: 0.01, abs: 0,
+      q: "Aircraft B is 40 km east and 30 km north of A, at the same height. The velocity of B relative to A is (−100, −50, 0) m/s. After how long are they closest in the horizontal plane?", hint: "t = −(r₀ · v) ÷ v², with r₀ in metres.",
+      explain: "r₀ · v = −4.0×10⁶ − 1.5×10⁶ = −5.5×10⁶ m²/s; v² = 12 500 m²/s²; t = <b>" + f(c20.t, 0) + " s</b>." },
+    { id: 'n20', group: 'Theory', kind: 'num', unit: 'km', answer: c20.d / 1000, rel: 0.01, abs: 0,
+      q: "For the aircraft of the previous problem, how close do they come?", hint: "Find r₀ + v t at that time and take its length.",
+      explain: "r = (40 000 − 44 000, 30 000 − 22 000) = (−4000, 8000) m, of length <b>" + f(c20.d / 1000, 2) + " km</b>. That is inside the 9.26 km (5 NM) circle; if their heights were equal, separation would be lost." },
+    { id: 'n21', group: 'Theory', kind: 'num', unit: 'm', answer: c22.d, rel: 0.01, abs: 0,
+      q: "B is at (12, 16, 2) km relative to A, with a relative velocity of (−60, −80, −5) m/s. What is the smallest 3D distance between them?", hint: "t = −(r₀ · v) ÷ v²; then |r₀ + v t|.", explain: "r₀ · v = −2.01×10⁶, v² = 10 025, t = " + f(c22.t, 1) + " s. At that time r = (−30, −40, " + f(c22.r[2], 1) + ") m, of length <b>" + f(c22.d, 0) + " m</b>: they pass almost exactly above each other, about 1 km apart." },
+    { id: 'n22', group: 'Theory', kind: 'num', unit: 'mm', answer: eR * 1000, rel: 0.01, abs: 0,
+      q: "An electron moves at 1.0 × 10⁶ m/s across a magnetic field of 1.0 mT. Find the radius of its circle. (m = 9.109 × 10⁻³¹ kg, e = 1.602 × 10⁻¹⁹ C)", hint: "r = m v ÷ (e B).", explain: "9.109×10⁻³¹ × 10⁶ ÷ (1.602×10⁻¹⁹ × 10⁻³) = <b>" + f(eR * 1000, 2) + " mm</b>." },
+    { id: 'n23', group: 'Theory', kind: 'num', unit: 'MHz', answer: eF / 1e6, rel: 0.01, abs: 0,
+      q: "What is the cyclotron frequency of an electron in a field of 1.0 mT?", hint: "f = e B ÷ (2π m).", explain: "1.602×10⁻¹⁹ × 10⁻³ ÷ (2π × 9.109×10⁻³¹) = <b>" + f(eF / 1e6, 2) + " MHz</b>. It does not depend on the speed." },
+    { id: 'n24', group: 'Theory', kind: 'num', unit: 'MHz', answer: pF / 1e6, rel: 0.01, abs: 0,
+      q: "What is the cyclotron frequency of a proton in a field of 1.0 T? (m = 1.673 × 10⁻²⁷ kg)", hint: "f = e B ÷ (2π m).", explain: "<b>" + f(pF / 1e6, 2) + " MHz</b>, the frequency a medical cyclotron would run near (the actual machine adds relativistic corrections)." },
+    { id: 'n25', group: 'Theory', kind: 'num', unit: 'mm', answer: pR * 1000, rel: 0.01, abs: 0,
+      q: "A proton moves at 1.0 × 10⁶ m/s across a field of 0.50 T. Find the radius of its path.", hint: "r = m v ÷ (e B).", explain: "1.673×10⁻²⁷ × 10⁶ ÷ (1.602×10⁻¹⁹ × 0.5) = <b>" + f(pR * 1000, 2) + " mm</b>." },
+    { id: 'n26', group: 'Theory', kind: 'num', unit: 'mm', answer: aR * 1000, rel: 0.01, abs: 0,
+      q: "An alpha particle (6.645 × 10⁻²⁷ kg, charge 2e) moves at 1.0 × 10⁶ m/s across a field of 0.50 T. Find the radius of its path.", hint: "The charge is 2e.", explain: "6.645×10⁻²⁷ × 10⁶ ÷ (2 × 1.602×10⁻¹⁹ × 0.5) = <b>" + f(aR * 1000, 2) + " mm</b>, about twice the proton’s." },
+    { id: 'n27', group: 'Theory', kind: 'num', unit: 'mm', answer: ePitch * 1000, rel: 0.01, abs: 0,
+      q: "An electron in a field of 1.0 mT moves along the field at 0.50 × 10⁶ m/s while circling. Find the pitch of its helix.", hint: "Pitch = v∥ × T, with T = 1 ÷ f from the earlier problem.", explain: "T = 1 ÷ " + f(eF / 1e6, 2) + " MHz = " + f(1 / eF * 1e9, 1) + " ns; pitch = 0.50×10⁶ × T = <b>" + f(ePitch * 1000, 1) + " mm</b>." },
+    { id: 'n28', group: 'Theory', kind: 'num', unit: '×10⁶ m/s', answer: 1.5, rel: 0.005, abs: 0,
+      q: "In crossed fields E = 3.0 kV/m and B = 2.0 mT, what is the drift speed of the circle?", hint: "E ÷ B.", explain: "3000 ÷ 0.002 = <b>1.5 × 10⁶ m/s</b>, for any charge." },
+    { id: 'n29', group: 'Theory', kind: 'num', unit: 'm/s', answer: 5e4, rel: 0.005, abs: 0,
+      q: "A velocity selector has E = 5000 V/m and B = 0.10 T, at right angles. What speed passes through undeflected?", hint: "The electric and magnetic forces must balance: q E = q v B.", explain: "v = E ÷ B = <b>5.0 × 10⁴ m/s</b>." },
+    { id: 'n30', group: 'Theory', kind: 'num', unit: 'eV', answer: 0.5 * ME * 1e12 / QE, rel: 0.01, abs: 0,
+      q: "Find the kinetic energy, in electron-volts, of an electron moving at 1.0 × 10⁶ m/s.", hint: "½ m v², then divide by 1.602 × 10⁻¹⁹ J per eV.", explain: "½ × 9.109×10⁻³¹ × 10¹² = 4.55×10⁻¹⁹ J = <b>" + f(0.5 * ME * 1e12 / QE, 2) + " eV</b>." },
+    { id: 'n31', group: 'Theory', kind: 'num', unit: 'mm', answer: rk * 1000, rel: 0.01, abs: 0,
+      q: "A proton is accelerated from rest through 1000 V and enters a field of 0.10 T at right angles. Find the radius of its circle.", hint: "e V = ½ m v² gives v; then r = m v ÷ (e B).", explain: "v = √(2 × 1.602×10⁻¹⁶ ÷ 1.673×10⁻²⁷) = " + f(vk / 1e5, 3) + " × 10⁵ m/s, so r = <b>" + f(rk * 1000, 1) + " mm</b>." },
+    { id: 'n32', group: 'Theory', kind: 'num', unit: '×10⁻¹⁶ N', answer: QE * 1e6 * 1e-3 * 1e16, rel: 0.01, abs: 0,
+      q: "What is the magnetic force on a charge e moving at 1.0 × 10⁶ m/s at right angles to a field of 1.0 mT?", hint: "F = e v B.", explain: "1.602×10⁻¹⁹ × 10⁶ × 10⁻³ = <b>1.602 × 10⁻¹⁶ N</b>." },
+    { id: 'n33', group: 'Theory', kind: 'num', unit: '×10⁻¹⁴ N', answer: QE * 2e6 * 0.5 * 0.5 * 1e14, rel: 0.01, abs: 0,
+      q: "A proton moves at 2.0 × 10⁶ m/s in a field of 0.50 T, at 30° to the field. Find the force on it.", hint: "F = q v B sin θ.", explain: "1.602×10⁻¹⁹ × 2×10⁶ × 0.5 × sin 30° = <b>" + f(QE * 2e6 * 0.25 * 1e14, 2) + " × 10⁻¹⁴ N</b>." },
+    { id: 'n34', group: 'Theory', kind: 'num', unit: '', answer: MP / ME, rel: 0.005, abs: 0,
+      q: "How many times larger is the radius of a proton’s circle than an electron’s, at the same speed and field? (m<sub>p</sub> = 1.673 × 10⁻²⁷ kg, m<sub>e</sub> = 9.109 × 10⁻³¹ kg)", hint: "The charges are equal in size, so the ratio is the mass ratio.", explain: "1.673×10⁻²⁷ ÷ 9.109×10⁻³¹ = <b>" + f(MP / ME, 0) + "</b>." },
+    { id: 'n35', group: 'Theory', kind: 'num', unit: '×10⁸ rad/s', answer: QE * 1e-3 / ME / 1e8, rel: 0.01, abs: 0,
+      q: "Find the angular speed ω = eB ÷ m of an electron in a field of 1.0 mT.", hint: "e B ÷ m.", explain: "1.602×10⁻¹⁹ × 10⁻³ ÷ 9.109×10⁻³¹ = <b>" + f(QE * 1e-3 / ME / 1e8, 3) + " × 10⁸ rad/s</b>." },
+
+    /* ---------- Practical ---------- */
+    { id: 'p1', group: 'Practical', kind: 'task', q: "In panel 1 make A and B <b>perpendicular</b> (A · B within 0.2 of zero), each longer than 3.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ mode: 'dot' }); },
+      hint: "For example A = (4, 0, 0) and B = (0, 4, 0).",
+      check: function () { var q = M3.snap(), d = M.dot(q.A, q.B), a = M.norm(q.A), b = M.norm(q.B); if (a <= 3 || b <= 3) return { ok: false, msg: 'The lengths are ' + f(a, 2) + ' and ' + f(b, 2) + '; both must exceed 3.' }; if (Math.abs(d) > 0.2) return { ok: false, msg: 'A · B = ' + f(d, 2) + '; the angle is ' + f(M.angle(q.A, q.B), 1) + '°.' }; return { ok: true, msg: 'A · B = ' + f(d, 2) + ', the angle is ' + f(M.angle(q.A, q.B), 1) + '°.' }; } },
+    { id: 'p2', group: 'Practical', kind: 'task', q: "In panel 1 choose A and B so that A × B = <b>(0, 0, 12)</b>, each component within 0.3.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ mode: 'cross' }); },
+      hint: "A in the x–y plane along x and B along y: the product points along z. A = (3, 0, 0), B = (0, 4, 0) gives (0, 0, 12).",
+      check: function () { var q = M3.snap(), c = M.cross(q.A, q.B); if (Math.abs(c[0]) > 0.3 || Math.abs(c[1]) > 0.3 || Math.abs(c[2] - 12) > 0.3) return { ok: false, msg: 'A × B = (' + f(c[0], 2) + ', ' + f(c[1], 2) + ', ' + f(c[2], 2) + ').' }; return { ok: true, msg: 'A × B = (' + f(c[0], 2) + ', ' + f(c[1], 2) + ', ' + f(c[2], 2) + '), of length ' + f(M.norm(c), 2) + '.' }; } },
+    { id: 'p3', group: 'Practical', kind: 'task', q: "In panel 1 make A and B <b>parallel</b> (A × B shorter than 0.1), both longer than 2, pointing the same way.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ mode: 'cross' }); },
+      hint: "Make B a multiple of A, for example A = (1, 2, 1) and B = (2, 4, 2).",
+      check: function () { var q = M3.snap(), c = M.cross(q.A, q.B), a = M.norm(q.A), b = M.norm(q.B); if (a <= 2 || b <= 2) return { ok: false, msg: 'Both must be longer than 2 (now ' + f(a, 2) + ' and ' + f(b, 2) + ').' }; if (M.dot(q.A, q.B) <= 0) return { ok: false, msg: 'They must point the same way.' }; if (M.norm(c) >= 0.1) return { ok: false, msg: '|A × B| = ' + f(M.norm(c), 2) + '; the angle is ' + f(M.angle(q.A, q.B), 1) + '°.' }; return { ok: true, msg: '|A × B| = ' + f(M.norm(c), 3) + ': no parallelogram, no area.' }; } },
+    { id: 'p4', group: 'Practical', kind: 'task', q: "In panel 2 set the helix so that its <b>pitch is 3.0 m</b> (within 0.1 m) while the <b>speed is below 3 m/s</b>.",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "Pitch = 2π u ÷ ω. For R = 1, ω = 2, the speed is √(4 + u²); u = 0.95 gives a pitch of 2.98 m and a speed of 2.2 m/s.",
+      check: function () { var q = M3.snap(), p = TAU * q.uh / q.wh, sp = Math.hypot(q.Rh * q.wh, q.uh); if (Math.abs(p - 3) > 0.1) return { ok: false, msg: 'The pitch is ' + f(p, 2) + ' m.' }; if (sp >= 3) return { ok: false, msg: 'The speed is ' + f(sp, 2) + ' m/s; it must be below 3.' }; return { ok: true, msg: 'Pitch ' + f(p, 2) + ' m, speed ' + f(sp, 2) + ' m/s.' }; } },
+    { id: 'p5', group: 'Practical', kind: 'task', q: "In panel 2 set the helix so that the acceleration is <b>10 m/s²</b> (within 0.6) and the climb rate u is at least 2 m/s.",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "a = Rω²: R = 2.5 and ω = 2.0 give 10. The climb rate u does not affect the acceleration.",
+      check: function () { var q = M3.snap(), a = q.Rh * q.wh * q.wh; if (Math.abs(a - 10) > 0.6) return { ok: false, msg: 'The acceleration is ' + f(a, 2) + ' m/s².' }; if (q.uh < 2) return { ok: false, msg: 'u is ' + f(q.uh, 1) + ' m/s; it must be at least 2.' }; return { ok: true, msg: 'a = ' + f(a, 2) + ' m/s², speed ' + f(Math.hypot(q.Rh * q.wh, q.uh), 2) + ' m/s. The climb has no effect on a.' }; } },
+    { id: 'p6', group: 'Practical', kind: 'task', q: "In panel 3 keep the wind at <b>2.0 m/s²</b> and the target at <b>100 m</b>. Choose the speed, elevation and azimuth so that the ball lands <b>within 2 m</b> of the target.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ D: 100, aw: 2 }); },
+      hint: "First find v and θ for a range of about 100 m, then set ψ so that sin ψ = −a T ÷ (2 v cos θ). Read the “Aim off” line in the readout.",
+      check: function () { var q = M3.snap(); if (Math.abs(q.D - 100) > 0.5 || Math.abs(q.aw - 2) > 0.05) return { ok: false, msg: 'Keep D = 100 m and a_w = 2.0 m/s².' }; var T = M.pwT(q.v3, q.e3), L = M.pw(q.v3, q.e3, q.psi, q.aw, T), miss = Math.hypot(L[0] - 100, L[1]); if (miss > 2) return { ok: false, msg: 'It lands at (' + f(L[0], 1) + ', ' + f(L[1], 1) + ') m: ' + f(miss, 1) + ' m from the target.' }; return { ok: true, msg: 'Miss distance ' + f(miss, 1) + ' m, with ψ = ' + f(q.psi, 1) + '°.' }; } },
+    { id: 'p7', group: 'Practical', kind: 'task', q: "In panel 3 set the wind to <b>zero</b> and the target to <b>150 m</b>. Land within 2 m of it with a time of flight <b>between 5.0 and 5.5 s</b>.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ aw: 2, D: 150 }); },
+      hint: "T = 2 v sin θ ÷ g gives the vertical speed (about 25.5 m/s for 5.2 s); the horizontal speed is 150 ÷ 5.2 = 28.8 m/s. Then v = 38.5 m/s and θ = 41.5°.",
+      check: function () { var q = M3.snap(); if (Math.abs(q.aw) > 0.01 || Math.abs(q.D - 150) > 0.5) return { ok: false, msg: 'Set a_w = 0 and D = 150 m.' }; var T = M.pwT(q.v3, q.e3), L = M.pw(q.v3, q.e3, q.psi, 0, T), miss = Math.hypot(L[0] - 150, L[1]); if (miss > 2) return { ok: false, msg: 'It lands ' + f(miss, 1) + ' m from the target.' }; if (T < 5 || T > 5.5) return { ok: false, msg: 'The time of flight is ' + f(T, 2) + ' s.' }; return { ok: true, msg: 'T = ' + f(T, 2) + ' s, miss ' + f(miss, 1) + ' m. The other angle for the same range gives a quite different time.' }; } },
+    { id: 'p8', group: 'Practical', kind: 'task', q: "In panel 4 change the two headings so that the aircraft <b>lose separation</b> (inside 5 NM and 1000 ft together at some time within 600 s). Leave the speeds as they are.",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "Make the heights equal (or within 305 m) by setting the climb rate and the height difference, and turn the headings so that the relative velocity is directed to A. In the plan view the blue line must cross the circle.",
+      check: function () { var q = M3.snap(); if (q.vA !== 250 || q.vB !== 230) return { ok: false, msg: 'Keep the speeds at 250 and 230 m/s.' }; var a = M.air(); if (a.loss === null) return { ok: false, msg: 'Separation is kept. The horizontal closest approach is ' + f(a.ch.d / 1000, 1) + ' km, with a vertical gap of ' + f(Math.abs(a.vzAt), 0) + ' m then.' }; return { ok: true, msg: 'Separation is lost from ' + f(a.loss, 0) + ' s; the closest approach is ' + f(a.c3.d / 1000, 2) + ' km.' }; } },
+    { id: 'p9', group: 'Practical', kind: 'task', q: "In panel 4 set up a <b>crossing in plan</b> (the horizontal closest approach under 3 km) that is <b>safe because of height</b>: the vertical gap at that moment must be more than 400 m.",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "Point the relative velocity at A (adjust the headings), then give B a large height difference so that its climb keeps it well above or below.",
+      check: function () { var a = M.air(); if (a.ch.d >= 3000) return { ok: false, msg: 'The horizontal closest approach is ' + f(a.ch.d / 1000, 2) + ' km; it must be under 3.' }; if (Math.abs(a.vzAt) <= 400) return { ok: false, msg: 'The vertical gap then is only ' + f(Math.abs(a.vzAt), 0) + ' m.' }; return { ok: true, msg: 'Horizontally ' + f(a.ch.d / 1000, 2) + ' km, but ' + f(Math.abs(a.vzAt), 0) + ' m apart vertically.' }; } },
+    { id: 'p10', group: 'Practical', kind: 'task', q: "In panel 5 use the <b>electron</b>, with v⊥ = 1.0 × 10⁶ m/s and no electric field. Set B so that the radius is <b>10 mm</b> (within 1 mm).",
+      setupLabel: 'Set up the simulation', setup: function () { go({ sp: 'e', vp: 1, Ef: 0 }); },
+      hint: "r = m v ÷ (e B), so B = m v ÷ (e r) = 0.57 mT.",
+      check: function () { var q = M3.snap(); if (q.sp !== 'e' || Math.abs(q.vp - 1) > 0.05 || q.Ef > 0) return { ok: false, msg: 'Use the electron, v⊥ = 1.0 and E = 0.' }; var m = M.mag(); if (Math.abs(m.rg0 * 1000 - 10) > 1) return { ok: false, msg: 'The radius is ' + f(m.rg0 * 1000, 2) + ' mm.' }; return { ok: true, msg: 'Radius ' + f(m.rg0 * 1000, 2) + ' mm with B = ' + f(q.Bf, 2) + ' mT.' }; } },
+    { id: 'p11', group: 'Practical', kind: 'task', q: "In panel 5 use the <b>proton</b> and set B so that its cyclotron frequency is <b>1.0 MHz</b> (within 3%).",
+      setupLabel: 'Set up the simulation', setup: function () { go({ sp: 'p' }); },
+      hint: "f = e B ÷ (2π m) = 15.2 MHz per tesla, so B = 65.6 mT.",
+      check: function () { var q = M3.snap(); if (q.sp !== 'p') return { ok: false, msg: 'Choose the proton.' }; var m = M.mag(); if (Math.abs(m.f / 1e6 - 1) > 0.03) return { ok: false, msg: 'The frequency is ' + f(m.f / 1e6, 3) + ' MHz.' }; return { ok: true, msg: 'f = ' + f(m.f / 1e6, 3) + ' MHz at B = ' + f(q.Bf, 1) + ' mT. The speed does not matter.' }; } },
+    { id: 'p12', group: 'Practical', kind: 'task', q: "In panel 5 set B and E so that the <b>drift speed E ÷ B is 2.0 × 10⁶ m/s</b> (within 0.05 × 10⁶), with B between 1 and 5 mT.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ sp: 'p', Bf: 1, Ef: 0 }); },
+      hint: "E = (E ÷ B) × B: for B = 2.0 mT, E = 4.0 kV/m.",
+      check: function () { var q = M3.snap(); if (q.Bf < 0.99 || q.Bf > 5.01) return { ok: false, msg: 'B must be between 1 and 5 mT (now ' + f(q.Bf, 2) + ').' }; var m = M.mag(); if (Math.abs(m.drift / 1e6 - 2) > 0.05) return { ok: false, msg: 'The drift speed is ' + f(m.drift / 1e6, 3) + ' × 10⁶ m/s.' }; return { ok: true, msg: 'Drift speed ' + f(m.drift / 1e6, 3) + ' × 10⁶ m/s, the same for every particle.' }; } },
+    { id: 'p13', group: 'Practical', kind: 'task', q: "In panel 5 use the <b>electron</b> with B = 1.0 mT and E = 0. Set v∥ so that the pitch is <b>50 mm</b> (within 5%).",
+      setupLabel: 'Set up the simulation', setup: function () { go({ sp: 'e', Bf: 1, Ef: 0, vz: 0.2 }); },
+      hint: "Pitch = v∥ T and T = 35.7 ns, so v∥ = 1.4 × 10⁶ m/s.",
+      check: function () { var q = M3.snap(); if (q.sp !== 'e' || Math.abs(q.Bf - 1) > 0.02 || q.Ef > 0) return { ok: false, msg: 'Use the electron, B = 1.0 mT and E = 0.' }; var m = M.mag(); if (Math.abs(m.pitch * 1000 / 50 - 1) > 0.05) return { ok: false, msg: 'The pitch is ' + f(m.pitch * 1000, 1) + ' mm.' }; return { ok: true, msg: 'Pitch ' + f(m.pitch * 1000, 1) + ' mm, radius ' + f(m.rg0 * 1000, 2) + ' mm.' }; } }
+  ];
+  window.M3P = (window.M3P || []).concat(P);
+})();
+
+</script>
+<script>
+(function () {
+  'use strict';
+  var A = window.Atlas;
+  A.top('mo3', [['simulate', 'Simulate'], ['theory', 'Theory'], ['formulae', 'Formulae'], ['practice', 'Practice']]);
+  A.quiz(document.getElementById('quiz'), { module: 'mo3', problems: window.M3P });
+})();
+</script>
+</body></html>

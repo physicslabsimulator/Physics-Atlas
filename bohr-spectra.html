@@ -1,0 +1,1220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hydrogen-like Spectra</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="atlas.css">
+<style>
+.top { margin: 22px 0 18px; }
+.kicker { margin: 0 0 4px; font: 600 12px/1.4 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--disc); }
+h1 { margin: 0; font-family: var(--font-display); font-stretch: 85%; font-weight: 700; font-size: clamp(30px, 4.6vw, 46px); line-height: 1.05; letter-spacing: -0.01em; text-wrap: balance; }
+.lede { margin: 8px 0 0; max-width: 64ch; color: var(--ink-2); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 980px) {
+  .layout { grid-template-columns: 340px minmax(0, 1fr); align-items: start; }
+  .controls { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto; }
+}
+.stack { display: grid; gap: 16px; min-width: 0; }
+.duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 16px; }
+.duo > * { min-width: 0; }
+.field { display: grid; gap: 6px; margin-bottom: 18px; }
+.field > label, .field > .lab { font-weight: 500; font-size: 14px; }
+.field .seg { width: 100%; }
+.field .seg button { flex: 1 1 0; }
+.hint { font-size: 12.5px; color: var(--ink-2); margin: 0; }
+select { width: 100%; font: 500 14px/1.3 var(--font-body); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+
+.iongrid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.ion { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; min-height: 50px; padding: 4px 2px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 15px/1.2 var(--font-body); }
+.ion small { font: 400 10.5px var(--font-mono); color: var(--ink-2); }
+.ion[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); box-shadow: 0 0 0 1px var(--disc); }
+.ion:focus-visible, .pb:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.vrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; }
+.num { display: inline-flex; align-items: baseline; gap: 6px; }
+.num input { width: 92px; text-align: right; font: 500 14px/1.2 var(--font-mono); padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.num .unit { font: 400 13px var(--font-mono); color: var(--ink-2); }
+.slider { -webkit-appearance: none; appearance: none; grid-column: 1 / -1; width: 100%; height: 26px; background: transparent; margin: 0; cursor: pointer; display: block; }
+.slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; border-radius: 4px; }
+.vpre { display: flex; flex-wrap: wrap; gap: 6px; }
+.pb { flex: 1 1 74px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 4px; min-height: 48px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px/1.2 var(--font-body); }
+.pb small { font: 500 11.5px var(--font-mono); color: var(--ink-2); }
+.pb[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pb.special { border-style: dashed; }
+.power { width: 100%; min-height: 46px; font-size: 15px; }
+.power[aria-pressed="true"] { background: var(--ok); border-color: var(--ok); color: #fff; }
+:root[data-theme="dark"] .power[aria-pressed="true"] { color: #04140c; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .power[aria-pressed="true"] { color: #04140c; } }
+
+.statusline { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin-bottom: 10px; }
+.chip { display: inline-flex; align-items: center; gap: 7px; padding: 2px 10px; border: 1px solid currentColor; border-radius: 999px; font: 600 12.5px/1.7 var(--font-body); white-space: nowrap; color: var(--ink-2); }
+.chip::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.chip.ok { color: var(--ok); }
+.chip.warn { color: var(--vr); }
+.statustext { flex: 1 1 280px; min-width: 0; margin: 0; color: var(--ink-2); font-size: 14px; }
+.benchwrap { background: #070C10; border-radius: 10px; overflow-x: auto; border: 1px solid #1c2a33; }
+.benchwrap svg { display: block; width: 100%; min-width: 640px; height: auto; }
+#spec { width: 100%; min-width: 0; cursor: crosshair; }
+#spec svg { display: block; }
+.legendrow { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 8px 0 0; font-size: 13px; color: var(--ink-2); }
+.legendrow b { color: var(--ink); font-weight: 600; }
+svg text { font-family: var(--font-mono); }
+.kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 0 24px; margin: 0; }
+.kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.kv dt { color: var(--ink-2); }
+.kv dd { margin: 0; font: 500 14px var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; border: 1px solid rgba(128,128,128,0.5); }
+.selbox h3 { margin: 0 0 6px; font: 700 20px/1.2 var(--font-display); font-stretch: 90%; }
+tr.pick { cursor: pointer; }
+tr.pick:hover td { background: var(--panel-2); }
+tr.pick.sel td { background: var(--accent-soft); }
+td.empty { text-align: left; white-space: normal; color: var(--ink-2); font-family: var(--font-body); }
+.exp { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.exp li { padding-top: 14px; border-top: 1px solid var(--line); }
+.exp li:first-child { padding-top: 0; border-top: 0; }
+.exp p { margin: 0 0 4px; }
+.tablewrap table { min-width: 560px; }
+.linewrap { max-height: 460px; overflow: auto; }
+.linewrap thead th { position: sticky; top: 0; z-index: 1; }
+.swipe { display: none; }
+@media (max-width: 760px) { .swipe { display: block; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="simulate" class="at-sec" style="margin-top:0">
+  <header class="top">
+    <p class="kicker">Modern physics · Atoms · Bohr model</p>
+    <h1>Hydrogen-like Spectra</h1>
+    <p class="lede">Choose any one-electron ion, pick a voltage, and watch the discharge tube switch on. Its light is split by a prism and every line is traced back to a jump between Bohr levels.</p>
+  </header>
+
+  <div class="layout">
+    <aside class="panel controls" aria-label="Controls">
+      <p class="eyebrow">Experiment</p>
+
+      <div class="field">
+        <span class="lab" id="lab-mode">What do you want to see?</span>
+        <div class="seg" role="group" aria-labelledby="lab-mode">
+          <button type="button" data-mode="em" aria-pressed="true">Emission</button>
+          <button type="button" data-mode="abs" aria-pressed="false">Absorption</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="lab" id="lab-ion">Gas in the tube</span>
+        <div class="iongrid" id="iongrid" role="group" aria-labelledby="lab-ion"></div>
+        <p class="hint" id="ionhint"></p>
+      </div>
+
+      <div id="emctl">
+        <div class="field">
+          <label for="in-v">Voltage across the tube</label>
+          <div class="vrow">
+            <span class="hint">Electrons gain e × V of energy</span>
+            <div class="num"><input id="in-v" type="text" inputmode="decimal" autocomplete="off"><span class="unit">V</span></div>
+            <input id="sl-v" class="slider" type="range" min="0" max="2000" step="1" aria-label="Tube voltage slider">
+          </div>
+        </div>
+        <div class="field">
+          <span class="lab" id="lab-pre">Click a voltage</span>
+          <div class="vpre" id="vpre" role="group" aria-labelledby="lab-pre"></div>
+          <p class="hint">Each button is the smallest voltage that excites the ion to that level.</p>
+        </div>
+      </div>
+
+      <div id="abctl" hidden>
+        <div class="field">
+          <label for="n0sel">Gas is initially in level</label>
+          <select id="n0sel">
+            <option value="1">n = 1, cold gas (ground state)</option>
+            <option value="2">n = 2, hot gas</option>
+            <option value="3">n = 3</option>
+            <option value="4">n = 4</option>
+          </select>
+          <p class="hint">White light passes through the gas. Only photons that lift an electron from this level are absorbed.</p>
+        </div>
+      </div>
+
+      <div class="field">
+        <button id="power" class="btn power" type="button" aria-pressed="false">Switch on</button>
+      </div>
+
+      <p class="eyebrow">Viewing options</p>
+      <div class="field">
+        <label for="isosel">Series shown</label>
+        <select id="isosel">
+          <option value="0">All series together</option>
+          <option value="1">Lyman (jumps to n = 1)</option>
+          <option value="2">Balmer (to n = 2)</option>
+          <option value="3">Paschen (to n = 3)</option>
+          <option value="4">Brackett (to n = 4)</option>
+          <option value="5">Pfund (to n = 5)</option>
+          <option value="6">Humphreys (to n = 6)</option>
+          <option value="7">Higher series (to n ≥ 7)</option>
+        </select>
+        <p class="hint">A real tube emits every series at once. Isolating one is a teaching aid.</p>
+      </div>
+      <div class="field">
+        <label for="rot">Prism angle</label>
+        <div class="vrow">
+          <span class="hint" id="rothint"></span>
+          <button id="mindev" class="btn" type="button">Minimum deviation</button>
+          <input id="rot" class="slider" type="range" min="-40" max="80" step="0.1" aria-label="Prism rotation in degrees">
+        </div>
+      </div>
+      <div class="field">
+        <label for="ksel">Dispersion of the prism</label>
+        <select id="ksel">
+          <option value="1">Real flint glass (×1)</option>
+          <option value="3">Exaggerated ×3</option>
+          <option value="6" selected>Exaggerated ×6</option>
+          <option value="10">Exaggerated ×10</option>
+        </select>
+        <p class="hint">Real glass spreads the colours only a few degrees, so the diagram can exaggerate it.</p>
+      </div>
+    </aside>
+
+    <div class="stack">
+      <section class="panel" aria-labelledby="h-bench">
+        <div class="ph"><h2 id="h-bench" class="eyebrow">Discharge tube, prism and screen</h2></div>
+        <div class="statusline">
+          <span id="chip" class="chip">Tube off</span>
+          <p class="statustext" id="statustext"></p>
+        </div>
+        <div class="benchwrap"><div id="bench" role="img" aria-label="Discharge tube, slit, lens, prism and screen"></div></div>
+        <p class="note" id="benchnote"></p>
+        <p class="note swipe">On a phone, swipe the picture sideways to follow the light to the prism and screen.</p>
+      </section>
+
+      <section class="panel" aria-labelledby="h-spec">
+        <div class="ph"><h2 id="h-spec" class="eyebrow">The spectrum on the screen</h2></div>
+        <div id="spec" role="img" aria-label="Spectrum seen on the screen and on an even wavelength scale"></div>
+        <p class="legendrow" id="specinfo"></p>
+        <p class="note">Click a line to look at it. The upper strip is what the prism shows: red lines are crowded together and violet ones are spread out. The lower strip has an even wavelength scale. Lines in the shaded ultraviolet and infrared zones cannot be seen.</p>
+      </section>
+
+      <div class="duo">
+        <section class="panel" aria-labelledby="h-lev">
+          <div class="ph"><h2 id="h-lev" class="eyebrow">Energy levels</h2></div>
+          <div id="elev" role="img" aria-label="Energy level diagram with transitions"></div>
+          <p class="note">Spacing is compressed, as in textbook diagrams. Bright arrows are jumps that the current voltage allows. Faint ones are not reached yet.</p>
+        </section>
+        <section class="panel" aria-labelledby="h-info">
+          <div class="ph"><h2 id="h-info" class="eyebrow">Selected line and ion facts</h2></div>
+          <div class="selbox" id="selbox"></div>
+          <h3 class="eyebrow" style="margin:16px 0 4px" id="h-facts">This ion</h3>
+          <dl class="kv" id="facts"></dl>
+        </section>
+      </div>
+
+      <section class="panel" aria-labelledby="h-tab">
+        <div class="ph">
+          <h2 id="h-tab" class="eyebrow">Line table</h2>
+          <button id="visonly" class="btn" type="button" aria-pressed="false">Visible lines only</button>
+        </div>
+        <div class="tablewrap linewrap">
+          <table>
+            <thead><tr><th>Series</th><th>Jump</th><th>Wavelength</th><th>Photon energy</th><th>Region</th></tr></thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+        <p class="note" id="tabnote"></p>
+      </section>
+
+      <section class="panel" aria-labelledby="h-exp">
+        <div class="ph"><h2 id="h-exp" class="eyebrow">Guided experiments</h2></div>
+        <ol class="exp">
+          <li>
+            <p><strong>Hydrogen, step by step.</strong> Select H and click n = 2, then n = 3, 4 and 5.</p>
+            <details><summary>What you should see</summary><p>At 10.2 V only the ultraviolet Lyman α line (121.5 nm) is made and the tube looks almost dark. At 12.09 V the red Hα line (656 nm) appears. Each higher voltage adds a bluer Balmer line, then more Paschen and Lyman lines.</p></details>
+          </li>
+          <li>
+            <p><strong>Count the lines.</strong> For hydrogen at n = 4, count the rows in the table.</p>
+            <details><summary>What you should see</summary><p>Six lines, which is N(N − 1)/2 for N = 4: three Lyman, two Balmer and one Paschen. Only two of them are visible.</p></details>
+          </li>
+          <li>
+            <p><strong>He⁺ against H.</strong> Choose He⁺ and compare the Balmer-like lines with hydrogen's.</p>
+            <details><summary>What you should see</summary><p>Every He⁺ wavelength is one quarter of the hydrogen one for the same jump, because λ ∝ 1/Z². The voltages are four times higher. Jumps to n = 4 from even n lie almost on the Balmer lines (the Pickering series).</p></details>
+          </li>
+          <li>
+            <p><strong>Go to heavier ions.</strong> Select Li²⁺, Be³⁺ and C⁵⁺ in turn and press the First visible line button.</p>
+            <details><summary>What you should see</summary><p>The lowest series move far into the ultraviolet and X-rays. The visible lines come from jumps between higher and higher levels, so a higher voltage is needed to reach them.</p></details>
+          </li>
+          <li>
+            <p><strong>Absorption.</strong> Switch to Absorption, choose H, and compare cold gas (n = 1) with hot gas (n = 2).</p>
+            <details><summary>What you should see</summary><p>Cold hydrogen absorbs only Lyman lines, all in the ultraviolet, so the visible spectrum stays continuous. In hot gas the electrons start in n = 2 and the dark Balmer lines appear, like the Fraunhofer lines in sunlight.</p></details>
+          </li>
+        </ol>
+      </section>
+    </div>
+  </div>
+</section>
+
+<section id="theory" class="at-sec">
+  <div class="at-sec-h"><h2>Theory</h2><span>Bohr's postulates to the lines of any one-electron ion</span></div>
+  <div class="panel theory"><div class="col">
+    <h3>1. Bohr's postulates</h3>
+    <p>Rutherford's atom has an electron circling a nucleus, but classical physics says such an electron should radiate and spiral in. Bohr (1913) kept the circular orbits and added three rules for a nucleus of charge +Ze with one electron:</p>
+    <ul>
+      <li>The electron moves only in certain <b>stationary orbits</b> and does not radiate there.</li>
+      <li>The allowed orbits are those in which the angular momentum is a whole multiple of h/2π.</li>
+      <li>The atom emits or absorbs radiation only when the electron jumps between orbits, with a photon of energy equal to the difference in energy of the two orbits.</li>
+    </ul>
+    <div class="eq key">m v r = n <span class="fr"><span>h</span><span>2π</span></span>, n = 1, 2, 3, …<br>h f = E<sub>i</sub> − E<sub>f</sub></div>
+
+    <h3>2. Radius and speed of the n-th orbit</h3>
+    <p>The Coulomb force supplies the centripetal force:</p>
+    <div class="eq"><span class="fr"><span>m v²</span><span>r</span></span> = <span class="fr"><span>1</span><span>4πε₀</span></span> <span class="fr"><span>Z e²</span><span>r²</span></span> ⟹ m v² r = <span class="fr"><span>Z e²</span><span>4πε₀</span></span> (1)</div>
+    <p>Divide equation (1) by the quantum condition m v r = nh/2π to get the speed, then use it in the quantum condition to get the radius:</p>
+    <div class="eq">v<sub>n</sub> = <span class="fr"><span>Z e²</span><span>2ε₀ n h</span></span> = <span class="fr"><span>Z</span><span>n</span></span> (2.19 × 10⁶ m s⁻¹)</div>
+    <div class="eq key">r<sub>n</sub> = <span class="fr"><span>n² ε₀ h²</span><span>π m Z e²</span></span> = <span class="fr"><span>n²</span><span>Z</span></span> a₀, a₀ = 0.529 Å = 52.9 pm</div>
+    <p>The orbit radius grows as n² and shrinks as 1/Z. The speed in the first orbit of hydrogen is only c/137.</p>
+
+    <h3>3. Energy of the n-th level</h3>
+    <p>The kinetic energy is half the size of the potential energy, with the opposite sign, so</p>
+    <div class="eq">K = <span class="fr"><span>Z e²</span><span>8πε₀ r</span></span>, U = −<span class="fr"><span>Z e²</span><span>4πε₀ r</span></span>, E = K + U = −<span class="fr"><span>Z e²</span><span>8πε₀ r</span></span></div>
+    <p>Put r = r<sub>n</sub> from section 2:</p>
+    <div class="eq key">E<sub>n</sub> = −<span class="fr"><span>m e⁴</span><span>8 ε₀² h²</span></span> <span class="fr"><span>Z²</span><span>n²</span></span> = −13.6 <span class="fr"><span>Z²</span><span>n²</span></span> eV</div>
+    <p>The energy is negative because the electron is bound. The ground state (n = 1) has the lowest energy, −13.6 Z² eV. The energy needed to remove the electron completely is the <b>ionisation energy</b>, 13.6 Z² eV.</p>
+
+    <h3>4. The spectral lines</h3>
+    <p>When the electron jumps from n₂ to n₁ (n₂ &gt; n₁), a photon is emitted with</p>
+    <div class="eq">h f = E<sub>n₂</sub> − E<sub>n₁</sub> = 13.6 Z² <span class="fr"><span>1</span><span>n₁²</span></span> − <span class="fr"><span>1</span><span>n₂²</span></span> eV</div>
+    <p>Dividing by hc gives the wavelength:</p>
+    <div class="eq key"><span class="fr"><span>1</span><span>λ</span></span> = R Z² (<span class="fr"><span>1</span><span>n₁²</span></span> − <span class="fr"><span>1</span><span>n₂²</span></span>), R = <span class="fr"><span>m e⁴</span><span>8 ε₀² h³ c</span></span> = 1.097 × 10⁷ m⁻¹</div>
+    <p>R is the Rydberg constant. Bohr's value agreed with the measured one to a fraction of a percent. A handy form is λ (nm) = 1240 / E (eV).</p>
+
+    <h3>5. The series</h3>
+    <p>All jumps that end on the same lower level n₁ form a series. The first line has n₂ = n₁ + 1 and the series limit has n₂ → ∞, where λ<sub>limit</sub> = n₁²/(R Z²). For hydrogen:</p>
+    <div class="tablewrap" style="margin:8px 0"><table style="min-width:520px">
+      <thead><tr><th>Series</th><th>n₁</th><th>Region</th><th>First line</th><th>Limit</th></tr></thead>
+      <tbody>
+        <tr><td>Lyman</td><td>1</td><td>ultraviolet</td><td>121.5 nm</td><td>91.1 nm</td></tr>
+        <tr><td>Balmer</td><td>2</td><td>visible and near UV</td><td>656.1 nm</td><td>364.6 nm</td></tr>
+        <tr><td>Paschen</td><td>3</td><td>infrared</td><td>1875 nm</td><td>820 nm</td></tr>
+        <tr><td>Brackett</td><td>4</td><td>infrared</td><td>4051 nm</td><td>1458 nm</td></tr>
+        <tr><td>Pfund</td><td>5</td><td>far infrared</td><td>7458 nm</td><td>2279 nm</td></tr>
+        <tr><td>Humphreys</td><td>6</td><td>far infrared</td><td>12 370 nm</td><td>3282 nm</td></tr>
+      </tbody>
+    </table></div>
+    <p>Only the Balmer series lies mostly in the visible range (380 nm to 750 nm), which is why it was the first to be found. Wavelengths here are in vacuum; in air they are about 0.03% shorter.</p>
+
+    <h3>6. Other hydrogen-like ions</h3>
+    <p>He⁺, Li²⁺, Be³⁺ and so on have one electron, so the same derivation holds with the nuclear charge Z in place of 1. Compared with hydrogen, for the same jump:</p>
+    <ul>
+      <li>Energies are Z² times larger, so wavelengths are Z² times shorter: λ<sub>ion</sub> = λ<sub>H</sub>/Z².</li>
+      <li>Orbits are Z times smaller and the electron is Z times faster.</li>
+      <li>The lowest series move into the extreme ultraviolet and X-rays. To get visible light, the jump must be between high levels, with n₁ roughly of the order of Z or more.</li>
+    </ul>
+    <p>For He⁺ (Z = 2), the lines that end on n₁ = 4 are the <b>Pickering series</b>. The even-n₂ lines have 1/λ = 4R(1/16 − 1/n₂²) = R(1/4 − 1/(n₂/2)²), which are almost exactly the Balmer lines of hydrogen. This confused astronomers into thinking they had found hydrogen in stars, until Bohr's theory explained it.</p>
+
+    <h3>7. Exciting the gas in a discharge tube</h3>
+    <p>In the tube a voltage V accelerates electrons, giving each kinetic energy eV. An electron can excite an ion from the ground state to level n only if it carries at least the energy gap:</p>
+    <div class="eq key">eV ≥ E<sub>n</sub> − E<sub>1</sub> = 13.6 Z² (1 − <span class="fr"><span>1</span><span>n²</span></span>) eV</div>
+    <ul>
+      <li>The smallest voltage that excites anything is 10.2 Z² volts (n = 2).</li>
+      <li>At 13.6 Z² volts the ion can be ionised.</li>
+      <li>If the ions are excited up to level N, any jump between the populated levels can happen, so the number of different lines is N(N − 1)/2.</li>
+    </ul>
+    <p>An electron that has too little energy simply bounces off, because the energy of the atom cannot change by part of a gap. Electrons with more energy than a gap keep the excess as kinetic energy. This is the idea of the Franck–Hertz experiment.</p>
+    <div class="callout"><b>Example.</b> Hydrogen at 12.1 V: N = 3 is reached (12.09 V needed), so 3 lines are made: Lyman α (121.5 nm), Lyman β (102.5 nm) and Hα (656 nm). Only Hα is visible, red.</div>
+
+    <h3>8. Absorption lines</h3>
+    <p>White light contains all wavelengths. A gas absorbs only photons whose energy equals a gap that starts from the level the electrons are in. Cold gas is nearly all in n = 1, so it absorbs only the Lyman series. Hot gas has electrons in n = 2 and shows the Balmer lines as dark lines. The absorbed wavelengths are the same as those emitted, which is why the dark lines of the Sun's spectrum (Fraunhofer lines) identify the elements in its atmosphere.</p>
+
+    <h3>9. The prism</h3>
+    <p>The refractive index of glass is larger for shorter wavelengths. A good empirical fit is the Cauchy formula n = A + B/λ². Blue light is therefore bent more than red. For a prism of angle A at minimum deviation δ<sub>m</sub>,</p>
+    <div class="eq">n = <span class="fr"><span>sin ((A + δ<sub>m</sub>)/2)</span><span>sin (A/2)</span></span></div>
+    <p>Because the spacing of colours is not uniform, a prism spectrum is stretched at the violet end and crowded at the red end, unlike a diffraction grating, whose lines are spaced evenly in wavelength. The simulation traces each wavelength through the prism by applying Snell's law at both faces.</p>
+
+    <h3>10. Limits of Bohr's model</h3>
+    <ul>
+      <li>It gives the right wavelengths for one-electron ions but fails for atoms with two or more electrons.</li>
+      <li>It cannot explain line intensities, fine structure, or splitting in magnetic fields.</li>
+      <li>The nucleus is not infinitely heavy. A correction replaces R by R<sub>M</sub> = R<sub>∞</sub>/(1 + m/M), which makes heavy hydrogen (deuterium) lines about 0.03% shorter than those of ordinary hydrogen.</li>
+      <li>The picture of definite orbits is replaced by wave functions in the Schrödinger model, which keeps Bohr's energy levels.</li>
+    </ul>
+  </div></div>
+</section>
+
+<section id="formulae" class="at-sec">
+  <div class="at-sec-h"><h2>Formula sheet</h2><span>Z is the atomic number, n the level number</span></div>
+  <div class="panel" style="padding:0">
+    <div class="tablewrap" style="margin:0;border:0">
+      <table class="fsheet">
+        <thead><tr><th>Physical quantity</th><th>Formula</th></tr></thead>
+        <tbody>
+          <tr class="grp"><td colspan="2">Constants</td></tr>
+          <tr><td>Rydberg constant</td><td>R = 1.097 × 10⁷ m⁻¹</td></tr>
+          <tr><td>Rydberg energy<small>ionisation energy of H</small></td><td>13.6 eV = 2.18 × 10⁻¹⁸ J</td></tr>
+          <tr><td>Bohr radius</td><td>a₀ = 0.529 Å = 52.9 pm</td></tr>
+          <tr><td>Photon energy and wavelength</td><td>E (eV) = 1240 / λ (nm)</td></tr>
+          <tr class="grp"><td colspan="2">Bohr model</td></tr>
+          <tr><td>Quantum condition</td><td>m v r = n h / 2π</td></tr>
+          <tr><td>Frequency condition</td><td>h f = E<sub>i</sub> − E<sub>f</sub></td></tr>
+          <tr><td>Radius of orbit n</td><td>r<sub>n</sub> = (n²/Z) a₀ = 0.529 n²/Z Å</td></tr>
+          <tr><td>Speed in orbit n</td><td>v<sub>n</sub> = (Z/n) × 2.19 × 10⁶ m s⁻¹</td></tr>
+          <tr><td>Time period in orbit n</td><td>T<sub>n</sub> ∝ n³/Z²</td></tr>
+          <tr><td>Kinetic, potential and total energy</td><td>K = +13.6 Z²/n² eV<br>U = −27.2 Z²/n² eV<br>E<sub>n</sub> = −13.6 Z²/n² eV</td></tr>
+          <tr><td>Ionisation energy of ion Z</td><td>13.6 Z² eV</td></tr>
+          <tr class="grp"><td colspan="2">Spectral lines</td></tr>
+          <tr><td>Wavelength of the jump n₂ → n₁</td><td>1/λ = R Z² (1/n₁² − 1/n₂²)</td></tr>
+          <tr><td>Photon energy of the jump</td><td>E = 13.6 Z² (1/n₁² − 1/n₂²) eV</td></tr>
+          <tr><td>Frequency</td><td>f = c/λ = E/h</td></tr>
+          <tr><td>First line of a series</td><td>n₂ = n₁ + 1</td></tr>
+          <tr><td>Series limit</td><td>λ<sub>limit</sub> = n₁² / (R Z²)</td></tr>
+          <tr><td>Series names</td><td>n₁ = 1 Lyman (UV), 2 Balmer (visible), 3 Paschen, 4 Brackett, 5 Pfund, 6 Humphreys (IR)</td></tr>
+          <tr><td>Scaling with Z</td><td>λ<sub>ion</sub> = λ<sub>H</sub> / Z² for the same jump</td></tr>
+          <tr class="grp"><td colspan="2">Excitation in a discharge tube</td></tr>
+          <tr><td>Energy of an electron</td><td>K = eV</td></tr>
+          <tr><td>Condition to excite to level n</td><td>eV ≥ 13.6 Z² (1 − 1/n²) eV</td></tr>
+          <tr><td>Lowest excitation voltage</td><td>V = 10.2 Z² volt</td></tr>
+          <tr><td>Ionisation voltage</td><td>V = 13.6 Z² volt</td></tr>
+          <tr><td>Number of lines from level N</td><td>N (N − 1) / 2</td></tr>
+          <tr class="grp"><td colspan="2">Prism and detail</td></tr>
+          <tr><td>Cauchy relation</td><td>n = A + B/λ²</td></tr>
+          <tr><td>Minimum deviation</td><td>n = sin((A + δ<sub>m</sub>)/2) / sin(A/2)</td></tr>
+          <tr><td>Reduced mass correction</td><td>R<sub>M</sub> = R<sub>∞</sub> / (1 + m/M)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="practice" class="at-sec">
+  <div class="at-sec-h"><h2>Practice</h2><span>Work them out, click the answer, or set the tube above</span></div>
+  <div class="panel"><div id="quiz"></div></div>
+</section>
+
+</div>
+
+<script src="atlas.js"></script>
+<script>
+(function () {
+  'use strict';
+  var MINUS = '−', THIN = ' ';
+  function $(sel, root) { return (root || document).querySelector(sel); }
+  function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+  function clamp(x, a, b) { return Math.min(b, Math.max(a, x)); }
+  function num(t) { return parseFloat(String(t).replace(',', '.').replace(/−/g, '-')); }
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- physics ---------- */
+  var R = 1.0973731568160e7, E0 = 13.605693123, HC = 1239.84198, A0PM = 52.9177;
+  var SYM = ['H', 'He', 'Li', 'Be', 'B', 'C', 'N', 'O', 'F', 'Ne'];
+  var SUPD = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+  function supNum(n) { return String(n).split('').map(function (c) { return SUPD.charAt(+c); }).join(''); }
+  function ionName(Z) { var c = Z - 1; return SYM[Z - 1] + (c === 0 ? '' : (c === 1 ? '⁺' : supNum(c) + '⁺')); }
+  function nCap(Z) { return Math.min(33, Math.max(12, 3 * Z + 3)); }
+  function thr(Z, n) { return E0 * Z * Z * (1 - 1 / (n * n)); }
+  function eion(Z) { return E0 * Z * Z; }
+  function nmaxFor(Z, V) {
+    var m = 1, n, cap = nCap(Z);
+    for (n = 2; n <= cap; n++) { if (thr(Z, n) <= V + 1e-9) m = n; else break; }
+    return m;
+  }
+  function mk(Z, n1, n2) {
+    var d = 1 / (n1 * n1) - 1 / (n2 * n2), lam = 1e9 / (R * Z * Z * d);
+    return { n1: n1, n2: n2, lam: lam, E: HC / lam, I: 1 / (n2 * n2 * n2) / Math.sqrt(n1), vis: lam >= 380 && lam <= 750 };
+  }
+  function lineList(Z, V, mode, n0) {
+    var out = [], n1, n2, cap = nCap(Z);
+    if (mode === 'em') {
+      var nm = nmaxFor(Z, V);
+      for (n2 = 2; n2 <= nm; n2++) for (n1 = 1; n1 < n2; n1++) out.push(mk(Z, n1, n2));
+    } else {
+      for (n2 = n0 + 1; n2 <= cap; n2++) {
+        var l = mk(Z, n0, n2);
+        l.I = Math.min(0.95, 0.95 * Math.pow((n0 + 1) / n2, 1.5));
+        out.push(l);
+      }
+    }
+    return out;
+  }
+  function firstVisibleV(Z) {
+    var n2, n1, cap = nCap(Z);
+    for (n2 = 2; n2 <= cap; n2++) for (n1 = 1; n1 < n2; n1++) if (mk(Z, n1, n2).vis) return thr(Z, n2);
+    return null;
+  }
+  function sName(Z, n1) {
+    if (Z === 2 && n1 === 4) return 'Pickering';
+    return ['Lyman', 'Balmer', 'Paschen', 'Brackett', 'Pfund', 'Humphreys'][n1 - 1] || ('n₁ = ' + n1);
+  }
+  function region(l) { return l < 10 ? 'X-ray' : l < 380 ? 'Ultraviolet' : l <= 750 ? 'Visible' : 'Infrared'; }
+  function colourName(l) {
+    return l < 450 ? 'violet' : l < 495 ? 'blue' : l < 570 ? 'green' : l < 590 ? 'yellow' : l < 620 ? 'orange' : 'red';
+  }
+  function rgbOf(l) {
+    var r, g, b, f;
+    if (l < 380 || l > 750) return [138, 130, 160];
+    if (l < 440) { r = -(l - 440) / 60; g = 0; b = 1; }
+    else if (l < 490) { r = 0; g = (l - 440) / 50; b = 1; }
+    else if (l < 510) { r = 0; g = 1; b = -(l - 510) / 20; }
+    else if (l < 580) { r = (l - 510) / 70; g = 1; b = 0; }
+    else if (l < 645) { r = 1; g = -(l - 645) / 65; b = 0; }
+    else { r = 1; g = 0; b = 0; }
+    if (l < 420) f = 0.3 + 0.7 * (l - 380) / 40; else if (l <= 700) f = 1; else f = 0.3 + 0.7 * (750 - l) / 50;
+    return [r, g, b].map(function (c) { return Math.round(255 * Math.pow(c * f, 0.8)); });
+  }
+  function hex(c) { return '#' + c.map(function (x) { return ('0' + clamp(x, 0, 255).toString(16)).slice(-2); }).join(''); }
+  function lamCol(l) { return hex(rgbOf(l)); }
+  function fmtLam(l) {
+    if (l >= 10000) return (l / 1000).toFixed(1) + THIN + 'µm';
+    if (l >= 1000) return l.toFixed(0) + THIN + 'nm';
+    if (l >= 100) return l.toFixed(1) + THIN + 'nm';
+    return l.toFixed(2) + THIN + 'nm';
+  }
+  function fmtV(v) { return v < 100 ? v.toFixed(2) : v < 1000 ? v.toFixed(1) : v.toFixed(0); }
+  function fmtE(e) { var a = Math.abs(e); return (e < 0 ? MINUS : '') + (a < 100 ? a.toFixed(2) : a < 1000 ? a.toFixed(1) : a.toFixed(0)); }
+  function fmtF(f) { var e = Math.floor(Math.log10(f)); return (f / Math.pow(10, e)).toFixed(3) + ' × 10' + supNum(e) + ' Hz'; }
+
+  /* ---------- state ---------- */
+  var s = { mode: 'em', Z: 1, V: 12.75, on: false, n0: 1, iso: 0, k: 6, rot: 0, sel: null, visOnly: false };
+
+  /* ---------- prism ray tracing ---------- */
+  var SIDE = 150, BEAMY = 130, PCX = 470, PCY = BEAMY + SIDE / Math.sqrt(3) / 4, DSCR = 250, SLEN = 210;
+  var GA = 1.5941, GB = 0.008916;
+  function nOf(lam) {
+    var L = lam / 1000, n = GA + GB / (L * L), nr = GA + GB / 0.3025;
+    return nr + s.k * (n - nr);
+  }
+  function prism() {
+    var rho = SIDE / Math.sqrt(3), th = s.rot * Math.PI / 180, c = Math.cos(th), sn = Math.sin(th);
+    var base = [[0, -rho], [-SIDE / 2, rho / 2], [SIDE / 2, rho / 2]];
+    var V = base.map(function (p) { return [PCX + p[0] * c - p[1] * sn, PCY + p[0] * sn + p[1] * c]; });
+    var edges = [], i;
+    for (i = 0; i < 3; i++) {
+      var a = V[i], b = V[(i + 1) % 3], ex = b[0] - a[0], ey = b[1] - a[1], len = Math.hypot(ex, ey);
+      var nx = ey / len, ny = -ex / len, mx = (a[0] + b[0]) / 2 - PCX, my = (a[1] + b[1]) / 2 - PCY;
+      if (nx * mx + ny * my < 0) { nx = -nx; ny = -ny; }
+      edges.push({ a: a, e: [ex, ey], n: [nx, ny] });
+    }
+    return { V: V, edges: edges };
+  }
+  function cross(ax, ay, bx, by) { return ax * by - ay * bx; }
+  function hitEdge(pr, P, d, sign) {
+    var best = null;
+    pr.edges.forEach(function (ed) {
+      var dn = d[0] * ed.n[0] + d[1] * ed.n[1];
+      if (sign < 0 ? dn >= -1e-9 : dn <= 1e-9) return;
+      var den = cross(d[0], d[1], ed.e[0], ed.e[1]);
+      if (Math.abs(den) < 1e-9) return;
+      var ax = ed.a[0] - P[0], ay = ed.a[1] - P[1];
+      var t = cross(ax, ay, ed.e[0], ed.e[1]) / den, u = cross(ax, ay, d[0], d[1]) / den;
+      if (t > 1e-6 && u >= 0 && u <= 1 && (!best || t < best.t)) best = { t: t, pt: [P[0] + t * d[0], P[1] + t * d[1]], nrm: ed.n };
+    });
+    return best;
+  }
+  function refr(d, nrm, n1, n2) {
+    var ci = -(d[0] * nrm[0] + d[1] * nrm[1]), eta = n1 / n2, k = 1 - eta * eta * (1 - ci * ci);
+    if (k < 0) return null;
+    var f = eta * ci - Math.sqrt(k);
+    return [eta * d[0] + f * nrm[0], eta * d[1] + f * nrm[1]];
+  }
+  function trace(lam, pr) {
+    var n = nOf(lam), d = [1, 0], h = hitEdge(pr, [260, BEAMY], d, -1);
+    if (!h) return null;
+    var d1 = refr(d, h.nrm, 1, n);
+    if (!d1) return null;
+    var h2 = hitEdge(pr, h.pt, d1, 1);
+    if (!h2) return null;
+    var d2 = refr(d1, [-h2.nrm[0], -h2.nrm[1]], n, 1);
+    if (!d2) return null;
+    return { E1: h.pt, E2: h2.pt, d: d2 };
+  }
+  function makeGeo() {
+    var pr = prism(), ref = trace(550, pr), C, dc;
+    if (ref) { dc = ref.d; C = [ref.E2[0] + DSCR * dc[0], ref.E2[1] + DSCR * dc[1]]; }
+    else { dc = [Math.cos(0.7), Math.sin(0.7)]; C = [PCX + 120 + DSCR * dc[0], PCY + DSCR * dc[1]]; }
+    return { pr: pr, ref: ref, C: C, dc: dc, p: [-dc[1], dc[0]], ok: !!ref };
+  }
+  function screenPt(lam, geo) {
+    var tr = trace(lam, geo.pr);
+    if (!tr) return null;
+    var P = tr.E2, d = tr.d, p = geo.p, C = geo.C;
+    var den = cross(d[0], d[1], p[0], p[1]);
+    if (Math.abs(den) < 1e-9) return null;
+    var cx = C[0] - P[0], cy = C[1] - P[1];
+    var t = cross(cx, cy, p[0], p[1]) / den, u = cross(cx, cy, d[0], d[1]) / den;
+    if (t < 0) return null;
+    return { u: u, E1: tr.E1, E2: tr.E2, S: [C[0] + u * p[0], C[1] + u * p[1]] };
+  }
+  function minDev() {
+    var keep = s.rot, best = null, bd = 1e9, r;
+    for (r = -40; r <= 80; r += 0.25) {
+      s.rot = r;
+      var tr = trace(550, prism());
+      if (!tr) continue;
+      var dev = Math.abs(Math.atan2(tr.d[1], tr.d[0]));
+      if (dev < bd) { bd = dev; best = r; }
+    }
+    s.rot = keep;
+    return best === null ? 24 : Math.round(best * 10) / 10;
+  }
+
+  /* ---------- derived data ---------- */
+  var D = null;
+  function isoOK(l) { return s.iso === 0 || (s.iso === 7 ? l.n1 >= 7 : l.n1 === s.iso); }
+  function derive() {
+    var all = lineList(s.Z, s.V, s.mode, s.n0), disp = all.filter(isoOK);
+    var vis = disp.filter(function (l) { return l.vis; });
+    var maxI = Math.max.apply(null, vis.map(function (l) { return l.I; }).concat([1e-12]));
+    var sumAll = 0, sumVis = 0, rs = 0, gs = 0, bs = 0;
+    disp.forEach(function (l) { sumAll += l.I; });
+    vis.forEach(function (l) { var c = rgbOf(l.lam); sumVis += l.I; rs += l.I * c[0]; gs += l.I * c[1]; bs += l.I * c[2]; });
+    var col = sumVis > 0 ? [rs / sumVis, gs / sumVis, bs / sumVis].map(Math.round) : [120, 90, 220];
+    var geo = makeGeo();
+    var sel = null;
+    if (s.sel) all.forEach(function (l) { if (l.n1 === s.sel.n1 && l.n2 === s.sel.n2) sel = l; });
+    return {
+      all: all, disp: disp, vis: vis, maxI: maxI, col: col, geo: geo, sel: sel,
+      nmax: s.mode === 'em' ? nmaxFor(s.Z, s.V) : null,
+      tubeAlpha: sumVis > 0 ? clamp(0.5 + 0.5 * Math.min(1, sumVis / sumAll * 2), 0, 1) : 0.0,
+      ionised: s.V >= eion(s.Z) - 1e-9,
+      uv: disp.filter(function (l) { return l.lam < 380; }).length,
+      ir: disp.filter(function (l) { return l.lam > 750; }).length
+    };
+  }
+  function relB(l) { return 0.3 + 0.7 * Math.sqrt(l.I / D.maxI); }
+
+  /* ---------- controls ---------- */
+  var grid = $('#iongrid');
+  grid.innerHTML = SYM.map(function (_, i) { return '<button type="button" class="ion" data-z="' + (i + 1) + '" aria-pressed="false" aria-label="' + ionName(i + 1) + ', atomic number ' + (i + 1) + '">' + ionName(i + 1) + '<small>Z = ' + (i + 1) + '</small></button>'; }).join('');
+  grid.addEventListener('click', function (e) {
+    var b = e.target.closest('.ion'); if (!b) return;
+    var nz = Number(b.dataset.z), oz = s.Z;
+    s.V = Math.ceil(s.V * (nz * nz) / (oz * oz) * 100 - 1e-6) / 100;
+    s.Z = nz; s.V = clamp(s.V, 0, 1.3 * eion(nz)); s.sel = null;
+    render();
+  });
+  function setV(v) { s.V = Math.round(clamp(v, 0, 1.3 * eion(s.Z)) * 100) / 100; }
+  $('#sl-v').addEventListener('input', function () { setV(Number($('#sl-v').value) / 2000 * 1.3 * eion(s.Z)); render(); });
+  $('#in-v').addEventListener('change', function () { var x = num($('#in-v').value); if (isFinite(x)) setV(x); render(); });
+  $('#in-v').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('#in-v').blur(); });
+  $('#vpre').addEventListener('click', function (e) {
+    var b = e.target.closest('.pb'); if (!b) return;
+    s.V = Number(b.dataset.v); s.on = true; render();
+  });
+  $('#power').addEventListener('click', function () { s.on = !s.on; render(); });
+  $$('[data-mode]').forEach(function (b) { b.addEventListener('click', function () { s.mode = b.dataset.mode; s.sel = null; render(); }); });
+  $('#n0sel').addEventListener('change', function () { s.n0 = Number($('#n0sel').value); s.sel = null; render(); });
+  $('#isosel').addEventListener('change', function () { s.iso = Number($('#isosel').value); render(); });
+  $('#ksel').addEventListener('change', function () { s.k = Number($('#ksel').value); render(); });
+  $('#rot').addEventListener('input', function () { s.rot = Number($('#rot').value); render(); });
+  $('#mindev').addEventListener('click', function () { s.rot = minDev(); render(); });
+  $('#visonly').addEventListener('click', function () { s.visOnly = !s.visOnly; render(); });
+
+  function presets() {
+    var Z = s.Z, cap = nCap(Z), list = [], ns = [2, 3, 4, 5, 6, 8, 12];
+    ns.forEach(function (n) { if (n <= cap) list.push({ lab: 'n = ' + n, v: Math.ceil(thr(Z, n) * 100 - 1e-6) / 100 }); });
+    var fv = firstVisibleV(Z);
+    if (fv !== null) list.push({ lab: 'First visible', v: Math.ceil(fv * 100 - 1e-6) / 100, sp: true });
+    list.push({ lab: 'Ionisation', v: Math.ceil(eion(Z) * 100 - 1e-6) / 100, sp: true });
+    return list;
+  }
+  function syncControls() {
+    $$('[data-mode]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.mode === s.mode)); });
+    $$('.ion').forEach(function (b) { b.setAttribute('aria-pressed', String(Number(b.dataset.z) === s.Z)); });
+    var em = s.mode === 'em';
+    $('#emctl').hidden = !em; $('#abctl').hidden = em;
+    if (document.activeElement !== $('#in-v')) $('#in-v').value = String(s.V);
+    $('#sl-v').value = String(Math.round(s.V / (1.3 * eion(s.Z)) * 2000));
+    $('#vpre').innerHTML = presets().map(function (p) {
+      return '<button type="button" class="pb' + (p.sp ? ' special' : '') + '" data-v="' + p.v + '" aria-pressed="' + (Math.abs(p.v - s.V) < 0.005) + '">' + p.lab + '<small>' + fmtV(p.v) + ' V</small></button>';
+    }).join('');
+    $('#n0sel').value = String(s.n0);
+    $('#isosel').value = String(s.iso);
+    $('#ksel').value = String(s.k);
+    $('#rot').value = String(s.rot);
+    $('#rothint').textContent = s.rot.toFixed(1) + '°';
+    $('#power').setAttribute('aria-pressed', String(s.on));
+    $('#power').textContent = s.on ? (em ? 'Switch off the tube' : 'Switch off the lamp') : (em ? 'Switch on the tube' : 'Switch on the lamp');
+    $('#visonly').setAttribute('aria-pressed', String(s.visOnly));
+    $('#ionhint').textContent = s.Z === 1 ? 'H is the neutral hydrogen atom.' : ionName(s.Z) + ' has lost all but one electron.';
+  }
+
+  /* ---------- status ---------- */
+  function updateStatus() {
+    var chip = $('#chip'), tx = $('#statustext'), n = D.disp.length, nv = D.vis.length, nm = ionName(s.Z);
+    var tail = '';
+    if (s.mode === 'em') {
+      var need = 0.75 * eion(s.Z);
+      if (!s.on) { chip.className = 'chip'; chip.textContent = 'Tube off'; tx.textContent = 'Click a voltage on the left, or press Switch on the tube.'; }
+      else if (D.nmax < 2) { chip.className = 'chip warn'; chip.textContent = 'No excitation'; tx.textContent = 'The electrons carry ' + fmtV(s.V) + ' eV. ' + nm + ' needs at least ' + fmtV(need) + ' eV for its first jump, so the tube stays dark.'; }
+      else {
+        chip.className = 'chip ok'; chip.textContent = 'Tube on';
+        tail = nv ? ' ' + nv + ' of ' + n + (nv === 1 ? ' lines is visible.' : ' lines are visible.') : ' None of the ' + n + ' line' + (n > 1 ? 's' : '') + ' is visible (ultraviolet or infrared), so the screen stays dark.';
+        tx.textContent = fmtV(s.V) + ' eV electrons excite ' + nm + ' up to n = ' + D.nmax + (D.ionised ? ', and can ionise it' : '') + '.' + tail;
+      }
+    } else {
+      if (!s.on) { chip.className = 'chip'; chip.textContent = 'Lamp off'; tx.textContent = 'Press Switch on the lamp to send white light through the gas.'; }
+      else {
+        chip.className = 'chip ok'; chip.textContent = 'Lamp on';
+        tx.textContent = nm + ' gas starts in n = ' + s.n0 + '. It absorbs ' + n + ' wavelengths in this model: ' + nv + ' in the visible range.';
+      }
+    }
+    var note = '';
+    if (!D.geo.ok) note = 'At this prism angle some light is totally internally reflected. Use Minimum deviation or turn the prism.';
+    else if (s.on && !nv && n) note = 'The invisible lines are not drawn through the glass. They appear on the wavelength scale below.';
+    $('#benchnote').textContent = note;
+  }
+
+  /* ---------- bench drawing ---------- */
+  var refs = {};
+  function drawBench() {
+    var geo = D.geo, pr = geo.pr, o = '', em = s.mode === 'em';
+    var bg = '#070C10', dim = '#8aa0ad', i;
+    o += '<svg viewBox="0 0 900 480" width="900" height="480" aria-hidden="true"><defs>' +
+      '<filter id="glw" filterUnits="userSpaceOnUse" x="0" y="0" width="900" height="480"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>' +
+      '<filter id="blr" filterUnits="userSpaceOnUse" x="0" y="0" width="900" height="480"><feGaussianBlur stdDeviation="9"/></filter></defs>';
+    o += '<rect width="900" height="480" fill="' + bg + '"/>';
+    var gasLabel = ionName(s.Z) + (em ? ' gas, low pressure' : ' gas cell');
+    if (em) {
+      o += '<rect x="24" y="102" width="200" height="56" rx="28" fill="none" stroke="#5d7686" stroke-width="2"/>' +
+           '<rect x="40" y="112" width="6" height="36" fill="#9aa8b2"/><rect x="202" y="112" width="6" height="36" fill="#9aa8b2"/>' +
+           '<rect id="tubeglow" x="50" y="108" width="148" height="44" rx="22" fill="' + hex(D.col) + '" opacity="0" filter="url(#blr)"/>' +
+           '<text x="124" y="92" text-anchor="middle" fill="' + dim + '" font-size="12">' + gasLabel + '</text>' +
+           '<text x="43" y="172" text-anchor="middle" fill="#79b8ff" font-size="14">−</text><text x="205" y="172" text-anchor="middle" fill="#ff9d8a" font-size="14">+</text>' +
+           '<rect x="56" y="204" width="136" height="54" rx="6" fill="#0f1a21" stroke="#3a4f5c"/>' +
+           '<text x="124" y="220" text-anchor="middle" fill="' + dim + '" font-size="10">POWER SUPPLY</text>' +
+           '<text x="124" y="246" text-anchor="middle" fill="' + (s.on ? '#7CFC9A' : '#3d5a48') + '" font-size="19" font-weight="600">' + fmtV(s.V) + ' V</text>' +
+           '<path d="M56 231 H43 V150 M192 231 H205 V150" fill="none" stroke="#5d7686" stroke-width="1.5"/>';
+    } else {
+      o += '<circle cx="42" cy="130" r="17" fill="' + (s.on ? '#fff6d6' : '#2a343b') + '" stroke="#5d7686" stroke-width="2" opacity="1"/>' +
+           '<text x="42" y="92" text-anchor="middle" fill="' + dim + '" font-size="12">white lamp</text>' +
+           '<rect x="76" y="102" width="150" height="56" rx="10" fill="none" stroke="#5d7686" stroke-width="2"/>' +
+           '<text x="151" y="92" text-anchor="middle" fill="' + dim + '" font-size="12">' + gasLabel + '</text>' +
+           '<text x="151" y="136" text-anchor="middle" fill="#3b5666" font-size="12">no glow</text>';
+    }
+    o += '<rect x="246" y="96" width="8" height="31" fill="#3a4f5c"/><rect x="246" y="133" width="8" height="31" fill="#3a4f5c"/>' +
+         '<text x="250" y="184" text-anchor="middle" fill="' + dim + '" font-size="11">slit</text>' +
+         '<path d="M300 88 Q324 130 300 172 Q276 130 300 88 Z" fill="rgba(160,200,255,0.12)" stroke="#9fc3e6" stroke-width="1.4"/>' +
+         '<text x="300" y="190" text-anchor="middle" fill="' + dim + '" font-size="11">lens</text>';
+    // prism
+    var pts = pr.V.map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' ');
+    o += '<polygon points="' + pts + '" fill="rgba(150,200,255,0.10)" stroke="#9fc3e6" stroke-width="1.6" stroke-linejoin="round"/>';
+    o += '<text x="' + PCX + '" y="' + (PCY + SIDE / Math.sqrt(3) / 2 + 36) + '" text-anchor="middle" fill="' + dim + '" font-size="11">prism</text>';
+    // screen
+    var C = geo.C, ang = Math.atan2(geo.p[1], geo.p[0]) * 180 / Math.PI;
+    o += '<g transform="translate(' + C[0].toFixed(1) + ' ' + C[1].toFixed(1) + ') rotate(' + ang.toFixed(2) + ')"><rect x="' + (-SLEN / 2) + '" y="-5" width="' + SLEN + '" height="10" rx="2" fill="#222d35" stroke="#4d5f6b"/>' +
+         '<text x="0" y="24" text-anchor="middle" fill="' + dim + '" font-size="11" transform="rotate(' + (-ang).toFixed(2) + ' 0 24)">screen</text></g>';
+    if (!geo.ok) o += '<text x="' + PCX + '" y="' + (PCY - 90) + '" text-anchor="middle" fill="#ffb24d" font-size="13">total internal reflection</text>';
+
+    // dynamic beam group
+    var E1 = geo.ref ? geo.ref.E1 : [PCX - 38, BEAMY];
+    var white = D.vis.length ? hex(D.col.map(function (c) { return Math.round(c * 0.55 + 255 * 0.45); })) : '#c9b8ff';
+    var beam = '', has = (em && D.vis.length) || (!em && s.on);
+    if (em) {
+      if (D.vis.length) beam += '<polygon points="250,130 300,96 300,164" fill="' + hex(D.col) + '" opacity="0.16"/>' +
+        '<line x1="300" y1="' + BEAMY + '" x2="' + E1[0].toFixed(1) + '" y2="' + E1[1].toFixed(1) + '" stroke="' + white + '" stroke-width="5" opacity="0.5" filter="url(#glw)"/>';
+      D.vis.slice().sort(function (a, b) { return b.I - a.I; }).slice(0, 80).forEach(function (l) {
+        var sp = screenPt(l.lam, geo);
+        if (!sp) return;
+        var c = lamCol(l.lam), op = relB(l);
+        beam += '<path d="M' + sp.E1[0].toFixed(1) + ',' + sp.E1[1].toFixed(1) + ' L' + sp.E2[0].toFixed(1) + ',' + sp.E2[1].toFixed(1) + ' L' + sp.S[0].toFixed(1) + ',' + sp.S[1].toFixed(1) + '" fill="none" stroke="' + c + '" stroke-width="1.8" opacity="' + op.toFixed(2) + '" stroke-linecap="round"/>' +
+                '<circle cx="' + sp.S[0].toFixed(1) + '" cy="' + sp.S[1].toFixed(1) + '" r="3.6" fill="' + c + '" opacity="' + op.toFixed(2) + '" filter="url(#glw)"/>';
+      });
+      if (s.on && D.all.length && !D.vis.length) beam += '<line x1="300" y1="' + BEAMY + '" x2="' + E1[0].toFixed(1) + '" y2="' + E1[1].toFixed(1) + '" stroke="#7f6bd6" stroke-width="2" stroke-dasharray="5 6" opacity="0.7"/>';
+    } else {
+      beam += '<polygon points="250,130 300,96 300,164" fill="#fff" opacity="0.10"/>' +
+        '<line x1="300" y1="' + BEAMY + '" x2="' + E1[0].toFixed(1) + '" y2="' + E1[1].toFixed(1) + '" stroke="#f4f7ff" stroke-width="5" opacity="0.55" filter="url(#glw)"/>';
+      var absL = D.disp.filter(function (l) { return l.vis; });
+      var lam;
+      for (lam = 380; lam <= 750; lam += 3) {
+        var sp2 = screenPt(lam, geo);
+        if (!sp2) continue;
+        var c2 = lamCol(lam);
+        if (lam % 15 === 380 % 15) beam += '<path d="M' + sp2.E1[0].toFixed(1) + ',' + sp2.E1[1].toFixed(1) + ' L' + sp2.E2[0].toFixed(1) + ',' + sp2.E2[1].toFixed(1) + ' L' + sp2.S[0].toFixed(1) + ',' + sp2.S[1].toFixed(1) + '" fill="none" stroke="' + c2 + '" stroke-width="1" opacity="0.35"/>';
+        beam += '<circle cx="' + sp2.S[0].toFixed(1) + '" cy="' + sp2.S[1].toFixed(1) + '" r="2.8" fill="' + c2 + '"/>';
+      }
+      absL.forEach(function (l) {
+        var sp3 = screenPt(l.lam, geo);
+        if (sp3) beam += '<circle cx="' + sp3.S[0].toFixed(1) + '" cy="' + sp3.S[1].toFixed(1) + '" r="3.1" fill="' + bg + '" opacity="' + Math.min(1, l.I + 0.1).toFixed(2) + '"/>';
+      });
+    }
+    o += '<g id="beam" opacity="0">' + beam + '</g>';
+    // electrons and flashes
+    if (em) {
+      var el = '';
+      for (i = 0; i < 11; i++) el += '<circle r="2.3" cx="60" cy="130" fill="#8fd0ff"/>';
+      var fl = '';
+      for (i = 0; i < 7; i++) fl += '<circle r="5" cx="' + (70 + i * 19) + '" cy="' + (118 + (i % 3) * 12) + '" fill="' + hex(D.col) + '" opacity="0" filter="url(#glw)"/>';
+      o += '<g id="elec" opacity="0">' + el + '</g><g id="flash">' + fl + '</g>';
+    }
+    o += '</svg>';
+    $('#bench').innerHTML = o;
+    refs.tg = $('#tubeglow'); refs.beam = $('#beam'); refs.elec = $$('#elec circle'); refs.eg = $('#elec'); refs.flash = $$('#flash circle');
+    refs.has = has;
+    applyGlow(0.5);
+  }
+
+  /* ---------- spectrum strips ---------- */
+  var specPos1 = [], specPos2 = [], specGeo = null;
+  function drawSpec() {
+    var el = $('#spec'), W = Math.floor(el.clientWidth);
+    if (W < 220) return;
+    var ml = 12, pw = W - 24, em = s.mode === 'em', geo = D.geo;
+    var y0 = 24, h1 = 70, y1 = y0 + h1 + 36, h2 = 112, H = y1 + h2 + 8, o = '', bg = '#05090c';
+    var sA = screenPt(400, geo) || screenPt(450, geo), sB = screenPt(700, geo) || screenPt(650, geo);
+    var ok1 = !!(sA && sB && Math.abs(sB.u - sA.u) > 1e-6);
+    var X1 = function (lam) {
+      var sp = screenPt(lam, geo); if (!sp || !ok1) return null;
+      var x = ml + pw * (0.06 + 0.88 * (sp.u - sA.u) / (sB.u - sA.u));
+      return x < ml || x > ml + pw ? null : x;
+    };
+    var X2 = function (lam) { return ml + (lam - 300) / 600 * pw; };
+    specPos1 = []; specPos2 = [];
+    o += '<defs><filter id="sg" filterUnits="userSpaceOnUse" x="0" y="0" width="' + W + '" height="400"><feGaussianBlur stdDeviation="3"/></filter>' +
+         '<linearGradient id="rb" x1="0" x2="1" y1="0" y2="0">';
+    var lam;
+    for (lam = 380; lam <= 750; lam += 10) o += '<stop offset="' + ((lam - 380) / 370).toFixed(4) + '" stop-color="' + lamCol(lam) + '"/>';
+    o += '</linearGradient></defs>';
+    var th = '#8fa3b0';
+    o += '<text x="' + ml + '" y="' + (y0 - 8) + '" fill="var(--ink-2)" font-size="11">Screen, as the prism spaces the colours</text>';
+    o += '<rect x="' + ml + '" y="' + y0 + '" width="' + pw + '" height="' + h1 + '" rx="6" fill="' + bg + '"/>';
+    o += '<text x="' + ml + '" y="' + (y1 - 8) + '" fill="var(--ink-2)" font-size="11">Even wavelength scale, 300 nm to 900 nm</text>';
+    o += '<rect x="' + ml + '" y="' + y1 + '" width="' + pw + '" height="' + h2 + '" rx="6" fill="' + bg + '"/>';
+    o += '<rect x="' + X2(300).toFixed(1) + '" y="' + y1 + '" width="' + (X2(380) - X2(300)).toFixed(1) + '" height="' + h2 + '" fill="rgba(130,100,220,0.16)"/>' +
+         '<rect x="' + X2(750).toFixed(1) + '" y="' + y1 + '" width="' + (X2(900) - X2(750)).toFixed(1) + '" height="' + h2 + '" fill="rgba(200,90,90,0.13)"/>' +
+         '<text x="' + (X2(300) + 6).toFixed(1) + '" y="' + (y1 + h2 - 24) + '" fill="#9a86e0" font-size="10">UV</text>' +
+         '<text x="' + (X2(900) - 6).toFixed(1) + '" y="' + (y1 + h2 - 24) + '" fill="#d98c8c" font-size="10" text-anchor="end">IR</text>';
+    // axis ticks row 2
+    for (lam = 300; lam <= 900; lam += 50) {
+      var tx = X2(lam);
+      o += '<line x1="' + tx.toFixed(1) + '" x2="' + tx.toFixed(1) + '" y1="' + (y1 + h2 - 16) + '" y2="' + (y1 + h2 - 11) + '" stroke="' + th + '"/>' +
+           '<text x="' + tx.toFixed(1) + '" y="' + (y1 + h2 - 3) + '" fill="' + th + '" font-size="9" text-anchor="middle">' + lam + '</text>';
+    }
+    // ticks row 1
+    if (ok1) (pw < 500 ? [400, 500, 600, 700] : [400, 450, 500, 550, 600, 650, 700]).forEach(function (l) {
+      var tx1 = X1(l); if (tx1 === null) return;
+      o += '<line x1="' + tx1.toFixed(1) + '" x2="' + tx1.toFixed(1) + '" y1="' + (y0 + h1 - 15) + '" y2="' + (y0 + h1 - 10) + '" stroke="' + th + '"/>' +
+           '<text x="' + tx1.toFixed(1) + '" y="' + (y0 + h1 - 2) + '" fill="' + th + '" font-size="9" text-anchor="middle">' + l + '</text>';
+    });
+    var g = '';
+    var selL = D.sel;
+    if (em) {
+      D.disp.forEach(function (l) {
+        var c = lamCol(l.lam), op = l.vis ? relB(l) : 0.55, x2 = X2(l.lam);
+        if (x2 >= ml && x2 <= ml + pw) {
+          g += '<line x1="' + x2.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y1="' + (y1 + 26) + '" y2="' + (y1 + h2 - 22) + '" stroke="' + c + '" stroke-width="' + (l.vis ? 3 : 2) + '" opacity="' + op.toFixed(2) + '"' + (l.vis ? '' : ' stroke-dasharray="3 3"') + '/>';
+          specPos2.push({ l: l, x: x2 });
+        }
+        if (l.vis && ok1) {
+          var x1 = X1(l.lam);
+          if (x1 !== null) {
+            g += '<line x1="' + x1.toFixed(1) + '" x2="' + x1.toFixed(1) + '" y1="' + (y0 + 6) + '" y2="' + (y0 + h1 - 20) + '" stroke="' + c + '" stroke-width="9" opacity="' + (op * 0.28).toFixed(2) + '" filter="url(#sg)"/>' +
+                 '<line x1="' + x1.toFixed(1) + '" x2="' + x1.toFixed(1) + '" y1="' + (y0 + 6) + '" y2="' + (y0 + h1 - 20) + '" stroke="' + c + '" stroke-width="3" opacity="' + op.toFixed(2) + '"/>';
+            specPos1.push({ l: l, x: x1 });
+          }
+        }
+      });
+    } else {
+      if (ok1) {
+        for (lam = 380; lam < 750; lam += 1) {
+          var xa = X1(lam), xb = X1(lam + 1);
+          if (xa === null || xb === null) continue;
+          g += '<rect x="' + xa.toFixed(1) + '" y="' + (y0 + 6) + '" width="' + (Math.abs(xb - xa) + 0.8).toFixed(2) + '" height="' + (h1 - 26) + '" fill="' + lamCol(lam) + '"/>';
+        }
+      }
+      g += '<rect x="' + X2(380).toFixed(1) + '" y="' + (y1 + 26) + '" width="' + (X2(750) - X2(380)).toFixed(1) + '" height="' + (h2 - 48) + '" fill="url(#rb)"/>';
+      D.disp.forEach(function (l) {
+        var x2 = X2(l.lam), dep = Math.min(1, l.I + 0.1);
+        if (x2 >= ml && x2 <= ml + pw) {
+          if (!l.vis) g += '<line x1="' + x2.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y1="' + (y1 + 26) + '" y2="' + (y1 + h2 - 22) + '" stroke="#cfc6ee" stroke-width="2" stroke-dasharray="3 3" opacity="0.7"/>';
+          else g += '<line x1="' + x2.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y1="' + (y1 + 26) + '" y2="' + (y1 + h2 - 22) + '" stroke="' + bg + '" stroke-width="3" opacity="' + dep.toFixed(2) + '"/>';
+          specPos2.push({ l: l, x: x2 });
+        }
+        if (l.vis && ok1) {
+          var x1b = X1(l.lam);
+          if (x1b !== null) { g += '<line x1="' + x1b.toFixed(1) + '" x2="' + x1b.toFixed(1) + '" y1="' + (y0 + 6) + '" y2="' + (y0 + h1 - 20) + '" stroke="' + bg + '" stroke-width="3" opacity="' + dep.toFixed(2) + '"/>'; specPos1.push({ l: l, x: x1b }); }
+        }
+      });
+    }
+    o += '<g id="specg" opacity="0">' + g + '</g>';
+    if (!ok1) o += '<text x="' + (ml + pw / 2) + '" y="' + (y0 + h1 / 2) + '" fill="#ffb24d" font-size="12" text-anchor="middle">Prism angle blocks some colours (total internal reflection)</text>';
+    // labels (greedy, brightest first)
+    var placed = [], lab = '';
+    D.disp.filter(function (l) { return l.vis; }).sort(function (a, b) { return b.I - a.I; }).forEach(function (l) {
+      var x2 = X2(l.lam);
+      if (placed.some(function (p) { return Math.abs(p - x2) < 30; })) return;
+      placed.push(x2);
+      lab += '<text x="' + x2.toFixed(1) + '" y="' + (y1 + 18) + '" fill="' + lamCol(l.lam) + '" font-size="10" text-anchor="middle" font-weight="600">' + l.lam.toFixed(0) + '</text>';
+    });
+    o += '<g id="speclab" opacity="0">' + lab + '</g>';
+    if (selL) {
+      var sx2 = X2(selL.lam), sx1 = selL.vis && ok1 ? X1(selL.lam) : null;
+      if (sx2 >= ml && sx2 <= ml + pw) o += '<path d="M' + (sx2 - 5).toFixed(1) + ',' + (y1 + h2 - 21) + ' L' + (sx2 + 5).toFixed(1) + ',' + (y1 + h2 - 21) + ' L' + sx2.toFixed(1) + ',' + (y1 + h2 - 28) + ' Z" fill="#fff"/>';
+      if (sx1 !== null) o += '<path d="M' + (sx1 - 5).toFixed(1) + ',' + (y0 + h1 - 19) + ' L' + (sx1 + 5).toFixed(1) + ',' + (y0 + h1 - 19) + ' L' + sx1.toFixed(1) + ',' + (y0 + h1 - 26) + ' Z" fill="#fff"/>';
+      o += '<text x="' + (ml + pw) + '" y="' + (y1 - 8) + '" fill="var(--ink)" font-size="11" text-anchor="end" font-weight="600">' + selL.lam.toFixed(1) + ' nm, ' + selL.n2 + ' → ' + selL.n1 + '</text>';
+    }
+    o += '<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="transparent"/>';
+    el.innerHTML = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true">' + o + '</svg>';
+    refs.sg = $('#specg'); refs.sl = $('#speclab');
+    specGeo = { y0: y0, h1: h1, y1: y1 };
+    // counts
+    var allN = D.disp.length, v = D.vis.length, uv = D.uv, ir = D.ir;
+    $('#specinfo').innerHTML = (s.on || true ? '<span><b>' + allN + '</b> line' + (allN === 1 ? '' : 's') + (em ? ' produced' : ' absorbed') + '</span><span><b>' + v + '</b> visible</span><span><b>' + uv + '</b> ultraviolet or shorter</span><span><b>' + ir + '</b> infrared</span>' : '');
+    applyGlow(refs.gl == null ? 0 : refs.gl);
+  }
+  $('#spec').addEventListener('click', function (e) {
+    if (!specGeo) return;
+    var r = $('#spec svg').getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    var list = y < specGeo.y1 - 14 ? specPos1 : specPos2, best = null, bd = 12;
+    list.forEach(function (p) { var d = Math.abs(p.x - x); if (d < bd) { bd = d; best = p; } });
+    if (best) { s.sel = { n1: best.l.n1, n2: best.l.n2 }; render(); }
+  });
+
+  /* ---------- energy levels ---------- */
+  function drawLevels() {
+    var el = $('#elev'), W = Math.floor(el.clientWidth);
+    if (W < 220) return;
+    var H = 350, ml = 74, mr = 12, yt = 26, yb = 300, NL = 8, Z = s.Z, o = '';
+    var Y = function (n) { return yt + (1 / n) * (yb - yt); };
+    var xL = ml, xR = W - mr;
+    var tx = 'var(--ink-2)';
+    o += '<line x1="' + xL + '" x2="' + xR + '" y1="' + yt + '" y2="' + yt + '" stroke="' + tx + '" stroke-dasharray="3 4"/><text x="' + (xL - 6) + '" y="' + (yt + 4) + '" fill="' + tx + '" font-size="10" text-anchor="end">∞  0</text>';
+    var n;
+    for (n = 1; n <= NL; n++) {
+      var y = Y(n), reach = s.mode === 'em' ? n <= D.nmax : n >= s.n0;
+      o += '<line x1="' + xL + '" x2="' + xR + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '" stroke="var(--ink)" stroke-width="' + (reach ? 1.8 : 1) + '" opacity="' + (reach ? 0.9 : 0.35) + '"/>' +
+           (n <= 5 || n === NL ? '<text x="' + (xL - 6) + '" y="' + (y + 4).toFixed(1) + '" fill="var(--ink)" font-size="10" text-anchor="end">' + n + '  ' + fmtE(-E0 * Z * Z / (n * n)) + '</text>' : '');
+    }
+    if (s.mode === 'em') {
+      var rr = Math.sqrt(Math.max(0, 1 - s.V / eion(Z))), ye = yt + rr * (yb - yt);
+      o += '<line x1="' + xL + '" x2="' + xR + '" y1="' + ye.toFixed(1) + '" y2="' + ye.toFixed(1) + '" stroke="#e8a43a" stroke-width="1.6" stroke-dasharray="6 4"/>' +
+           '<text x="' + (xR - 2) + '" y="' + (ye - 5).toFixed(1) + '" fill="#e8a43a" font-size="10" text-anchor="end">electron energy: ground + ' + fmtV(s.V) + ' eV</text>';
+    }
+    var slots = 0, k1, k2;
+    for (k1 = 1; k1 < NL; k1++) slots += NL - k1;
+    var dx = (xR - xL - 18) / slots, idx = 0, grpX = {};
+    var arrows = '';
+    for (k1 = 1; k1 < NL; k1++) {
+      var startX = xL + 9 + idx * dx;
+      for (k2 = k1 + 1; k2 <= NL; k2++) {
+        var x = xL + 9 + (idx + 0.5) * dx, ln = mk(Z, k1, k2), colr = ln.vis ? lamCol(ln.lam) : '#8a85a0';
+        var live = s.mode === 'em' ? k2 <= D.nmax : k1 === s.n0;
+        var iso = isoOK({ n1: k1 });
+        var op = !iso ? 0.07 : live ? 0.95 : (s.mode === 'em' ? 0.17 : 0.07);
+        var sel = s.sel && s.sel.n1 === k1 && s.sel.n2 === k2;
+        var y2 = Y(k2), y1 = Y(k1), up = s.mode === 'abs';
+        var ya = up ? y2 + 5 : y1 - 5, yb2 = up ? y1 : y2;
+        arrows += '<line x1="' + x.toFixed(1) + '" x2="' + x.toFixed(1) + '" y1="' + (up ? y1 : y2).toFixed(1) + '" y2="' + (up ? y2 + 6 : y1 - 6).toFixed(1) + '" stroke="' + colr + '" stroke-width="' + (sel ? 3.4 : ln.vis ? 2.2 : 1.4) + '" opacity="' + op + '"/>' +
+          '<path d="M' + (x - 3.4).toFixed(1) + ',' + (up ? y2 + 11 : y1 - 11).toFixed(1) + ' L' + x.toFixed(1) + ',' + (up ? y2 + 4 : y1 - 4).toFixed(1) + ' L' + (x + 3.4).toFixed(1) + ',' + (up ? y2 + 11 : y1 - 11).toFixed(1) + '" fill="none" stroke="' + colr + '" stroke-width="1.6" opacity="' + op + '" transform="' + (up ? 'rotate(180 ' + x.toFixed(1) + ' ' + (y2 + 7.5).toFixed(1) + ')' : '') + '"/>';
+        if (sel) arrows += '<circle cx="' + x.toFixed(1) + '" cy="' + ((y1 + y2) / 2).toFixed(1) + '" r="5" fill="none" stroke="var(--ink)" stroke-width="1.5"/>';
+        idx++;
+      }
+      grpX[k1] = [startX, xL + 9 + idx * dx];
+    }
+    o += arrows;
+    for (k1 = 1; k1 <= 4; k1++) {
+      var gx = grpX[k1]; if (!gx || gx[1] - gx[0] < 44) continue;
+      o += '<text x="' + ((gx[0] + gx[1]) / 2).toFixed(1) + '" y="' + (yb + 24) + '" fill="var(--ink-2)" font-size="10" text-anchor="middle">' + sName(Z, k1) + '</text>';
+    }
+    o += '<text x="' + xL + '" y="' + (H - 6) + '" fill="var(--ink-2)" font-size="10">level n and energy in eV (levels above n = 8 not drawn)</text>';
+    el.innerHTML = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true">' + o + '</svg>';
+  }
+
+  /* ---------- info, facts, table ---------- */
+  function drawInfo() {
+    var l = D.sel, Z = s.Z, b = $('#selbox');
+    if (!l) {
+      b.innerHTML = '<p class="hint" style="font-size:14px">Click a line in the spectrum or a row in the table to see its details.</p>';
+    } else {
+      var rg = region(l.lam), colr = l.vis ? lamCol(l.lam) : '#8a85a0';
+      b.innerHTML = '<h3><span class="sw" style="background:' + colr + '"></span>' + l.lam.toFixed(l.lam < 100 ? 2 : 1) + ' nm</h3><dl class="kv">' +
+        '<div><dt>Series</dt><dd>' + sName(Z, l.n1) + '</dd></div>' +
+        '<div><dt>Jump</dt><dd>n = ' + l.n2 + ' → ' + l.n1 + '</dd></div>' +
+        '<div><dt>Photon energy</dt><dd>' + l.E.toFixed(l.E < 10 ? 3 : 2) + ' eV</dd></div>' +
+        '<div><dt>Frequency</dt><dd>' + fmtF(299792458 / (l.lam * 1e-9)) + '</dd></div>' +
+        '<div><dt>Region</dt><dd>' + rg + (l.vis ? ', ' + colourName(l.lam) : '') + '</dd></div>' +
+        '<div><dt>Needs at least</dt><dd>' + fmtV(thr(Z, l.n2)) + ' V</dd></div></dl>';
+    }
+    var nmx = s.mode === 'em' ? D.nmax : null;
+    var f = [
+      ['Ground-state energy, E₁', fmtE(-eion(Z)) + ' eV'],
+      ['Ionisation energy', fmtE(eion(Z)) + ' eV'],
+      ['Radius of n = 1 orbit', (A0PM / Z).toFixed(A0PM / Z < 10 ? 2 : 1) + ' pm'],
+      ['Speed in n = 1 orbit', (2.18769e6 * Z / 299792458 * 100).toFixed(2) + '% of c'],
+      ['Lowest excitation voltage', fmtV(thr(Z, 2)) + ' V']
+    ];
+    if (nmx !== null) { f.push(['Highest level reached', nmx < 2 ? 'none' : 'n = ' + nmx]); f.push(['Lines produced', String(D.all.length)]); }
+    var fv = firstVisibleV(Z);
+    f.push(['First visible line needs', fv === null ? 'beyond n = ' + nCap(Z) : fmtV(fv) + ' V']);
+    $('#h-facts').textContent = ionName(Z) + ' facts';
+    $('#facts').innerHTML = f.map(function (a) { return '<div><dt>' + a[0] + '</dt><dd>' + a[1] + '</dd></div>'; }).join('');
+  }
+  function drawTable() {
+    var rows = D.disp.slice();
+    if (s.visOnly) rows = rows.filter(function (l) { return l.vis; });
+    rows.sort(function (a, b) { return a.n1 - b.n1 || a.n2 - b.n2; });
+    var cap = 120, shown = rows.slice(0, cap);
+    if (!s.on && s.mode === 'em') {
+      $('#tbody').innerHTML = '<tr><td class="empty" colspan="5">Lines appear here once you pick a voltage.</td></tr>';
+      $('#tabnote').textContent = ''; return;
+    }
+    if (!shown.length) {
+      $('#tbody').innerHTML = '<tr><td class="empty" colspan="5">' + (s.mode === 'em' ? 'No lines at this voltage.' : 'No lines.') + '</td></tr>';
+      $('#tabnote').textContent = ''; return;
+    }
+    $('#tbody').innerHTML = shown.map(function (l) {
+      var sel = s.sel && s.sel.n1 === l.n1 && s.sel.n2 === l.n2;
+      var colr = l.vis ? lamCol(l.lam) : '#8a85a0';
+      return '<tr class="pick' + (sel ? ' sel' : '') + '" data-a="' + l.n1 + '" data-b="' + l.n2 + '"><td>' + sName(s.Z, l.n1) + '</td><td>' + l.n2 + ' → ' + l.n1 + '</td><td>' + fmtLam(l.lam) + '</td><td>' + l.E.toFixed(l.E < 10 ? 3 : 2) + ' eV</td><td><span class="sw" style="background:' + colr + '"></span>' + region(l.lam) + (l.vis ? ', ' + colourName(l.lam) : '') + '</td></tr>';
+    }).join('');
+    $('#tabnote').textContent = 'Showing ' + shown.length + ' of ' + rows.length + ' lines' + (rows.length > cap ? ' (the first ' + cap + ' by series)' : '') + '. Click a row to select it.';
+  }
+  $('#tbody').addEventListener('click', function (e) {
+    var tr = e.target.closest('tr.pick'); if (!tr) return;
+    s.sel = { n1: Number(tr.dataset.a), n2: Number(tr.dataset.b) }; render();
+  });
+
+  /* ---------- animation: switch-on glow, electrons, flashes ---------- */
+  var glow = 0, raf = 0, last = 0, tAcc = 0, flickT = 0;
+  function targetGlow() { return s.on ? 1 : 0; }
+  function applyGlow(g) {
+    refs.gl = g;
+    var f = 1;
+    if (!reduce && s.on && g < 0.97) f = 0.7 + 0.3 * Math.random();
+    var onTube = s.mode === 'em' && D && D.nmax >= 2 ? g : 0;
+    if (refs.tg) refs.tg.setAttribute('opacity', String((onTube * f * (D ? D.tubeAlpha : 0)).toFixed(3)));
+    if (refs.beam) refs.beam.setAttribute('opacity', String((g * f).toFixed(3)));
+    if (refs.eg) refs.eg.setAttribute('opacity', String(g.toFixed(3)));
+    if (refs.sg) refs.sg.setAttribute('opacity', String(g.toFixed(3)));
+    if (refs.sl) refs.sl.setAttribute('opacity', String(g.toFixed(3)));
+  }
+  function frame(ts) {
+    var dt = Math.min(0.05, (ts - last) / 1000 || 0.016); last = ts;
+    var tg = targetGlow();
+    glow = reduce ? tg : glow + (tg - glow) * Math.min(1, dt * 4.5);
+    if (Math.abs(tg - glow) < 0.004) glow = tg;
+    applyGlow(glow);
+    if (s.mode === 'em' && refs.elec && refs.elec.length && glow > 0.01) {
+      tAcc += dt * (0.35 + 0.08 * Math.sqrt(Math.min(s.V, 400)));
+      refs.elec.forEach(function (c, i) {
+        var ph = (tAcc * 0.35 + i / refs.elec.length) % 1;
+        c.setAttribute('cx', (60 + ph * 132).toFixed(1));
+        c.setAttribute('cy', (118 + ((i * 37) % 26) + Math.sin(ph * 14 + i) * 2).toFixed(1));
+      });
+      flickT += dt;
+      if (flickT > 0.09 && D && D.nmax >= 2) {
+        flickT = 0;
+        refs.flash.forEach(function (c) {
+          if (Math.random() < 0.35) {
+            var cols = D.vis.length ? D.vis : D.all, pick = cols[Math.floor(Math.random() * cols.length)];
+            c.setAttribute('fill', pick ? lamCol(pick.lam) : '#8a85a0');
+            c.setAttribute('opacity', String((0.9 * glow).toFixed(2)));
+          } else c.setAttribute('opacity', String((+c.getAttribute('opacity') * 0.5).toFixed(2)));
+        });
+      }
+    }
+    raf = (Math.abs(tg - glow) > 0.003 || (glow > 0 && !reduce && s.mode === 'em')) ? requestAnimationFrame(frame) : 0;
+  }
+  function ensureLoop() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } }
+
+  /* ---------- render ---------- */
+  function render() {
+    D = derive();
+    syncControls();
+    updateStatus();
+    drawBench();
+    drawSpec();
+    drawLevels();
+    drawInfo();
+    drawTable();
+    applyGlow(glow);
+    ensureLoop();
+  }
+  var widths = {};
+  if (window.ResizeObserver) {
+    var ro = new ResizeObserver(function (es) {
+      var ch = false;
+      es.forEach(function (en) { var w = Math.floor(en.contentRect.width); if (widths[en.target.id] !== w) { widths[en.target.id] = w; ch = true; } });
+      if (ch && D) { drawSpec(); drawLevels(); applyGlow(glow); }
+    });
+    ro.observe($('#spec')); ro.observe($('#elev'));
+  } else window.addEventListener('resize', function () { if (D) render(); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (D) render(); });
+
+  s.rot = minDev();
+
+  window.Bohr = {
+    calc: function (Z, V, mode, n0) {
+      var all = lineList(Z, V, mode || 'em', n0 || 1);
+      return { nmax: nmaxFor(Z, V), lines: all, visible: all.filter(function (l) { return l.vis; }) };
+    },
+    thr: thr, firstVisibleV: firstVisibleV, lam: function (Z, n1, n2) { return mk(Z, n1, n2).lam; },
+    snapshot: function () {
+      var d = D || derive();
+      return { Z: s.Z, V: s.V, on: s.on, mode: s.mode, n0: s.n0, nmax: d.nmax, visible: d.vis.map(function (l) { return { n1: l.n1, n2: l.n2, lam: l.lam }; }) };
+    },
+    set: function (o) {
+      if (o.mode) s.mode = o.mode;
+      if (o.Z) s.Z = o.Z;
+      if (o.n0) s.n0 = o.n0;
+      if (o.V != null) s.V = o.V;
+      if (o.on != null) s.on = o.on;
+      if (o.iso != null) s.iso = o.iso;
+      s.sel = null; render();
+    }
+  };
+  render();
+})();
+</script>
+
+<script>
+(function () {
+  'use strict';
+  var A = window.Atlas, B = window.Bohr, MINUS = '−';
+  A.top('bohr', [['simulate', 'Simulate'], ['theory', 'Theory'], ['formulae', 'Formulae'], ['practice', 'Practice']]);
+  var R = 1.0973731568e7, E0 = 13.6057;
+  function g3(x) { return String(Number(x.toPrecision(3))); }
+  function ion(Z) { return ['H', 'He⁺', 'Li²⁺', 'Be³⁺', 'B⁴⁺'][Z - 1]; }
+  function lamNm(Z, n1, n2) { return 1e9 / (R * Z * Z * (1 / (n1 * n1) - 1 / (n2 * n2))); }
+  var NAMES = { 1: 'hydrogen', 2: 'singly ionised helium (He⁺)', 3: 'doubly ionised lithium (Li²⁺)' };
+
+  var problems = [
+    { id: 't1', group: 'Theory', kind: 'mcq',
+      q: 'Which quantity does Bohr’s model restrict to whole-number multiples of a basic unit?',
+      options: ['The angular momentum of the electron, m v r = nh/2π', 'The speed of the electron', 'The charge of the nucleus', 'The wavelength of light in the tube'],
+      answer: 0,
+      explain: 'Bohr allowed only those circular orbits in which the electron’s angular momentum is nh/2π. Every other result (r<sub>n</sub> ∝ n², E<sub>n</sub> ∝ 1/n²) follows from that rule.' },
+
+    { id: 't2', group: 'Theory', random: true, make: function () {
+        var Z = A.pick([1, 2, 3, 4]), n = A.pick([1, 2, 3, 4]), E = -E0 * Z * Z / (n * n);
+        return { kind: 'num', unit: 'eV', answer: E, rel: 0.01,
+          q: 'Find the energy of the n = ' + n + ' level of a hydrogen-like ion with Z = ' + Z + '. Give the sign.',
+          hint: 'E<sub>n</sub> = ' + MINUS + '13.6 Z²/n² eV. Bound states have negative energy.',
+          explain: 'E = ' + MINUS + '13.6 × ' + Z + '² / ' + n + '² = <b>' + MINUS + Math.abs(E).toFixed(2) + ' eV</b>.' };
+      } },
+
+    { id: 't3', group: 'Theory', random: true, make: function () {
+        var c = A.pick([[1, 1, 2], [1, 2, 3], [1, 2, 4], [1, 3, 4], [2, 3, 4], [2, 2, 3], [3, 2, 3], [2, 1, 2]]);
+        var l = lamNm(c[0], c[1], c[2]);
+        return { kind: 'num', unit: 'nm', answer: l, rel: 0.01,
+          q: 'Find the wavelength emitted when an electron in a ' + (c[0] === 1 ? 'hydrogen atom' : 'hydrogen-like ion with Z = ' + c[0]) + ' jumps from n = ' + c[2] + ' to n = ' + c[1] + '. (R = 1.097 × 10⁷ m⁻¹)',
+          hint: '1/λ = R Z² (1/n₁² ' + MINUS + ' 1/n₂²). Convert metres to nanometres at the end.',
+          explain: '1/λ = 1.097×10⁷ × ' + c[0] + '² × (1/' + c[1] + '² ' + MINUS + ' 1/' + c[2] + '²), so λ = <b>' + g3(l) + ' nm</b>.' };
+      } },
+
+    { id: 't4', group: 'Theory', random: true, make: function () {
+        var Z = A.pick([1, 2, 3, 4]), n = A.pick([2, 3, 4]), r = 0.529 * n * n / Z;
+        return { kind: 'num', unit: 'Å', answer: r, rel: 0.02,
+          q: 'Find the radius of the n = ' + n + ' orbit of a hydrogen-like ion with Z = ' + Z + '. (a₀ = 0.529 Å)',
+          hint: 'r<sub>n</sub> = (n²/Z) a₀.',
+          explain: 'r = 0.529 × ' + n + '² / ' + Z + ' = <b>' + g3(r) + ' Å</b>.' };
+      } },
+
+    { id: 't5', group: 'Theory', random: true, make: function () {
+        var c = A.pick([[1, 1], [1, 2], [1, 3], [2, 1], [2, 2], [3, 1]]), l = c[1] * c[1] * 1e9 / (R * c[0] * c[0]);
+        return { kind: 'num', unit: 'nm', answer: l, rel: 0.01,
+          q: 'Find the series limit (shortest wavelength) of the series that ends on n = ' + c[1] + ' for a hydrogen-like ion with Z = ' + c[0] + '.',
+          hint: 'The limit is the jump from n₂ = ∞, so 1/λ = R Z²/n₁².',
+          explain: 'λ = n₁² / (R Z²) = ' + c[1] + '² / (1.097×10⁷ × ' + c[0] + '²) = <b>' + g3(l) + ' nm</b>.' };
+      } },
+
+    { id: 't6', group: 'Theory', random: true, make: function () {
+        var N = A.pick([3, 4, 5, 6, 7]), c = N * (N - 1) / 2;
+        return { kind: 'num', unit: 'lines', answer: c, rel: 0, abs: 0.5,
+          q: 'A sample of hydrogen is excited so that atoms reach every level up to n = ' + N + '. How many different spectral lines can it emit?',
+          hint: 'Count the pairs of levels: N(N ' + MINUS + ' 1)/2.',
+          explain: N + ' × ' + (N - 1) + ' / 2 = <b>' + c + '</b> lines.' };
+      } },
+
+    { id: 't7', group: 'Theory', random: true, make: function () {
+        var Z = A.pick([1, 2, 3]), n = A.pick([2, 3, 4]), V = E0 * Z * Z * (1 - 1 / (n * n));
+        return { kind: 'num', unit: 'V', answer: V, rel: 0.01,
+          q: 'Electrons are accelerated through a voltage V in a tube of ' + NAMES[Z] + '. What is the smallest V that can excite the ion from the ground state to n = ' + n + '?',
+          hint: 'The electron energy eV must be at least E<sub>n</sub> ' + MINUS + ' E<sub>1</sub> = 13.6 Z² (1 ' + MINUS + ' 1/n²) eV.',
+          explain: 'V = 13.6 × ' + Z + '² × (1 ' + MINUS + ' 1/' + n + '²) = <b>' + g3(V) + ' V</b>.' };
+      } },
+
+    { id: 'p1', group: 'Practical', kind: 'task',
+      q: 'Select hydrogen and set the tube so that the red Hα line (656 nm) appears but the blue-green Hβ line (486 nm) does not. Switch the tube on.',
+      setupLabel: 'Load hydrogen, tube off',
+      setup: function () { B.set({ mode: 'em', Z: 1, V: 5, on: false }); },
+      hint: 'Hα is the jump 3 → 2 and Hβ is 4 → 2. Find the voltages that reach n = 3 and n = 4 and choose between them.',
+      check: function () {
+        var s = B.snapshot();
+        if (s.mode !== 'em' || s.Z !== 1) return { ok: false, msg: 'Use emission with hydrogen (H).' };
+        if (!s.on) return { ok: false, msg: 'Switch the tube on.' };
+        var has = function (n2) { return s.visible.some(function (l) { return l.n1 === 2 && l.n2 === n2; }); };
+        if (!has(3)) return { ok: false, msg: 'Hα is not produced yet. The electrons need 12.09 V to reach n = 3.' };
+        if (has(4)) return { ok: false, msg: 'Hβ appears too. The voltage is 12.75 V or more, which reaches n = 4.' };
+        return { ok: true, msg: 'At ' + s.V + ' V the electrons reach n = 3 only.' };
+      },
+      explain: 'Reaching n = 3 needs 13.6 × (1 ' + MINUS + ' 1/9) = 12.09 V, and n = 4 needs 13.6 × (1 ' + MINUS + ' 1/16) = 12.75 V. Any voltage from <b>12.09 V up to just under 12.75 V</b> makes Hα but not Hβ. Lyman α and β are also made, but they are ultraviolet.' },
+
+    { id: 'p2', group: 'Practical', kind: 'num', unit: 'V', rel: 0.015,
+      q: 'Select He⁺. Using the Click a voltage buttons, find the smallest voltage at which a visible line appears. Enter it in volts.',
+      setupLabel: 'Load He⁺, tube off',
+      setup: function () { B.set({ mode: 'em', Z: 2, V: 5, on: false }); },
+      answer: function () { return B.firstVisibleV(2); },
+      hint: 'The button called First visible gives it, but try n = 2, 3 and 4 and see which one lights up the screen.',
+      explain: 'For He⁺ the n = 4 → 3 jump has 1/λ = 4R(1/9 ' + MINUS + ' 1/16), which is 468.7 nm (blue). Reaching n = 4 needs 54.4 × 15/16 = <b>51.0 V</b>. All the jumps below that are ultraviolet.' },
+
+    { id: 'p3', group: 'Practical', kind: 'num', unit: 'visible lines', rel: 0, abs: 0.5,
+      q: 'Load Be³⁺ with the tube on at 212 V. How many of the lines it emits are visible?',
+      setupLabel: 'Load Be³⁺ at 212 V',
+      setup: function () { B.set({ mode: 'em', Z: 4, V: 212, on: true }); },
+      answer: function () { return B.calc(4, 212).visible.length; },
+      hint: 'Look at the table, or count the lines that have a colour name in the Region column.',
+      explain: 'The highest level reached at 212 V is n = 6 (it needs 211.6 V). Of the 15 lines, only 6 → 5 is visible, at 466 nm (blue). The others are ultraviolet, because Z² = 16 shortens every wavelength.' },
+
+    { id: 'p4', group: 'Practical', kind: 'task',
+      q: 'Select Li²⁺ and set a voltage so that exactly the levels n = 1, 2 and 3 are reached, and no higher. Switch the tube on.',
+      setupLabel: 'Load Li²⁺, tube off',
+      setup: function () { B.set({ mode: 'em', Z: 3, V: 50, on: false }); },
+      hint: 'Use the buttons for n = 3 and n = 4. Your voltage must be at least the first and less than the second.',
+      check: function () {
+        var s = B.snapshot();
+        if (s.mode !== 'em' || s.Z !== 3) return { ok: false, msg: 'Use emission with Li²⁺.' };
+        if (!s.on) return { ok: false, msg: 'Switch the tube on.' };
+        if (s.nmax < 3) return { ok: false, msg: 'The highest level reached is n = ' + s.nmax + '. You need n = 3.' };
+        if (s.nmax > 3) return { ok: false, msg: 'The voltage is too high. Level n = ' + s.nmax + ' is reached.' };
+        return { ok: true, msg: 'At ' + s.V + ' V the ion reaches n = 3 and no higher.' };
+      },
+      explain: 'The voltage for n = 3 is 13.6 × 9 × (8/9) = 108.9 V and for n = 4 it is 13.6 × 9 × (15/16) = 114.8 V. So any voltage from <b>108.9 V up to just under 114.8 V</b> works.' },
+
+    { id: 'p5', group: 'Practical', kind: 'task',
+      q: 'Switch to absorption. Select hydrogen with the gas in level n = 2 and the lamp on, so that the dark Balmer lines appear in the visible spectrum.',
+      setupLabel: 'Load hydrogen, absorption mode',
+      setup: function () { B.set({ mode: 'abs', Z: 1, n0: 1, on: false }); },
+      hint: 'Dark visible lines come from jumps that start at n = 2.',
+      check: function () {
+        var s = B.snapshot();
+        if (s.mode !== 'abs') return { ok: false, msg: 'Choose Absorption.' };
+        if (s.Z !== 1) return { ok: false, msg: 'Select hydrogen.' };
+        if (s.n0 !== 2) return { ok: false, msg: 'The gas starts in n = ' + s.n0 + '. Choose n = 2, hot gas.' };
+        if (!s.on) return { ok: false, msg: 'Switch the lamp on.' };
+        return { ok: true, msg: 'The dark lines you see are at ' + s.visible.slice(0, 4).map(function (l) { return l.lam.toFixed(0); }).join(', ') + ' nm and beyond.' };
+      },
+      explain: 'Cold hydrogen is in n = 1 and absorbs only Lyman lines, which are ultraviolet. For the Balmer lines the electrons must start in n = 2 (hot gas), as in the outer layers of the Sun or other stars.' },
+
+    { id: 'p6', group: 'Practical', kind: 'num', unit: 'nm', rel: 0.01,
+      q: 'Load hydrogen with the tube at its ionisation voltage. Find the first line of the Paschen series in the line table and enter its wavelength. Which region is it in?',
+      setupLabel: 'Load hydrogen at 13.6 V',
+      setup: function () { B.set({ mode: 'em', Z: 1, V: 13.61, on: true }); },
+      answer: function () { return lamNm(1, 3, 4); },
+      hint: 'The Paschen series ends on n = 3. Its first line is the jump 4 → 3.',
+      explain: '1/λ = R (1/9 ' + MINUS + ' 1/16) = 5.33 × 10⁵ m⁻¹, so λ = <b>1875 nm</b>. It is in the infrared, so it never reaches the visible spectrum.' },
+
+    { id: 'p7', group: 'Practical', kind: 'mcq',
+      q: 'The hydrogen tube is switched on at 11 V. What do you see on the screen?',
+      options: ['Only one line, in the ultraviolet, so the screen stays dark', 'The full Balmer series', 'A single red line', 'A continuous rainbow'],
+      answer: 0,
+      explain: 'At 11 V the electrons carry more than 10.2 eV but less than 12.09 eV. They can lift the electron from n = 1 to n = 2 only, so the single jump 2 → 1 (Lyman α, 121.5 nm) is made, and it is ultraviolet.' }
+  ];
+
+  A.quiz(document.getElementById('quiz'), { module: 'bohr', problems: problems });
+})();
+</script>
+</body>
+</html>

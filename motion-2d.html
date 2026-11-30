@@ -1,0 +1,1173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Motion in 2D</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="atlas.css">
+<style>
+.top { margin: 22px 0 18px; }
+.kicker { margin: 0 0 4px; font: 600 12px/1.4 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--disc); }
+h1 { margin: 0; font-family: var(--font-display); font-stretch: 85%; font-weight: 700; font-size: clamp(30px, 4.6vw, 46px); line-height: 1.05; letter-spacing: -0.01em; text-wrap: balance; }
+.lede { margin: 8px 0 0; max-width: 66ch; color: var(--ink-2); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 980px) {
+  .layout { grid-template-columns: 330px minmax(0, 1fr); align-items: start; }
+  .controls { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto; }
+}
+.stack { display: grid; gap: 16px; min-width: 0; }
+.duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.duo > * { min-width: 0; }
+.field { display: grid; gap: 6px; margin-bottom: 18px; }
+.field > label, .field > .lab { font-weight: 500; font-size: 14px; }
+.field .seg { width: 100%; }
+.field .seg button { flex: 1 1 0; }
+.hint { font-size: 12.5px; color: var(--ink-2); margin: 0; }
+select { width: 100%; font: 500 14px/1.3 var(--font-body); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.vrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; }
+.num { display: inline-flex; align-items: baseline; gap: 6px; }
+.num input { width: 70px; text-align: right; font: 500 14px/1.2 var(--font-mono); padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.slider { -webkit-appearance: none; appearance: none; grid-column: 1 / -1; width: 100%; height: 26px; background: transparent; margin: 0; cursor: pointer; display: block; }
+.slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; border-radius: 4px; }
+.vpre { display: flex; flex-wrap: wrap; gap: 6px; }
+.pb { flex: 1 1 52px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 4px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px/1.2 var(--font-body); }
+.pb small { font: 500 11px var(--font-mono); color: var(--ink-2); }
+.pb[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pb:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.togs { display: flex; flex-wrap: wrap; gap: 6px; }
+.togs .btn { flex: 1 1 130px; }
+.playrow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; }
+
+.stage { background: radial-gradient(ellipse 70% 95% at 50% 42%, #1c2d38 0, #070C10 100%); border-radius: 10px; border: 1px solid #1c2a33; overflow: hidden; }
+.stage svg, .plot svg { display: block; }
+.stage text, .plot text { font-family: var(--font-mono); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0 0 10px; }
+.chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; font: 500 12.5px/1.6 var(--font-mono); background: var(--panel-2); white-space: nowrap; }
+.chip b { font-weight: 600; color: var(--disc); }
+.kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 0 24px; margin: 10px 0 0; }
+.kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.kv dt { color: var(--ink-2); }
+.kv dd { margin: 0; font: 500 14px var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.sub-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 10px; }
+.sub-tools .field { margin: 0; flex: 1 1 200px; }
+.sub-tools .field.sm { flex: 0 1 120px; }
+.exp { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.exp li { padding-top: 14px; border-top: 1px solid var(--line); }
+.exp li:first-child { padding-top: 0; border-top: 0; }
+.exp p { margin: 0 0 4px; }
+.tablewrap table { min-width: 520px; }
+.tablewrap table.fsheet { min-width: 0; }
+tr.pick td { cursor: default; }
+tr.hl td { background: var(--accent-soft); }
+.theory .eq { overflow-x: auto; }
+.theory h3 small { font: 400 13px var(--font-body); color: var(--ink-2); }
+.warn { color: var(--vr); }
+.trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; }
+.trio > * { min-width: 0; }
+.cv { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: pan-y; }
+.cvwrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.cvwrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; font-size: 13px; color: var(--ink-2); align-items: center; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.legend .wheel { width: 90px; height: 12px; border-radius: 6px; display: inline-block; vertical-align: -2px; margin: 0 6px; background: linear-gradient(90deg, hsl(0,80%,60%), hsl(60,80%,55%), hsl(120,70%,50%), hsl(180,75%,50%), hsl(240,80%,65%), hsl(300,75%,60%), hsl(360,80%,60%)); }
+.eqline { margin: 12px 0 0; padding: 10px 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; font: 500 14px/1.6 var(--font-mono); text-align: center; overflow-x: auto; }
+.eqline b { color: var(--disc); }
+.mini { font-size: 12.5px; color: var(--ink-2); margin: 6px 0 0; text-align: center; }
+.mseg { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; width: 100%; }
+.mseg button { flex: 1 1 34px; font: 500 12px/1.2 var(--font-body); padding: 8px 4px; min-height: 36px; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; margin: 0 -1px -1px 0; }
+.mseg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.mseg button:focus-visible { outline: 2px solid var(--disc); outline-offset: -2px; }
+.tabrow { margin-bottom: 12px; }
+.trans td, .trans th { white-space: nowrap; }
+@media (max-width: 640px) { .fsheet td:last-child { white-space: normal; overflow-wrap: anywhere; } .fsheet td:first-child { width: 38%; } }
+
+.scene { width: 100%; display: block; border-radius: 10px; touch-action: pan-y; cursor: grab; }
+.scenewrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.scenewrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.ebar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); margin: 10px 0 4px; font: 600 12px/26px var(--font-mono); color: #07121a; }
+.ebar > div { white-space: nowrap; overflow: hidden; text-align: center; transition: none; }
+.lisgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start; }
+.lisgrid > * { min-width: 0; }
+.pillrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.pillrow .btn { padding: 6px 10px; min-height: 34px; font-size: 12.5px; }
+.state { margin: 6px 0 0; padding: 6px 10px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--line); font-size: 13px; }
+.medgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.medgrid .pb { flex: none; min-height: 52px; }
+.medgrid .pb[disabled] { opacity: 0.4; cursor: not-allowed; }
+.seg button[disabled] { opacity: 0.4; cursor: not-allowed; }
+.explain { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid var(--disc); background: var(--panel-2); border-radius: 0 8px 8px 0; font-size: 14px; }
+.sptab tr.sel td { background: var(--accent-soft); font-weight: 600; }
+.sptab { min-width: 640px; }
+.sptab td, .sptab th { text-align: left; vertical-align: top; }
+.sptab td:nth-child(3) { font-family: var(--font-mono); white-space: nowrap; }
+.sptab td:nth-child(1) { white-space: nowrap; }
+.sptab td:nth-child(2), .sptab td:nth-child(4) { white-space: normal; }
+
+.chk { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); color: var(--ink); }
+.phbox { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; margin: 0 0 10px; font: 500 13px/1.3 var(--font-mono); }
+.phbox > div { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); }
+.phbox > span { align-self: center; color: var(--ink-2); font-weight: 600; }
+.phbox b { display: block; font-size: 15px; }
+.phbox small { display: block; font: 500 11px var(--font-body); color: var(--ink-2); }
+.pb1 { border-left: 4px solid #FFB347 !important; } .pb2 { border-left: 4px solid #4FD1E0 !important; } .pb3 { border-left: 4px solid #FF86B4 !important; } .pb4 { border-left: 4px solid var(--disc) !important; }
+.phgrid { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 700px) { .phgrid { grid-template-columns: minmax(0, 1fr); } }
+.d3 { touch-action: pan-y; cursor: grab; }
+.togs .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pre { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.pre .btn { padding: 5px 10px; min-height: 32px; font-size: 12.5px; }
+
+.wsel { display: flex; flex-wrap: wrap; gap: 6px; }
+.wsel button { flex: 1 1 60px; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px var(--font-body); }
+.wsel button i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.wsel button.off i { opacity: 0.25; }
+.wsel button.off { color: var(--ink-2); font-weight: 500; }
+.wsel button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.wsel button:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.swrow { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.swrow input { width: 18px; height: 18px; accent-color: var(--disc); }
+.wlist { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font: 500 13px/1.5 var(--font-mono); }
+.wlist li { display: flex; gap: 8px; align-items: baseline; }
+.wlist i { flex: none; width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.wlist li.off { opacity: 0.4; }
+.cohgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px 18px; margin: 12px 0 0; }
+.cohgrid .field { margin: 0; }
+.bar2 { display: grid; gap: 6px; margin: 12px 0 0; font: 500 12.5px var(--font-mono); }
+.bar2 > div { display: grid; grid-template-columns: 150px minmax(0, 1fr) 70px; gap: 8px; align-items: center; }
+.bar2 .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.bar2 .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.bar2 .tr u { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ink); }
+@media (max-width: 520px) { .bar2 > div { grid-template-columns: 110px minmax(0, 1fr) 56px; } }
+
+details.grp { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 10px; }
+details.grp > summary { cursor: pointer; font: 600 12px var(--font-display); font-stretch: 90%; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); list-style: none; display: flex; justify-content: space-between; padding: 4px 0 10px; }
+details.grp > summary::after { content: '+'; font-weight: 700; }
+details.grp[open] > summary::after { content: '−'; }
+details.grp > summary::-webkit-details-marker { display: none; }
+.swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1px solid #0003; }
+.vb { display: grid; gap: 8px; margin: 6px 0 0; font: 500 13px var(--font-mono); }
+.vb > div { display: grid; grid-template-columns: 190px minmax(0, 1fr) 62px; gap: 8px; align-items: center; }
+.vb .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.vb .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.vb > div.tot { padding-top: 8px; border-top: 1px solid var(--line); font-weight: 600; }
+@media (max-width: 560px) { .vb > div { grid-template-columns: 120px minmax(0, 1fr) 54px; font-size: 12px; } }
+.mdl { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 0 0 10px; }
+.mdl .field { margin: 0; flex: 1 1 220px; }
+.phgrid.pg2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 700px) { .phgrid.pg2 { grid-template-columns: minmax(0, 1fr); } }
+
+.stages { margin: 0 0 16px; }
+.dsteps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.dstep { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: start; }
+.dn { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--disc); color: #fff; font: 700 13px var(--font-body); margin-top: 2px; }
+.dstep p { margin: 0 0 4px; }
+.dstep .eqline { text-align: left; margin: 6px 0 0; font-size: 13.5px; }
+.live { color: var(--disc); font-weight: 600; }
+.ok { color: var(--ok); font-weight: 600; }
+.predict { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.predict input { width: 110px; font: 500 14px/1.2 var(--font-mono); padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.sgn { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 8px 0 0; font-size: 13px; color: var(--ink-2); }
+.sgn b { color: var(--ink); }
+
+.brow { display: grid; grid-template-columns: 22px 1fr; gap: 6px 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.brow:first-child { border-top: 0; }
+.dotb { width: 18px; height: 18px; border-radius: 50%; display: inline-block; box-shadow: 0 0 8px currentColor; }
+.brow .num { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.brow .num input[type=text] { width: 86px; }
+.brow .rm { margin-left: auto; min-width: 32px; padding: 2px 8px; }
+.brow .slider { grid-column: 1 / -1; }
+.cvwrap canvas { touch-action: none; cursor: grab; }
+table.mini { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.mini th, table.mini td { padding: 6px 8px; border-top: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.mini th:first-child, table.mini td:first-child { text-align: left; }
+table.mini th { font: 600 11.5px var(--font-body); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); border-top: 0; }
+table.mini.lc th { text-transform: none; letter-spacing: 0; font-size: 12px; }
+table.mini td.mono { font-family: var(--font-mono); }
+.tw { overflow-x: auto; }
+.subh { margin: 14px 0 6px; font: 600 12px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.subh:first-child { margin-top: 0; }
+.gtools { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 10px; }
+.gtools .mseg { width: auto; flex: 1 1 260px; }
+.gtools select { width: auto; min-width: 110px; }
+.tmrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin: 6px 0 0; font-size: 14px; }
+.tmrow input { width: 80px; font: 500 14px var(--font-mono); padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.pre { margin: 0 0 14px; }
+@media (max-width: 560px) { table.mini { font-size: 11.5px; } table.mini th, table.mini td { padding: 5px 4px; white-space: normal; } }
+
+.cs { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line); padding: 0; cursor: pointer; position: relative; box-shadow: inset 0 -4px 6px rgba(0,0,0,.28), inset 0 3px 4px rgba(255,255,255,.35); }
+.cs[aria-pressed="true"] { border-color: var(--ink); outline: 2px solid var(--disc); outline-offset: 1px; }
+.cs:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.cs.nonec { background: repeating-linear-gradient(45deg, transparent 0 4px, var(--line) 4px 5px); box-shadow: none; }
+.bandrow { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 6px 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.bandrow:first-child { border-top: 0; }
+.bandrow > b { font-size: 13px; font-weight: 600; }
+.bandrow > b small { display: block; font: 500 11.5px var(--font-mono); color: var(--ink-2); }
+.swlist { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 560px) { .bandrow { grid-template-columns: minmax(0, 1fr); } }
+.inrow { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; margin: 0 0 12px; }
+.inrow .field { margin: 0; flex: 1 1 150px; }
+.inrow input[type=text] { width: 100%; font: 500 15px/1.2 var(--font-mono); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.bigval { font: 700 clamp(26px, 5vw, 38px)/1.1 var(--font-display); font-stretch: 85%; letter-spacing: -0.01em; }
+.bigval small { font: 500 clamp(14px, 2.4vw, 18px) var(--font-mono); color: var(--ink-2); margin-left: 8px; }
+.resrow { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: baseline; margin: 12px 0 4px; }
+.good { color: var(--ok); font-weight: 600; } .bad { color: var(--vr); font-weight: 600; }
+.stage svg text { font-family: var(--font-mono); }
+.stage > svg { max-width: 900px; margin: 0 auto; }
+.stage .key { color: #c6d6dd; }
+.explain:empty { display: none; }
+.kv.txt { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+.kv.txt > div { flex-direction: column; align-items: flex-start; gap: 2px; }
+.kv.txt dd { text-align: left; font: 400 14px/1.4 var(--font-body); }
+#btab th:nth-child(2), #btab td:nth-child(2), #btab th:nth-child(3), #btab td:nth-child(3) { text-align: left; }
+.key { margin: 10px 14px 12px; padding-left: 22px; font-size: 13.5px; color: var(--ink-2); } .key li { margin: 2px 0; } .key li::marker { color: var(--disc); font-weight: 700; }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); }
+
+.ctls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 10px 22px; margin: 0 0 10px; }
+.three { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 10px; margin: 10px 0; }
+.three > div { padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }
+.three small { display: block; font: 600 11px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.three b { display: block; font: 600 17px var(--font-display); font-stretch: 90%; margin-top: 2px; }
+.three i { display: block; font-style: normal; font-size: 12.5px; color: var(--ink-2); margin-top: 2px; }
+.sky { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: manipulation; }
+.tgl { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.cvwrap.scrollx { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.stage + .stage { margin-top: 10px; }
+.scrollnote { display: none; margin: 6px 0 0; }
+.tw { overflow-x: auto; }
+@media (max-width: 760px) {
+  #cv1 { width: 760px; max-width: none; }
+  #cv2, #cv3, #cv4, #cv5, #cv6 { width: 720px; max-width: none; }
+  .scrollnote { display: block; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="simulate" class="at-sec" style="margin-top:0">
+  <header class="top">
+    <p class="kicker">Classical Physics · Motion in 2D</p>
+    <h1>Motion in two dimensions</h1>
+    <p class="lede">In a plane, a motion is two motions at once, one along each axis, and they do not interfere with each other. That single idea explains the parabola of a thrown ball, the way a boat is carried down a river while it crosses, why rain seems to slant when you walk, and why a body going round a circle at a steady speed is still accelerating. Here you can launch a projectile on four worlds, see which angle carries it furthest and the curve that no path can cross, add air drag to a tennis ball or a shot put, steer a boat across a river, tilt an umbrella, and watch the velocity and the acceleration of a circular motion from a ball on a string to the Earth round the Sun.</p>
+  </header>
+
+  <div class="stack" style="margin-top:16px">
+
+    <section class="panel" aria-labelledby="h-1">
+      <div class="ph"><h2 id="h-1" class="eyebrow">1 · The projectile</h2></div>
+      <div class="gtools"><div class="mseg" id="k1body" role="group" aria-label="Choose a world" style="flex:1 1 560px"></div></div>
+      <div class="ctls" id="k1sl"></div>
+      <div class="gtools"><button type="button" class="btn primary" id="k1play">Play</button><button type="button" class="btn" id="k1cmp" aria-pressed="true">Show the path at 90° − θ</button></div>
+      <div class="three" id="k1big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv1" aria-label="The path of a projectile with its velocity arrows and the graphs of the horizontal and vertical velocity and the speed"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv1"></dl>
+      <p class="explain">Once the ball has left the hand, the only force on it is gravity (air is ignored here; panel 3 puts it back). Gravity is vertical, so it changes only the vertical velocity: the <b>horizontal velocity stays at v cos θ for the whole flight</b> (the green graph is a flat line), while the vertical velocity falls by g every second (the orange graph, a straight line with slope −g). The yellow dots are one position every equal time: they are equally far apart horizontally, and close together near the top where the ball moves slowly. Put the two motions together and the path is a parabola. The time of flight is set by the vertical motion alone, T = [v sin θ + √((v sin θ)² + 2 g h0)] ÷ g, and the range is the horizontal speed times that time. Launched from the ground, R = v² sin 2θ ÷ g, so θ and 90° − θ give <b>the same range</b> (the dashed orange path), although the high one stays up longer and goes much higher. Launched from a height the two are no longer equal, and the angle for the greatest range is below 45°. Try θ = 0 from a height: the ball is thrown horizontally and falls exactly as if it were dropped, in the same time. On the Moon, with g about one sixth, every distance and every time is larger by the factor six.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-2">
+      <div class="ph"><h2 id="h-2" class="eyebrow">2 · Range against angle, and the limit of what can be reached</h2></div>
+      <div class="gtools"><div class="mseg" id="k2body" role="group" aria-label="Choose a world" style="flex:1 1 560px"></div></div>
+      <div class="ctls" id="k2sl"></div>
+      <div class="three" id="k2big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv2" aria-label="Range against launch angle and the family of paths with the bounding parabola"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <p class="explain">The left graph is the range for every angle with the speed you have chosen. From the ground it is a smooth hump, symmetric about 45°: the yellow and orange dots, at θ and 90° − θ, sit at the same height. Raise the launch height and the hump becomes lopsided and its top moves to a smaller angle, tan θ = v ÷ √(v² + 2 g h0); it is part of the reason why a shot putter, who releases the shot well above the ground, aims below 45° (competition throws are said to be at about 35 to 40°, from memory; the athlete’s body matters too). The right picture shows five paths and, in white, the <b>bounding parabola</b> y = h0 + v² ÷ 2g − g x² ÷ 2v². Every path touches it or lies inside it: a stone thrown at that speed, at any angle, cannot reach a point outside. This curve is the “safety parabola”: it marks the region that a fountain, a firework or a water jet can wet. Its height at x = 0 is the highest point you can reach (straight up), and where it meets the ground is the greatest range, R_max = (v ÷ g) √(v² + 2 g h0).</p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-3">
+      <div class="ph"><h2 id="h-3" class="eyebrow">3 · The projectile with air drag</h2></div>
+      <div class="gtools"><div class="mseg" id="k3pre" role="group" aria-label="Choose a ball" style="flex:1 1 560px"></div></div>
+      <div class="ctls" id="k3sl"></div>
+      <div class="three" id="k3big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv3" aria-label="Trajectories with and without drag and the range against angle for both"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv3"></dl>
+      <p class="explain">At the speeds of a tennis serve or a cricket throw the air takes a lot away. The drag is taken as proportional to v², in the opposite direction to the velocity, F = ½ ρ CdA v², and divided by the mass it gives an acceleration k v² with k = ½ ρ CdA ÷ m (in 1/m). Unlike the case with no air, the horizontal and vertical motions are now <b>coupled</b>: the drag on the horizontal motion depends on the vertical speed too, so there is no formula and the page integrates the equations step by step (fourth-order Runge–Kutta, 2 ms steps). Compare the two paths. With drag the ball rises less, the descent is steeper than the climb, the path is no longer symmetric, the range is shorter, and the best angle falls below 45°. It lands slower than it was thrown, whereas with no air it would land at the same speed. A light ball (table tennis) is hit hardest; a shot put hardly notices. The k values for the four balls are typical figures that I worked out from rough masses, diameters and a drag coefficient of 0.4 to 0.55 (made up to be typical, from memory); a real ball also spins and the drag coefficient changes with speed, which the page ignores.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-4">
+      <div class="ph"><h2 id="h-4" class="eyebrow">4 · A boat crossing a river</h2></div>
+      <div class="ctls" id="k4sl"></div>
+      <div class="gtools"><button type="button" class="btn" id="k4a">Head straight across</button><button type="button" class="btn" id="k4b">Aim for the least drift</button><button type="button" class="btn primary" id="k4play">Play</button></div>
+      <div class="three" id="k4big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv4" aria-label="A boat crossing a river with its velocity triangle and graphs of crossing time and drift against heading"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv4"></dl>
+      <p class="explain">The water carries everything in it with the speed u, and the boat moves through the water with the speed v_b in the direction it is pointed. Its velocity over the ground is the vector sum, v_ground = v_water + v_boat (the triangle on the right). Take the two directions separately. Across the river, only the boat contributes: v_b cos φ, so the crossing time is <b>w ÷ (v_b cos φ)</b>, and it is shortest when the boat points straight across (φ = 0) whatever the river does. Along the river, the water adds u and the boat’s part v_b sin φ takes away if it points upstream, so the drift is (u − v_b sin φ) × time. If the boat is faster than the river it can point upstream at sin φ = u ÷ v_b and land exactly opposite, but the crossing then takes longer: <b>the shortest time and the shortest path are different headings</b>. If the river is faster than the boat, no heading removes the drift, and the least drift (the shortest path over the ground) comes at sin φ = v_b ÷ u. The two graphs show how time and drift change with the heading; the yellow dot is your setting.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-5">
+      <div class="ph"><h2 id="h-5" class="eyebrow">5 · Rain, an umbrella and a walker</h2></div>
+      <div class="ctls" id="k5sl"></div>
+      <div class="three" id="k5big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv5" aria-label="Rain seen from the ground and from a walker, with the velocity diagram and the tilt of the umbrella"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <p class="explain">This is relative velocity in the plane. The velocity of A <b>relative to</b> B is v_A − v_B: what B would measure. The rain falls with a velocity relative to the ground, perhaps with a sideways part if there is a wind. A walker moves through the air, and the velocity of the rain relative to the walker is the rain’s velocity minus the walker’s (the vector diagram: blue, plus the green “minus walker”, gives yellow). Standing still in a windless rain the drops come straight down. Start to walk and the rain seems to come from the front, slanting; the faster you walk, the greater the slant, tan α = v_w ÷ v_r. The best tilt of the umbrella is along the apparent velocity, so the drops run along it and not into you. A downpour and a fast jog give a tilt near 45°. With a wind the answer depends on the direction you are going: walk with the wind at the speed of the wind, and the horizontal part of the relative velocity is zero, so the umbrella is held straight. The speeds in the sliders are typical values (rain from 2 to 12 m/s is about the range from drizzle to big drops; from memory).</p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-6">
+      <div class="ph"><h2 id="h-6" class="eyebrow">6 · Uniform circular motion</h2></div>
+      <div class="gtools"><div class="mseg" id="k6pre" role="group" aria-label="Choose an example" style="flex:1 1 700px"></div></div>
+      <div class="ctls" id="k6sl"></div>
+      <div class="gtools"><button type="button" class="btn primary" id="k6play">Play</button></div>
+      <div class="three" id="k6big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv6" aria-label="A body on a circle with its velocity and acceleration, and the graphs of its two coordinates"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv6"></dl>
+      <p class="explain">A body goes round a circle of radius R at a constant speed v. The speed does not change, but the direction of the velocity does, so the velocity does change: there is an acceleration. Over a short time Δt the body moves through an angle Δφ = ω Δt, and the velocity vector turns through the same angle. Its change has size v Δφ, and points towards the centre. So the acceleration is a = v Δφ ÷ Δt = v ω, that is <b>a = v² ÷ R = ω² R = 4π² R ÷ T²</b>, directed at the centre (red), always at right angles to the velocity (green). The motion on the page is not shown at its real rate: the dot goes round once in six seconds of your time whatever T is; the numbers on top are the real ones. The two graphs on the right show the coordinates: each is the shadow of the ball on an axis, x = R cos ωt and y = R sin ωt, which is simple harmonic motion. The examples show how small these accelerations can be: the Moon’s centripetal acceleration towards the Earth is only about 0.0027 m/s², a 3600-th of g, which is just what the inverse square law needs, as Newton checked. The values for the Earth, the Moon and the Sun are standard figures from memory; the ball on the string and the fan are numbers that I made up to be typical.</p>
+    </section>
+
+  </div>
+</section>
+
+
+<section id="theory" class="at-sec">
+  <div class="at-sec-h"><h2>Theory</h2><span>Vectors in a plane; projectile motion; range and angle; air drag; relative velocity, the boat and the rain; circular motion</span></div>
+  <div class="panel theory"><div class="col">
+    <div class="callout" style="margin-top:0"><b>How to read this section.</b> The key idea of the whole topic is in Section 1: perpendicular motions are independent. Sections 2 and 3 use it for a projectile, Section 4 says what the air does to it, Sections 5 and 6 use it (with vector subtraction) for relative motion, and Section 7 is the motion in a circle. <b>Sources.</b> The surface gravity ratios for the Moon, Mars and Jupiter are NASA’s (read through a web summary), and the figures for the Earth, the Moon and the Sun in Panel 6 (radius of the Earth 6378 km, the sidereal day 86 164 s, the Moon’s distance 384 400 km and its 27.32-day period, the Earth’s distance of 149.6 million km and the year of 365.26 days) are standard values that I give <b>from memory</b>. The air-drag constants of the four balls and the shapes of rain and umbrella are <b>made up to be typical</b> and marked so on the page. The mathematics is derived here; the numbers of the problems are recomputed in a second, independent way.</div>
+
+    <h3>1. Vectors in a plane, and independent components</h3>
+    <p>A position in a plane is two numbers, (x, y), and so is a displacement, a velocity and an acceleration. Each of these is a <b>vector</b>: it has a size and a direction, and two vectors add by placing one at the end of the other. A vector of size A at an angle θ above the x-axis has the components A cos θ along x and A sin θ along y; going back, A = √(A_x² + A_y²) and tan θ = A_y ÷ A_x. The velocity is v = (dx/dt, dy/dt) and the acceleration is a = (dv_x/dt, dv_y/dt).</p>
+    <p>Newton’s second law holds for each component separately: F_x = m a_x and F_y = m a_y. So a force along y changes only the y part of the velocity and leaves the x part as it was. <b>Motion along perpendicular axes is independent.</b> A body can be treated as two one-dimensional motions (the equations of the previous module), run on the same clock. The time is common; everything else is separate. The answer at the end is joined again as a vector: the speed is √(v_x² + v_y²).</p>
+
+    <h3>2. The projectile</h3>
+    <p>A projectile is a body, launched with some velocity, that moves under gravity only (here without air resistance). Put x horizontal and y up, the launch at the origin or at a height h₀, with speed v at an angle θ above the horizontal. The acceleration is (0, −g). So:</p>
+    <div class="eq"><b>x = (v cos θ) t</b> &nbsp;&nbsp; <b>y = h₀ + (v sin θ) t − ½ g t²</b></div>
+    <div class="eq"><b>v_x = v cos θ</b> (constant) &nbsp;&nbsp; <b>v_y = v sin θ − g t</b></div>
+    <p>Eliminating t gives the path, which is a <b>parabola</b>: y = h₀ + x tan θ − g x² ÷ (2 v² cos² θ). The horizontal motion is at constant velocity and the vertical motion is a throw up under gravity, and the two are tied by the same time. This is why a ball dropped from the hand and a ball thrown horizontally from the same height reach the ground at the same moment: the vertical motion of the two is the same.</p>
+    <p>From the vertical motion alone: the time to the top is t_top = v sin θ ÷ g, the greatest height is <b>H = h₀ + v² sin² θ ÷ (2 g)</b>, and the time of flight is the positive root of y = 0:</p>
+    <div class="eq"><b>T = [ v sin θ + √( v² sin² θ + 2 g h₀ ) ] ÷ g</b> &nbsp;&nbsp; <b>R = v cos θ × T</b></div>
+    <p>Launched from the ground (h₀ = 0): T = 2 v sin θ ÷ g and <b>R = v² sin 2θ ÷ g</b>. The speed on landing is √(v² + 2 g h₀), which is v when the landing is at the launch level; the angle below the horizontal is tan⁻¹ of √(v² sin² θ + 2 g h₀) ÷ (v cos θ). At the top of the path the vertical velocity is zero, but the horizontal velocity is not: the speed there is v cos θ, which is the smallest of the whole flight, and the acceleration is still g, straight down.</p>
+    <p>A <b>horizontal projection</b> (θ = 0) from a height h: T = √(2h ÷ g), R = v T, the landing speed is √(v² + 2 g h) and it strikes the ground at an angle tan⁻¹(g T ÷ v) below the horizontal.</p>
+
+    <h3>3. Range, angle and the limit of what can be reached</h3>
+    <p>From the ground, R = v² sin 2θ ÷ g. Since sin 2θ = sin (180° − 2θ), the angles θ and 90° − θ give the <b>same range</b>, and the largest range, R_max = v² ÷ g, is at θ = 45°. The heights differ: H = v² sin² θ ÷ (2g), so the steeper path rises more, takes longer (T goes as sin θ) and lands at the same place later. For a path from the ground, dividing H by R gives tan θ = 4H ÷ R.</p>
+    <p>From a height h₀ the equality of θ and 90° − θ is lost, and the angle for the greatest range is less than 45°: tan θ_best = v ÷ √(v² + 2 g h₀), with the range R_max = (v ÷ g) √(v² + 2 g h₀). (A short derivation: the largest range is where the landing point is the furthest point of the “reachable region”.) All the paths at one speed from one point lie inside the <b>bounding parabola</b> y = h₀ + v² ÷ (2 g) − g x² ÷ (2 v²): no point outside it can be hit at that speed by any launch angle. Its top (at x = 0) is the highest point that can be reached, straight up, and its intersection with the ground is R_max. It is also the shape of the envelope of the drops of a fountain.</p>
+
+    <h3>4. What the air does</h3>
+    <p>With air the force is no longer only gravity. The drag opposes the velocity and, at the speeds of ball games, is about ½ ρ CdA v². Written per unit of mass, it is k v² with k = ½ ρ CdA ÷ m. The components are now linked: a_x = −k v v_x and a_y = −g − k v v_y, where v is the speed; the horizontal motion slows, and it slows more when the vertical speed is high. There is no simple formula for the path, and it is found by calculating small steps in time, as the page does. The results always share the same features: smaller range and height; a path that is steeper on the way down than the way up; a lower best angle (below 45° from the ground); and a landing speed smaller than the launch speed. How much the air matters is given by the terminal speed √(g ÷ k): if the ball is thrown much more slowly than that, the air hardly matters (a shot put); if the throw is as fast as the terminal speed or faster, it matters a lot (a table-tennis ball, a shuttlecock). Spin, which adds a sideways force, is not included.</p>
+
+    <h3>5. Relative velocity</h3>
+    <p>The velocity of A <b>relative to</b> B is the vector v_AB = v_A − v_B (both measured from the ground, say): it is what an observer travelling with B sees. Add it back with v_A = v_AB + v_B. Three habits help: draw the vectors with arrows; always write which is relative to which; and take the components along two convenient axes.</p>
+    <p><b>Rain and the walker.</b> Rain falls at v_r (down), with a horizontal wind part w. The rain relative to a walker with horizontal velocity v_w is (w − v_w, −v_r). The speed is √((w − v_w)² + v_r²), and the angle from the vertical is tan α = |w − v_w| ÷ v_r. With no wind, tan α = v_w ÷ v_r, and the rain comes from the front. The umbrella should be tilted by α towards the side that the rain comes from. If the walker moves at the same horizontal speed as the wind part, α = 0.</p>
+    <p><b>Aircraft and wind.</b> The velocity over the ground is the vector sum of the velocity relative to the air and the wind velocity. An aircraft pointing north at 200 km/h in a wind that blows east at 50 km/h goes over the ground at √(200² + 50²) = 206 km/h, in a direction 14° east of north. To go due north the pilot must point west of north, by sin⁻¹(50 ÷ 200) = 14.5°.</p>
+
+    <h3>6. The boat in the river</h3>
+    <p>The water has velocity u along the river, the boat has speed v_b through the water, pointed at an angle φ upstream from the direction straight across; the river has width w. The velocity over the ground has the components (across) v_b cos φ and (along the river) u − v_b sin φ, with downstream positive. Because the motion across is independent of the motion along:</p>
+    <div class="eq"><b>crossing time = w ÷ (v_b cos φ)</b> &nbsp;&nbsp; <b>drift = (u − v_b sin φ) × time</b></div>
+    <p><b>Least time:</b> φ = 0, time w ÷ v_b, drift u w ÷ v_b. The river’s speed does not affect the time. <b>No drift</b> (landing directly opposite) needs sin φ = u ÷ v_b, possible only if v_b &gt; u; the time is w ÷ (v_b cos φ) = w ÷ √(v_b² − u²), and this is the <b>shortest path</b>. If the boat is slower than the river (v_b &lt; u), the drift cannot be removed. The least drift (and shortest path over the ground) is at sin φ = v_b ÷ u, with the drift w √(u² − v_b²) ÷ v_b. In that case the boat’s velocity relative to the water is perpendicular to its ground velocity. The least time and the shortest path are generally two different headings.</p>
+
+    <h3>7. Uniform circular motion</h3>
+    <p>A body that goes round a circle of radius R with constant speed v has a period T = 2π R ÷ v, a frequency f = 1 ÷ T and an angular speed ω = 2π ÷ T = 2π f (radians per second), so that <b>v = ω R</b>. The position is (R cos ωt, R sin ωt) and the velocity is (−ωR sin ωt, ωR cos ωt), tangent to the circle. Differentiating again gives the acceleration (−ω² R cos ωt, −ω² R sin ωt) = −ω² × (position): the acceleration points to the <b>centre</b>, at right angles to the velocity, and its size is</p>
+    <div class="eq"><b>a = v² ÷ R = ω² R = 4π² R ÷ T²</b></div>
+    <p>The speed is constant but the velocity is not, because it changes direction; the centripetal acceleration measures how fast. By Newton’s second law, a net force of m v² ÷ R towards the centre must act: tension, friction, gravity or a normal force, whichever provides it. It is not a new force. Since each coordinate is R cos ωt or R sin ωt, the shadow of the body on an axis moves in simple harmonic motion. For examples: a point on the equator moves at 2π × 6.378 × 10⁶ ÷ 86 164 = 465 m/s with an acceleration of 0.0339 m/s²; the Moon, with R = 3.844 × 10⁸ m and T = 27.32 days = 2.3606 × 10⁶ s, has a = 4π² R ÷ T² = 2.72 × 10⁻³ m/s²; and the ratio of g to this is 3600, the square of 60, the Moon’s distance in Earth radii, which is what the inverse square law predicts. If the speed also changes, there is an additional <b>tangential</b> acceleration dv/dt along the velocity, and the total is the vector sum of the two parts.</p>
+
+    <h3>8. Mistakes to avoid</h3>
+    <ul>
+      <li><b>Mixing the components.</b> Use v cos θ with x-quantities and v sin θ with y-quantities, and use one set of equations per axis. Only the time is common.</li>
+      <li><b>Saying that the velocity is zero at the top of a projectile’s path.</b> Only the vertical part is zero. The horizontal part stays, and so does the acceleration g.</li>
+      <li><b>Using R = v² sin 2θ ÷ g when the landing is not at the launch level.</b> It holds only for a launch and a landing at the same height.</li>
+      <li><b>Thinking that the boat’s crossing time depends on the river.</b> It depends only on the part of the boat’s velocity across the river.</li>
+      <li><b>Adding velocities that are not measured in the same frame.</b> Write v_AB = v_A − v_B and say what is relative to what.</li>
+      <li><b>Saying that the centripetal force is “extra”.</b> The centripetal force is the name of the net force needed; it is supplied by a real force or a sum of real forces.</li>
+      <li><b>Thinking that a body in uniform circular motion has zero acceleration</b> because its speed is constant.</li>
+      <li><b>Forgetting that θ and 90° − θ are equal only for the range,</b> not for the height or the time of flight.</li>
+    </ul>
+  </div></div>
+</section>
+
+
+<section id="formulae" class="at-sec">
+  <div class="at-sec-h"><h2>Formulae</h2><span>Everything from the theory, ready for use</span></div>
+  <div class="panel"><div class="col">
+    <div class="tw">
+      <table class="fsheet">
+        <thead><tr><th>Quantity</th><th>Formula</th></tr></thead>
+        <tbody>
+          <tr class="grp"><td colspan="2">Vectors</td></tr>
+          <tr><td>Components and size</td><td>A<sub>x</sub> = A cos θ, A<sub>y</sub> = A sin θ; &nbsp; A = √(A<sub>x</sub>² + A<sub>y</sub>²), tan θ = A<sub>y</sub> ÷ A<sub>x</sub></td></tr>
+          <tr><td>Velocity, acceleration</td><td>v = (dx/dt, dy/dt); &nbsp; a = (dv<sub>x</sub>/dt, dv<sub>y</sub>/dt); &nbsp; each component obeys the 1-D equations</td></tr>
+          <tr class="grp"><td colspan="2">Projectile (no air)</td></tr>
+          <tr><td>Position</td><td>x = v cos θ · t; &nbsp; y = h<sub>0</sub> + v sin θ · t − ½ g t²</td></tr>
+          <tr><td>Velocity</td><td>v<sub>x</sub> = v cos θ; &nbsp; v<sub>y</sub> = v sin θ − g t</td></tr>
+          <tr><td>Path</td><td>y = h<sub>0</sub> + x tan θ − g x² ÷ (2 v² cos² θ) (a parabola)</td></tr>
+          <tr><td>Time to the top, greatest height</td><td>v sin θ ÷ g; &nbsp; H = h<sub>0</sub> + v² sin² θ ÷ (2g)</td></tr>
+          <tr><td>Time of flight, range</td><td>T = [v sin θ + √(v² sin² θ + 2 g h<sub>0</sub>)] ÷ g; &nbsp; R = v cos θ · T</td></tr>
+          <tr><td>From the ground</td><td>T = 2 v sin θ ÷ g; &nbsp; R = v² sin 2θ ÷ g; &nbsp; R<sub>max</sub> = v² ÷ g at 45°; &nbsp; tan θ = 4H ÷ R</td></tr>
+          <tr><td>Landing speed</td><td>√(v² + 2 g h<sub>0</sub>); &nbsp; angle below horizontal: tan⁻¹[√(v² sin² θ + 2 g h<sub>0</sub>) ÷ (v cos θ)]</td></tr>
+          <tr><td>Horizontal throw from height h</td><td>T = √(2h ÷ g); &nbsp; R = v T</td></tr>
+          <tr><td>Direction at distance x</td><td>tan α = tan θ − g x ÷ (v² cos² θ)</td></tr>
+          <tr><td>Greatest range from height h<sub>0</sub></td><td>tan θ = v ÷ √(v² + 2 g h<sub>0</sub>); &nbsp; R<sub>max</sub> = (v ÷ g) √(v² + 2 g h<sub>0</sub>)</td></tr>
+          <tr><td>Bounding parabola</td><td>y = h<sub>0</sub> + v² ÷ (2g) − g x² ÷ (2 v²)</td></tr>
+          <tr class="grp"><td colspan="2">Air drag</td></tr>
+          <tr><td>Drag per unit mass</td><td>a = −k v <b>v</b>, with k = ½ ρ CdA ÷ m; &nbsp; terminal speed √(g ÷ k); &nbsp; paths by step-by-step integration</td></tr>
+          <tr class="grp"><td colspan="2">Relative velocity</td></tr>
+          <tr><td>Relative velocity</td><td>v<sub>AB</sub> = v<sub>A</sub> − v<sub>B</sub>; &nbsp; v<sub>A</sub> = v<sub>AB</sub> + v<sub>B</sub></td></tr>
+          <tr><td>Rain and walker</td><td>relative velocity (w − v<sub>w</sub>, −v<sub>r</sub>); &nbsp; tan α = |w − v<sub>w</sub>| ÷ v<sub>r</sub></td></tr>
+          <tr><td>Boat: time and drift</td><td>t = w ÷ (v<sub>b</sub> cos φ); &nbsp; drift = (u − v<sub>b</sub> sin φ) t (φ upstream from straight across)</td></tr>
+          <tr><td>Least time</td><td>φ = 0: t = w ÷ v<sub>b</sub>, drift = u w ÷ v<sub>b</sub></td></tr>
+          <tr><td>No drift (v<sub>b</sub> &gt; u)</td><td>sin φ = u ÷ v<sub>b</sub>; &nbsp; t = w ÷ √(v<sub>b</sub>² − u²)</td></tr>
+          <tr><td>Least drift (v<sub>b</sub> &lt; u)</td><td>sin φ = v<sub>b</sub> ÷ u; &nbsp; drift = w √(u² − v<sub>b</sub>²) ÷ v<sub>b</sub></td></tr>
+          <tr class="grp"><td colspan="2">Circular motion</td></tr>
+          <tr><td>Period, frequency, angular speed</td><td>T = 2π R ÷ v; &nbsp; f = 1 ÷ T; &nbsp; ω = 2π ÷ T = 2π f; &nbsp; v = ω R</td></tr>
+          <tr><td>Centripetal acceleration</td><td>a = v² ÷ R = ω² R = 4π² R ÷ T², towards the centre</td></tr>
+          <tr><td>Net force</td><td>F = m v² ÷ R = m ω² R</td></tr>
+          <tr><td>Coordinates</td><td>x = R cos ωt, &nbsp; y = R sin ωt (simple harmonic along each axis)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div></div>
+</section>
+
+
+<section id="practice" class="at-sec">
+  <div class="at-sec-h"><h2>Practice</h2><span>Work them out, click the answer, or set the simulation above</span></div>
+  <div class="panel"><div id="quiz"></div></div>
+</section>
+
+<section id="credits" class="at-sec">
+  <div class="at-sec-h"><h2>Credits and sources</h2><span>What is used, where it comes from, and what is mine</span></div>
+  <div class="panel"><div class="col">
+    <ul>
+      <li><b>Gravity of other worlds.</b> The ratios of surface gravity to Earth’s (Moon 0.166, Mars 0.377, Jupiter 2.36) are from NASA’s planetary fact sheets, read through a web summary; the page multiplies each by 9.80 m/s². For Jupiter the value is at the level of the cloud tops, since there is no surface.</li>
+      <li><b>Astronomical figures.</b> The radius of the Earth (6378 km), the sidereal day (86 164 s), the distance and the period of the Moon (384 400 km, 27.32 days) and the Earth’s distance from the Sun and its year (149.6 million km, 365.26 days) are standard values that I give from memory and did not look up in this session. The accelerations that the page computes from them (0.0339, 0.00272 and 0.00593 m/s²) agree with the usual figures.</li>
+      <li><b>Drag.</b> The quadratic drag law and the terminal speed √(g ÷ k) are standard. The paths are found by fourth-order Runge–Kutta integration with 2 ms steps (10 ms steps for the range curve); I checked the results against a second, simple small-step calculation. The k values of the balls (tennis 0.0208, cricket 0.0061, table tennis 0.114, shot put 0.00045 per metre) are my own rough estimates from masses, diameters and a drag coefficient of 0.4 to 0.55, so they are made up to be typical, not measured.</li>
+      <li><b>Rain.</b> The fall speeds of the rain (2 to 12 m/s) are a rough range that I give from memory.</li>
+      <li><b>Shot put.</b> The remark that competition throws are at about 35 to 40° is from memory and not checked here.</li>
+      <li><b>Drawings and code.</b> All drawings, the equations as coded, and the practice problems were written for this atlas. The answers of the numerical problems are recomputed independently.</li>
+    </ul>
+  </div></div>
+</section>
+
+</div>
+<script src="atlas.js"></script>
+<script>
+
+</script>
+<script>
+/* ui0.js: helpers for the Motion in 2D page */
+(function () {
+  'use strict';
+  var MINUS = '−', PI = Math.PI, TAU = 2 * PI;
+  var $ = function (id) { return document.getElementById(id); };
+  var U = window.M2U = { panels: [], $: $ };
+  var FONT = '"IBM Plex Mono", ui-monospace, monospace';
+  var GRID = 'rgba(160,190,205,0.16)', TXT = 'rgba(160,190,205,0.85)', BG = '#070C10';
+  U.GRID = GRID; U.TXT = TXT; U.BG = BG;
+  function f(x, d) { var v = Math.abs(x) < 5e-13 ? 0 : x; return v.toFixed(d).replace('-', MINUS); }
+  U.f = f;
+  U.fh = function (x) { var a = Math.abs(x); return a >= 1e6 ? f(x / 1e6, a >= 1e7 ? 2 : 3) + ' MHz' : a >= 1e3 ? f(x / 1e3, a >= 1e4 ? 2 : 3) + ' kHz' : f(x, a >= 100 ? 1 : 2) + ' Hz'; };
+  U.si = function (x, unit) { var a = Math.abs(x), p = [[1e9, 'G'], [1e6, 'M'], [1e3, 'k'], [1, ''], [1e-3, 'm'], [1e-6, 'µ'], [1e-9, 'n'], [1e-12, 'p'], [1e-15, 'f']], i; for (i = 0; i < p.length; i++) if (a >= p[i][0] * 0.9995) return String(+(x / p[i][0]).toPrecision(3)).replace('-', MINUS) + ' ' + p[i][1] + unit; return String(+(x * 1e15).toPrecision(3)).replace('-', MINUS) + ' f' + unit; };
+  U.cvs = function (id, w, h) {
+    var c = $(id), dpr = Math.min(2, window.devicePixelRatio || 1);
+    c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); c.style.aspectRatio = w + ' / ' + h; c.style.maxWidth = w + 'px';
+    var g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { c: c, g: g, w: w, h: h };
+  };
+  U.txt = function (g, t, x, y, size, col, al, w) { g.font = (w || 500) + ' ' + size + 'px ' + FONT; g.fillStyle = col; g.textAlign = al || 'left'; g.textBaseline = 'middle'; g.fillText(t, x, y); };
+  U.three = function (id, rows) { $(id).innerHTML = rows.map(function (r) { return '<div><small>' + r[0] + '</small><b>' + r[1] + '</b><i>' + r[2] + '</i></div>'; }).join(''); };
+  U.kv = function (id, rows) { $(id).innerHTML = rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join(''); };
+  U.seg = function (host, items, cur, on) {
+    host.innerHTML = '';
+    items.forEach(function (it) { var b = document.createElement('button'); b.type = 'button'; b.textContent = it[1]; b.setAttribute('aria-pressed', it[0] === cur ? 'true' : 'false'); b.addEventListener('click', function () { on(it[0]); }); host.appendChild(b); });
+  };
+  U.segSet = function (host, items, cur) { Array.prototype.forEach.call(host.children, function (c, k) { c.setAttribute('aria-pressed', items[k][0] === cur ? 'true' : 'false'); }); };
+  U.ticks = function (lo, hi, n) {
+    var span = hi - lo, raw = span / n, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p, st = (m < 1.5 ? 1 : m < 3 ? 2 : m < 7 ? 5 : 10) * p, out = [];
+    for (var v = Math.ceil(lo / st - 1e-9) * st; v <= hi + 1e-9; v += st) out.push(+v.toPrecision(12));
+    return out;
+  };
+  var s = U.s = {
+    v0: 20, th: 45, h0: 0, body: 'earth', t1: 1, cmp: true, play: false,   // panel 1
+    v2: 30, h2: 0, body2: 'earth', th2: 45,                                 // panel 2
+    v3: 30, th3: 45, k3: 0.0208, pre3: 'tennis',                            // panel 3
+    w4: 200, ur: 3, vb: 5, ph: 0, t4: 15, play4: false,                      // panel 4
+    vr: 8, wx: 0, vw: 2,                                                    // panel 5
+    pre6: 'ball', R6: 1, T6: 2, ph6: 0.8, play6: false                      // panel 6
+  };
+  U.sm = [];
+  /* sliders made from a list of specs; each writes s[k] (or s[a][b]) and redraws */
+  U.slider = function (host, spec) {
+    var id = 'sl_' + spec.id, wrap = document.createElement('div'); wrap.className = 'field'; wrap.style.margin = '0';
+    var lab = document.createElement('label'); lab.setAttribute('for', id); wrap.appendChild(lab);
+    var inp = document.createElement('input'); inp.type = 'range'; inp.className = 'slider'; inp.id = id; inp.style.gridColumn = 'auto';
+    var lg = !!spec.log; inp.min = lg ? Math.log10(spec.min) : spec.min; inp.max = lg ? Math.log10(spec.max) : spec.max; inp.step = lg ? 0.005 : spec.step; wrap.appendChild(inp);
+    function get() { var o = s; if (spec.o) o = s[spec.o]; return o[spec.k]; }
+    function set(v) { var o = s; if (spec.o) o = s[spec.o]; o[spec.k] = v; }
+    inp.addEventListener('input', function () { var v = lg ? Math.pow(10, +inp.value) : +inp.value; if (spec.round) v = Math.round(v / spec.round) * spec.round; set(v); U.draw(); });
+    host.appendChild(wrap);
+    var rec = { spec: spec, sync: function () { if (spec.maxf) inp.max = lg ? Math.log10(spec.maxf()) : spec.maxf(); var v = get(); inp.value = lg ? Math.log10(v) : v; lab.innerHTML = spec.lab + ': <b>' + spec.fmt(v) + '</b>'; } };
+    U.sliders.push(rec); return rec;
+  };
+  U.sliders = [];
+  U.frame = function (g, x0, y0, w, h, lo, hi, xlab, ylab, xlo, xhi, ytk, xtk, fy) {
+    g.strokeStyle = GRID; g.lineWidth = 1; g.strokeRect(x0 + 0.5, y0 + 0.5, w, h);
+    U.ticks(lo, hi, ytk || 4).forEach(function (v) { var y = y0 + h - (v - lo) / (hi - lo) * h; g.beginPath(); g.moveTo(x0, y); g.lineTo(x0 + w, y); g.stroke(); U.txt(g, fy ? fy(v) : f(v, Math.abs(v) < 10 && Math.abs(v % 1) > 1e-9 ? 1 : 0), x0 - 5, y, 10.5, TXT, 'right'); });
+    U.ticks(xlo, xhi, xtk || 5).forEach(function (t) { var x = x0 + (t - xlo) / (xhi - xlo) * w; g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y0 + h); g.stroke(); U.txt(g, f(t, Math.abs(t % 1) > 1e-9 ? 1 : 0), x, y0 + h + 12, 10.5, TXT, 'center'); });
+    if (lo < 0 && hi > 0) { var yz = y0 + h - (0 - lo) / (hi - lo) * h; g.strokeStyle = 'rgba(223,233,238,0.5)'; g.beginPath(); g.moveTo(x0, yz); g.lineTo(x0 + w, yz); g.stroke(); }
+    U.txt(g, ylab, x0, y0 - 9, 11.5, '#dfe9ee', 'left', 600); U.txt(g, xlab, x0 + w, y0 + h + 26, 10.5, TXT, 'right');
+  };
+  U.arrow = function (g, x0, y0, x1, y1, col, wd) {
+    var dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy); if (L < 1.5) return; var ux = dx / L, uy = dy / L, hs = Math.min(9, L * 0.5);
+    g.strokeStyle = col; g.fillStyle = col; g.lineWidth = wd || 2.4; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1 - ux * hs * 0.6, y1 - uy * hs * 0.6); g.stroke();
+    g.beginPath(); g.moveTo(x1, y1); g.lineTo(x1 - ux * hs - uy * hs * 0.5, y1 - uy * hs + ux * hs * 0.5); g.lineTo(x1 - ux * hs + uy * hs * 0.5, y1 - uy * hs - ux * hs * 0.5); g.closePath(); g.fill();
+  };
+})();
+
+/* ui1.js: model and panels 1 to 3 (projectile, range against angle, projectile with drag) */
+(function () {
+  'use strict';
+  var U = window.M2U, s = U.s, $ = U.$, f = U.f, TAU = 2 * Math.PI, RAD = Math.PI / 180, BG = U.BG, GRID = U.GRID, TXT = U.TXT, frame = U.frame, G = 9.80;
+  var M = U.M = {};
+  M.bodies = { earth: ['Earth', G], moon: ['Moon', 0.166 * G], mars: ['Mars', 0.377 * G], jup: ['Jupiter', 2.36 * G] };
+  M.proj = function (v, th, h0, g) {
+    var vx = v * Math.cos(th * RAD), vy = v * Math.sin(th * RAD), d = vy * vy + 2 * g * h0, T = (vy + Math.sqrt(d)) / g;
+    return { vx: vx, vy: vy, T: T, R: vx * T, H: h0 + (vy > 0 ? vy * vy / (2 * g) : 0), tH: vy > 0 ? vy / g : 0, vi: Math.sqrt(vx * vx + d), ai: Math.atan2(Math.sqrt(d), vx) / RAD };
+  };
+  M.best = function (v, h0, g) { var q = Math.sqrt(v * v + 2 * g * h0); return { th: Math.atan(v / q) / RAD, R: v * q / g }; };
+  M.at = function (r, g, h0, t) { return { x: r.vx * t, y: h0 + r.vy * t - 0.5 * g * t * t, vy: r.vy - g * t }; };
+  M.drag = function (v, th, h0, g, k, dt) {
+    dt = dt || 0.002; var x = 0, y = h0, vx = v * Math.cos(th * RAD), vy = v * Math.sin(th * RAD), t = 0, n = 0, H = h0, path = [[0, h0, 0]], tH = 0, i;
+    function acc(a, b) { var sp = Math.hypot(a, b); return [-k * sp * a, -g - k * sp * b]; }
+    while (n++ < 600000) {
+      var k1 = acc(vx, vy), k2 = acc(vx + 0.5 * dt * k1[0], vy + 0.5 * dt * k1[1]), k3 = acc(vx + 0.5 * dt * k2[0], vy + 0.5 * dt * k2[1]), k4 = acc(vx + dt * k3[0], vy + dt * k3[1]);
+      var nvx = vx + dt / 6 * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]), nvy = vy + dt / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]);
+      var nx = x + dt * (vx + nvx) / 2, ny = y + dt * (vy + nvy) / 2;
+      if (ny < 0 && n > 1) { var fr = y / (y - ny); x = x + (nx - x) * fr; t += dt * fr; vx = vx + (nvx - vx) * fr; vy = vy + (nvy - vy) * fr; y = 0; path.push([x, 0, t]); break; }
+      x = nx; y = ny; vx = nvx; vy = nvy; t += dt; if (y > H) { H = y; tH = t; } if (n % 5 === 0) path.push([x, y, t]);
+    }
+    return { R: x, T: t, H: H, tH: tH, vi: Math.hypot(vx, vy), ai: Math.atan2(-vy, vx) / RAD, path: path };
+  };
+  function nice(x) { var p = Math.pow(10, Math.floor(Math.log10(x))), m = x / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }
+  /* an equal-scale picture of a trajectory: returns the mapping functions */
+  U.tf = function (g, x0, y0, w, h, Xm, Ym, xlab) {
+    var sc = Math.min(w / Xm, h / Ym), X = function (x) { return x0 + x * sc; }, Y = function (y) { return y0 + h - y * sc; };
+    g.strokeStyle = GRID; g.lineWidth = 1;
+    U.ticks(0, w / sc, 8).forEach(function (v) { g.beginPath(); g.moveTo(X(v), y0 + h); g.lineTo(X(v), y0 + h - 5); g.stroke(); U.txt(g, f(v, 0), X(v), y0 + h + 14, 10.5, TXT, 'center'); });
+    U.ticks(0, h / sc, 5).forEach(function (v) { g.beginPath(); g.moveTo(x0, Y(v)); g.lineTo(x0 + w, Y(v)); g.stroke(); if (v > 0) U.txt(g, f(v, 0), x0 - 6, Y(v), 10.5, TXT, 'right'); });
+    g.fillStyle = '#2a343c'; g.fillRect(x0 - 10, y0 + h, w + 20, 5); U.txt(g, xlab || 'distance, m', x0 + w, y0 + h + 30, 10.5, TXT, 'right');
+    return { sc: sc, X: X, Y: Y };
+  };
+
+  /* ---------- panel 1: projectile ---------- */
+  var cv1, last = 0, running = false;
+  function dtStrobe(T) { return T > 12 ? 1 : T > 5 ? 0.5 : T > 2 ? 0.25 : T > 1 ? 0.1 : 0.05; }
+  function draw1() {
+    var g = cv1.g, W = cv1.w, H = cv1.h, gr = M.bodies[s.body][1], r = M.proj(s.v0, s.th, s.h0, gr), rc = M.proj(s.v0, 90 - s.th, s.h0, gr), t = Math.min(s.t1, r.T), i;
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    var Xm = Math.max(r.R, s.cmp ? rc.R : 0, 5) * 1.06, Ym = Math.max(r.H, s.cmp ? rc.H : 0, s.h0, 3) * 1.2;
+    var m = U.tf(g, 56, 40, 820, 250, Xm, Ym);
+    function path(rr, col, dash) { g.beginPath(); for (var k = 0; k <= 160; k++) { var tt = rr.T * k / 160, p = M.at(rr, gr, s.h0, tt), px = m.X(p.x), py = m.Y(Math.max(0, p.y)); if (k === 0) g.moveTo(px, py); else g.lineTo(px, py); } g.strokeStyle = col; g.lineWidth = 2; g.setLineDash(dash || []); g.stroke(); g.setLineDash([]); }
+    if (s.cmp) path(rc, 'rgba(255,159,67,0.75)', [6, 5]);
+    path(r, '#ffd23f');
+    var dt = dtStrobe(r.T), n = Math.floor(r.T / dt);
+    for (i = 0; i <= n; i++) { var ti = i * dt, p = M.at(r, gr, s.h0, ti); g.fillStyle = ti <= t + 1e-9 ? 'rgba(255,210,63,0.95)' : 'rgba(255,210,63,0.28)'; g.beginPath(); g.arc(m.X(p.x), m.Y(p.y), 3.2, 0, TAU); g.fill(); }
+    var pc = M.at(r, gr, s.h0, t), px = m.X(pc.x), py = m.Y(pc.y), k2 = 2.2;
+    U.arrow(g, px, py, px + r.vx * k2, py, '#5fd3a8', 2); U.arrow(g, px, py, px, py - pc.vy * k2, '#ff9f43', 2); U.arrow(g, px, py, px + r.vx * k2, py - pc.vy * k2, '#e8eef2', 2.6);
+    g.fillStyle = '#5fb0ff'; g.beginPath(); g.arc(px, py, 7, 0, TAU); g.fill();
+    U.txt(g, 'Yellow: the path. Arrows: horizontal velocity (green, constant), vertical velocity (orange), whole velocity (white).', 10, 12, 11.5, '#dfe9ee', 'left', 600); if (s.cmp) U.txt(g, 'Dashed orange: the same speed at 90° − θ.', 10, 28, 11, 'rgba(255,159,67,0.9)', 'left', 600);
+    // graphs of vx, vy and the speed
+    var gy = 372, gh = 108, gw = 250, gx = [56, 356, 656], T = r.T, vmax = Math.max(s.v0 * 1.05, 1), spd = function (tt) { return Math.hypot(r.vx, r.vy - gr * tt); };
+    function cur(x0, lo, hi, fn, col) { g.beginPath(); for (var k = 0; k <= 80; k++) { var tt = T * k / 80, y = gy + gh - (fn(tt) - lo) / (hi - lo) * gh, x = x0 + tt / T * gw; if (k === 0) g.moveTo(x, y); else g.lineTo(x, y); } g.strokeStyle = col; g.lineWidth = 2.4; g.stroke(); }
+    function dot(x0, lo, hi, val, col) { g.fillStyle = col; g.beginPath(); g.arc(x0 + t / T * gw, gy + gh - (val - lo) / (hi - lo) * gh, 4.5, 0, TAU); g.fill(); g.strokeStyle = 'rgba(255,255,255,0.4)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x0 + t / T * gw, gy); g.lineTo(x0 + t / T * gw, gy + gh); g.stroke(); }
+    var vylo = Math.min(-vmax, r.vy - gr * T) * 1.05, vyhi = vmax;
+    frame(g, gx[0], gy, gw, gh, 0, vmax, 'time, s', 'horizontal velocity (m/s)', 0, T, 3, 4); cur(gx[0], 0, vmax, function () { return r.vx; }, '#5fd3a8'); dot(gx[0], 0, vmax, r.vx, '#5fd3a8');
+    frame(g, gx[1], gy, gw, gh, vylo, vyhi, 'time, s', 'vertical velocity (m/s)', 0, T, 3, 4); cur(gx[1], vylo, vyhi, function (tt) { return r.vy - gr * tt; }, '#ff9f43'); dot(gx[1], vylo, vyhi, pc.vy, '#ff9f43');
+    frame(g, gx[2], gy, gw, gh, 0, Math.max(vmax, r.vi * 1.05), 'time, s', 'speed (m/s)', 0, T, 3, 4); cur(gx[2], 0, Math.max(vmax, r.vi * 1.05), spd, '#e8eef2'); dot(gx[2], 0, Math.max(vmax, r.vi * 1.05), spd(t), '#e8eef2');
+  }
+  function info1() {
+    var gr = M.bodies[s.body][1], r = M.proj(s.v0, s.th, s.h0, gr), rc = M.proj(s.v0, 90 - s.th, s.h0, gr), b = M.best(s.v0, s.h0, gr), t = Math.min(s.t1, r.T), pc = M.at(r, gr, s.h0, t);
+    U.three('k1big', [
+      ['Time of flight', f(r.T, 2) + ' s', 'to the top: ' + (r.tH > 0 ? f(r.tH, 2) + ' s' : 'it starts at its highest point')],
+      ['Range R', f(r.R, 1) + ' m', 'R = (v cos θ) × T; ' + (s.h0 === 0 ? 'R = v² sin 2θ ÷ g' : 'from a height, so no simple sin 2θ')],
+      ['Greatest height', f(r.H, 1) + ' m', 'above the ground; H = h0 + (v sin θ)² ÷ 2g']
+    ]);
+    U.kv('kv1', [['Now, at t = ' + f(t, 2) + ' s', 'x = ' + f(pc.x, 1) + ' m, y = ' + f(pc.y, 1) + ' m; velocity ' + f(r.vx, 1) + ' right and ' + f(pc.vy, 1) + ' up'], ['At the landing', 'speed ' + f(r.vi, 1) + ' m/s, at ' + f(r.ai, 1) + '° below the horizontal'], ['The same speed at 90° − θ = ' + f(90 - s.th, 0) + '°', 'range ' + f(rc.R, 1) + ' m, height ' + f(rc.H, 1) + ' m, time ' + f(rc.T, 2) + ' s' + (s.h0 === 0 ? '; the same range' : '')], ['The angle for the greatest range here', f(b.th, 1) + '°, giving ' + f(b.R, 1) + ' m']]);
+  }
+  function loop(ts) {
+    if (!s.play) { running = false; return; } if (!last) last = ts; var dt = Math.min(0.1, (ts - last) / 1000); last = ts; var r = M.proj(s.v0, s.th, s.h0, M.bodies[s.body][1]);
+    s.t1 += dt * (r.T > 6 ? 2 : 1); if (s.t1 >= r.T) { s.t1 = r.T; s.play = false; } U.draw(); if (s.play) requestAnimationFrame(loop); else running = false;
+  }
+  U.panels.push(function (light) {
+    if (!cv1) {
+      cv1 = U.cvs('cv1', 920, 500); var h = $('k1sl');
+      U.seg($('k1body'), Object.keys(M.bodies).map(function (k) { return [k, M.bodies[k][0] + ' ' + f(M.bodies[k][1], 2)]; }), s.body, function (k) { s.body = k; U.draw(); });
+      U.slider(h, { id: 'v0', k: 'v0', lab: 'Launch speed', min: 2, max: 60, step: 0.5, fmt: function (v) { return f(v, 1) + ' m/s'; } });
+      U.slider(h, { id: 'th', k: 'th', lab: 'Angle above the horizontal', min: -30, max: 90, step: 0.5, fmt: function (v) { return f(v, 1) + '°'; } });
+      U.slider(h, { id: 'h0', k: 'h0', lab: 'Height of the launch', min: 0, max: 60, step: 0.5, fmt: function (v) { return f(v, 1) + ' m'; } });
+      U.slider(h, { id: 't1', k: 't1', lab: 'Time now', min: 0, max: 20, step: 0.01, maxf: function () { return M.proj(s.v0, s.th, s.h0, M.bodies[s.body][1]).T; }, fmt: function (v) { return f(v, 2) + ' s'; } });
+      $('k1play').addEventListener('click', function () { s.play = !s.play; if (s.play) { if (s.t1 >= M.proj(s.v0, s.th, s.h0, M.bodies[s.body][1]).T - 1e-9) s.t1 = 0; last = 0; if (!running) { running = true; requestAnimationFrame(loop); } } U.draw(); });
+      $('k1cmp').addEventListener('click', function () { s.cmp = !s.cmp; U.draw(); });
+    }
+    $('k1play').textContent = s.play ? 'Pause' : 'Play'; $('k1cmp').setAttribute('aria-pressed', s.cmp ? 'true' : 'false');
+    U.segSet($('k1body'), Object.keys(M.bodies).map(function (k) { return [k]; }), s.body); draw1(); if (!light) info1();
+  });
+
+  /* ---------- panel 2: range against angle, the family of paths and the bounding parabola ---------- */
+  var cv2;
+  function draw2() {
+    var g = cv2.g, W = cv2.w, H = cv2.h, gr = M.bodies[s.body2][1], b = M.best(s.v2, s.h2, gr), i, th;
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    var Rm = b.R * 1.08, gy = 56, gh = 270, gw = 330, gx = 56;
+    frame(g, gx, gy, gw, gh, 0, Rm, 'launch angle θ, degrees', 'range R (m)', 0, 90, 5, 6);
+    g.beginPath(); for (th = 0; th <= 90; th += 0.5) { var R = M.proj(s.v2, th, s.h2, gr).R, x = gx + th / 90 * gw, y = gy + gh - R / Rm * gh; if (th === 0) g.moveTo(x, y); else g.lineTo(x, y); } g.strokeStyle = '#ffd23f'; g.lineWidth = 2.6; g.stroke();
+    var rc = M.proj(s.v2, s.th2, s.h2, gr), rcc = M.proj(s.v2, 90 - s.th2, s.h2, gr);
+    g.fillStyle = '#5fd3a8'; g.beginPath(); g.arc(gx + b.th / 90 * gw, gy + gh - b.R / Rm * gh, 5.5, 0, TAU); g.fill(); U.txt(g, 'greatest: ' + f(b.th, 1) + '°', gx + b.th / 90 * gw + 8, gy + gh - b.R / Rm * gh - 10, 11.5, '#5fd3a8', 'left', 600);
+    g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(gx + s.th2 / 90 * gw, gy + gh - rc.R / Rm * gh, 5.5, 0, TAU); g.fill();
+    g.fillStyle = '#ff9f43'; g.beginPath(); g.arc(gx + (90 - s.th2) / 90 * gw, gy + gh - rcc.R / Rm * gh, 5, 0, TAU); g.fill();
+    U.txt(g, 'Range against angle', gx, 12, 11.5, '#dfe9ee', 'left', 600); U.txt(g, 'yellow dot: θ = ' + f(s.th2, 0) + '°; orange dot: 90° − θ', gx, 28, 10.5, TXT, 'left');
+    // the family of paths
+    var px0 = 450, pw = 440, ph = 270, Ym = (b.R > 0 ? s.h2 + s.v2 * s.v2 / (2 * gr) : 5) * 1.08, m = U.tf(g, px0, gy, pw, ph, b.R * 1.04, Ym);
+    function pth(th, col, wd, dash) { var r = M.proj(s.v2, th, s.h2, gr); g.beginPath(); for (var k = 0; k <= 120; k++) { var p = M.at(r, gr, s.h2, r.T * k / 120), xx = m.X(p.x), yy = m.Y(Math.max(0, p.y)); if (k === 0) g.moveTo(xx, yy); else g.lineTo(xx, yy); } g.strokeStyle = col; g.lineWidth = wd; g.setLineDash(dash || []); g.stroke(); g.setLineDash([]); }
+    var cols = { 15: '#5fb0ff', 30: '#5fd3a8', 45: '#ff7a7a', 60: '#c792ff', 75: '#ff9f43' };
+    [15, 30, 45, 60, 75].forEach(function (a) { pth(a, cols[a], 1.4, [3, 3]); U.txt(g, a + '°', m.X(M.proj(s.v2, a, s.h2, gr).R) - 2, m.Y(0) - 8, 10, cols[a], 'center', 600); });
+    // the bounding parabola
+    g.beginPath(); for (i = 0; i <= 120; i++) { var xx2 = b.R * i / 120, yy2 = s.h2 + s.v2 * s.v2 / (2 * gr) - gr * xx2 * xx2 / (2 * s.v2 * s.v2); if (i === 0) g.moveTo(m.X(xx2), m.Y(yy2)); else g.lineTo(m.X(xx2), m.Y(yy2)); } g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 2; g.setLineDash([8, 4]); g.stroke(); g.setLineDash([]);
+    pth(s.th2, '#ffd23f', 2.6); pth(90 - s.th2, '#ff9f43', 2);
+    U.txt(g, 'Paths at several angles, the same speed', px0, 12, 11.5, '#dfe9ee', 'left', 600); U.txt(g, 'White dashed: the limit that no path can cross', px0, 28, 10.5, TXT, 'left');
+  }
+  function info2() {
+    var gr = M.bodies[s.body2][1], b = M.best(s.v2, s.h2, gr), r = M.proj(s.v2, s.th2, s.h2, gr), rc = M.proj(s.v2, 90 - s.th2, s.h2, gr), top = s.h2 + s.v2 * s.v2 / (2 * gr);
+    U.three('k2big', [
+      ['Greatest range', f(b.R, 1) + ' m', 'at θ = ' + f(b.th, 1) + '°: tan θ = v ÷ √(v² + 2 g h0)'],
+      ['At θ = ' + f(s.th2, 0) + '°', f(r.R, 1) + ' m', 'and at 90° − θ = ' + f(90 - s.th2, 0) + '°: ' + f(rc.R, 1) + ' m'],
+      ['The reachable region', 'height ' + f(top, 1) + ' m', 'the boundary curve y = h0 + v² ÷ 2g − g x² ÷ 2v² ends on the ground at ' + f(b.R, 1) + ' m']
+    ]);
+  }
+  U.panels.push(function (light) {
+    if (!cv2) {
+      cv2 = U.cvs('cv2', 920, 380); var h = $('k2sl');
+      U.seg($('k2body'), Object.keys(M.bodies).map(function (k) { return [k, M.bodies[k][0] + ' ' + f(M.bodies[k][1], 2)]; }), s.body2, function (k) { s.body2 = k; U.draw(); });
+      U.slider(h, { id: 'v2', k: 'v2', lab: 'Launch speed', min: 5, max: 60, step: 0.5, fmt: function (v) { return f(v, 1) + ' m/s'; } });
+      U.slider(h, { id: 'h2', k: 'h2', lab: 'Height of the launch', min: 0, max: 60, step: 0.5, fmt: function (v) { return f(v, 1) + ' m'; } });
+      U.slider(h, { id: 'th2', k: 'th2', lab: 'Angle θ', min: 0, max: 90, step: 0.5, fmt: function (v) { return f(v, 1) + '°'; } });
+    }
+    U.segSet($('k2body'), Object.keys(M.bodies).map(function (k) { return [k]; }), s.body2); draw2(); if (!light) info2();
+  });
+
+  /* ---------- panel 3: projectile with air drag ---------- */
+  var cv3, BALLS = [['tennis', 'Tennis ball', 0.0208], ['cricket', 'Cricket ball', 0.00606], ['pingpong', 'Table-tennis ball', 0.114], ['shot', 'Shot put', 0.00045]], curve = {};
+  function dragR(th) { return M.drag(s.v3, th, 0, G, s.k3, 0.01).R; }
+  function draw3() {
+    var g = cv3.g, W = cv3.w, H = cv3.h, rv = M.proj(s.v3, s.th3, 0, G), rd = M.drag(s.v3, s.th3, 0, G, s.k3, 0.002), i, th;
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    var Xm = Math.max(rv.R, rd.R, 5) * 1.06, Ym = Math.max(rv.H, rd.H, 3) * 1.2, m = U.tf(g, 50, 44, 500, 280, Xm, Ym);
+    g.beginPath(); for (i = 0; i <= 160; i++) { var tt = rv.T * i / 160, p = M.at(rv, G, 0, tt); if (i === 0) g.moveTo(m.X(p.x), m.Y(p.y)); else g.lineTo(m.X(p.x), m.Y(Math.max(0, p.y))); } g.strokeStyle = 'rgba(255,255,255,0.6)'; g.lineWidth = 2; g.setLineDash([6, 5]); g.stroke(); g.setLineDash([]);
+    g.beginPath(); rd.path.forEach(function (p, k) { if (k === 0) g.moveTo(m.X(p[0]), m.Y(p[1])); else g.lineTo(m.X(p[0]), m.Y(p[1])); }); g.strokeStyle = '#ffd23f'; g.lineWidth = 2.8; g.stroke();
+    U.txt(g, 'White dashed: no air. Yellow: with drag F = k m v² (k = ' + f(s.k3 * 1000, 1) + ' × 10⁻³ per metre)', 10, 14, 11.5, '#dfe9ee', 'left', 600);
+    U.txt(g, 'The path with drag is steeper on the way down than on the way up, and it is not a parabola', 10, 30, 10.5, TXT, 'left');
+    // R against theta
+    var key = s.v3 + '|' + s.k3, gx = 620, gw = 270, gy = 44, gh = 280;
+    if (curve.key !== key) { curve = { key: key, d: [], v: [] }; for (th = 5; th <= 85; th += 2.5) { curve.d.push([th, dragR(th)]); curve.v.push([th, M.proj(s.v3, th, 0, G).R]); } }
+    var Rm = Math.max.apply(null, curve.v.map(function (p) { return p[1]; })) * 1.08;
+    frame(g, gx, gy, gw, gh, 0, Rm, 'angle θ, degrees', 'range (m)', 0, 90, 5, 6);
+    function ln(arr, col, dash) { g.beginPath(); arr.forEach(function (p, k) { var x = gx + p[0] / 90 * gw, y = gy + gh - p[1] / Rm * gh; if (k === 0) g.moveTo(x, y); else g.lineTo(x, y); }); g.strokeStyle = col; g.lineWidth = 2.4; g.setLineDash(dash || []); g.stroke(); g.setLineDash([]); }
+    ln(curve.v, 'rgba(255,255,255,0.6)', [6, 5]); ln(curve.d, '#ffd23f');
+    var bd = curve.d.reduce(function (a, p) { return p[1] > a[1] ? p : a; }, [0, 0]); g.fillStyle = '#5fd3a8'; g.beginPath(); g.arc(gx + bd[0] / 90 * gw, gy + gh - bd[1] / Rm * gh, 5, 0, TAU); g.fill();
+    g.fillStyle = '#ff7a7a'; g.beginPath(); g.arc(gx + s.th3 / 90 * gw, gy + gh - rd.R / Rm * gh, 5, 0, TAU); g.fill();
+    curve.best = bd;
+  }
+  function info3() {
+    var rv = M.proj(s.v3, s.th3, 0, G), rd = M.drag(s.v3, s.th3, 0, G, s.k3, 0.002), vt = Math.sqrt(G / s.k3), bd = curve.best || [45, 0];
+    U.three('k3big', [
+      ['Range with drag', f(rd.R, 1) + ' m', 'without air: ' + f(rv.R, 1) + ' m (drag takes away ' + f((1 - rd.R / rv.R) * 100, 0) + ' %)'],
+      ['Greatest height', f(rd.H, 1) + ' m', 'without air: ' + f(rv.H, 1) + ' m'],
+      ['Speed on landing', f(rd.vi, 1) + ' m/s', 'launched at ' + f(s.v3, 1) + ' m/s; with no air it would be the same, ' + f(s.v3, 1) + ' m/s']
+    ]);
+    U.kv('kv3', [['Terminal speed √(g ÷ k)', f(vt, 1) + ' m/s (a fall from far up reaches this)'], ['Time of flight', f(rd.T, 2) + ' s with drag; ' + f(rv.T, 2) + ' s without'], ['Landing angle', f(rd.ai, 1) + '° below the horizontal; ' + f(rv.ai, 1) + '° without air'], ['Angle for the greatest range with drag', 'about ' + f(bd[0], 1) + '° (without air 45°)']]);
+  }
+  U.panels.push(function (light) {
+    if (!cv3) {
+      cv3 = U.cvs('cv3', 920, 380); var h = $('k3sl');
+      U.seg($('k3pre'), BALLS.map(function (b) { return [b[0], b[1]]; }), s.pre3, function (k) { s.k3 = BALLS.filter(function (b) { return b[0] === k; })[0][2]; U.draw(); });
+      U.slider(h, { id: 'v3', k: 'v3', lab: 'Launch speed', min: 5, max: 80, step: 0.5, fmt: function (v) { return f(v, 1) + ' m/s'; } });
+      U.slider(h, { id: 'th3', k: 'th3', lab: 'Angle θ', min: 5, max: 85, step: 0.5, fmt: function (v) { return f(v, 1) + '°'; } });
+      U.slider(h, { id: 'k3', k: 'k3', lab: 'Drag constant k = ½ ρ CdA ÷ m', min: 1e-4, max: 0.3, step: 1, log: true, fmt: function (v) { return f(v * 1000, v < 0.001 ? 2 : v < 0.01 ? 2 : 1) + ' × 10⁻³ m⁻¹'; } });
+    }
+    var cur = BALLS.filter(function (b) { return Math.abs(b[2] / s.k3 - 1) < 0.02; })[0]; U.segSet($('k3pre'), BALLS, cur ? cur[0] : ''); draw3(); if (!light) info3();
+  });
+})();
+
+/* ui2.js: panels 4 to 6 (boat in a river, rain and the walker, circular motion) */
+(function () {
+  'use strict';
+  var U = window.M2U, s = U.s, $ = U.$, f = U.f, TAU = 2 * Math.PI, RAD = Math.PI / 180, BG = U.BG, GRID = U.GRID, TXT = U.TXT, M = U.M, frame = U.frame, G = 9.80;
+  /* ---------- model ---------- */
+  M.boat = function (w, u, vb, ph) {
+    var vc = vb * Math.cos(ph * RAD), vd = u - vb * Math.sin(ph * RAD), T = w / vc, gs = Math.hypot(vc, vd);
+    return { vc: vc, vd: vd, T: T, drift: vd * T, gs: gs, path: gs * T, ang: Math.atan2(vd, vc) / RAD };
+  };
+  M.boatMinDrift = function (u, vb) { return vb >= u ? Math.asin(u / vb) / RAD : Math.asin(vb / u) / RAD; };
+  M.rain = function (vr, wx, vw) { var rx = wx - vw; return { rx: rx, sp: Math.hypot(rx, vr), alpha: Math.atan2(Math.abs(rx), vr) / RAD, from: rx > 0 ? 'behind' : rx < 0 ? 'in front' : 'straight down' }; };
+  M.circ = function (R, T) { var v = TAU * R / T, w = TAU / T; return { v: v, w: w, a: v * v / R, f: 1 / T }; };
+
+  /* ---------- panel 4: the boat ---------- */
+  var cv4, last4 = 0, run4 = false;
+  function draw4() {
+    var g = cv4.g, W = cv4.w, H = cv4.h, b = M.boat(s.w4, s.ur, s.vb, s.ph), t = Math.min(s.t4, b.T), i;
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    var Xm = Math.max(Math.abs(b.drift), s.w4 * 0.4, 1) * 1.15, sc = Math.min(520 / Xm, 230 / s.w4), rh = s.w4 * sc, top = 46, bot = top + rh, x0 = b.drift >= 0 ? 40 : 40 + Math.min(520, Math.abs(b.drift) * sc + 20);
+    g.fillStyle = '#0d1c26'; g.fillRect(20, top, 560, rh);
+    g.fillStyle = '#26331f'; g.fillRect(20, top - 12, 560, 12); g.fillRect(20, bot, 560, 12);
+    U.txt(g, 'far bank', 576, top - 6, 10, TXT, 'right'); U.txt(g, 'near bank', 576, bot + 6, 10, TXT, 'right');
+    for (i = 0; i < 6; i++) { var yy = top + rh * (i + 0.5) / 6; U.arrow(g, 60 + (i % 2) * 40, yy, 60 + (i % 2) * 40 + s.ur * 9, yy, 'rgba(95,176,255,0.35)', 1.5); }
+    U.txt(g, 'river flows → ' + f(s.ur, 1) + ' m/s', 560, top + 14, 11, 'rgba(95,176,255,0.8)', 'right', 600);
+    var Xp = function (x) { return x0 + x * sc * 1; }, Yp = function (y) { return bot - y * sc; };
+    g.strokeStyle = 'rgba(255,210,63,0.55)'; g.lineWidth = 1.6; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(Xp(0), Yp(0)); g.lineTo(Xp(b.drift), Yp(s.w4)); g.stroke(); g.setLineDash([]);
+    g.strokeStyle = 'rgba(223,233,238,0.35)'; g.beginPath(); g.moveTo(Xp(0), Yp(0)); g.lineTo(Xp(0), Yp(s.w4)); g.stroke();
+    var bx = Xp(b.vd * t), by = Yp(b.vc * t); g.fillStyle = '#5fb0ff'; g.beginPath(); g.arc(bx, by, 6, 0, TAU); g.fill();
+    var hv = 9;
+    // heading arrow: upstream is to the left (negative x), so a positive heading angle points left of straight-across
+    U.arrow(g, bx, by, bx - hv * s.vb * Math.sin(s.ph * RAD), by - hv * s.vb * Math.cos(s.ph * RAD), '#5fb0ff', 2.2);
+    U.arrow(g, bx, by, bx + hv * b.vd, by - hv * b.vc, '#ffd23f', 2.6);
+    g.fillStyle = '#ff7a7a'; g.beginPath(); g.arc(Xp(b.drift), Yp(s.w4), 5, 0, TAU); g.fill(); U.txt(g, 'lands ' + f(Math.abs(b.drift), 0) + ' m ' + (b.drift > 0.5 ? 'downstream' : b.drift < -0.5 ? 'upstream' : '(straight across)'), Xp(b.drift), Yp(s.w4) + 16, 11, '#ff7a7a', b.drift > Xm * 0.5 ? 'right' : 'left', 600);
+    U.txt(g, 'Blue arrow: the boat’s heading and speed through the water. Yellow: its velocity over the ground.', 20, 14, 11, '#dfe9ee', 'left', 600);
+    // velocity triangle
+    var cx = 640, cy = 190, k = 22;
+    U.txt(g, 'Velocity triangle (m/s)', 620, 40, 11.5, '#dfe9ee', 'left', 600);
+    U.arrow(g, cx, cy, cx + k * s.ur, cy, 'rgba(95,176,255,0.9)', 2.4); U.txt(g, 'river ' + f(s.ur, 1), cx + k * s.ur / 2, cy + 14, 11, 'rgba(95,176,255,0.9)', 'center', 600);
+    U.arrow(g, cx + k * s.ur, cy, cx + k * s.ur - k * s.vb * Math.sin(s.ph * RAD), cy - k * s.vb * Math.cos(s.ph * RAD), '#5fd3a8', 2.4);
+    U.arrow(g, cx, cy, cx + k * b.vd, cy - k * b.vc, '#ffd23f', 2.8); U.txt(g, 'ground ' + f(b.gs, 2), cx + k * b.vd / 2 - 6, cy - k * b.vc / 2, 11, '#ffd23f', 'right', 600);
+    U.txt(g, 'boat in water ' + f(s.vb, 1), cx + k * s.ur - k * s.vb * Math.sin(s.ph * RAD) * 0.5 + 8, cy - k * s.vb * Math.cos(s.ph * RAD) * 0.5 - 6, 11, '#5fd3a8', 'left', 600);
+    // time and drift against heading
+    var gy = 330, gh = 96, gw = 300, gx = [56, 500], P = []; for (i = -80; i <= 80; i += 2) P.push(i);
+    var Tmax = Math.min(s.w4 / (s.vb * Math.cos(80 * RAD)), 600), dmax = 0, dmin = 0; P.forEach(function (p) { var d = M.boat(s.w4, s.ur, s.vb, p).drift; if (isFinite(d)) { dmax = Math.max(dmax, d); dmin = Math.min(dmin, d); } });
+    var dcl = Math.max(Math.abs(dmax), Math.abs(dmin), 1);
+    frame(g, gx[0], gy, gw, gh, 0, Tmax, 'heading, degrees (+ is upstream)', 'crossing time (s)', -80, 80, 3, 4);
+    g.beginPath(); P.forEach(function (p, k) { var x = gx[0] + (p + 80) / 160 * gw, y = gy + gh - M.boat(s.w4, s.ur, s.vb, p).T / Tmax * gh; if (k === 0) g.moveTo(x, y); else g.lineTo(x, y); }); g.strokeStyle = '#5fd3a8'; g.lineWidth = 2.4; g.stroke();
+    g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(gx[0] + (s.ph + 80) / 160 * gw, gy + gh - Math.min(b.T, Tmax) / Tmax * gh, 5, 0, TAU); g.fill();
+    frame(g, gx[1], gy, gw, gh, -dcl, dcl, 'heading, degrees (+ is upstream)', 'drift downstream (m)', -80, 80, 3, 4);
+    g.save(); g.beginPath(); g.rect(gx[1], gy, gw, gh); g.clip(); g.beginPath(); P.forEach(function (p, k) { var x = gx[1] + (p + 80) / 160 * gw, y = gy + gh / 2 - M.boat(s.w4, s.ur, s.vb, p).drift / dcl * gh / 2; if (k === 0) g.moveTo(x, y); else g.lineTo(x, y); }); g.strokeStyle = '#ff9f43'; g.lineWidth = 2.4; g.stroke(); g.restore();
+    g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(gx[1] + (s.ph + 80) / 160 * gw, gy + gh / 2 - b.drift / dcl * gh / 2, 5, 0, TAU); g.fill();
+  }
+  function info4() {
+    var b = M.boat(s.w4, s.ur, s.vb, s.ph), b0 = M.boat(s.w4, s.ur, s.vb, 0), pm = M.boatMinDrift(s.ur, s.vb), bm = M.boat(s.w4, s.ur, s.vb, pm);
+    U.three('k4big', [
+      ['Crossing time w ÷ (v_b cos φ)', f(b.T, 1) + ' s', 'depends only on the part of the boat’s velocity across the river: ' + f(b.vc, 2) + ' m/s'],
+      ['Drift downstream', f(b.drift, 1) + ' m', 'drift velocity u − v_b sin φ = ' + f(b.vd, 2) + ' m/s'],
+      ['Path over the ground', f(b.path, 1) + ' m', 'at ' + f(b.gs, 2) + ' m/s, ' + f(Math.abs(b.ang), 1) + '° from straight across']
+    ]);
+    U.kv('kv4', [['Heading straight across (φ = 0°)', 'shortest time ' + f(b0.T, 1) + ' s, drift ' + f(b0.drift, 1) + ' m'], [s.vb >= s.ur ? 'Aiming upstream at φ = ' + f(pm, 1) + '° (sin φ = u ÷ v_b)' : 'Smallest drift at φ = ' + f(pm, 1) + '° (sin φ = v_b ÷ u)', 'time ' + f(bm.T, 1) + ' s, drift ' + f(bm.drift, 1) + ' m' + (s.vb >= s.ur ? ' (none)' : '')], ['Can it land straight opposite?', s.vb > s.ur ? 'yes, if it aims upstream; this is the shortest path' : 'no: the river is as fast as the boat or faster']]);
+  }
+  function loop4(ts) { if (!s.play4) { run4 = false; return; } if (!last4) last4 = ts; var dt = Math.min(0.1, (ts - last4) / 1000); last4 = ts; var b = M.boat(s.w4, s.ur, s.vb, s.ph); s.t4 += dt * Math.max(1, b.T / 12); if (s.t4 >= b.T) { s.t4 = b.T; s.play4 = false; } U.draw(); if (s.play4) requestAnimationFrame(loop4); else run4 = false; }
+  U.panels.push(function (light) {
+    if (!cv4) {
+      cv4 = U.cvs('cv4', 920, 470); var h = $('k4sl');
+      U.slider(h, { id: 'w4', k: 'w4', lab: 'Width of the river', min: 20, max: 500, step: 5, fmt: function (v) { return f(v, 0) + ' m'; } });
+      U.slider(h, { id: 'ur', k: 'ur', lab: 'Speed of the river', min: 0, max: 6, step: 0.1, fmt: function (v) { return f(v, 1) + ' m/s'; } });
+      U.slider(h, { id: 'vb', k: 'vb', lab: 'Speed of the boat in still water', min: 1, max: 10, step: 0.1, fmt: function (v) { return f(v, 1) + ' m/s'; } });
+      U.slider(h, { id: 'ph', k: 'ph', lab: 'Heading, from straight across (+ upstream)', min: -80, max: 80, step: 0.5, fmt: function (v) { return f(v, 1) + '°'; } });
+      U.slider(h, { id: 't4', k: 't4', lab: 'Time now', min: 0, max: 600, step: 0.1, maxf: function () { return M.boat(s.w4, s.ur, s.vb, s.ph).T; }, fmt: function (v) { return f(v, 1) + ' s'; } });
+      $('k4a').addEventListener('click', function () { s.ph = 0; U.draw(); });
+      $('k4b').addEventListener('click', function () { s.ph = Math.round(M.boatMinDrift(s.ur, s.vb) * 2) / 2; U.draw(); });
+      $('k4play').addEventListener('click', function () { s.play4 = !s.play4; if (s.play4) { if (s.t4 >= M.boat(s.w4, s.ur, s.vb, s.ph).T - 1e-9) s.t4 = 0; last4 = 0; if (!run4) { run4 = true; requestAnimationFrame(loop4); } } U.draw(); });
+    }
+    $('k4play').textContent = s.play4 ? 'Pause' : 'Play'; draw4(); if (!light) info4();
+  });
+
+  /* ---------- panel 5: the rain and the walker ---------- */
+  var cv5, drops = []; (function () { var i, a = 1; for (i = 0; i < 70; i++) { a = (a * 16807) % 2147483647; var x = a / 2147483647; a = (a * 16807) % 2147483647; drops.push([x, a / 2147483647]); } })();
+  function person(g, x, y, col, tilt, vwk) {
+    g.strokeStyle = col; g.lineWidth = 2.4; g.beginPath(); g.arc(x, y - 62, 7, 0, TAU); g.moveTo(x, y - 55); g.lineTo(x, y - 25); g.moveTo(x, y - 25); g.lineTo(x - 7, y); g.moveTo(x, y - 25); g.lineTo(x + 7, y); g.moveTo(x, y - 48); g.lineTo(x + (tilt >= 0 ? 8 : -8), y - 56); g.stroke();
+    if (tilt !== null) { var ux = Math.sin(tilt), uy = -Math.cos(tilt); g.strokeStyle = '#ff9f43'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(x + (tilt >= 0 ? 8 : -8), y - 56); g.lineTo(x + (tilt >= 0 ? 8 : -8) + ux * 30, y - 56 + uy * 30); g.stroke(); g.beginPath(); g.moveTo(x + (tilt >= 0 ? 8 : -8) + ux * 30 - uy * 26, y - 56 + uy * 30 + ux * 26); g.lineTo(x + (tilt >= 0 ? 8 : -8) + ux * 30 + uy * 26, y - 56 + uy * 30 - ux * 26); g.lineTo(x + (tilt >= 0 ? 8 : -8) + ux * 40, y - 56 + uy * 40); g.closePath(); g.fillStyle = 'rgba(255,159,67,0.35)'; g.fill(); g.stroke(); }
+  }
+  function scene(g, x0, w, rx, vr, title, wk, tilt) {
+    g.save(); g.beginPath(); g.rect(x0, 40, w, 260); g.clip(); g.fillStyle = '#0b141b'; g.fillRect(x0, 40, w, 260);
+    var L = Math.hypot(rx, vr), k = 34 / Math.max(L, 1e-6) * Math.min(1, L / 8 + 0.4), ux = rx / L, uy = vr / L;
+    g.strokeStyle = 'rgba(95,176,255,0.55)'; g.lineWidth = 1.4; drops.forEach(function (d) { var px = x0 - 40 + d[0] * (w + 80), py = 40 + d[1] * 270; g.beginPath(); g.moveTo(px, py); g.lineTo(px + ux * k, py + uy * k); g.stroke(); });
+    g.fillStyle = '#2a343c'; g.fillRect(x0, 292, w, 8);
+    if (wk !== null) person(g, x0 + w / 2, 292, '#e8eef2', tilt, 0);
+    g.restore(); U.txt(g, title, x0, 26, 11.5, '#dfe9ee', 'left', 600);
+  }
+  function draw5() {
+    var g = cv5.g, W = cv5.w, H = cv5.h, r = M.rain(s.vr, s.wx, s.vw);
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    scene(g, 20, 280, s.wx, s.vr, 'Seen from the ground', 1, null);
+    U.arrow(g, 160, 212, 160 + s.vw * 8, 212, '#5fd3a8', 2.6); U.txt(g, 'walker ' + f(s.vw, 1) + ' m/s', 160, 196, 10.5, '#5fd3a8', 'center', 600);
+    scene(g, 320, 280, r.rx, s.vr, 'Seen by the walker', 1, (r.rx === 0 ? 0 : (-r.rx > 0 ? 1 : -1)) * (r.alpha * RAD));
+    // velocity diagram
+    var cx = 760, cy = 130, k = 14; U.txt(g, 'Velocity diagram (m/s)', 630, 26, 11.5, '#dfe9ee', 'left', 600);
+    U.arrow(g, cx, cy, cx + k * s.wx, cy + k * s.vr, 'rgba(95,176,255,0.95)', 2.4); U.txt(g, 'rain, ground ' + f(Math.hypot(s.wx, s.vr), 1), cx + k * s.wx + 6, cy + k * s.vr + 12, 10.5, 'rgba(95,176,255,0.95)', 'left', 600);
+    U.arrow(g, cx + k * s.wx, cy + k * s.vr, cx + k * (s.wx - s.vw), cy + k * s.vr, '#5fd3a8', 2.4); U.txt(g, 'minus the walker', cx + k * (s.wx - s.vw / 2), cy + k * s.vr + 14, 10.5, '#5fd3a8', 'center', 600);
+    U.arrow(g, cx, cy, cx + k * r.rx, cy + k * s.vr, '#ffd23f', 2.8); U.txt(g, 'rain, walker ' + f(r.sp, 1), cx + k * r.rx / 2 - 6, cy + k * s.vr / 2, 10.5, '#ffd23f', 'right', 600);
+    U.txt(g, 'The walker meets rain that comes from ' + r.from + ', at ' + f(r.alpha, 1) + '° from the vertical, at ' + f(r.sp, 1) + ' m/s', 20, H - 22, 11.5, '#dfe9ee', 'left', 600);
+  }
+  function info5() {
+    var r = M.rain(s.vr, s.wx, s.vw), vneed = s.wx + s.vr;
+    U.three('k5big', [
+      ['Rain relative to the walker', f(r.sp, 2) + ' m/s', 'horizontal ' + f(r.rx, 1) + ', downward ' + f(s.vr, 1) + ' m/s; the relative velocity is the rain’s velocity minus the walker’s'],
+      ['Tilt of the umbrella', f(r.alpha, 1) + '°', r.alpha < 0.05 ? 'straight up' : 'towards the side the rain comes from (' + r.from + '): tan α = |u_x − v_w| ÷ v_r'],
+      ['Walker’s speed for a 45° tilt', f(vneed, 1) + ' m/s or ' + f(s.wx - s.vr, 1) + ' m/s', 'when the horizontal part of the relative velocity equals the fall speed']
+    ]);
+  }
+  U.panels.push(function (light) {
+    if (!cv5) {
+      cv5 = U.cvs('cv5', 920, 340); var h = $('k5sl');
+      U.slider(h, { id: 'vr', k: 'vr', lab: 'Fall speed of the rain', min: 2, max: 12, step: 0.1, fmt: function (v) { return f(v, 1) + ' m/s'; } });
+      U.slider(h, { id: 'wx', k: 'wx', lab: 'Horizontal speed of the rain (wind, + to the right)', min: -8, max: 8, step: 0.1, fmt: function (v) { return f(v, 1) + ' m/s'; } });
+      U.slider(h, { id: 'vw', k: 'vw', lab: 'Velocity of the walker (+ to the right)', min: -12, max: 12, step: 0.1, fmt: function (v) { return f(v, 1) + ' m/s'; } });
+    }
+    draw5(); if (!light) info5();
+  });
+
+  /* ---------- panel 6: uniform circular motion ---------- */
+  var cv6, PRE = [['ball', 'Ball on a 1 m string, 2 s a turn', 1, 2], ['fan', 'Tip of a ceiling fan blade', 0.6, 0.2], ['equator', 'A point on the Earth’s equator', 6.378e6, 86164], ['moon', 'The Moon round the Earth', 3.844e8, 2.3606e6], ['earth', 'The Earth round the Sun', 1.496e11, 3.1558e7]], last6 = 0, run6 = false;
+  function dur(x) { var a = Math.abs(x); return a >= 3.15e7 ? f(x / 3.1558e7, 3) + ' years' : a >= 86400 ? f(x / 86400, 2) + ' days' : a >= 3600 ? f(x / 3600, 2) + ' hours' : a >= 60 ? f(x / 60, 2) + ' min' : f(x, 3) + ' s'; }
+  function draw6() {
+    var g = cv6.g, W = cv6.w, H = cv6.h, c = M.circ(s.R6, s.T6), ph = s.ph6, cx = 220, cy = 210, R = 140;
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    g.strokeStyle = GRID; g.lineWidth = 1; g.beginPath(); g.arc(cx, cy, R, 0, TAU); g.stroke(); g.beginPath(); g.moveTo(cx - R - 24, cy); g.lineTo(cx + R + 24, cy); g.moveTo(cx, cy - R - 24); g.lineTo(cx, cy + R + 24); g.stroke();
+    var px = cx + R * Math.cos(ph), py = cy - R * Math.sin(ph);
+    g.setLineDash([4, 4]); g.strokeStyle = 'rgba(223,233,238,0.45)'; g.beginPath(); g.moveTo(px, py); g.lineTo(px, cy); g.moveTo(px, py); g.lineTo(cx, py); g.stroke(); g.setLineDash([]);
+    g.fillStyle = '#ff9f43'; g.beginPath(); g.arc(px, cy, 4, 0, TAU); g.fill(); g.fillStyle = '#5fd3a8'; g.beginPath(); g.arc(cx, py, 4, 0, TAU); g.fill();
+    U.arrow(g, px, py, px - 70 * Math.sin(ph), py - 70 * Math.cos(ph), '#5fd3a8', 2.6); U.arrow(g, px, py, px - 52 * Math.cos(ph), py + 52 * Math.sin(ph), '#ff7a7a', 2.6);
+    U.arrow(g, cx, cy, px, py, 'rgba(255,255,255,0.5)', 1.4);
+    g.fillStyle = '#5fb0ff'; g.beginPath(); g.arc(px, py, 7, 0, TAU); g.fill(); g.fillStyle = '#e8eef2'; g.beginPath(); g.arc(cx, cy, 3, 0, TAU); g.fill();
+    U.txt(g, 'green: velocity v (along the tangent)', 20, 14, 11.5, '#5fd3a8', 'left', 600); U.txt(g, 'red: acceleration a (towards the centre)', 20, 30, 11.5, '#ff7a7a', 'left', 600);
+    // x(t) and y(t)
+    var gx = 520, gw = 360, gh = 120, N = 120, i;
+    function trace(y0, fn, col, lab) { frame(g, gx, y0, gw, gh, -1, 1, 'time, in periods', lab, 0, 2, 4, 4); g.beginPath(); for (var k = 0; k <= N; k++) { var u = 2 * k / N, x = gx + u / 2 * gw, y = y0 + gh / 2 - fn(u * TAU) * gh / 2; if (k === 0) g.moveTo(x, y); else g.lineTo(x, y); } g.strokeStyle = col; g.lineWidth = 2.4; g.stroke(); var u0 = ((ph % TAU) + TAU) % TAU / TAU; g.fillStyle = col; g.beginPath(); g.arc(gx + u0 * gw / 2, y0 + gh / 2 - fn(ph) * gh / 2, 5, 0, TAU); g.fill(); }
+    trace(52, Math.cos, '#ff9f43', 'x ÷ R = cos ωt'); trace(232, Math.sin, '#5fd3a8', 'y ÷ R = sin ωt');
+    U.txt(g, 'Each shadow moves in simple harmonic motion', 520, H - 18, 11.5, '#dfe9ee', 'left', 600);
+  }
+  function info6() {
+    var c = M.circ(s.R6, s.T6);
+    U.three('k6big', [
+      ['Speed v = 2πR ÷ T', U.si(c.v, 'm/s'), f(c.v * 3.6, c.v * 3.6 < 100 ? 2 : 0) + ' km/h'],
+      ['Acceleration a = v² ÷ R', U.si(c.a, 'm/s²'), f(c.a / 9.80, 4) + ' g; always towards the centre, v² ÷ R = ω² R = 4π² R ÷ T²'],
+      ['Angular speed ω = 2π ÷ T', U.si(c.w, 'rad/s'), 'one turn in ' + dur(s.T6) + '; frequency ' + U.si(c.f, 'Hz')]
+    ]);
+    U.kv('kv6', [['Radius', s.R6 >= 1e9 ? f(s.R6 / 1e9, 3) + ' million km' : s.R6 >= 1e3 ? f(s.R6 / 1e3, 1) + ' km' : f(s.R6, 2) + ' m'], ['The velocity changes direction', 'in a quarter turn it changes by √2 v; the speed does not change, only the direction'], ['Force needed for a mass of 1 kg', U.si(c.a, 'N') + ' towards the centre']]);
+  }
+  function loop6(ts) { if (!s.play6) { run6 = false; return; } if (!last6) last6 = ts; var dt = Math.min(0.1, (ts - last6) / 1000); last6 = ts; s.ph6 += dt * TAU / 6; if (s.ph6 > TAU * 50) s.ph6 -= TAU * 50; U.draw(true); $('sl_ph6').value = s.ph6 % TAU; if (s.play6) requestAnimationFrame(loop6); else run6 = false; }
+  U.panels.push(function (light) {
+    if (!cv6) {
+      cv6 = U.cvs('cv6', 920, 420); var h = $('k6sl');
+      U.seg($('k6pre'), PRE.map(function (p) { return [p[0], p[1]]; }), s.pre6, function (k) { var p = PRE.filter(function (x) { return x[0] === k; })[0]; s.R6 = p[2]; s.T6 = p[3]; U.draw(); });
+      U.slider(h, { id: 'R6', k: 'R6', lab: 'Radius of the circle', min: 0.01, max: 2e11, step: 1, log: true, fmt: function (v) { return v >= 1e9 ? f(v / 1e9, 2) + ' million km' : v >= 1e3 ? f(v / 1e3, 1) + ' km' : f(v, v < 1 ? 2 : 1) + ' m'; } });
+      U.slider(h, { id: 'T6', k: 'T6', lab: 'Time for one turn', min: 0.01, max: 1e8, step: 1, log: true, fmt: function (v) { return dur(v); } });
+      U.slider(h, { id: 'ph6', k: 'ph6', lab: 'Where it is on the circle', min: 0, max: 6.2832, step: 0.01, fmt: function (v) { return f(v / RAD % 360, 0) + '°'; } });
+      $('k6play').addEventListener('click', function () { s.play6 = !s.play6; if (s.play6) { last6 = 0; if (!run6) { run6 = true; requestAnimationFrame(loop6); } } U.draw(); });
+    }
+    $('k6play').textContent = s.play6 ? 'Pause' : 'Play';
+    var cur = PRE.filter(function (p) { return Math.abs(p[2] / s.R6 - 1) < 0.02 && Math.abs(p[3] / s.T6 - 1) < 0.02; })[0]; U.segSet($('k6pre'), PRE.map(function (p) { return [p[0]]; }), cur ? cur[0] : ''); draw6(); if (!light) info6();
+  });
+})();
+
+/* ui3.js: start-up and the handle used by the problems */
+(function () {
+  'use strict';
+  var U = window.M2U, s = U.s, M = U.M;
+  U.draw = function (light) {
+    var pm = M.proj(s.v0, s.th, s.h0, M.bodies[s.body][1]); if (s.t1 > pm.T) s.t1 = pm.T;
+    var b = M.boat(s.w4, s.ur, s.vb, s.ph); if (s.t4 > b.T) s.t4 = b.T;
+    U.sliders.forEach(function (r) { r.sync(); }); U.panels.forEach(function (fn) { fn(light); });
+  };
+  U.draw();
+  window.M2 = {
+    set: function (o) { Object.keys(o).forEach(function (k) { s[k] = o[k]; }); U.draw(); },
+    snap: function () { return JSON.parse(JSON.stringify(s)); },
+    U: U, M: M
+  };
+})();
+
+
+</script>
+
+<script>
+(function () {
+  'use strict';
+  var M2 = window.M2, U = M2.U, M = M2.M, MINUS = '−', G = 9.80, RAD = Math.PI / 180, TAU = 2 * Math.PI;
+  function f(x, d) { return (Math.abs(x) < 5e-13 ? 0 : x).toFixed(d).replace('-', MINUS); }
+  var BASE = { v0: 20, th: 45, h0: 0, body: 'earth', t1: 1, cmp: true, play: false, v2: 30, h2: 0, body2: 'earth', th2: 45, v3: 30, th3: 45, k3: 0.0208, pre3: 'tennis', w4: 200, ur: 3, vb: 5, ph: 0, t4: 15, play4: false, vr: 8, wx: 0, vw: 2, pre6: 'ball', R6: 1, T6: 2, ph6: 0.8, play6: false };
+  function go(o) { M2.set(Object.assign({}, BASE, o || {})); }
+  var gM = M.bodies.moon[1];
+  var p1 = M.proj(20, 40, 0, G), p30 = M.proj(50, 30, 0, G), ph = M.proj(15, 0, 80, G), b20 = M.best(20, 20, G), b30 = M.best(30, 10, G), bm = M.boat(200, 3, 5, 0), bn = M.boat(200, 3, 5, Math.asin(3 / 5) / RAD), bl = M.boat(120, 4, 3, Math.asin(3 / 4) / RAD);
+  var cm = M.circ(3.844e8, 2.3606e6), ce = M.circ(6.378e6, 86164), cs = M.circ(1.496e11, 3.1558e7);
+  var P = [
+    /* ---------- Theory: choose ---------- */
+    { id: 'm1', group: 'Theory', kind: 'mcq', q: "A ball is thrown at an angle. Which statement about its horizontal velocity is true (no air)?",
+      options: ["It stays constant throughout the flight", "It decreases steadily", "It is zero at the top", "It increases on the way down"], answer: 0,
+      explain: "The only force is gravity, which is vertical. With no horizontal force there is no horizontal acceleration. In panel 1 the green graph is a flat line." },
+    { id: 'm2', group: 'Theory', kind: 'mcq', q: "At the very top of a projectile’s path (no air), the acceleration is:",
+      options: ["g, downward", "zero", "g, horizontal", "v cos θ ÷ t"], answer: 0,
+      explain: "The acceleration is g downward everywhere. Only the vertical velocity is zero at the top; the body is still moving horizontally." },
+    { id: 'm3', group: 'Theory', kind: 'mcq', q: "One ball is dropped from a height and another is thrown horizontally from the same height at the same moment. Which reaches the ground first (no air)?",
+      options: ["They arrive together", "The dropped ball", "The thrown ball", "It depends on the speed of the throw"], answer: 0,
+      explain: "The vertical motion is the same for both: a fall from rest through the same height. The horizontal motion does not affect it. In panel 1 set 0° and watch the vertical velocity graph, which does not depend on the speed." },
+    { id: 'm4', group: 'Theory', kind: 'mcq', q: "A projectile is launched from the ground. For which pair of angles are the ranges equal (same speed, no air)?",
+      options: ["30° and 60°", "30° and 45°", "20° and 50°", "10° and 40°"], answer: 0,
+      explain: "R = v² sin 2θ ÷ g and sin 2θ = sin (180° − 2θ), so θ and 90° − θ give the same range. 30° + 60° = 90°." },
+    { id: 'm5', group: 'Theory', kind: 'mcq', q: "At which angle is the range greatest for a projectile launched and landing at the same level (no air)?",
+      options: ["45°", "30°", "60°", "90°"], answer: 0,
+      explain: "sin 2θ is largest, equal to 1, at 2θ = 90°. The range is then v² ÷ g." },
+    { id: 'm6', group: 'Theory', kind: 'mcq', q: "From the same speed, the steeper of two complementary angles (say 60° against 30°) has:",
+      options: ["The same range, a greater height and a longer time of flight", "A greater range and a greater height", "The same range, the same height", "A shorter range and a longer time"], answer: 0,
+      explain: "H = v² sin² θ ÷ 2g and T = 2 v sin θ ÷ g both grow with sin θ, while the range is the same. See the dashed path in panel 1." },
+    { id: 'm7', group: 'Theory', kind: 'mcq', q: "At the highest point of its path, what is the speed of a projectile launched at speed v at angle θ (no air)?",
+      options: ["v cos θ", "v sin θ", "zero", "v"], answer: 0,
+      explain: "The vertical velocity is zero at the top, and the horizontal velocity v cos θ has not changed, so the speed there is v cos θ, the smallest value in the flight." },
+    { id: 'm8', group: 'Theory', kind: 'mcq', q: "A projectile is launched from the top of a cliff. Compared with a launch from the ground, the angle for the greatest range is:",
+      options: ["Smaller than 45°", "Larger than 45°", "Still 45°", "90°"], answer: 0,
+      explain: "tan θ = v ÷ √(v² + 2 g h0) is less than 1 for h0 > 0. Panel 2 shows the hump of the range curve moving to the left as the height is raised." },
+    { id: 'm9', group: 'Theory', kind: 'mcq', q: "The ‘bounding parabola’ of panel 2 is:",
+      options: ["The curve that no path of the same speed can cross, whatever the angle", "The path at 45°", "The path of the greatest height", "The path with air drag"], answer: 0,
+      explain: "It is the envelope of all the paths at one speed from one point, y = h0 + v² ÷ 2g − g x² ÷ 2v². Points outside it cannot be hit at that speed." },
+    { id: 'm10', group: 'Theory', kind: 'mcq', q: "How does air drag change the path of a ball compared with the path in a vacuum?",
+      options: ["Smaller range and height, and a steeper descent than climb", "Larger range", "The same range but lower height", "Nothing changes except the time"], answer: 0,
+      explain: "The drag slows the ball all the time, in the direction opposite to its velocity, so the horizontal velocity falls as well. The path is no longer a parabola. Panel 3 compares them." },
+    { id: 'm11', group: 'Theory', kind: 'mcq', q: "With air drag, the angle that gives the greatest range from the ground is:",
+      options: ["Less than 45°", "Greater than 45°", "Exactly 45°", "Always 90°"], answer: 0,
+      explain: "A lower, faster path spends less time in the air, so the drag has less time to act. The panel shows about 39° for the tennis ball at 30 m/s." },
+    { id: 'm12', group: 'Theory', kind: 'mcq', q: "The velocity of A relative to B is defined as:",
+      options: ["v_A − v_B", "v_A + v_B", "v_B − v_A", "|v_A| − |v_B|"], answer: 0,
+      explain: "It is what B measures. It is a vector difference, not a difference of the sizes." },
+    { id: 'm13', group: 'Theory', kind: 'mcq', q: "A boat has a fixed speed through the water. For the shortest time to cross a river, which heading should it take?",
+      options: ["Straight across, perpendicular to the banks", "Upstream, to cancel the drift", "At 45° downstream", "It does not matter"], answer: 0,
+      explain: "The time is w ÷ (v_b cos φ), smallest at φ = 0. The river’s speed only changes where the boat lands, not when." },
+    { id: 'm14', group: 'Theory', kind: 'mcq', q: "A boat can land directly opposite its starting point only if:",
+      options: ["Its speed in still water is greater than the river’s speed", "Its speed is smaller than the river’s", "The river is slow and wide", "It heads straight across"], answer: 0,
+      explain: "It must point upstream so that v_b sin φ = u, which requires sin φ = u ÷ v_b ≤ 1." },
+    { id: 'm15', group: 'Theory', kind: 'mcq', q: "A man walking in the rain (falling vertically) holds his umbrella tilted forward because:",
+      options: ["The rain relative to him has a horizontal part directed backward, so it seems to come from the front", "The rain really slants", "The wind blows from behind", "The umbrella is heavy"], answer: 0,
+      explain: "The rain relative to the walker is v_rain − v_walker: the vertical part from the rain and a backward horizontal part from −v_walker. It seems to come from the front." },
+    { id: 'm16', group: 'Theory', kind: 'mcq', q: "A body moves round a circle with constant speed. Its acceleration is:",
+      options: ["Directed towards the centre, with size v² ÷ R", "Zero", "Directed along the velocity", "Directed away from the centre"], answer: 0,
+      explain: "The speed is constant but the direction of the velocity changes. The change in velocity points to the centre, at right angles to v." },
+    { id: 'm17', group: 'Theory', kind: 'mcq', q: "If the radius of a circular path is doubled while the angular speed stays the same, the centripetal acceleration becomes:",
+      options: ["Twice as great", "Four times as great", "The same", "Half as great"], answer: 0,
+      explain: "a = ω² R: proportional to R at a fixed ω. (At a fixed speed v, a = v² ÷ R would be halved.)" },
+    { id: 'm18', group: 'Theory', kind: 'mcq', q: "A stone whirled on a string is released. In which direction does it move just after release (no gravity)?",
+      options: ["Along the tangent, with its speed at that moment", "Radially outward", "Towards the centre", "Along the circle"], answer: 0,
+      explain: "The string supplied the centripetal force. Without it the net force is zero and, by Newton’s first law, the body goes on with the velocity it had: tangent to the circle." },
+    { id: 'm19', group: 'Theory', kind: 'mcq', q: "The centripetal force on a car going round a flat bend is provided by:",
+      options: ["The friction between the tyres and the road", "The weight of the car", "The engine", "A force called centripetal that acts in addition to the others"], answer: 0,
+      explain: "‘Centripetal’ names the role: the net force towards the centre. On a flat road that is the sideways friction on the tyres." },
+    { id: 'm20', group: 'Theory', kind: 'mcq', q: "The coordinates of a body in uniform circular motion, x = R cos ωt and y = R sin ωt, each describe:",
+      options: ["Simple harmonic motion", "Uniform motion", "Uniform acceleration", "Projectile motion"], answer: 0,
+      explain: "Each is a sinusoid of angular frequency ω, as in the two graphs of panel 6. The shadow of a body in circular motion oscillates in SHM." },
+    { id: 'm21', group: 'Theory', kind: 'mcq', q: "A plane points north at 200 km/h in a wind blowing east at 50 km/h. Compared with 200 km/h, its ground speed is:",
+      options: ["Slightly larger, since the two velocities are at right angles", "Smaller, 150 km/h", "Larger, 250 km/h", "The same"], answer: 0,
+      explain: "At right angles the sizes add as √(200² + 50²) = 206 km/h, and the direction is 14° east of north." },
+    { id: 'm22', group: 'Theory', kind: 'mcq', q: "In the boat problem, which quantity does the river’s speed NOT change?",
+      options: ["The crossing time", "The drift", "The path over the ground", "The speed over the ground"], answer: 0,
+      explain: "Motion across and motion along the river are independent. The river adds to the along-river motion only." },
+    { id: 'm23', group: 'Theory', kind: 'mcq', q: "Which of these is the equation of the path of a projectile launched from the origin?",
+      options: ["y = x tan θ − g x² ÷ (2 v² cos² θ)", "y = x tan θ + g x²", "y = v sin θ − g t", "y = v t"], answer: 0,
+      explain: "Put t = x ÷ (v cos θ) into y = (v sin θ) t − ½ g t². It is a quadratic in x, a parabola." },
+    { id: 'm24', group: 'Theory', kind: 'mcq', q: "Two projectiles are launched with the same speed from the ground on Earth and on the Moon, at the same angle. The ratio of their ranges (Moon to Earth) is about:",
+      options: ["6", "1", "1/6", "√6"], answer: 0,
+      explain: "R = v² sin 2θ ÷ g, inversely proportional to g. The Moon’s g is 0.166 of the Earth’s, so the range is about 6.02 times as long." },
+    /* ---------- Theory: numbers ---------- */
+    { id: 'n1', group: 'Theory', kind: 'num', unit: 'm/s', answer: p30.vx, rel: 0.01, abs: 0,
+      q: "A ball is launched at 50 m/s at 30° above the horizontal. What is its horizontal velocity?",
+      hint: "v cos θ.", explain: "50 × cos 30° = <b>" + f(p30.vx, 2) + " m/s</b>, constant for the whole flight." },
+    { id: 'n2', group: 'Theory', kind: 'num', unit: 's', answer: p30.tH, rel: 0.01, abs: 0,
+      q: "For the same ball, how long does it take to reach the top of its path (g = 9.80 m/s²)?",
+      hint: "t = v sin θ ÷ g.", explain: "v sin θ = 25 m/s, so t = 25 ÷ 9.80 = <b>" + f(p30.tH, 2) + " s</b>." },
+    { id: 'n3', group: 'Theory', kind: 'num', unit: 'm', answer: p1.R, rel: 0.01, abs: 0,
+      q: "A ball is kicked from the ground at 20 m/s at 40° above the horizontal. Find the range (g = 9.80 m/s²).",
+      hint: "R = v² sin 2θ ÷ g.", explain: "R = 400 × sin 80° ÷ 9.80 = <b>" + f(p1.R, 2) + " m</b>." },
+    { id: 'n4', group: 'Theory', kind: 'num', unit: 'm', answer: p1.H, rel: 0.01, abs: 0,
+      q: "How high does the kicked ball go?",
+      hint: "H = (v sin θ)² ÷ 2g.", explain: "v sin θ = 12.86 m/s, so H = 165.3 ÷ 19.6 = <b>" + f(p1.H, 2) + " m</b>." },
+    { id: 'n5', group: 'Theory', kind: 'num', unit: 's', answer: p1.T, rel: 0.01, abs: 0,
+      q: "How long is the kicked ball in the air?",
+      hint: "T = 2 v sin θ ÷ g.", explain: "T = 2 × 12.86 ÷ 9.80 = <b>" + f(p1.T, 2) + " s</b>." },
+    { id: 'n6', group: 'Theory', kind: 'num', unit: 's', answer: ph.T, rel: 0.01, abs: 0,
+      q: "A stone is thrown horizontally at 15 m/s from the edge of an 80 m cliff. How long until it reaches the ground (g = 9.80 m/s²)?",
+      hint: "Only the vertical motion matters: 80 = ½ g t².", explain: "t = √(2 × 80 ÷ 9.80) = <b>" + f(ph.T, 2) + " s</b>." },
+    { id: 'n7', group: 'Theory', kind: 'num', unit: 'm', answer: ph.R, rel: 0.01, abs: 0,
+      q: "How far from the foot of the cliff does the stone land?",
+      hint: "Horizontal speed × time.", explain: "15 × " + f(ph.T, 2) + " = <b>" + f(ph.R, 1) + " m</b>." },
+    { id: 'n8', group: 'Theory', kind: 'num', unit: 'm/s', answer: ph.vi, rel: 0.01, abs: 0,
+      q: "With what speed does it hit the ground?",
+      hint: "v² = v_x² + v_y², with v_y² = 2 g h.", explain: "v_y² = 2 × 9.80 × 80 = 1568, so v = √(225 + 1568) = <b>" + f(ph.vi, 1) + " m/s</b>, directed " + f(ph.ai, 1) + "° below the horizontal." },
+    { id: 'n9', group: 'Theory', kind: 'num', unit: '°', answer: ph.ai, rel: 0.01, abs: 0,
+      q: "At what angle below the horizontal does the stone hit the ground?",
+      hint: "tan α = v_y ÷ v_x.", explain: "v_y = 9.80 × " + f(ph.T, 2) + " = " + f(G * ph.T, 1) + " m/s, so α = tan⁻¹(" + f(G * ph.T, 1) + " ÷ 15) = <b>" + f(ph.ai, 1) + "°</b>." },
+    { id: 'n10', group: 'Theory', kind: 'num', unit: 'm', answer: 900 / G, rel: 0.01, abs: 0,
+      q: "What is the greatest range from the ground at a speed of 30 m/s (g = 9.80 m/s²)?",
+      hint: "At 45°: v² ÷ g.", explain: "900 ÷ 9.80 = <b>" + f(900 / G, 2) + " m</b>." },
+    { id: 'n11', group: 'Theory', kind: 'num', unit: '°', answer: b20.th, rel: 0.01, abs: 0,
+      q: "A ball is thrown at 20 m/s from the top of a 20 m building. At what angle above the horizontal should it be thrown to land as far as possible?",
+      hint: "tan θ = v ÷ √(v² + 2 g h).", explain: "tan θ = 20 ÷ √(400 + 392) = 20 ÷ 28.14 = 0.7107, so θ = <b>" + f(b20.th, 1) + "°</b>, below 45°." },
+    { id: 'n12', group: 'Theory', kind: 'num', unit: 'm', answer: b20.R, rel: 0.01, abs: 0,
+      q: "What is that greatest range?",
+      hint: "R = (v ÷ g) √(v² + 2 g h).", explain: "(20 ÷ 9.80) × 28.14 = <b>" + f(b20.R, 1) + " m</b>." },
+    { id: 'n13', group: 'Theory', kind: 'num', unit: 'm', answer: M.proj(20, 45, 0, gM).R, rel: 0.01, abs: 0,
+      q: "A ball is hit at 20 m/s at 45° on the Moon (g = 0.166 × 9.80 = 1.627 m/s²). What is its range?",
+      hint: "R = v² ÷ g.", explain: "R = 400 ÷ 1.627 = <b>" + f(M.proj(20, 45, 0, gM).R, 0) + " m</b>, about 6 times the range on Earth (40.8 m)." },
+    { id: 'n14', group: 'Theory', kind: 'num', unit: 'm/s', answer: Math.sqrt(60 * G), rel: 0.01, abs: 0,
+      q: "At what speed must a ball be launched at 45° from the ground to land 60 m away (g = 9.80 m/s²)?",
+      hint: "R = v² ÷ g at 45°.", explain: "v = √(R g) = √588 = <b>" + f(Math.sqrt(60 * G), 2) + " m/s</b>." },
+    { id: 'n15', group: 'Theory', kind: 'num', unit: '°', answer: Math.atan(4 * 5 / 20) / RAD, rel: 0.01, abs: 0,
+      q: "A projectile from the ground reaches a maximum height of 5 m and a range of 20 m. What was its launch angle?",
+      hint: "tan θ = 4H ÷ R.", explain: "tan θ = 4 × 5 ÷ 20 = 1, so θ = <b>45°</b>." },
+    { id: 'n16', group: 'Theory', kind: 'num', unit: 'm', answer: 900 / (2 * G), rel: 0.01, abs: 0,
+      q: "A water jet leaves a nozzle at 30 m/s in all directions. What is the greatest height that the water can reach?",
+      hint: "Straight up: v² ÷ 2g.", explain: "900 ÷ 19.6 = <b>" + f(900 / (2 * G), 1) + " m</b>, the top of the bounding parabola." },
+    { id: 'n17', group: 'Theory', kind: 'num', unit: 'm', answer: b30.R, rel: 0.01, abs: 0,
+      q: "A jet leaves a nozzle at 30 m/s at a height of 10 m above the ground. What is the greatest distance that it can reach on the ground?",
+      hint: "R_max = (v ÷ g) √(v² + 2 g h).", explain: "(30 ÷ 9.80) × √(900 + 196) = 3.061 × 33.11 = <b>" + f(b30.R, 1) + " m</b>." },
+    { id: 'n18', group: 'Theory', kind: 'num', unit: 'm', answer: 20 - G * 400 / 900, rel: 0.01, abs: 0,
+      q: "A ball is launched at 30 m/s at 45°. How high above the launch level is it when it is 20 m away horizontally?",
+      hint: "y = x tan θ − g x² ÷ (2 v² cos² θ). At 45°, 2 cos² θ = 1.", explain: "y = 20 − 9.80 × 400 ÷ 900 = 20 − 4.356 = <b>" + f(20 - G * 400 / 900, 2) + " m</b>." },
+    { id: 'n19', group: 'Theory', kind: 'num', unit: 'm/s', answer: M.proj(20, 40, 0, G).vx, rel: 0.01, abs: 0,
+      q: "A ball is launched at 20 m/s at 40°. What is its speed at the top of its path?",
+      hint: "Only the horizontal part is left.", explain: "20 cos 40° = <b>" + f(M.proj(20, 40, 0, G).vx, 2) + " m/s</b>." },
+    { id: 'n20', group: 'Theory', kind: 'num', unit: '10⁻³ m⁻¹', answer: 0.5 * 1.225 * 0.55 * 3.53e-3 / 0.057 * 1000, rel: 0.02, abs: 0,
+      q: "A tennis ball has mass 57 g, frontal area 3.53 × 10⁻³ m² and Cd = 0.55 (typical values). Find k = ½ ρ Cd A ÷ m with ρ = 1.225 kg/m³, in units of 10⁻³ per metre.",
+      hint: "Use SI units: 0.057 kg.", explain: "k = 0.5 × 1.225 × 0.55 × 3.53 × 10⁻³ ÷ 0.057 = 20.9 × 10⁻³ m⁻¹, so <b>about 20.9</b>." },
+    { id: 'n21', group: 'Theory', kind: 'num', unit: 'm/s', answer: Math.sqrt(G / 0.114), rel: 0.01, abs: 0,
+      q: "For the table-tennis ball of the page, k = 0.114 per metre. What is its terminal speed √(g ÷ k)?",
+      hint: "√(9.80 ÷ 0.114).", explain: "√(85.96) = <b>" + f(Math.sqrt(G / 0.114), 2) + " m/s</b>." },
+    { id: 'n22', group: 'Theory', kind: 'num', unit: 's', answer: bm.T, rel: 0.01, abs: 0,
+      q: "A boat that goes at 5 m/s in still water heads straight across a river 200 m wide, which flows at 3 m/s. How long does it take to cross?",
+      hint: "t = w ÷ v_b.", explain: "t = 200 ÷ 5 = <b>40 s</b>. The river does not affect the time." },
+    { id: 'n23', group: 'Theory', kind: 'num', unit: 'm', answer: bm.drift, rel: 0.01, abs: 0,
+      q: "How far downstream does it land?",
+      hint: "u × t.", explain: "3 × 40 = <b>120 m</b>." },
+    { id: 'n24', group: 'Theory', kind: 'num', unit: 'm/s', answer: bm.gs, rel: 0.01, abs: 0,
+      q: "What is the speed of that boat relative to the ground?",
+      hint: "√(5² + 3²).", explain: "√34 = <b>" + f(bm.gs, 2) + " m/s</b>, at " + f(bm.ang, 1) + "° from the straight-across direction." },
+    { id: 'n25', group: 'Theory', kind: 'num', unit: '°', answer: Math.asin(3 / 5) / RAD, rel: 0.01, abs: 0,
+      q: "At what angle upstream (from straight across) must the same boat head to land directly opposite?",
+      hint: "sin φ = u ÷ v_b.", explain: "sin φ = 3 ÷ 5 = 0.6, so φ = <b>" + f(Math.asin(0.6) / RAD, 2) + "°</b>." },
+    { id: 'n26', group: 'Theory', kind: 'num', unit: 's', answer: bn.T, rel: 0.01, abs: 0,
+      q: "How long does the crossing take in that case?",
+      hint: "t = w ÷ (v_b cos φ) = w ÷ √(v_b² − u²).", explain: "t = 200 ÷ √(25 − 9) = 200 ÷ 4 = <b>50 s</b>." },
+    { id: 'n27', group: 'Theory', kind: 'num', unit: 'm', answer: bl.drift, rel: 0.01, abs: 0,
+      q: "A boat goes at 3 m/s in still water, in a river 120 m wide that flows at 4 m/s. What is the least drift that it can have?",
+      hint: "sin φ = v_b ÷ u; drift = w √(u² − v_b²) ÷ v_b.", explain: "120 × √(16 − 9) ÷ 3 = 40 × 2.6458 = <b>" + f(bl.drift, 1) + " m</b>, at φ = " + f(Math.asin(3 / 4) / RAD, 1) + "°." },
+    { id: 'n28', group: 'Theory', kind: 'num', unit: '°', answer: Math.atan(5 / 10) / RAD, rel: 0.01, abs: 0,
+      q: "Rain falls vertically at 10 m/s. A man walks at 5 m/s. At what angle from the vertical must he tilt his umbrella?",
+      hint: "tan α = v_w ÷ v_r.", explain: "tan α = 0.5, α = <b>" + f(Math.atan(0.5) / RAD, 2) + "°</b>, tilted forward." },
+    { id: 'n29', group: 'Theory', kind: 'num', unit: 'm/s', answer: 3 / Math.tan(30 * RAD), rel: 0.01, abs: 0,
+      q: "A woman walks at 3 m/s and finds that the vertical rain seems to come at 30° from the vertical. What is the speed of the rain?",
+      hint: "tan 30° = v_w ÷ v_r.", explain: "v_r = 3 ÷ tan 30° = <b>" + f(3 / Math.tan(30 * RAD), 2) + " m/s</b>." },
+    { id: 'n30', group: 'Theory', kind: 'num', unit: 'm/s', answer: M.rain(8, 0, 6).sp, rel: 0.01, abs: 0,
+      q: "Rain falls at 8 m/s with no wind; a cyclist rides at 6 m/s. What is the speed of the rain relative to the cyclist?",
+      hint: "√(8² + 6²).", explain: "<b>10 m/s</b> (a 6-8-10 triangle)." },
+    { id: 'n31', group: 'Theory', kind: 'num', unit: '°', answer: M.rain(8, 4, -4).alpha, rel: 0.01, abs: 0,
+      q: "The rain falls at 8 m/s and the wind gives it a horizontal speed of 4 m/s to the right. A walker goes to the <b>left</b> at 4 m/s. At what angle from the vertical does the rain meet her?",
+      hint: "The horizontal part of the relative velocity is 4 − (−4) = 8 m/s.", explain: "tan α = 8 ÷ 8 = 1, so α = <b>45°</b>. Had she walked to the right at 4 m/s, the angle would have been 0." },
+    { id: 'n32', group: 'Theory', kind: 'num', unit: 'km/h', answer: Math.hypot(200, 50), rel: 0.01, abs: 0,
+      q: "An aircraft points north at 200 km/h in a wind that blows from the west at 50 km/h. What is its speed over the ground?",
+      hint: "The wind and the air speed are at right angles.", explain: "√(200² + 50²) = <b>" + f(Math.hypot(200, 50), 1) + " km/h</b>." },
+    { id: 'n33', group: 'Theory', kind: 'num', unit: 'm/s²', answer: 15 * 15 / 50, rel: 0.01, abs: 0,
+      q: "A car goes round a bend of radius 50 m at 15 m/s. What is its centripetal acceleration?",
+      hint: "v² ÷ R.", explain: "225 ÷ 50 = <b>4.5 m/s²</b>." },
+    { id: 'n34', group: 'Theory', kind: 'num', unit: 'm/s', answer: TAU * 0.3 * 3, rel: 0.01, abs: 0,
+      q: "A wheel of radius 0.30 m turns 3.0 times per second. What is the speed of a point on its rim?",
+      hint: "v = 2π R f.", explain: "2π × 0.30 × 3.0 = <b>" + f(TAU * 0.9, 3) + " m/s</b>." },
+    { id: 'n35', group: 'Theory', kind: 'num', unit: 'm/s²', answer: Math.pow(TAU * 0.3 * 3, 2) / 0.3, rel: 0.01, abs: 0,
+      q: "What is the acceleration of a point on the rim of that wheel?",
+      hint: "ω² R, with ω = 2π × 3.", explain: "ω = 18.85 rad/s, so a = 355.3 × 0.30 = <b>" + f(Math.pow(TAU * 0.9, 2) / 0.3, 1) + " m/s²</b> (about 11 g)." },
+    { id: 'n36', group: 'Theory', kind: 'num', unit: '10⁻³ m/s²', answer: cm.a * 1000, rel: 0.01, abs: 0,
+      q: "The Moon goes round the Earth in a circle of radius 3.844 × 10⁸ m with a period of 27.32 days (2.3606 × 10⁶ s). Find its centripetal acceleration, in units of 10⁻³ m/s².",
+      hint: "a = 4π² R ÷ T².", explain: "a = 39.478 × 3.844 × 10⁸ ÷ (2.3606 × 10⁶)² = <b>" + f(cm.a * 1000, 3) + " × 10⁻³ m/s²</b>." },
+    { id: 'n37', group: 'Theory', kind: 'num', unit: '', answer: G / cm.a, rel: 0.01, abs: 0,
+      q: "By what factor is g (9.80 m/s²) greater than the Moon’s acceleration of the last problem?",
+      hint: "Divide.", explain: "9.80 ÷ 0.002723 = <b>" + f(G / cm.a, 0) + "</b>, about 60², since the Moon is 60 Earth radii away: the inverse square law." },
+    { id: 'n38', group: 'Theory', kind: 'num', unit: 'm/s', answer: ce.v, rel: 0.01, abs: 0,
+      q: "How fast does a point on the Earth’s equator move because of the Earth’s rotation (R = 6.378 × 10⁶ m, period 86 164 s)?",
+      hint: "2π R ÷ T.", explain: "2π × 6.378 × 10⁶ ÷ 86 164 = <b>" + f(ce.v, 1) + " m/s</b>." },
+    { id: 'n39', group: 'Theory', kind: 'num', unit: 'km/s', answer: cs.v / 1000, rel: 0.01, abs: 0,
+      q: "How fast does the Earth move in its orbit round the Sun (R = 1.496 × 10¹¹ m, T = 365.26 days = 3.1558 × 10⁷ s)?",
+      hint: "2π R ÷ T.", explain: "2π × 1.496 × 10¹¹ ÷ 3.1558 × 10⁷ = <b>" + f(cs.v / 1000, 2) + " km/s</b>." },
+    /* ---------- Practical ---------- */
+    { id: 'p1', group: 'Practical', kind: 'task', q: "In panel 1 (Earth, from the ground) set a speed and an angle so that the range is <b>50 m</b> (within 1 m).",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "sin 2θ = R g ÷ v². At 25 m/s, 2θ = 51.7°, so θ ≈ 25.8°.",
+      check: function () { var q = M2.snap(); if (q.body !== 'earth' || q.h0 !== 0) return { ok: false, msg: 'Use Earth and a launch from the ground.' }; var r = M.proj(q.v0, q.th, 0, G); if (Math.abs(r.R - 50) > 1) return { ok: false, msg: 'The range is ' + f(r.R, 1) + ' m.' }; return { ok: true, msg: 'Range ' + f(r.R, 1) + ' m. The same range comes at ' + f(90 - q.th, 1) + '°.' }; } },
+    { id: 'p2', group: 'Practical', kind: 'task', q: "In panel 1 throw the ball <b>horizontally</b> (0°) from a height of 20 m so that it lands <b>more than 40 m</b> away.",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "T = √(2h ÷ g) = 2.02 s; the speed must be more than 40 ÷ 2.02 = 19.8 m/s.",
+      check: function () { var q = M2.snap(); if (Math.abs(q.th) > 0.01) return { ok: false, msg: 'The angle is ' + f(q.th, 1) + '°; it must be 0°.' }; if (Math.abs(q.h0 - 20) > 0.5 || q.body !== 'earth') return { ok: false, msg: 'Use Earth and a height of 20 m.' }; var r = M.proj(q.v0, 0, q.h0, G); if (r.R <= 40) return { ok: false, msg: 'The range is ' + f(r.R, 1) + ' m.' }; return { ok: true, msg: 'It stays up for ' + f(r.T, 2) + ' s, whatever the speed, and lands ' + f(r.R, 1) + ' m away.' }; } },
+    { id: 'p3', group: 'Practical', kind: 'task', q: "In panel 1 set the speed to <b>30 m/s</b> and the angle <b>below 45°</b> so that the range from the ground is <b>80 m</b> (within 1.5 m).",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "sin 2θ = 80 × 9.80 ÷ 900 = 0.871, so 2θ = 60.6° and θ = 30.2°. (The other angle that works is 59.8°.)",
+      check: function () { var q = M2.snap(); if (Math.abs(q.v0 - 30) > 0.25 || q.h0 !== 0 || q.body !== 'earth') return { ok: false, msg: 'Use 30 m/s on Earth from the ground.' }; if (q.th >= 45) return { ok: false, msg: 'The angle must be below 45°.' }; var r = M.proj(q.v0, q.th, 0, G); if (Math.abs(r.R - 80) > 1.5) return { ok: false, msg: 'The range is ' + f(r.R, 1) + ' m.' }; return { ok: true, msg: 'Range ' + f(r.R, 1) + ' m. The dashed path at ' + f(90 - q.th, 1) + '° lands at the same place but reaches ' + f(M.proj(q.v0, 90 - q.th, 0, G).H, 1) + ' m instead of ' + f(r.H, 1) + ' m.' }; } },
+    { id: 'p4', group: 'Practical', kind: 'task', q: "In panel 1 (Earth, from the ground) find a launch with a greatest height of <b>at least 30 m</b> and a range of <b>less than 40 m</b>.",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "A steep throw. At 30 m/s and 80° the height is 44.5 m and the range 31.4 m.",
+      check: function () { var q = M2.snap(); if (q.body !== 'earth' || q.h0 !== 0) return { ok: false, msg: 'Use Earth and a launch from the ground.' }; var r = M.proj(q.v0, q.th, 0, G); if (r.H < 30) return { ok: false, msg: 'The height is only ' + f(r.H, 1) + ' m.' }; if (r.R >= 40) return { ok: false, msg: 'The range is ' + f(r.R, 1) + ' m.' }; return { ok: true, msg: 'Height ' + f(r.H, 1) + ' m, range ' + f(r.R, 1) + ' m, time ' + f(r.T, 2) + ' s.' }; } },
+    { id: 'p5', group: 'Practical', kind: 'task', q: "In panel 2, with a speed of 20 m/s and a launch height of 30 m on Earth, set the angle to the one that gives the <b>greatest range</b> (within 1.5°).",
+      setupLabel: 'Set up the simulation', setup: function () { go({ v2: 20, h2: 30, th2: 45 }); },
+      hint: "tan θ = v ÷ √(v² + 2 g h) = 20 ÷ 31.4 = 0.636, so θ ≈ 32.5°. Look for the maximum of the range curve.",
+      check: function () { var q = M2.snap(), b = M.best(q.v2, q.h2, M.bodies[q.body2][1]); if (Math.abs(q.v2 - 20) > 0.25 || Math.abs(q.h2 - 30) > 0.5 || q.body2 !== 'earth') return { ok: false, msg: 'Keep 20 m/s, 30 m, Earth.' }; if (Math.abs(q.th2 - b.th) > 1.5) return { ok: false, msg: 'The angle is ' + f(q.th2, 1) + '°; the best is ' + f(b.th, 1) + '°.' }; return { ok: true, msg: 'The best angle is ' + f(b.th, 1) + '° and the range ' + f(b.R, 1) + ' m.' }; } },
+    { id: 'p6', group: 'Practical', kind: 'task', q: "In panel 2 choose the <b>Moon</b> and find a launch speed of <b>25 m/s or less</b> from the ground with a greatest range of <b>at least 300 m</b>.",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "R_max = v² ÷ g = 625 ÷ 1.627 = 384 m at 25 m/s.",
+      check: function () { var q = M2.snap(); if (q.body2 !== 'moon') return { ok: false, msg: 'The world is ' + M.bodies[q.body2][0] + '.' }; if (q.h2 > 0.01) return { ok: false, msg: 'Launch from the ground (height 0).' }; if (q.v2 > 25) return { ok: false, msg: 'The speed is above 25 m/s.' }; var b = M.best(q.v2, 0, gM); if (b.R < 300) return { ok: false, msg: 'The greatest range is only ' + f(b.R, 0) + ' m.' }; return { ok: true, msg: 'The greatest range is ' + f(b.R, 0) + ' m, at 45°.' }; } },
+    { id: 'p7', group: 'Practical', kind: 'task', q: "In panel 2 (Earth, from the ground) set the speed so that the <b>greatest range is 100 m</b> (within 2 m).",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "v = √(R g) = √980 = 31.3 m/s.",
+      check: function () { var q = M2.snap(); if (q.body2 !== 'earth' || q.h2 > 0.01) return { ok: false, msg: 'Use Earth and a launch from the ground.' }; var b = M.best(q.v2, 0, G); if (Math.abs(b.R - 100) > 2) return { ok: false, msg: 'The greatest range is ' + f(b.R, 1) + ' m.' }; return { ok: true, msg: 'Greatest range ' + f(b.R, 1) + ' m at 45°.' }; } },
+    { id: 'p8', group: 'Practical', kind: 'task', q: "In panel 3 choose a speed of 30 m/s with the tennis ball and set the angle that gives the <b>greatest range with drag</b> (within 3°).",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "It is below 45°: look at the maximum of the yellow range curve (green dot).",
+      check: function () { var q = M2.snap(); if (Math.abs(q.v3 - 30) > 0.25 || Math.abs(q.k3 / 0.0208 - 1) > 0.02) return { ok: false, msg: 'Keep 30 m/s and the tennis ball.' }; var best = [0, 0], th; for (th = 10; th <= 80; th += 1) { var R = M.drag(q.v3, th, 0, G, q.k3, 0.01).R; if (R > best[1]) best = [th, R]; } if (Math.abs(q.th3 - best[0]) > 3) return { ok: false, msg: 'The angle is ' + f(q.th3, 1) + '°; the best is about ' + f(best[0], 0) + '°.' }; return { ok: true, msg: 'The best angle with drag is about ' + f(best[0], 0) + '°, with a range of ' + f(best[1], 1) + ' m (without air: ' + f(M.proj(q.v3, 45, 0, G).R, 1) + ' m at 45°).' }; } },
+    { id: 'p9', group: 'Practical', kind: 'task', q: "In panel 3 (30 m/s at 45°) choose a drag constant k so that the drag takes away <b>less than 10 %</b> of the no-air range.",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "Use a heavy, compact object: k below about 1.3 × 10⁻³ per metre.",
+      check: function () { var q = M2.snap(); if (Math.abs(q.v3 - 30) > 0.25 || Math.abs(q.th3 - 45) > 0.25) return { ok: false, msg: 'Keep 30 m/s and 45°.' }; var rd = M.drag(q.v3, q.th3, 0, G, q.k3, 0.002).R, rv = M.proj(q.v3, q.th3, 0, G).R; if (rd / rv < 0.9) return { ok: false, msg: 'The drag takes away ' + f((1 - rd / rv) * 100, 1) + ' %.' }; return { ok: true, msg: 'With k = ' + f(q.k3 * 1000, 2) + ' × 10⁻³ per metre the range is ' + f(rd, 1) + ' m against ' + f(rv, 1) + ' m: ' + f((1 - rd / rv) * 100, 1) + ' % lost.' }; } },
+    { id: 'p10', group: 'Practical', kind: 'task', q: "In panel 3 keep the tennis ball at 45° and raise the launch speed until the range <b>with drag</b> is at least <b>60 m</b>.",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "At 30 m/s it is only 41 m. The range grows more slowly than v²: you need about 55 m/s.",
+      check: function () { var q = M2.snap(); if (Math.abs(q.th3 - 45) > 0.25 || Math.abs(q.k3 / 0.0208 - 1) > 0.02) return { ok: false, msg: 'Keep 45° and the tennis ball.' }; var rd = M.drag(q.v3, q.th3, 0, G, q.k3, 0.002).R; if (rd < 60) return { ok: false, msg: 'The range with drag is ' + f(rd, 1) + ' m.' }; return { ok: true, msg: 'At ' + f(q.v3, 1) + ' m/s the range with drag is ' + f(rd, 1) + ' m, against ' + f(M.proj(q.v3, 45, 0, G).R, 0) + ' m with no air.' }; } },
+    { id: 'p11', group: 'Practical', kind: 'task', q: "In panel 4 (200 m wide, river 3 m/s, boat 5 m/s) choose a heading so that the boat lands <b>directly opposite</b> its start (drift within 3 m).",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "Point upstream at sin φ = 3 ÷ 5, about 37°. The ‘least drift’ button does it.",
+      check: function () { var q = M2.snap(), b = M.boat(q.w4, q.ur, q.vb, q.ph); if (Math.abs(q.w4 - 200) > 1 || Math.abs(q.ur - 3) > 0.05 || Math.abs(q.vb - 5) > 0.05) return { ok: false, msg: 'Keep the river 200 m wide, 3 m/s, boat 5 m/s.' }; if (Math.abs(b.drift) > 3) return { ok: false, msg: 'The drift is ' + f(b.drift, 1) + ' m.' }; return { ok: true, msg: 'Heading ' + f(q.ph, 1) + '°: drift ' + f(b.drift, 1) + ' m, crossing time ' + f(b.T, 1) + ' s (against 40 s for the straight heading).' }; } },
+    { id: 'p12', group: 'Practical', kind: 'task', q: "In panel 4 (river 200 m wide) make the crossing take <b>30 s or less</b> by changing the boat’s speed and heading.",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "You need v_b cos φ ≥ 6.7 m/s: a speed of at least 6.7 m/s, pointed nearly straight across.",
+      check: function () { var q = M2.snap(), b = M.boat(q.w4, q.ur, q.vb, q.ph); if (Math.abs(q.w4 - 200) > 1) return { ok: false, msg: 'Keep the river 200 m wide.' }; if (b.T > 30) return { ok: false, msg: 'The crossing takes ' + f(b.T, 1) + ' s.' }; return { ok: true, msg: 'The crossing takes ' + f(b.T, 1) + ' s; the boat goes across at ' + f(b.vc, 2) + ' m/s.' }; } },
+    { id: 'p13', group: 'Practical', kind: 'task', q: "In panel 4 the river is now faster than the boat (4 m/s against 3 m/s, 200 m wide). Find the heading that gives the <b>least drift</b> (within 2°).",
+      setupLabel: 'Set up the simulation', setup: function () { go({ ur: 4, vb: 3, ph: 0 }); },
+      hint: "sin φ = v_b ÷ u = 0.75, so φ = 48.6°. Watch the orange curve for its lowest point on the right.",
+      check: function () { var q = M2.snap(); if (Math.abs(q.ur - 4) > 0.05 || Math.abs(q.vb - 3) > 0.05) return { ok: false, msg: 'Keep the river 4 m/s and the boat 3 m/s.' }; var pm = M.boatMinDrift(q.ur, q.vb); if (Math.abs(q.ph - pm) > 2) return { ok: false, msg: 'The heading is ' + f(q.ph, 1) + '°; the least drift is at about ' + f(pm, 0) + '°.' }; var b = M.boat(q.w4, q.ur, q.vb, q.ph); return { ok: true, msg: 'Drift ' + f(b.drift, 1) + ' m; it cannot be zero, since the boat is slower than the river.' }; } },
+    { id: 'p14', group: 'Practical', kind: 'task', q: "In panel 4 (200 m wide, river 3 m/s, boat 5 m/s) choose a heading so that the boat lands about <b>100 m upstream</b> of its start (within 6 m).",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "Beyond the no-drift angle of 37°: about 59°.",
+      check: function () { var q = M2.snap(), b = M.boat(q.w4, q.ur, q.vb, q.ph); if (Math.abs(q.w4 - 200) > 1 || Math.abs(q.ur - 3) > 0.05 || Math.abs(q.vb - 5) > 0.05) return { ok: false, msg: 'Keep the river 200 m wide, 3 m/s, boat 5 m/s.' }; if (Math.abs(b.drift + 100) > 6) return { ok: false, msg: 'The drift is ' + f(b.drift, 1) + ' m (downstream positive).' }; return { ok: true, msg: 'Heading ' + f(q.ph, 1) + '°: the boat lands ' + f(-b.drift, 1) + ' m upstream, after ' + f(b.T, 1) + ' s.' }; } },
+    { id: 'p15', group: 'Practical', kind: 'task', q: "In panel 5 set a wind of <b>4 m/s</b> to the right (horizontal speed of the rain) and a walker’s velocity so that the umbrella is held <b>vertical</b> (tilt under 1°).",
+      setupLabel: 'Set up the simulation', setup: function () { go({ wx: 4, vw: 0 }); },
+      hint: "The walker moves with the horizontal speed of the rain: v_w = 4 m/s.",
+      check: function () { var q = M2.snap(); if (Math.abs(q.wx - 4) > 0.05) return { ok: false, msg: 'The wind (horizontal speed of the rain) must stay at 4 m/s.' }; var r = M.rain(q.vr, q.wx, q.vw); if (r.alpha > 1) return { ok: false, msg: 'The tilt is ' + f(r.alpha, 1) + '°.' }; return { ok: true, msg: 'The tilt is ' + f(r.alpha, 2) + '°: the rain falls straight down relative to the walker.' }; } },
+    { id: 'p16', group: 'Practical', kind: 'task', q: "In panel 5 (no wind, rain at 8 m/s) set the walker’s velocity so that the umbrella is tilted at <b>45°</b> (within 1.5°).",
+      setupLabel: 'Set up the simulation', setup: function () { go({ vr: 8, wx: 0, vw: 0 }); },
+      hint: "tan α = v_w ÷ v_r = 1: the walker goes at 8 m/s (to either side).",
+      check: function () { var q = M2.snap(); if (Math.abs(q.vr - 8) > 0.05 || Math.abs(q.wx) > 0.05) return { ok: false, msg: 'Keep the rain at 8 m/s and no wind.' }; var r = M.rain(q.vr, q.wx, q.vw); if (Math.abs(r.alpha - 45) > 1.5) return { ok: false, msg: 'The tilt is ' + f(r.alpha, 1) + '°.' }; return { ok: true, msg: 'The tilt is ' + f(r.alpha, 1) + '°; the rain meets the walker at ' + f(r.sp, 1) + ' m/s.' }; } },
+    { id: 'p17', group: 'Practical', kind: 'task', q: "In panel 6 choose a radius and a period so that the speed is about <b>10 m/s</b> (within 4 %) and the acceleration about <b>20 m/s²</b> (within 6 %).",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "R = v² ÷ a = 5 m, and T = 2π R ÷ v = 3.14 s.",
+      check: function () { var q = M2.snap(), c = M.circ(q.R6, q.T6); if (Math.abs(c.v / 10 - 1) > 0.04) return { ok: false, msg: 'The speed is ' + f(c.v, 2) + ' m/s.' }; if (Math.abs(c.a / 20 - 1) > 0.06) return { ok: false, msg: 'The acceleration is ' + f(c.a, 2) + ' m/s².' }; return { ok: true, msg: 'R = ' + f(q.R6, 2) + ' m, T = ' + f(q.T6, 2) + ' s: v = ' + f(c.v, 2) + ' m/s and a = ' + f(c.a, 2) + ' m/s².' }; } },
+    { id: 'p18', group: 'Practical', kind: 'task', q: "In panel 6 use a radius of about <b>1 m</b> (within 5 %) and find the period at which the acceleration is equal to <b>g = 9.8 m/s²</b> (within 4 %).",
+      setupLabel: 'Set up the simulation', setup: function () { go({ R6: 1, T6: 5 }); },
+      hint: "T = 2π √(R ÷ a) = 2π ÷ √9.8 = 2.0 s.",
+      check: function () { var q = M2.snap(), c = M.circ(q.R6, q.T6); if (Math.abs(q.R6 - 1) > 0.05) return { ok: false, msg: 'The radius is ' + f(q.R6, 2) + ' m.' }; if (Math.abs(c.a / 9.8 - 1) > 0.04) return { ok: false, msg: 'The acceleration is ' + f(c.a, 2) + ' m/s² (' + f(c.a / 9.8, 2) + ' g).' }; return { ok: true, msg: 'T = ' + f(q.T6, 2) + ' s gives a = ' + f(c.a, 2) + ' m/s² and v = ' + f(c.v, 2) + ' m/s.' }; } }
+  ];
+  window.M2P = (window.M2P || []).concat(P);
+})();
+
+</script>
+<script>
+(function () {
+  'use strict';
+  var A = window.Atlas;
+  A.top('mo2', [['simulate', 'Simulate'], ['theory', 'Theory'], ['formulae', 'Formulae'], ['practice', 'Practice']]);
+  A.quiz(document.getElementById('quiz'), { module: 'mo2', problems: window.M2P });
+})();
+</script>
+</body></html>

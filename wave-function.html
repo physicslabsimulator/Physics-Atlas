@@ -1,0 +1,951 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Wave Function</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="atlas.css">
+<style>
+.top { margin: 22px 0 18px; }
+.kicker { margin: 0 0 4px; font: 600 12px/1.4 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--disc); }
+h1 { margin: 0; font-family: var(--font-display); font-stretch: 85%; font-weight: 700; font-size: clamp(30px, 4.6vw, 46px); line-height: 1.05; letter-spacing: -0.01em; text-wrap: balance; }
+.lede { margin: 8px 0 0; max-width: 66ch; color: var(--ink-2); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 980px) {
+  .layout { grid-template-columns: 330px minmax(0, 1fr); align-items: start; }
+  .controls { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto; }
+}
+.stack { display: grid; gap: 16px; min-width: 0; }
+.duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.duo > * { min-width: 0; }
+.field { display: grid; gap: 6px; margin-bottom: 18px; }
+.field > label, .field > .lab { font-weight: 500; font-size: 14px; }
+.field .seg { width: 100%; }
+.field .seg button { flex: 1 1 0; }
+.hint { font-size: 12.5px; color: var(--ink-2); margin: 0; }
+select { width: 100%; font: 500 14px/1.3 var(--font-body); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.vrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; }
+.num { display: inline-flex; align-items: baseline; gap: 6px; }
+.num input { width: 70px; text-align: right; font: 500 14px/1.2 var(--font-mono); padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.slider { -webkit-appearance: none; appearance: none; grid-column: 1 / -1; width: 100%; height: 26px; background: transparent; margin: 0; cursor: pointer; display: block; }
+.slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; border-radius: 4px; }
+.vpre { display: flex; flex-wrap: wrap; gap: 6px; }
+.pb { flex: 1 1 52px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 4px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px/1.2 var(--font-body); }
+.pb small { font: 500 11px var(--font-mono); color: var(--ink-2); }
+.pb[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pb:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.togs { display: flex; flex-wrap: wrap; gap: 6px; }
+.togs .btn { flex: 1 1 130px; }
+.playrow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; }
+
+.stage { background: #070C10; border-radius: 10px; border: 1px solid #1c2a33; overflow: hidden; }
+.stage svg, .plot svg { display: block; }
+.stage text, .plot text { font-family: var(--font-mono); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0 0 10px; }
+.chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; font: 500 12.5px/1.6 var(--font-mono); background: var(--panel-2); white-space: nowrap; }
+.chip b { font-weight: 600; color: var(--disc); }
+.kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 0 24px; margin: 10px 0 0; }
+.kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.kv dt { color: var(--ink-2); }
+.kv dd { margin: 0; font: 500 14px var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.sub-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 10px; }
+.sub-tools .field { margin: 0; flex: 1 1 200px; }
+.sub-tools .field.sm { flex: 0 1 120px; }
+.exp { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.exp li { padding-top: 14px; border-top: 1px solid var(--line); }
+.exp li:first-child { padding-top: 0; border-top: 0; }
+.exp p { margin: 0 0 4px; }
+.tablewrap table { min-width: 520px; }
+.tablewrap table.fsheet { min-width: 0; }
+tr.pick td { cursor: default; }
+tr.hl td { background: var(--accent-soft); }
+.theory .eq { overflow-x: auto; }
+.theory h3 small { font: 400 13px var(--font-body); color: var(--ink-2); }
+.warn { color: var(--vr); }
+.trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; }
+.trio > * { min-width: 0; }
+.cv { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: pan-y; }
+.cvwrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.cvwrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; font-size: 13px; color: var(--ink-2); align-items: center; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.legend .wheel { width: 90px; height: 12px; border-radius: 6px; display: inline-block; vertical-align: -2px; margin: 0 6px; background: linear-gradient(90deg, hsl(0,80%,60%), hsl(60,80%,55%), hsl(120,70%,50%), hsl(180,75%,50%), hsl(240,80%,65%), hsl(300,75%,60%), hsl(360,80%,60%)); }
+.eqline { margin: 12px 0 0; padding: 10px 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; font: 500 14px/1.6 var(--font-mono); text-align: center; overflow-x: auto; }
+.eqline b { color: var(--disc); }
+.mini { font-size: 12.5px; color: var(--ink-2); margin: 6px 0 0; text-align: center; }
+.mseg { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; width: 100%; }
+.mseg button { flex: 1 1 34px; font: 500 12px/1.2 var(--font-body); padding: 8px 4px; min-height: 36px; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; margin: 0 -1px -1px 0; }
+.mseg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.mseg button:focus-visible { outline: 2px solid var(--disc); outline-offset: -2px; }
+.tabrow { margin-bottom: 12px; }
+.trans td, .trans th { white-space: nowrap; }
+@media (max-width: 640px) { .fsheet td:last-child { white-space: normal; overflow-wrap: anywhere; } .fsheet td:first-child { width: 38%; } }
+
+.scene { width: 100%; display: block; border-radius: 10px; touch-action: pan-y; cursor: grab; }
+.scenewrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.scenewrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.ebar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); margin: 10px 0 4px; font: 600 12px/26px var(--font-mono); color: #07121a; }
+.ebar > div { white-space: nowrap; overflow: hidden; text-align: center; transition: none; }
+.lisgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start; }
+.lisgrid > * { min-width: 0; }
+.pillrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.pillrow .btn { padding: 6px 10px; min-height: 34px; font-size: 12.5px; }
+.state { margin: 6px 0 0; padding: 6px 10px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--line); font-size: 13px; }
+.medgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.medgrid .pb { flex: none; min-height: 52px; }
+.medgrid .pb[disabled] { opacity: 0.4; cursor: not-allowed; }
+.seg button[disabled] { opacity: 0.4; cursor: not-allowed; }
+.explain { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid var(--disc); background: var(--panel-2); border-radius: 0 8px 8px 0; font-size: 14px; }
+.sptab tr.sel td { background: var(--accent-soft); font-weight: 600; }
+.sptab { min-width: 640px; }
+.sptab td, .sptab th { text-align: left; vertical-align: top; }
+.sptab td:nth-child(3) { font-family: var(--font-mono); white-space: nowrap; }
+.sptab td:nth-child(1) { white-space: nowrap; }
+.sptab td:nth-child(2), .sptab td:nth-child(4) { white-space: normal; }
+
+.chk { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); color: var(--ink); }
+.phbox { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; margin: 0 0 10px; font: 500 13px/1.3 var(--font-mono); }
+.phbox > div { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); }
+.phbox > span { align-self: center; color: var(--ink-2); font-weight: 600; }
+.phbox b { display: block; font-size: 15px; }
+.phbox small { display: block; font: 500 11px var(--font-body); color: var(--ink-2); }
+.pb1 { border-left: 4px solid #FFB347 !important; } .pb2 { border-left: 4px solid #4FD1E0 !important; } .pb3 { border-left: 4px solid #FF86B4 !important; } .pb4 { border-left: 4px solid var(--disc) !important; }
+.phgrid { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 700px) { .phgrid { grid-template-columns: minmax(0, 1fr); } }
+.d3 { touch-action: pan-y; cursor: grab; }
+.togs .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pre { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.pre .btn { padding: 5px 10px; min-height: 32px; font-size: 12.5px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="simulate" class="at-sec" style="margin-top:0">
+  <header class="top">
+    <p class="kicker">Classical physics · Waves and oscillations</p>
+    <h1>The Wave Function: One Formula, Three Angles</h1>
+    <p class="lede">A travelling wave depends on both place and time. Freeze the time and you get a photograph, y against x. Watch one particle and you get its life story, y against t. Both come from y = A sin(ωt − kx + φ), and the three angles inside it are laid out for you below.</p>
+  </header>
+
+  <div class="layout">
+    <aside class="panel controls" aria-label="Controls">
+      <p class="eyebrow">The wave</p>
+      <div class="field">
+        <span class="lab" id="lab-dir">Direction of travel</span>
+        <div class="seg" id="dseg" role="group" aria-labelledby="lab-dir">
+          <button type="button" data-d="1" aria-pressed="true">To +x</button>
+          <button type="button" data-d="-1" aria-pressed="false">To −x</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="sl-a">Amplitude A: <b id="aval"></b></label>
+        <input id="sl-a" class="slider" type="range" min="1" max="10" step="0.5" style="grid-column:auto">
+      </div>
+      <div class="field">
+        <label for="sl-f">Frequency f: <b id="fval"></b></label>
+        <input id="sl-f" class="slider" type="range" min="0.2" max="2" step="0.05" style="grid-column:auto">
+      </div>
+      <div class="field">
+        <label for="sl-l">Wavelength λ: <b id="lval"></b></label>
+        <input id="sl-l" class="slider" type="range" min="0.5" max="4" step="0.05" style="grid-column:auto">
+      </div>
+      <div class="field">
+        <label for="sl-p">Initial phase φ: <b id="pval"></b></label>
+        <input id="sl-p" class="slider" type="range" min="-180" max="180" step="5" style="grid-column:auto">
+        <div class="pre" id="pre" role="group" aria-label="Phase presets">
+          <button type="button" class="btn" data-p="0">0</button>
+          <button type="button" class="btn" data-p="90">+90°</button>
+          <button type="button" class="btn" data-p="180">180°</button>
+          <button type="button" class="btn" data-p="-90">−90°</button>
+        </div>
+      </div>
+
+      <p class="eyebrow" style="margin-top:18px">Where and when</p>
+      <div class="field">
+        <label for="sl-x">Particle position x₀: <b id="xval"></b></label>
+        <input id="sl-x" class="slider" type="range" min="0" max="4" step="0.05" style="grid-column:auto">
+        <p class="hint">You can also click or drag on the first graph.</p>
+      </div>
+      <div class="field">
+        <label for="sl-t">Time t: <b id="tval"></b></label>
+        <input id="sl-t" class="slider" type="range" min="0" max="8" step="0.01" style="grid-column:auto">
+        <div class="tools" style="margin-top:6px">
+          <button type="button" class="btn primary" id="play" aria-pressed="true">Pause</button>
+          <button type="button" class="btn" id="restart">Restart</button>
+          <div class="seg" id="slowseg" role="group" aria-label="Animation speed">
+            <button type="button" data-k="1" aria-pressed="true">1×</button>
+            <button type="button" data-k="0.5" aria-pressed="false">½×</button>
+            <button type="button" data-k="0.25" aria-pressed="false">¼×</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="field" style="margin-bottom:0">
+        <span class="lab">Show on the graphs</span>
+        <div class="togs" id="togs">
+          <button type="button" class="btn" data-g="tan" aria-pressed="true">Tangent (slope)</button>
+          <button type="button" class="btn" data-g="vel" aria-pressed="false">Velocity of every particle</button>
+          <button type="button" class="btn" data-g="ghost" aria-pressed="true">A moment earlier</button>
+          <button type="button" class="btn" data-g="va" aria-pressed="false">v and a on the y–t graph</button>
+        </div>
+      </div>
+    </aside>
+
+    <div class="stack">
+      <section class="panel" aria-labelledby="h-1">
+        <div class="ph"><h2 id="h-1" class="eyebrow">1 · The photograph: y against x at one instant</h2></div>
+        <div class="chips" id="chips"></div>
+        <div class="cvwrap"><canvas class="cv" id="c1" aria-label="Graph of displacement against position" style="cursor:ew-resize"></canvas><span class="tag" id="t1"></span></div>
+        <p class="legend" id="leg1"></p>
+        <p class="eqline" id="wf"></p>
+        <p class="explain" id="ex1"></p>
+      </section>
+
+      <section class="panel" aria-labelledby="h-2">
+        <div class="ph"><h2 id="h-2" class="eyebrow">2 · The life story of one particle: y against t at x₀</h2></div>
+        <div class="cvwrap"><canvas class="cv" id="c2" aria-label="Graph of displacement against time"></canvas><span class="tag" id="t2"></span></div>
+        <p class="legend" id="leg2"></p>
+      </section>
+
+      <section class="panel" aria-labelledby="h-3">
+        <div class="ph"><h2 id="h-3" class="eyebrow">3 · The three angles, and what they give</h2></div>
+        <div class="phbox" id="phbox"></div>
+        <div class="phgrid">
+          <div>
+            <div class="cvwrap"><canvas class="cv" id="c3" aria-label="Phase wheel" style="touch-action:pan-y"></canvas></div>
+            <p class="mini">Arrow: the total angle θ; its height is y/A, as in the SHM module. Arcs (each shown modulo 360°): φ pink, ωt amber, ∓kx cyan.</p>
+          </div>
+          <div>
+            <dl class="kv" id="kvt" style="margin-top:0"></dl>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="h-4">
+        <div class="ph"><h2 id="h-4" class="eyebrow">4 · The whole wave at once: the surface y(x, t)</h2>
+          <div class="tools">
+            <div class="mseg" id="vseg" role="group" aria-label="View of the surface" style="width:auto">
+              <button type="button" data-v="obl" aria-pressed="true">Oblique</button>
+              <button type="button" data-v="x" aria-pressed="false">Look along x</button>
+              <button type="button" data-v="t" aria-pressed="false">Look along t</button>
+              <button type="button" data-v="top" aria-pressed="false">From above</button>
+            </div>
+          </div>
+        </div>
+        <div class="cvwrap"><canvas class="cv d3" id="c4" aria-label="Three dimensional surface of the wave function"></canvas><span class="tag" id="t4">drag to rotate</span></div>
+        <p class="legend" id="leg4"></p>
+        <p class="mini" id="note4"></p>
+      </section>
+
+      <section class="panel" aria-labelledby="h-exp">
+        <div class="ph"><h2 id="h-exp" class="eyebrow">Things to try</h2></div>
+        <ol class="exp">
+          <li><p><b>Two graphs, two periods.</b> Compare λ on the first graph with T on the second. Change f: only the second graph changes its shape. Change λ: only the first. The wave speed is their ratio, v = λ/T.</p></li>
+          <li><p><b>Which way does it go?</b> Switch between "To +x" and "To −x". The sign in front of kx flips. Watch the ghost curve: it shows where the wave was a moment ago.</p></li>
+          <li><p><b>Read the phase.</b> Set φ = +90° and t = 0. The particle at x₀ = 0 starts at its highest point. Now move x₀ to the right: kx takes away from the phase, so a particle farther along the wave lags behind.</p></li>
+          <li><p><b>Velocity from slope.</b> Show the tangent and the velocity arrow. Where the slope of the photograph is negative a right-moving wave carries the particle upwards. At a crest or trough the slope is zero and the particle is momentarily at rest.</p></li>
+          <li><p><b>Spot the relation.</b> In the table, ∂y/∂t and −v·∂y/∂x are always equal. And ∂²y/∂t² ÷ ∂²y/∂x² is always v². Try any settings you like.</p></li>
+          <li><p><b>The crest lines.</b> Choose "From above". The crests are straight diagonal lines and their slope in the (x, t) plane is the wave speed. A faster wave (larger λ at the same f) has flatter lines.</p></li>
+        </ol>
+      </section>
+    </div>
+  </div>
+</section>
+
+<script>
+(function () {
+  'use strict';
+  var MINUS = '−', PI = Math.PI, TAU = 2 * PI, XW = 4, TW = 8, YM = 0.12;
+  var AMB = '#FFB347', CYA = '#4FD1E0', PNK = '#FF86B4', GRN = '#6EE29A', RED = '#FF5C5C', BG = '#070C10', GRID = '#16232b', AXC = '#3b5160', TXT = '#c6d6dd', DIM = '#7f95a1';
+  var MONO = '500 11px "IBM Plex Mono", ui-monospace, monospace', MONOB = '600 12px "IBM Plex Mono", ui-monospace, monospace';
+  function $(sel, root) { return (root || document).querySelector(sel); }
+  function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+  function clamp(x, a, b) { return Math.min(b, Math.max(a, x)); }
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function g3(x) { if (x === 0) return '0'; var a = Math.abs(x); return (a >= 1000 || a < 0.001 ? x.toExponential(2).replace('e', ' × 10^').replace('^+', '^') : String(Number(x.toPrecision(3)))).replace('-', MINUS); }
+  function fx3(x, d) { return (Math.abs(x) < 0.5 * Math.pow(10, -d) ? 0 : x).toFixed(d).replace('-', MINUS); }
+
+  var s = { A: 0.05, f: 0.5, lam: 2, phi: 0, dir: 1, x0: 1.5, t: 0, play: !reduce, slow: 1, show: { tan: true, vel: false, ghost: true, va: false }, yaw: -0.62, pitch: 0.5, view: 'obl' };
+  var VIEWS = { obl: [-0.62, 0.5], x: [PI / 2, 0], t: [0, 0], top: [0, PI / 2] };
+
+  function W_() { return TAU * s.f; }
+  function K_() { return TAU / s.lam; }
+  function V_() { return s.f * s.lam; }
+  function ph0() { return s.phi * PI / 180; }
+  function theta(x, t) { return W_() * t - s.dir * K_() * x + ph0(); }
+  function Y(x, t) { return s.A * Math.sin(theta(x, t)); }
+  function VP(x, t) { return W_() * s.A * Math.cos(theta(x, t)); }
+  function SL(x, t) { return -s.dir * K_() * s.A * Math.cos(theta(x, t)); }
+
+  /* ---------- canvases ---------- */
+  function fit(cv, H) {
+    var W = Math.max(240, Math.floor(cv.parentNode.clientWidth)), dpr = Math.min(2, window.devicePixelRatio || 1), bw = Math.round(W * dpr), bh = Math.round(H * dpr);
+    if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh; }
+    cv.style.height = H + 'px';
+    var c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = BG; c.fillRect(0, 0, W, H);
+    return { c: c, W: W, H: H, dpr: dpr };
+  }
+  function line(c, x0, y0, x1, y1, col, w, dash) { c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.strokeStyle = col; c.lineWidth = w || 1; if (c.setLineDash) c.setLineDash(dash || []); c.stroke(); if (c.setLineDash) c.setLineDash([]); }
+  function text(c, str, x, y, col, align, font) { c.font = font || MONO; c.fillStyle = col || TXT; c.textAlign = align || 'left'; c.textBaseline = 'alphabetic'; c.fillText(str, x, y); }
+  function label(c, str, x, y, col, align, font, W) {
+    c.font = font || MONO; var w = c.measureText(str).width, al = align || 'left', x0 = al === 'center' ? x - w / 2 : al === 'right' ? x - w : x;
+    if (W) x0 = Math.max(4, Math.min(W - 4 - w, x0));
+    c.fillStyle = 'rgba(7,12,16,0.8)'; c.fillRect(x0 - 3, y - 11, w + 6, 16); text(c, str, x0, y, col, 'left', font);
+  }
+  function arrow(c, x0, y0, x1, y1, col, w) {
+    line(c, x0, y0, x1, y1, col, w || 2);
+    var a = Math.atan2(y1 - y0, x1 - x0), L = 7;
+    c.beginPath(); c.moveTo(x1, y1); c.lineTo(x1 - L * Math.cos(a - 0.4), y1 - L * Math.sin(a - 0.4)); c.lineTo(x1 - L * Math.cos(a + 0.4), y1 - L * Math.sin(a + 0.4)); c.closePath(); c.fillStyle = col; c.fill();
+  }
+  function disc(c, x, y, r, col, glow) {
+    if (col.length === 4) col = '#' + col[1] + col[1] + col[2] + col[2] + col[3] + col[3];
+    if (glow) { var g = c.createRadialGradient(x, y, 0, x, y, r * 3); g.addColorStop(0, col + 'cc'); g.addColorStop(1, col + '00'); c.fillStyle = g; c.beginPath(); c.arc(x, y, r * 3, 0, TAU); c.fill(); }
+    c.beginPath(); c.arc(x, y, r, 0, TAU); c.fillStyle = col; c.fill();
+  }
+  function plotBox(F, xmax, xticks, xlab, ylab) {
+    var c = F.c, L = 48, R = 16, T = 48, B = 46, W = F.W, H = F.H, pw = W - L - R, ph = H - T - B, i;
+    var P = { L: L, R: R, T: T, B: B, pw: pw, ph: ph, X: function (x) { return L + x / xmax * pw; }, Y: function (y) { return T + ph / 2 * (1 - y / YM); } };
+    for (i = -3; i <= 3; i++) { var yy = P.Y(i * YM / 3); line(c, L, yy, L + pw, yy, i === 0 ? AXC : GRID, 1); text(c, (i * 4) + '', L - 8, yy + 4, DIM, 'right'); }
+    for (i = 0; i <= xticks; i++) { var xx = L + pw * i / xticks; line(c, xx, T, xx, T + ph, GRID, 1); if (W < 500 && i % 2 === 1) continue; text(c, String(Number((xmax * i / xticks).toFixed(2))) + (i === xticks ? ' ' + xlab : ''), xx, H - B + 16, DIM, i === xticks ? 'right' : 'center'); }
+    c.save(); c.translate(12, T + ph / 2); c.rotate(-PI / 2); text(c, ylab, 0, 0, DIM, 'center'); c.restore();
+    return P;
+  }
+
+  /* ---------- panel 1: y against x ---------- */
+  var c1 = $('#c1'), c2 = $('#c2'), c3 = $('#c3'), c4 = $('#c4');
+  function h1() { return c1.parentNode.clientWidth < 560 ? 270 : 320; }
+  function draw1() {
+    var F = fit(c1, h1()), c = F.c, W = F.W, H = F.H, P = plotBox(F, XW, 8, 'm', 'y (cm)'), i, T_ = 1 / s.f, lam = s.lam;
+    var t = s.t, A = s.A, x;
+    // A lines
+    [A, -A].forEach(function (a) { line(c, P.L, P.Y(a), P.L + P.pw, P.Y(a), '#ffffff22', 1, [2, 4]); });
+    text(c, '+A', P.L + P.pw + 3, P.Y(A) + 4, DIM, 'left'); text(c, MINUS + 'A', P.L + P.pw + 3, P.Y(-A) + 4, DIM, 'left');
+    // ghost
+    if (s.show.ghost) {
+      var dt = T_ / 10; c.beginPath();
+      for (x = 0; x <= XW + 1e-9; x += XW / 240) { var yy = P.Y(Y(x, t - dt)), xx = P.X(x); if (x === 0) c.moveTo(xx, yy); else c.lineTo(xx, yy); }
+      c.strokeStyle = '#ffffff55'; c.lineWidth = 1.5; c.setLineDash([5, 4]); c.stroke(); c.setLineDash([]);
+    }
+    // velocity arrows on all particles
+    if (s.show.vel) {
+      for (x = 0.1; x < XW; x += 0.2) {
+        var y = Y(x, t), vp = VP(x, t) / (W_() * A), len = vp * 0.75 * (P.Y(0) - P.Y(A));
+        if (Math.abs(len) > 3) arrow(c, P.X(x), P.Y(y), P.X(x), P.Y(y) - len, CYA, 1.6);
+      }
+    }
+    // curve
+    c.beginPath();
+    for (x = 0; x <= XW + 1e-9; x += XW / 300) { var yc = P.Y(Y(x, t)), xc = P.X(x); if (x === 0) c.moveTo(xc, yc); else c.lineTo(xc, yc); }
+    c.strokeStyle = AMB; c.lineWidth = 2.6; c.lineJoin = 'round'; c.stroke();
+    for (x = 0.1; x < XW; x += 0.2) disc(c, P.X(x), P.Y(Y(x, t)), 2.6, '#FFE3B0', false);
+    // wavelength marker (top band)
+    var xs = 0.1, ym = 34;
+    if (lam < XW - 0.2) {
+      arrow(c, P.X(xs + lam / 2), ym, P.X(xs), ym, '#fff', 1.4); arrow(c, P.X(xs + lam / 2), ym, P.X(xs + lam), ym, '#fff', 1.4);
+      line(c, P.X(xs), ym - 5, P.X(xs), P.T, '#ffffff33', 1, [2, 3]); line(c, P.X(xs + lam), ym - 5, P.X(xs + lam), P.T, '#ffffff33', 1, [2, 3]);
+      label(c, 'λ = ' + lam.toFixed(2) + ' m', P.X(xs + lam / 2), ym - 4, '#fff', 'center', MONOB, W);
+    }
+    // probe
+    var xp = P.X(s.x0), yp = P.Y(Y(s.x0, t));
+    line(c, xp, P.T, xp, P.T + P.ph, '#ffffff55', 1, [3, 3]);
+    if (s.show.tan) {
+      var sl = SL(s.x0, t), dx = 0.32, ya = Y(s.x0, t) - sl * dx, yb = Y(s.x0, t) + sl * dx;
+      line(c, P.X(s.x0 - dx), P.Y(ya), P.X(s.x0 + dx), P.Y(yb), GRN, 2.2);
+    }
+    var vpn = VP(s.x0, t) / (W_() * A), vl = vpn * 0.75 * (P.Y(0) - P.Y(A));
+    if (Math.abs(vl) > 2) arrow(c, xp + 11, yp, xp + 11, yp - vl, CYA, 2.6);
+    disc(c, xp, yp, 6, RED, true);
+    label(c, 'x₀ = ' + s.x0.toFixed(2) + ' m', xp, P.T + P.ph + 36, '#fff', 'center', MONO, W);
+    // travel arrow
+    var tx0 = s.dir > 0 ? W - 140 : W - 60, tx1 = s.dir > 0 ? W - 60 : W - 140;
+    arrow(c, tx0, 56, tx1, 56, GRN, 2.2); text(c, 'wave travels', (tx0 + tx1) / 2, 48, GRN, 'center');
+    var sl2 = SL(s.x0, t), vp2 = VP(s.x0, t);
+    $('#t1').textContent = 't = ' + t.toFixed(2) + ' s';
+    var legs = '<span><i class="sw" style="background:#FFB347"></i>y(x) at this instant</span><span><i class="sw" style="background:#fff;opacity:.6"></i>a moment earlier</span><span><i class="sw" style="background:#6EE29A"></i>tangent: slope ∂y/∂x</span><span><i class="sw" style="background:#4FD1E0"></i>particle velocity ∂y/∂t</span><span><i class="sw" style="background:#FF5C5C"></i>the particle at x₀</span>';
+    $('#leg1').innerHTML = legs;
+  }
+
+  /* ---------- panel 2: y against t ---------- */
+  function draw2() {
+    var F = fit(c2, c2.parentNode.clientWidth < 560 ? 250 : 290), c = F.c, W = F.W, H = F.H, P = plotBox(F, TW, 8, 's', 'y (cm)'), t, A = s.A, T_ = 1 / s.f;
+    [A, -A].forEach(function (a) { line(c, P.L, P.Y(a), P.L + P.pw, P.Y(a), '#ffffff22', 1, [2, 4]); });
+    text(c, '+A', P.L + P.pw + 3, P.Y(A) + 4, DIM, 'left'); text(c, MINUS + 'A', P.L + P.pw + 3, P.Y(-A) + 4, DIM, 'left');
+    function curve(fn, col, wd, dash) {
+      c.beginPath();
+      for (t = 0; t <= TW + 1e-9; t += TW / 400) { var yy = P.Y(fn(t)), xx = P.X(t); if (t === 0) c.moveTo(xx, yy); else c.lineTo(xx, yy); }
+      c.strokeStyle = col; c.lineWidth = wd; c.lineJoin = 'round'; if (dash) c.setLineDash(dash); c.stroke(); c.setLineDash([]);
+    }
+    if (s.show.va) {
+      curve(function (tt) { return VP(s.x0, tt) / W_(); }, CYA, 1.8, [6, 3]);
+      curve(function (tt) { return -Y(s.x0, tt) * 0.999 + 0; }, PNK, 1.4, [2, 3]);
+    }
+    curve(function (tt) { return Y(s.x0, tt); }, AMB, 2.6);
+    // period marker
+    var ym = 34, t0 = 0.2;
+    if (T_ < TW - 0.4) {
+      arrow(c, P.X(t0 + T_ / 2), ym, P.X(t0), ym, '#fff', 1.4); arrow(c, P.X(t0 + T_ / 2), ym, P.X(t0 + T_), ym, '#fff', 1.4);
+      line(c, P.X(t0), ym - 5, P.X(t0), P.T, '#ffffff33', 1, [2, 3]); line(c, P.X(t0 + T_), ym - 5, P.X(t0 + T_), P.T, '#ffffff33', 1, [2, 3]);
+      label(c, 'T = ' + T_.toFixed(2) + ' s', P.X(t0 + T_ / 2), ym - 4, '#fff', 'center', MONOB, W);
+    }
+    var tc = P.X(s.t); line(c, tc, P.T, tc, P.T + P.ph, '#ffffff66', 1, [3, 3]);
+    disc(c, tc, P.Y(Y(s.x0, s.t)), 6, RED, true);
+    if (s.show.va) { disc(c, tc, P.Y(VP(s.x0, s.t) / W_()), 4, CYA, false); disc(c, tc, P.Y(-Y(s.x0, s.t)), 4, PNK, false); }
+    $('#t2').textContent = 'particle at x₀ = ' + s.x0.toFixed(2) + ' m';
+    $('#leg2').innerHTML = '<span><i class="sw" style="background:#FFB347"></i>y(t) of this particle</span>' + (s.show.va ? '<span><i class="sw" style="background:#4FD1E0"></i>velocity ∂y/∂t (scaled)</span><span><i class="sw" style="background:#FF86B4"></i>acceleration ∂²y/∂t² (scaled)</span>' : '') + '<span><i class="sw" style="background:#FF5C5C"></i>now</span>';
+  }
+
+  /* ---------- panel 3: phase wheel ---------- */
+  function draw3() {
+    var F = fit(c3, 240), c = F.c, W = F.W, H = F.H, cx = W / 2, cy = H / 2 + 4, R = Math.min(W, H) * 0.38, th = theta(s.x0, s.t);
+    line(c, cx - R - 10, cy, cx + R + 10, cy, AXC, 1); line(c, cx, cy - R - 10, cx, cy + R + 10, AXC, 1);
+    c.beginPath(); c.arc(cx, cy, R, 0, TAU); c.strokeStyle = '#2a3d48'; c.lineWidth = 1.5; c.stroke();
+    function arc(r, a, col) { var a1 = ((a % TAU) + TAU) % TAU; c.beginPath(); c.arc(cx, cy, r, 0, -a1, true); c.strokeStyle = col; c.lineWidth = 4; c.stroke(); }
+    arc(R * 0.46, ph0(), PNK); arc(R * 0.58, W_() * s.t, AMB); arc(R * 0.70, -s.dir * K_() * s.x0, CYA);
+    var px = cx + R * Math.cos(th), py = cy - R * Math.sin(th);
+    line(c, cx, cy, px, py, '#fff', 2.4); disc(c, px, py, 5, '#FFF4C2', true);
+    line(c, px, py, cx + R + 14, py, '#ffffff55', 1, [3, 3]);
+    disc(c, cx + R + 14, py, 4, RED, true);
+    text(c, 'y/A', cx + R + 14, cy - R - 14, DIM, 'right');
+    text(c, 'θ', cx + (R * 0.28) * Math.cos(th / 2), cy - (R * 0.28) * Math.sin(th / 2), '#fff', 'center', MONOB);
+  }
+
+  /* ---------- panel 4: the surface ---------- */
+  var NX = 44, NT = 56, buf = document.createElement('canvas'), bufKey = '', bufDpr = 1;
+  function proj(X, Yv, Z, S, cx, cy) {
+    var cyw = Math.cos(s.yaw), syw = Math.sin(s.yaw), cp = Math.cos(s.pitch), sp = Math.sin(s.pitch);
+    var X1 = X * cyw + Z * syw, Z1 = -X * syw + Z * cyw, Y2 = Yv * cp + Z1 * sp, Z2 = -Yv * sp + Z1 * cp;
+    return [cx + S * X1, cy - S * Y2, Z2];
+  }
+  function wx(x) { return (x / XW - 0.5) * 2; }
+  function wt_(t) { return (t / TW - 0.5) * 2; }
+  function wy(y) { return y / YM * 0.34; }
+  function renderSurface(W, H, dpr) {
+    buf.width = Math.round(W * dpr); buf.height = Math.round(H * dpr);
+    var c = buf.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var S = Math.min(W * 0.30, H * 0.40), cx = W / 2, cy = H / 2 + 6, i, j, V = [];
+    var floor = -0.42;
+    for (j = 0; j <= NT; j++) for (i = 0; i <= NX; i++) { var x = XW * i / NX, t = TW * j / NT, y = Y(x, t); V[j * (NX + 1) + i] = proj(wx(x), wy(y), wt_(t), S, cx, cy).concat(y); }
+    // floor grid
+    function fl(x, t) { return proj(wx(x), floor, wt_(t), S, cx, cy); }
+    var q, a, b;
+    c.strokeStyle = '#1f3340'; c.lineWidth = 1;
+    for (i = 0; i <= 4; i++) { a = fl(i, 0); b = fl(i, TW); c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); }
+    for (j = 0; j <= 4; j++) { a = fl(0, j * 2); b = fl(XW, j * 2); c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); }
+    // quads
+    var Q = [];
+    for (j = 0; j < NT; j++) for (i = 0; i < NX; i++) {
+      var p00 = V[j * (NX + 1) + i], p10 = V[j * (NX + 1) + i + 1], p01 = V[(j + 1) * (NX + 1) + i], p11 = V[(j + 1) * (NX + 1) + i + 1];
+      Q.push([(p00[2] + p10[2] + p01[2] + p11[2]) / 4, p00, p10, p11, p01]);
+    }
+    Q.sort(function (u, v) { return v[0] - u[0]; });
+    for (q = 0; q < Q.length; q++) {
+      var e = Q[q], yv = (e[1][3] + e[2][3] + e[3][3] + e[4][3]) / 4, yn = clamp(yv / 0.1, -1, 1), m = Math.pow(Math.abs(yn), 0.8);
+      var base = [20, 36, 46], col = yn >= 0 ? [255, 179, 71] : [79, 209, 224];
+      // simple shading from edge vectors (z component of the normal)
+      var ux = e[2][0] - e[1][0], uy = e[2][1] - e[1][1], vx = e[4][0] - e[1][0], vy = e[4][1] - e[1][1], nz = Math.abs(ux * vy - uy * vx), sh = clamp(0.62 + nz / 14, 0.62, 1);
+      c.fillStyle = 'rgb(' + Math.round((base[0] + (col[0] - base[0]) * m * 0.92) * sh) + ',' + Math.round((base[1] + (col[1] - base[1]) * m * 0.92) * sh) + ',' + Math.round((base[2] + (col[2] - base[2]) * m * 0.92) * sh) + ')';
+      c.strokeStyle = 'rgba(7,12,16,0.2)'; c.lineWidth = 0.5;
+      c.beginPath(); c.moveTo(e[1][0], e[1][1]); c.lineTo(e[2][0], e[2][1]); c.lineTo(e[3][0], e[3][1]); c.lineTo(e[4][0], e[4][1]); c.closePath(); c.fill(); c.stroke();
+    }
+    // axes
+    var o = fl(0, 0), ax = fl(XW, 0), at = fl(0, TW), ay = proj(wx(0), floor + 0.5, wt_(0), S, cx, cy);
+    arrow(c, o[0], o[1], ax[0], ax[1], '#9fb3bf', 1.6); arrow(c, o[0], o[1], at[0], at[1], '#9fb3bf', 1.6); arrow(c, o[0], o[1], ay[0], ay[1], AMB, 1.6);
+    text(c, 'x = 4 m', ax[0], ax[1] + 14, '#c6d6dd', 'center'); text(c, 't = 8 s', at[0], at[1] + 14, '#c6d6dd', 'center'); text(c, 'y', ay[0] - 6, ay[1] - 6, AMB, 'right', MONOB);
+  }
+  function draw4() {
+    var F = fit(c4, c4.parentNode.clientWidth < 560 ? 320 : 400), c = F.c, W = F.W, H = F.H;
+    var key = [W, H, F.dpr, s.A, s.f, s.lam, s.phi, s.dir, s.yaw.toFixed(3), s.pitch.toFixed(3)].join('|');
+    if (key !== bufKey) { renderSurface(W, H, F.dpr); bufKey = key; }
+    c.drawImage(buf, 0, 0, W, H);
+    var S = Math.min(W * 0.30, H * 0.40), cx = W / 2, cy = H / 2 + 6, i, p, first;
+    function P3(x, t) { return proj(wx(x), wy(Y(x, t)) + 0.012, wt_(t), S, cx, cy); }
+    // slice at x0 (along t)
+    c.beginPath(); first = true;
+    for (i = 0; i <= 200; i++) { p = P3(s.x0, TW * i / 200); if (first) { c.moveTo(p[0], p[1]); first = false; } else c.lineTo(p[0], p[1]); }
+    c.strokeStyle = '#ffffff'; c.lineWidth = 2.2; c.stroke();
+    // slice at t (along x)
+    c.beginPath(); first = true;
+    for (i = 0; i <= 160; i++) { p = P3(XW * i / 160, s.t); if (first) { c.moveTo(p[0], p[1]); first = false; } else c.lineTo(p[0], p[1]); }
+    c.strokeStyle = GRN; c.lineWidth = 2.6; c.stroke();
+    p = P3(s.x0, s.t); disc(c, p[0], p[1], 6, RED, true);
+    $('#leg4').innerHTML = '<span><i class="sw" style="background:#6EE29A"></i>slice at the present time: the photograph (graph 1)</span><span><i class="sw" style="background:#fff;border:1px solid #889"></i>slice at x₀: the particle\'s story (graph 2)</span><span><i class="sw" style="background:#FFB347"></i>crest</span><span><i class="sw" style="background:#4FD1E0"></i>trough</span>';
+    $('#note4').textContent = s.view === 'top' ? 'From above, the crests are straight lines. In this (x, t) picture their slope is the wave speed: Δx/Δt = ' + g3(V_()) + ' m/s.' : 'Every point of the surface is a value of y at one place and one time. Cut it at a fixed t and you get graph 1; cut it at a fixed x and you get graph 2.';
+  }
+
+  /* ---------- text ---------- */
+  function updateText() {
+    var w = W_(), k = K_(), v = V_(), th = theta(s.x0, s.t), y = Y(s.x0, s.t), vp = VP(s.x0, s.t), sl = SL(s.x0, s.t), A = s.A, sg = s.dir > 0 ? MINUS : '+';
+    $('#aval').textContent = (A * 100).toFixed(1) + ' cm'; $('#fval').textContent = s.f.toFixed(2) + ' Hz (T = ' + (1 / s.f).toFixed(2) + ' s)'; $('#lval').textContent = s.lam.toFixed(2) + ' m';
+    $('#pval').textContent = s.phi + '° (' + fx3(ph0(), 2) + ' rad)'; $('#xval').textContent = s.x0.toFixed(2) + ' m'; $('#tval').textContent = s.t.toFixed(2) + ' s';
+    $('#chips').innerHTML = [['v = fλ', g3(v) + ' m/s'], ['ω = 2πf', g3(w) + ' rad/s'], ['k = 2π/λ', g3(k) + ' rad/m'], ['v = ω/k', g3(w / k) + ' m/s']].map(function (r) { return '<span class="chip">' + r[0] + ' = <b>' + r[1] + '</b></span>'; }).join('');
+    $('#wf').innerHTML = 'y(x, t) = <b>' + A.toFixed(3) + '</b> sin( <b>' + w.toFixed(2) + '</b> t ' + sg + ' <b>' + k.toFixed(2) + '</b> x ' + (s.phi < 0 ? MINUS : '+') + ' <b>' + Math.abs(ph0()).toFixed(2) + '</b> ) &nbsp; (SI units)';
+    var up = vp > 0.003 ? 'upwards' : vp < -0.003 ? 'downwards' : 'momentarily at rest';
+    var rest = Math.abs(vp) <= 0.003;
+    var ex = 'At t = ' + s.t.toFixed(2) + ' s the particle at x₀ = ' + s.x0.toFixed(2) + ' m has phase θ = ' + fx3(th, 2) + ' rad, so y = A sin θ = ' + fx3(y * 100, 2) + ' cm. The tangent has slope ∂y/∂x = ' + fx3(sl, 3) + ', and the particle is moving ' + up + (rest ? ' (a crest or a trough, where the slope is also zero)' : ' at ' + fx3(Math.abs(vp) * 100, 1) + ' cm/s') + '. ' + (rest ? '' : 'The wave travels ' + (s.dir > 0 ? 'to the right' : 'to the left') + ' and the slope is ' + (sl < 0 ? 'negative' : 'positive') + ', so ' + (s.dir > 0 ? (sl < 0 ? 'the shape coming from the left is higher than the particle, and lifts it.' : 'the shape coming from the left is lower than the particle, and lets it fall.') : (sl < 0 ? 'the shape coming from the right is lower than the particle, and lets it fall.' : 'the shape coming from the right is higher than the particle, and lifts it.')));
+    $('#ex1').textContent = ex;
+    $('#phbox').innerHTML = '<div class="pb1"><b>' + fx3(w * s.t, 2) + ' rad</b><small>ωt: time part</small></div><span>' + (s.dir > 0 ? MINUS : '+') + '</span><div class="pb2"><b>' + fx3(k * s.x0, 2) + ' rad</b><small>' + (s.dir > 0 ? 'kx: position part' : 'kx: position part') + '</small></div><span>+</span><div class="pb3"><b>' + fx3(ph0(), 2) + ' rad</b><small>φ: initial phase</small></div><span>=</span><div class="pb4"><b>θ = ' + fx3(th, 2) + ' rad</b><small>= ' + fx3(((th * 180 / PI) % 360 + 360) % 360, 1) + '° (mod 360°)</small></div>';
+    var chk = Math.abs(vp - (-s.dir * v * sl)) < 1e-9, w2 = w * w, k2 = k * k, yxx = -k2 * y, ytt = -w2 * y;
+    var rows = [['y = A sin θ', fx3(y, 4) + ' m'], ['∂y/∂t = ωA cos θ  (particle velocity)', fx3(vp, 4) + ' m/s'], ['∂y/∂x = ' + (s.dir > 0 ? MINUS : '+') + 'kA cos θ  (slope)', fx3(sl, 4)], ['' + (s.dir > 0 ? MINUS : '+') + 'v · ∂y/∂x', fx3(-s.dir * v * sl, 4) + ' m/s <span class="chk">= ∂y/∂t</span>'],
+      ['∂²y/∂t² = ' + MINUS + 'ω²y', fx3(ytt, 4) + ' m/s²'], ['∂²y/∂x² = ' + MINUS + 'k²y', fx3(yxx, 4) + ' m⁻¹'], ['(∂²y/∂t²) ÷ (∂²y/∂x²) = ω²/k²', g3(w2 / k2) + ' = v² (v = ' + g3(v) + ' m/s)']];
+    $('#kvt').innerHTML = rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join('');
+  }
+
+  /* ---------- controls ---------- */
+  function syncControls() {
+    $$('#dseg button').forEach(function (b) { b.setAttribute('aria-pressed', String(+b.getAttribute('data-d') === s.dir)); });
+    $$('#slowseg button').forEach(function (b) { b.setAttribute('aria-pressed', String(+b.getAttribute('data-k') === s.slow)); });
+    $$('#togs button').forEach(function (b) { b.setAttribute('aria-pressed', String(!!s.show[b.getAttribute('data-g')])); });
+    $$('#vseg button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-v') === s.view)); });
+    $('#sl-a').value = s.A * 100; $('#sl-f').value = s.f; $('#sl-l').value = s.lam; $('#sl-p').value = s.phi; $('#sl-x').value = s.x0; $('#sl-t').value = s.t;
+    var pb = $('#play'); pb.textContent = s.play ? 'Pause' : 'Play'; pb.setAttribute('aria-pressed', String(s.play));
+  }
+  function drawAll(skip3d) { draw1(); draw2(); draw3(); draw4(); updateText(); }
+  function ch() { syncControls(); drawAll(); }
+  $('#dseg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { s.dir = +b.getAttribute('data-d'); ch(); } });
+  $('#sl-a').addEventListener('input', function () { s.A = +this.value / 100; ch(); });
+  $('#sl-f').addEventListener('input', function () { s.f = +this.value; ch(); });
+  $('#sl-l').addEventListener('input', function () { s.lam = +this.value; ch(); });
+  $('#sl-p').addEventListener('input', function () { s.phi = +this.value; ch(); });
+  $('#pre').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { s.phi = +b.getAttribute('data-p'); ch(); } });
+  $('#sl-x').addEventListener('input', function () { s.x0 = +this.value; ch(); });
+  $('#sl-t').addEventListener('input', function () { s.t = +this.value; s.play = false; ch(); });
+  $('#play').addEventListener('click', function () { s.play = !s.play; syncControls(); ensureLoop(); });
+  $('#restart').addEventListener('click', function () { s.t = 0; ch(); });
+  $('#slowseg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { s.slow = +b.getAttribute('data-k'); syncControls(); } });
+  $('#togs').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { var g = b.getAttribute('data-g'); s.show[g] = !s.show[g]; ch(); } });
+  $('#vseg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { s.view = b.getAttribute('data-v'); s.yaw = VIEWS[s.view][0]; s.pitch = VIEWS[s.view][1]; ch(); } });
+  // probe drag on graph 1
+  var dragP = false;
+  function probeFrom(e) { var r = c1.getBoundingClientRect(), L = 48, R = 16, x = (e.clientX - r.left - L) / (r.width - L - R) * XW; s.x0 = clamp(Math.round(x * 20) / 20, 0, XW); ch(); }
+  c1.addEventListener('pointerdown', function (e) { dragP = true; try { c1.setPointerCapture(e.pointerId); } catch (_) {} probeFrom(e); });
+  c1.addEventListener('pointermove', function (e) { if (dragP) probeFrom(e); });
+  c1.addEventListener('pointerup', function () { dragP = false; });
+  c1.addEventListener('pointercancel', function () { dragP = false; });
+  // rotate surface
+  var rot = null;
+  c4.addEventListener('pointerdown', function (e) { rot = { x: e.clientX, y: e.clientY }; try { c4.setPointerCapture(e.pointerId); } catch (_) {} c4.style.cursor = 'grabbing'; });
+  c4.addEventListener('pointermove', function (e) { if (!rot) return; s.yaw += (e.clientX - rot.x) * 0.008; s.pitch = clamp(s.pitch + (e.clientY - rot.y) * 0.008, -0.1, PI / 2); rot = { x: e.clientX, y: e.clientY }; s.view = 'free'; syncControls(); draw4(); });
+  c4.addEventListener('pointerup', function () { rot = null; c4.style.cursor = 'grab'; });
+  c4.addEventListener('pointercancel', function () { rot = null; });
+
+  var raf = 0, last = 0;
+  function frame(now) {
+    raf = 0; var dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (s.play) { s.t += dt * s.slow; if (s.t >= TW) s.t = 0; $('#sl-t').value = s.t; draw1(); draw2(); draw3(); draw4(); updateText(); if (!document.hidden) raf = requestAnimationFrame(frame); }
+  }
+  function ensureLoop() { if (s.play && !raf) { last = performance.now(); raf = requestAnimationFrame(frame); } }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) ensureLoop(); });
+  if (window.ResizeObserver) new ResizeObserver(function () { drawAll(); }).observe(c1.parentNode);
+
+  window.Wfn = {
+    snapshot: function () { var th = theta(s.x0, s.t); return { A: s.A, f: s.f, lam: s.lam, phi: s.phi, dir: s.dir, x0: s.x0, t: s.t, v: V_(), omega: W_(), k: K_(), theta: th, y: Y(s.x0, s.t), vp: VP(s.x0, s.t), slope: SL(s.x0, s.t), show: JSON.parse(JSON.stringify(s.show)), play: s.play, view: s.view }; },
+    set: function (o) {
+      ['A', 'f', 'lam', 'phi', 'dir', 'x0', 't', 'slow'].forEach(function (k) { if (o[k] != null) s[k] = o[k]; });
+      if (o.show) Object.keys(o.show).forEach(function (k) { s.show[k] = o.show[k]; });
+      if (o.play != null) s.play = !!o.play;
+      if (o.view && VIEWS[o.view]) { s.view = o.view; s.yaw = VIEWS[o.view][0]; s.pitch = VIEWS[o.view][1]; }
+      ch(); ensureLoop();
+    }
+  };
+  syncControls(); drawAll(); ensureLoop();
+})();
+</script>
+
+<section id="theory" class="at-sec">
+  <div class="at-sec-h"><h2>Theory</h2><span>From a travelling shape to y = A sin(ωt − kx + φ), and what its derivatives mean</span></div>
+  <div class="panel theory"><div class="col">
+    <div class="callout" style="margin-top:0"><b>How to read this section.</b> Each step uses only the step before it. Keep the simulation open: the table under "The three angles" evaluates every formula below, live, for the particle you have chosen. The derivatives are partial derivatives: ∂y/∂t means "differentiate with x held fixed", ∂y/∂x means "differentiate with t held fixed".</div>
+
+    <h3>1. A travelling shape</h3>
+    <p>Suppose a wave carries a fixed shape y = f(x) at t = 0, and moves to the right at speed v without changing shape. After a time t the shape has slid a distance vt, so the displacement at x now equals the displacement that was at the point x − vt at t = 0:</p>
+    <div class="eq key">y(x, t) = f(x − vt) &nbsp; (to the right), &nbsp;&nbsp; y(x, t) = f(x + vt) &nbsp; (to the left)</div>
+    <p>Any function of the single combination x ∓ vt is a travelling wave. The wave function depends on two variables, place and time, and the whole subject is the art of reading it with one of them held fixed.</p>
+
+    <h3>2. The sinusoidal wave, derived from the source</h3>
+    <p>Let a source at x = 0 vibrate in SHM, y(0, t) = A sin(ωt + φ). A wave leaves it, moving right at speed v. The particle at x repeats exactly what the source did, but a time x/v later (the disturbance needs that time to arrive). So its displacement at time t is what the source's was at the earlier time t − x/v:</p>
+    <div class="eq">y(x, t) = y(0, t − x/v) = A sin[ ω(t − x/v) + φ ] = A sin[ ωt − (ω/v) x + φ ]</div>
+    <p>Define the <b>wave number</b> k = ω/v. Since ω = 2π/T and v = λ/T, this is k = 2π/λ (radians of phase per metre). Then</p>
+    <div class="eq key">y(x, t) = A sin(ωt − kx + φ) &nbsp;&nbsp; (to the right) &nbsp;&nbsp;|&nbsp;&nbsp; y(x, t) = A sin(ωt + kx + φ) &nbsp;&nbsp; (to the left)</div>
+    <p>For a wave to the left the particle at x repeats the source's motion a time x/v <i>earlier</i> (the source is now on the right), which turns the minus into a plus. A quick rule: the sign between ωt and kx is opposite to the direction of travel along x. Equivalent forms are A sin[2π(t/T − x/λ) + φ] and A sin[k(vt − x) + φ].</p>
+
+    <h3>3. The three angles</h3>
+    <p>The whole argument of the sine is the <b>phase</b> θ(x, t), a sum of three angles:</p>
+    <div class="eq key">θ = ωt − kx + φ</div>
+    <ul>
+      <li><b>ωt</b> grows with time at the rate ω. It makes every particle go round its own SHM cycle, once per period T. (This is exactly the reference-circle angle of the SHM module.)</li>
+      <li><b>kx</b> depends on position, at the rate k per metre. It is a <b>delay</b>: the farther the particle is along the direction of travel, the later it starts, so the more its phase lags. Two points separated by Δx differ in phase by <span class="key">Δφ = kΔx = 2πΔx/λ</span>. Points λ apart are in step (Δφ = 2π); points λ/2 apart are exactly opposite (Δφ = π).</li>
+      <li><b>φ</b> is the <b>initial phase</b>: the phase at x = 0 and t = 0. It is a choice of when we start the clock. It shifts the whole pattern and changes neither λ, T nor v.</li>
+    </ul>
+    <p>Two particles at the same x at times Δt apart differ by ωΔt = 2πΔt/T. The two kinds of phase difference are the only two you ever need. Phase differences between waves, a main topic in interference, are built from them.</p>
+
+    <h3>4. Two graphs from one function</h3>
+    <ul>
+      <li><b>Fix t, vary x: the photograph.</b> y(x, t₀) = A sin(−kx + θ₀) is a sine curve in space. Its period is the <b>wavelength λ</b>, the distance after which kx has increased by 2π. As time passes, this curve slides along at speed v.</li>
+      <li><b>Fix x, vary t: the film of one particle.</b> y(x₀, t) = A sin(ωt + θ₀′) is a sine curve in time. Its period is <b>T</b>. This is a graph of SHM.</li>
+    </ul>
+    <p>The two graphs look alike but carry different information, and they are not interchangeable. If you are asked for the wavelength you must be looking at a y–x graph; if for the period, a y–t graph. They are connected by v = λ/T. Looking at a fixed x₀ for a wave moving to the right, as t increases we see the points of the shape that were to the <i>left</i> of x₀ pass through it. The y–t graph is therefore the photograph read backwards, with the length axis converted to time by dividing by v.</p>
+
+    <h3>5. Particle velocity and slope</h3>
+    <p>Differentiate y = A sin(ωt − kx + φ) with respect to time at fixed x. This is the velocity of the particle, not of the wave:</p>
+    <div class="eq key">v<sub>p</sub> = <span class="fr"><span>∂y</span><span>∂t</span></span> = ωA cos(ωt − kx + φ)</div>
+    <p>Differentiate with respect to position at fixed t. This is the slope of the photograph:</p>
+    <div class="eq key"><span class="fr"><span>∂y</span><span>∂x</span></span> = −kA cos(ωt − kx + φ)</div>
+    <p>The two have the same cosine. Dividing,</p>
+    <div class="eq key">v<sub>p</sub> = −<span class="fr"><span>ω</span><span>k</span></span> <span class="fr"><span>∂y</span><span>∂x</span></span> = −v <span class="fr"><span>∂y</span><span>∂x</span></span> &nbsp;&nbsp; (to the right); &nbsp;&nbsp; v<sub>p</sub> = +v <span class="fr"><span>∂y</span><span>∂x</span></span> &nbsp; (to the left)</div>
+    <p>The same follows from y = f(x − vt) by the chain rule, with no sine at all: ∂y/∂t = −v f′ and ∂y/∂x = f′. So this relation holds for <b>every</b> travelling shape.</p>
+    <p><b>What it means.</b> The wave brings the shape from behind. For a wave moving to the right, if the slope under the particle is negative, the shape arriving from the left is higher than the particle, so the particle is lifted: v<sub>p</sub> &gt; 0. On the front slope of a crest (going down to the right) particles are rising; on the back slope they are falling. At a crest or a trough the slope is zero, so the particle is at rest for an instant. In the simulation, the tangent and the velocity arrow always point this way.</p>
+    <p><b>Each particle is in SHM.</b> Because v<sub>p</sub> = ωA cos θ and y = A sin θ, we have v<sub>p</sub> = ±ω√(A² − y²) and a<sub>p</sub> = ∂²y/∂t² = −ω²y: this is the SHM of the previous module, with the amplitude and angular frequency of the source. Only the phase differs from particle to particle, by kx.</p>
+    <p><b>The two speeds.</b> The maximum particle speed is ωA; the wave speed is v = ω/k. Their ratio is v<sub>p,max</sub>/v = kA = 2πA/λ, which equals the greatest slope of the photograph. For gentle waves (A ≪ λ) the particles move far more slowly than the wave. The two speeds are unrelated in general: v is set by the medium, v<sub>p</sub> by the source (ω, A).</p>
+
+    <h3>6. The wave equation</h3>
+    <p>Differentiate twice. At fixed x: ∂²y/∂t² = −ω²y. At fixed t: ∂²y/∂x² = −k²y. Dividing,</p>
+    <div class="eq key"><span class="fr"><span>∂²y</span><span>∂t²</span></span> = <span class="fr"><span>ω²</span><span>k²</span></span> <span class="fr"><span>∂²y</span><span>∂x²</span></span> = v² <span class="fr"><span>∂²y</span><span>∂x²</span></span></div>
+    <p>The table in the simulation shows this ratio equal to v² at every instant. The equation also holds for y = f(x ∓ vt), since ∂²y/∂t² = v²f″ and ∂²y/∂x² = f″.</p>
+    <p><b>Where it comes from, on a string.</b> Take a small piece of a string (tension T, mass per unit length μ) between x and x + Δx. For small slopes the tension has a vertical component T ∂y/∂x at each end, so the net vertical force is</p>
+    <div class="eq">F<sub>y</sub> = T [ (∂y/∂x)<sub>x+Δx</sub> − (∂y/∂x)<sub>x</sub> ] ≈ T <span class="fr"><span>∂²y</span><span>∂x²</span></span> Δx</div>
+    <p>The piece has mass μΔx. Newton's second law, F<sub>y</sub> = (μΔx) ∂²y/∂t², gives ∂²y/∂t² = (T/μ) ∂²y/∂x². Compare with the equation above: the wave speed is v = √(T/μ), the result met in the previous module. The equation is <b>linear</b>: if y₁ and y₂ are solutions, so is y₁ + y₂. That is the principle of superposition, the subject of the next module.</p>
+
+    <h3>7. Energy and power carried by a wave on a string</h3>
+    <p>A piece of string of length dx has kinetic energy dK = ½ (μ dx) v<sub>p</sub>². Its potential energy is the work done stretching it. The stretched length of the piece is √(dx² + dy²) ≈ dx [1 + ½(∂y/∂x)²], so the extra length is ½(∂y/∂x)² dx, and the work against the tension T is dU = ½ T (∂y/∂x)² dx. Using v<sub>p</sub> = −v ∂y/∂x and v² = T/μ:</p>
+    <div class="eq">dU = ½ T <span class="fr"><span>v<sub>p</sub>²</span><span>v²</span></span> dx = ½ μ v<sub>p</sub>² dx = dK</div>
+    <p>In a travelling wave the kinetic and potential energies of every piece are equal at every instant, in contrast with a vibrating spring, where they alternate. The energy per unit length is therefore u = μ v<sub>p</sub>² = μω²A² cos²θ, with average ½μω²A². All this energy moves with the wave at speed v, so the power transmitted is</p>
+    <div class="eq key">P<sub>avg</sub> = ½ μ ω² A² v = ½ √(μT) ω² A²</div>
+    <p>The instantaneous power is P = μ v ω²A² cos²θ, and it is never negative: energy only flows forward. The power is proportional to the <b>square of the amplitude</b> and to the <b>square of the frequency</b>. (Check by another route: the force the left part exerts on the right at a point is F<sub>y</sub> = −T ∂y/∂x, and P = F<sub>y</sub> v<sub>p</sub> = −T (∂y/∂x) v<sub>p</sub> = T k ω A² cos²θ, and Tk/ω = T/v = μv.)</p>
+
+    <h3>8. The surface y(x, t), and waves in space</h3>
+    <p>Plot y against both x and t and the wave becomes a <b>surface</b>, the fourth graph of the simulation. A cut at fixed t is the photograph (graph 1); a cut at fixed x is the film (graph 2). From above, the crests (θ = π/2 + 2πn) satisfy ωt − kx = constant, that is x = vt + constant: straight lines whose slope in the (x, t) plane gives the wave speed.</p>
+    <p>A wave in three dimensions has a displacement that depends on position r = (x, y, z). A <b>plane wave</b> moving in the direction of a unit vector n̂ is ψ = A sin(ωt − k·r + φ), where the <b>wave vector</b> k = k n̂ has magnitude 2π/λ. The wavefronts, the surfaces of equal phase, are planes perpendicular to n̂; k·r = k(x cos α + y cos β + z cos γ) in terms of the direction angles of n̂. A point source in a uniform medium makes <b>spherical</b> waves, ψ = (A₀/r) sin(ωt − kr + φ), whose amplitude falls as 1/r because the same power spreads over a sphere of area 4πr².</p>
+
+    <h3>9. Common mistakes</h3>
+    <ul>
+      <li><b>Wrong sign of kx.</b> ωt − kx moves to the right; ωt + kx moves to the left. A stationary pattern needs both.</li>
+      <li><b>Reading T from a y–x graph, or λ from a y–t graph.</b> Check the label on the horizontal axis first.</li>
+      <li><b>Mixing up v and v<sub>p</sub>.</b> v = fλ is the speed of the pattern. v<sub>p</sub> = ∂y/∂t is the speed of one particle, and it is changing all the time.</li>
+      <li><b>Taking φ as a time or a place.</b> It is an angle. The same wave can be written with different φ if the clock is started at a different instant.</li>
+      <li><b>Forgetting that the phase lags along the direction of travel.</b> For a wave to the right, a particle farther to the right is behind in phase.</li>
+    </ul>
+  </div></div>
+</section>
+
+<section id="formulae" class="at-sec">
+  <div class="at-sec-h"><h2>Formula sheet</h2><span>SI units throughout</span></div>
+  <div class="panel" style="padding:0">
+    <div class="tablewrap" style="margin:0;border:0">
+      <table class="fsheet">
+        <thead><tr><th>Physical quantity</th><th>Formula</th></tr></thead>
+        <tbody>
+          <tr class="grp"><td colspan="2">The wave function</td></tr>
+          <tr><td>A shape moving at speed v</td><td>y = f(x − vt) (right); y = f(x + vt) (left)</td></tr>
+          <tr><td>Sinusoidal wave to the right</td><td>y = A sin(ωt − kx + φ)</td></tr>
+          <tr><td>Sinusoidal wave to the left</td><td>y = A sin(ωt + kx + φ)</td></tr>
+          <tr><td>Other forms</td><td>y = A sin[2π(t/T − x/λ) + φ] = A sin[k(vt − x) + φ]</td></tr>
+          <tr><td>Phase</td><td>θ = ωt − kx + φ</td></tr>
+          <tr class="grp"><td colspan="2">Wave quantities</td></tr>
+          <tr><td>Angular frequency</td><td>ω = 2πf = 2π/T</td></tr>
+          <tr><td>Wave number</td><td>k = 2π/λ</td></tr>
+          <tr><td>Wave speed</td><td>v = ω/k = fλ = λ/T</td></tr>
+          <tr class="grp"><td colspan="2">Phase differences</td></tr>
+          <tr><td>Between two places at the same time</td><td>Δφ = kΔx = 2πΔx/λ</td></tr>
+          <tr><td>Between two times at the same place</td><td>Δφ = ωΔt = 2πΔt/T</td></tr>
+          <tr><td>Points in step / opposite</td><td>Δx = nλ / Δx = (n + ½)λ</td></tr>
+          <tr class="grp"><td colspan="2">Particle motion (SHM of each particle)</td></tr>
+          <tr><td>Particle velocity</td><td>v<sub>p</sub> = ∂y/∂t = ωA cos θ = ± ω√(A² − y²)</td></tr>
+          <tr><td>Particle acceleration</td><td>a<sub>p</sub> = ∂²y/∂t² = −ω²y</td></tr>
+          <tr><td>Maximum particle speed</td><td>v<sub>p,max</sub> = ωA</td></tr>
+          <tr class="grp"><td colspan="2">Slope of the wave</td></tr>
+          <tr><td>Slope (to the right)</td><td>∂y/∂x = −kA cos θ</td></tr>
+          <tr><td>Maximum slope</td><td>kA = 2πA/λ = v<sub>p,max</sub>/v</td></tr>
+          <tr><td>Particle velocity from the slope</td><td>v<sub>p</sub> = −v ∂y/∂x (right); +v ∂y/∂x (left)</td></tr>
+          <tr><td>Curvature</td><td>∂²y/∂x² = −k²y</td></tr>
+          <tr class="grp"><td colspan="2">Wave equation and energy (string)</td></tr>
+          <tr><td>Wave equation</td><td>∂²y/∂t² = v² ∂²y/∂x²</td></tr>
+          <tr><td>Speed on a string</td><td>v = √(T/μ)</td></tr>
+          <tr><td>Energy per unit length</td><td>u = μω²A² cos²θ; average ½μω²A²</td></tr>
+          <tr><td>Instantaneous power</td><td>P = μvω²A² cos²θ</td></tr>
+          <tr><td>Average power</td><td>P<sub>avg</sub> = ½ μ v ω² A² = ½ √(μT) ω² A²</td></tr>
+          <tr class="grp"><td colspan="2">Waves in space</td></tr>
+          <tr><td>Plane wave</td><td>ψ = A sin(ωt − k·r + φ), |k| = 2π/λ</td></tr>
+          <tr><td>Spherical wave</td><td>ψ = (A₀/r) sin(ωt − kr + φ)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="practice" class="at-sec">
+  <div class="at-sec-h"><h2>Practice</h2><span>Work them out, click the answer, or set the simulation above</span></div>
+  <div class="panel"><div id="quiz"></div></div>
+</section>
+
+</div>
+
+<script src="atlas.js"></script>
+
+<script>
+(function () {
+  'use strict';
+  var A = window.Atlas, W = window.Wfn, MINUS = '−', PI = Math.PI;
+  A.top('wfunc', [['simulate', 'Simulate'], ['theory', 'Theory'], ['formulae', 'Formulae'], ['practice', 'Practice']]);
+  function g3(x) { return String(Number(x.toPrecision(3))).replace('-', MINUS); }
+  function near(a, b, rel, abs) { return Math.abs(a - b) <= Math.max(abs || 0, Math.abs(b) * rel); }
+
+  var problems = [
+    { id: 't1', group: 'Theory', kind: 'mcq',
+      q: 'A wave on a string is described by y = 0.02 sin(4t ' + MINUS + ' 2x) in SI units. In which direction does it travel?',
+      options: ['Towards +x', 'Towards ' + MINUS + 'x', 'It does not travel: it is a standing wave', 'It cannot be told without φ'],
+      answer: 0,
+      explain: 'The signs of ωt and kx are opposite (ωt ' + MINUS + ' kx), so the wave moves towards +x. Setting 4t ' + MINUS + ' 2x = constant gives x = 2t + constant: it moves right at 2 m/s.' },
+
+    { id: 't2', group: 'Theory', kind: 'mcq',
+      q: 'A wave is y = 0.1 sin(3t + 5x + 0.5). Which statement is correct?',
+      options: ['It travels towards ' + MINUS + 'x at 0.6 m/s', 'It travels towards +x at 0.6 m/s', 'It travels towards ' + MINUS + 'x at 1.67 m/s', 'It travels towards +x at 1.67 m/s'],
+      answer: 0,
+      explain: 'ωt + kx means travel towards ' + MINUS + 'x. The speed is v = ω/k = 3/5 = 0.6 m/s. (The 0.5 is only the initial phase.)' },
+
+    { id: 't3', group: 'Theory', random: true, make: function () {
+        var w = A.pick([6, 10, 12, 20, 40]), k = A.pick([2, 4, 5, 8]), v = w / k;
+        return { kind: 'num', unit: 'm/s', answer: v, rel: 0.02,
+          q: 'A travelling wave is y = 0.03 sin(' + w + 't ' + MINUS + ' ' + k + 'x) (SI units). What is the wave speed?',
+          hint: 'v = ω/k.',
+          explain: 'ω = ' + w + ' rad/s and k = ' + k + ' rad/m, so v = ω/k = <b>' + g3(v) + ' m/s</b>.' };
+      } },
+
+    { id: 't4', group: 'Theory', random: true, make: function () {
+        var k = A.pick([1.5, 2, 3, 4, 6.28]), lam = 2 * PI / k;
+        return { kind: 'num', unit: 'm', answer: lam, rel: 0.02,
+          q: 'For the wave y = 0.05 sin(10t ' + MINUS + ' ' + k + 'x) (SI units), find the wavelength.',
+          hint: 'k = 2π/λ.',
+          explain: 'λ = 2π/k = 2π/' + k + ' = <b>' + g3(lam) + ' m</b>.' };
+      } },
+
+    { id: 't5', group: 'Theory', random: true, make: function () {
+        var T = A.pick([0.1, 0.25, 0.5, 2]), lam = A.pick([0.4, 1.2, 3, 8]), v = lam / T;
+        return { kind: 'num', unit: 'm/s', answer: v, rel: 0.02,
+          q: 'A wave is written y = A sin[2π(t/' + T + ' ' + MINUS + ' x/' + lam + ')] (SI units). Find its speed.',
+          hint: 'Compare with sin[2π(t/T ' + MINUS + ' x/λ)]. v = λ/T.',
+          explain: 'T = ' + T + ' s and λ = ' + lam + ' m, so v = λ/T = <b>' + g3(v) + ' m/s</b>.' };
+      } },
+
+    { id: 't6', group: 'Theory', random: true, make: function () {
+        var lam = A.pick([0.8, 1.2, 2, 3]), f = A.pick([0.25, 0.5, 0.75]), d = A.pick([0.2, 0.3, 0.5, 0.6]) * lam, dphi = 2 * PI * d / lam;
+        return { kind: 'num', unit: 'rad', answer: dphi, rel: 0.02,
+          q: 'Two points on a wave of wavelength ' + lam + ' m are ' + g3(d) + ' m apart along the direction of travel. By how much (in radians) do their phases differ at any instant?',
+          hint: 'Δφ = 2πΔx/λ.',
+          explain: 'Δφ = 2π × ' + g3(d) + ' / ' + lam + ' = <b>' + g3(dphi) + ' rad</b> (' + g3(dphi * 180 / PI) + '°). The farther point lags.' };
+      } },
+
+    { id: 't7', group: 'Theory', random: true, make: function () {
+        var f = A.pick([0.5, 2, 5, 50]), dt = A.pick([0.01, 0.02, 0.05, 0.1]), d = 2 * PI * f * dt;
+        return { kind: 'num', unit: 'rad', answer: d, rel: 0.02,
+          q: 'A particle in a ' + f + ' Hz wave is observed at two times ' + dt + ' s apart. What is the change of its phase?',
+          hint: 'Δφ = ωΔt = 2πfΔt.',
+          explain: 'Δφ = 2π × ' + f + ' × ' + dt + ' = <b>' + g3(d) + ' rad</b>.' };
+      } },
+
+    { id: 't8', group: 'Theory', random: true, make: function () {
+        var Am = A.pick([0.01, 0.02, 0.05]), f = A.pick([2, 5, 20, 100]), vm = 2 * PI * f * Am;
+        return { kind: 'num', unit: 'm/s', answer: vm, rel: 0.02,
+          q: 'A wave of amplitude ' + (Am * 100) + ' cm and frequency ' + f + ' Hz passes along a string. What is the maximum speed of a string particle?',
+          hint: 'v<sub>p,max</sub> = ωA, with A in metres.',
+          explain: 'v<sub>p,max</sub> = 2πfA = 2π × ' + f + ' × ' + Am + ' = <b>' + g3(vm) + ' m/s</b>.' };
+      } },
+
+    { id: 't9', group: 'Theory', random: true, make: function () {
+        var Am = A.pick([0.01, 0.02, 0.05]), lam = A.pick([0.5, 1, 2]), s = 2 * PI * Am / lam;
+        return { kind: 'num', unit: '', answer: s, rel: 0.02,
+          q: 'A wave of amplitude ' + (Am * 100) + ' cm and wavelength ' + lam + ' m is photographed. What is the greatest slope ∂y/∂x of the curve in the photograph?',
+          hint: 'The slope is −kA cos θ, so its largest size is kA.',
+          explain: 'Greatest slope = kA = 2πA/λ = 2π × ' + Am + ' / ' + lam + ' = <b>' + g3(s) + '</b> (no units).' };
+      } },
+
+    { id: 't10', group: 'Theory', random: true, make: function () {
+        var c = A.pick([[0.05, 0.03], [0.1, 0.06], [0.05, 0.04], [0.02, 0.012]]), w = A.pick([10, 20, 50]), v = w * Math.sqrt(c[0] * c[0] - c[1] * c[1]);
+        return { kind: 'num', unit: 'm/s', answer: v, rel: 0.02,
+          q: 'A particle of a wave (A = ' + c[0] + ' m, ω = ' + w + ' rad/s) is displaced ' + c[1] + ' m from its rest position. What is its speed there?',
+          hint: 'Each particle is in SHM: v = ω√(A² ' + MINUS + ' y²).',
+          explain: 'v = ' + w + ' √(' + c[0] + '² ' + MINUS + ' ' + c[1] + '²) = <b>' + g3(v) + ' m/s</b>.' };
+      } },
+
+    { id: 't11', group: 'Theory', random: true, make: function () {
+        var v = A.pick([10, 20, 50, 340]), sl = A.pick([0.01, 0.02, 0.04, 0.05]), vp = v * sl;
+        return { kind: 'num', unit: 'm/s', answer: vp, rel: 0.02,
+          q: 'A wave moves to the right at ' + v + ' m/s. At one instant the slope of the curve at a particle is ' + MINUS + sl + '. How fast is the particle moving (magnitude)?',
+          hint: 'v<sub>p</sub> = ' + MINUS + 'v ∂y/∂x.',
+          explain: 'v<sub>p</sub> = ' + MINUS + 'v × slope = ' + MINUS + v + ' × (' + MINUS + sl + ') = +' + g3(vp) + ' m/s, so it moves upwards at <b>' + g3(vp) + ' m/s</b>.' };
+      } },
+
+    { id: 't12', group: 'Theory', kind: 'mcq',
+      q: 'A wave moving to the right is photographed. At a certain particle the slope of the curve is positive. What is that particle doing at that instant?',
+      options: ['Moving downwards', 'Moving upwards', 'At rest', 'Moving to the right'],
+      answer: 0,
+      explain: 'For a wave to the right v<sub>p</sub> = ' + MINUS + 'v ∂y/∂x. A positive slope means v<sub>p</sub> &lt; 0: the particle moves down. (The shape arriving from the left is lower than the particle.)' },
+
+    { id: 't13', group: 'Theory', kind: 'mcq',
+      q: 'Which is true of the wave speed v and the maximum particle speed v<sub>p,max</sub> = ωA?',
+      options: ['v is set by the medium; v<sub>p,max</sub> is set by the source (ω and A) and is usually much smaller', 'They are always equal', 'v<sub>p,max</sub> is always larger than v', 'Both are set by the medium'],
+      answer: 0,
+      explain: 'The ratio is v<sub>p,max</sub>/v = kA = 2πA/λ, which is small unless the wave is very steep. v depends on the medium (√(T/μ), √(B/ρ), …), whereas ω and A are chosen by the source.' },
+
+    { id: 't14', group: 'Theory', random: true, make: function () {
+        var f = A.pick([0.5, 1, 2]), lam = A.pick([1.2, 2, 3]), Am = A.pick([0.02, 0.05]), v = f * lam, a = (2 * PI * f) * (2 * PI * f) * Am;
+        return { kind: 'num', unit: 'm/s²', answer: a, rel: 0.02,
+          q: 'A wave of amplitude ' + (Am * 100) + ' cm and frequency ' + f + ' Hz travels along a string. What is the greatest acceleration of a string particle?',
+          hint: 'a<sub>p</sub> = ' + MINUS + 'ω²y, with largest size ω²A.',
+          explain: 'a<sub>max</sub> = ω²A = (2π × ' + f + ')² × ' + Am + ' = <b>' + g3(a) + ' m/s²</b>.' };
+      } },
+
+    { id: 't15', group: 'Theory', random: true, make: function () {
+        var T = A.pick([20, 40, 80]), mu = A.pick([0.05, 0.1, 0.2]), f = A.pick([20, 50, 100]), Am = A.pick([0.002, 0.005]), v = Math.sqrt(T / mu), P = 0.5 * mu * v * Math.pow(2 * PI * f, 2) * Am * Am;
+        return { kind: 'num', unit: 'W', answer: P, rel: 0.03,
+          q: 'A string with tension ' + T + ' N and mass per unit length ' + mu + ' kg/m carries a sinusoidal wave of frequency ' + f + ' Hz and amplitude ' + (Am * 1000) + ' mm. What average power does the wave transmit?',
+          hint: 'v = √(T/μ), then P = ½μvω²A².',
+          explain: 'v = √(' + T + '/' + mu + ') = ' + g3(v) + ' m/s. P = ½ × ' + mu + ' × ' + g3(v) + ' × (2π × ' + f + ')² × ' + Am + '² = <b>' + g3(P) + ' W</b>.' };
+      } },
+
+    { id: 't16', group: 'Theory', kind: 'mcq',
+      q: 'On the same string, a source doubles both the frequency and the amplitude of the wave it sends. By what factor does the average power change?',
+      options: ['16', '4', '8', '2'],
+      answer: 0,
+      explain: 'P<sub>avg</sub> = ½μvω²A² and the speed v is fixed by the string. Doubling ω gives a factor 4, doubling A gives another 4: 16 in total.' },
+
+    { id: 't17', group: 'Theory', random: true, make: function () {
+        var c = A.pick([2, 3, 5, 8]);
+        return { kind: 'num', unit: 'm/s', answer: c, rel: 0.02,
+          q: 'A pulse is described by y(x, t) = 4 / [1 + (x ' + MINUS + ' ' + c + 't)²] (SI units). How fast does it travel? (It depends on x and t only through x ' + MINUS + ' vt.)',
+          hint: 'Compare with f(x ' + MINUS + ' vt).',
+          explain: 'The argument is x ' + MINUS + ' ' + c + 't, so v = <b>' + c + ' m/s</b>, in the +x direction.' };
+      } },
+
+    { id: 't18', group: 'Theory', random: true, make: function () {
+        var r = A.pick([[0.5, 30], [0.7071, 45], [0.866, 60], [0.2588, 15]]);
+        return { kind: 'num', unit: '°', answer: r[1], rel: 0.02,
+          q: 'At t = 0 the particle at x = 0 has displacement ' + r[0] + 'A and is moving upwards. The wave is y = A sin(ωt ' + MINUS + ' kx + φ). Find φ in degrees (between 0° and 90°).',
+          hint: 'y(0, 0) = A sin φ. Moving upwards means cos φ &gt; 0.',
+          explain: 'A sin φ = ' + r[0] + 'A so φ = asin(' + r[0] + ') = <b>' + r[1] + '°</b>. Since v<sub>p</sub> = ωA cos φ &gt; 0 the particle moves up, as stated.' };
+      } },
+
+    { id: 't19', group: 'Theory', random: true, make: function () {
+        var lam = A.pick([0.6, 1.2, 2.4, 3.6]), d = A.pick([0.1, 0.2, 0.4]) * lam, lag = 360 * d / lam;
+        return { kind: 'num', unit: '°', answer: lag, rel: 0.02,
+          q: 'A wave of wavelength ' + lam + ' m travels along a string from a source. By how many degrees does the vibration of a particle ' + g3(d) + ' m from the source lag behind the source?',
+          hint: 'The lag is kx = 2πd/λ, in degrees 360° × d/λ.',
+          explain: 'Lag = 360° × ' + g3(d) + ' / ' + lam + ' = <b>' + g3(lag) + '°</b>.' };
+      } },
+
+    { id: 't20', group: 'Theory', kind: 'order',
+      q: 'Put the steps that lead from the source\'s motion to y = A sin(ωt ' + MINUS + ' kx + φ) in order.',
+      steps: [
+        'The source at x = 0 vibrates in SHM: y(0, t) = A sin(ωt + φ)',
+        'The disturbance reaches the particle at x after the time x/v, so that particle repeats the source\'s motion with that delay',
+        'The displacement at x at time t equals the source\'s displacement at the earlier time t ' + MINUS + ' x/v',
+        'Substitute: y(x, t) = A sin[ω(t ' + MINUS + ' x/v) + φ] = A sin[ωt ' + MINUS + ' (ω/v)x + φ]',
+        'Define the wave number k = ω/v = 2π/λ to get y = A sin(ωt ' + MINUS + ' kx + φ)'
+      ],
+      explain: 'The wave function is just the source\'s motion with a position-dependent delay. The delay turns into the phase kx.' },
+
+    /* ---------- practical ---------- */
+    { id: 'p1', group: 'Practical', kind: 'task',
+      q: 'Make a wave with amplitude 4 cm, frequency 1.0 Hz and wavelength 2.0 m, travelling towards ' + MINUS + 'x, with φ = 0.',
+      setupLabel: 'Load a wave to +x',
+      setup: function () { W.set({ A: 0.05, f: 0.5, lam: 2, phi: 90, dir: 1 }); },
+      hint: 'Use the amplitude, frequency and wavelength sliders, the direction buttons and the phase slider.',
+      check: function () {
+        var s = W.snapshot();
+        if (s.dir !== -1) return { ok: false, msg: 'The wave must go towards ' + MINUS + 'x. Use the direction buttons.' };
+        if (!near(s.A, 0.04, 0.03)) return { ok: false, msg: 'The amplitude is ' + (s.A * 100).toFixed(1) + ' cm. It should be 4 cm.' };
+        if (!near(s.f, 1, 0.03)) return { ok: false, msg: 'The frequency is ' + s.f.toFixed(2) + ' Hz. It should be 1.0 Hz.' };
+        if (!near(s.lam, 2, 0.03)) return { ok: false, msg: 'The wavelength is ' + s.lam.toFixed(2) + ' m. It should be 2.0 m.' };
+        if (s.phi !== 0) return { ok: false, msg: 'The initial phase is ' + s.phi + '°. It should be 0.' };
+        return { ok: true, msg: 'y = 0.04 sin(2πt + πx) with v = fλ = 2 m/s towards ' + MINUS + 'x. Check the equation under the first graph.' };
+      },
+      explain: 'ω = 2π rad/s and k = π rad/m; since the wave goes to ' + MINUS + 'x, the sign is plus: y = 0.04 sin(2πt + πx).' },
+
+    { id: 'p2', group: 'Practical', kind: 'num', unit: 'm/s', answer: 1.2 * 1.5, rel: 0.02,
+      q: 'Set f = 1.2 Hz and λ = 1.5 m. Read off the wave speed from the simulation.',
+      setupLabel: 'Load f = 1.2 Hz, λ = 1.5 m',
+      setup: function () { W.set({ f: 1.2, lam: 1.5, dir: 1, phi: 0 }); },
+      hint: 'v = fλ. The first panel also shows it.',
+      explain: 'v = fλ = 1.2 × 1.5 = <b>1.8 m/s</b>.' },
+
+    { id: 'p3', group: 'Practical', kind: 'task',
+      q: 'The wave has λ = 2 m, f = 0.5 Hz and travels towards +x. Choose the initial phase φ so that at t = 0 the particle at x₀ = 1.0 m is exactly at a crest. What is φ?',
+      setupLabel: 'Load x₀ = 1.0 m, t = 0',
+      setup: function () { W.set({ A: 0.05, f: 0.5, lam: 2, dir: 1, x0: 1, t: 0, phi: 0, play: false }); },
+      hint: 'At a crest θ = 90°. Here θ = ωt ' + MINUS + ' kx + φ = 0 ' + MINUS + ' π(1.0) + φ.',
+      check: function () {
+        var s = W.snapshot();
+        if (!near(s.lam, 2, 0.02) || !near(s.f, 0.5, 0.02) || s.dir !== 1) return { ok: false, msg: 'Keep λ = 2 m, f = 0.5 Hz and the wave towards +x.' };
+        if (!near(s.x0, 1, 0.02) || s.t > 0.02) return { ok: false, msg: 'Put the particle at x₀ = 1.0 m and the time at t = 0 (use Restart).' };
+        if (s.y < 0.98 * s.A) return { ok: false, msg: 'At t = 0 the particle is at y = ' + (s.y * 100).toFixed(1) + ' cm, not at the crest (y = A). Change φ.' };
+        return { ok: true, msg: 'θ = ' + MINUS + 'π + φ = π/2 gives φ = 3π/2, the same as ' + MINUS + '90°. The kx term had pulled the phase back by 180°.' };
+      },
+      explain: 'θ = ' + MINUS + 'kx + φ = ' + MINUS + 'π + φ. For θ = π/2 we need φ = 3π/2 = 270°, equivalent to ' + MINUS + '90°.' },
+
+    { id: 'p4', group: 'Practical', kind: 'task',
+      q: 'Find a moment when the particle at x₀ is momentarily at rest at the bottom of its motion (a trough). Use the time slider.',
+      setupLabel: 'Load a wave, t = 0',
+      setup: function () { W.set({ A: 0.06, f: 0.5, lam: 2, dir: 1, x0: 1.5, phi: 0, t: 0, play: false }); },
+      hint: 'At a trough y = ' + MINUS + 'A and v<sub>p</sub> = 0. On graph 2 it is the lowest point of the curve.',
+      check: function () {
+        var s = W.snapshot(), vmax = s.omega * s.A;
+        if (s.y > -0.97 * s.A) return { ok: false, msg: 'The particle is at y = ' + (s.y * 100).toFixed(1) + ' cm. A trough is y = ' + MINUS + (s.A * 100).toFixed(0) + ' cm.' };
+        if (Math.abs(s.vp) > 0.1 * vmax) return { ok: false, msg: 'Not quite at rest yet. Refine the time.' };
+        return { ok: true, msg: 'At the trough θ = ' + MINUS + '90° (mod 360°): y = ' + MINUS + 'A, v<sub>p</sub> = ωA cos θ = 0, and the slope is also zero.' };
+      },
+      explain: 'v<sub>p</sub> = ωA cos θ is zero when cos θ = 0, and y = A sin θ = ' + MINUS + 'A when θ = ' + MINUS + '90°.' },
+
+    { id: 'p5', group: 'Practical', kind: 'task',
+      q: 'Choose the view "From above" and set f and λ so that the wave speed is 2.0 m/s, using λ = 2.5 m. The crest lines in the surface should have the corresponding slope.',
+      setupLabel: 'Load f = 0.5 Hz, λ = 2 m',
+      setup: function () { W.set({ A: 0.05, f: 0.5, lam: 2, dir: 1, view: 'obl' }); },
+      hint: 'v = fλ. With λ = 2.5 m you need f = v/λ.',
+      check: function () {
+        var s = W.snapshot();
+        if (s.view !== 'top') return { ok: false, msg: 'Choose the view "From above".' };
+        if (!near(s.lam, 2.5, 0.03)) return { ok: false, msg: 'Set the wavelength to 2.5 m (it is ' + s.lam.toFixed(2) + ' m).' };
+        if (!near(s.v, 2.0, 0.04)) return { ok: false, msg: 'The speed is ' + s.v.toFixed(2) + ' m/s. Adjust f.' };
+        return { ok: true, msg: 'f = v/λ = 2.0/2.5 = 0.8 Hz. The sim shows f = ' + s.f.toFixed(2) + ' Hz and the crest lines have Δx/Δt = ' + s.v.toFixed(2) + ' m/s.' };
+      },
+      explain: 'f = v/λ = 2.0/2.5 = 0.80 Hz.' },
+
+    { id: 'p6', group: 'Practical', kind: 'num', unit: 'm²/s²', answer: Math.pow(0.8 * 1.5, 2), rel: 0.02,
+      q: 'Set f = 0.8 Hz and λ = 1.5 m. In the table, find the ratio (∂²y/∂t²) ÷ (∂²y/∂x²). It should be v².',
+      setupLabel: 'Load f = 0.8 Hz, λ = 1.5 m',
+      setup: function () { W.set({ f: 0.8, lam: 1.5, dir: 1, phi: 0 }); },
+      hint: 'The last row of the table shows the ratio. Or compute v = fλ and square it.',
+      explain: 'v = 0.8 × 1.5 = 1.2 m/s, so v² = <b>1.44 m²/s²</b>.' },
+
+    { id: 'p7', group: 'Practical', kind: 'task',
+      q: 'Choose φ and the time so that the particle at x₀ = 0 starts (t = 0) at y = 0 and moves downwards.',
+      setupLabel: 'Load x₀ = 0, t = 0, φ = 0',
+      setup: function () { W.set({ A: 0.05, f: 0.5, lam: 2, dir: 1, x0: 0, t: 0, phi: 0, play: false }); },
+      hint: 'y = A sin φ = 0 gives φ = 0° or 180°. The velocity ωA cos φ must be negative.',
+      check: function () {
+        var s = W.snapshot();
+        if (!near(s.x0, 0, 0, 0.03) || s.t > 0.02) return { ok: false, msg: 'Put x₀ at 0 and the time at t = 0 (use Restart).' };
+        if (Math.abs(s.y) > 0.02 * s.A) return { ok: false, msg: 'The particle is not at y = 0 at t = 0. Check φ.' };
+        if (s.vp >= 0) return { ok: false, msg: 'The particle is moving upwards (v<sub>p</sub> = ' + s.vp.toFixed(3) + ' m/s). Choose the other phase.' };
+        return { ok: true, msg: 'φ = 180°: y = A sin(ωt + π) = ' + MINUS + 'A sin ωt, so it starts from the centre and goes down.' };
+      },
+      explain: 'sin φ = 0 gives φ = 0 or π. With φ = π, v<sub>p</sub>(0) = ωA cos π = ' + MINUS + 'ωA &lt; 0.' },
+
+    { id: 'p8', group: 'Practical', kind: 'num', unit: '', answer: 2 * PI * 0.06 / 2.4, rel: 0.03,
+      q: 'The preset wave has A = 6 cm and λ = 2.4 m. Find the greatest slope of the curve in the photograph, kA.',
+      setupLabel: 'Load A = 6 cm, λ = 2.4 m',
+      setup: function () { W.set({ A: 0.06, f: 0.5, lam: 2.4, dir: 1, show: { tan: true } }); },
+      hint: 'kA = 2πA/λ. You can also watch the tangent flatten at the crests and steepen between them.',
+      explain: 'kA = 2π × 0.06 / 2.4 = <b>0.157</b>. The tangent is steepest where y = 0.' }
+  ];
+
+  A.quiz(document.getElementById('quiz'), { module: 'wfunc', problems: problems });
+})();
+</script>
+</body></html>

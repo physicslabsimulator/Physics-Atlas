@@ -1,0 +1,1159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Laws of motion</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="atlas.css">
+<style>
+.top { margin: 22px 0 18px; }
+.kicker { margin: 0 0 4px; font: 600 12px/1.4 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--disc); }
+h1 { margin: 0; font-family: var(--font-display); font-stretch: 85%; font-weight: 700; font-size: clamp(30px, 4.6vw, 46px); line-height: 1.05; letter-spacing: -0.01em; text-wrap: balance; }
+.lede { margin: 8px 0 0; max-width: 66ch; color: var(--ink-2); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 980px) {
+  .layout { grid-template-columns: 330px minmax(0, 1fr); align-items: start; }
+  .controls { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto; }
+}
+.stack { display: grid; gap: 16px; min-width: 0; }
+.duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.duo > * { min-width: 0; }
+.field { display: grid; gap: 6px; margin-bottom: 18px; }
+.field > label, .field > .lab { font-weight: 500; font-size: 14px; }
+.field .seg { width: 100%; }
+.field .seg button { flex: 1 1 0; }
+.hint { font-size: 12.5px; color: var(--ink-2); margin: 0; }
+select { width: 100%; font: 500 14px/1.3 var(--font-body); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.vrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; }
+.num { display: inline-flex; align-items: baseline; gap: 6px; }
+.num input { width: 70px; text-align: right; font: 500 14px/1.2 var(--font-mono); padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.slider { -webkit-appearance: none; appearance: none; grid-column: 1 / -1; width: 100%; height: 26px; background: transparent; margin: 0; cursor: pointer; display: block; }
+.slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; border-radius: 4px; }
+.vpre { display: flex; flex-wrap: wrap; gap: 6px; }
+.pb { flex: 1 1 52px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 4px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px/1.2 var(--font-body); }
+.pb small { font: 500 11px var(--font-mono); color: var(--ink-2); }
+.pb[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pb:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.togs { display: flex; flex-wrap: wrap; gap: 6px; }
+.togs .btn { flex: 1 1 130px; }
+.playrow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; }
+
+.stage { background: radial-gradient(ellipse 70% 95% at 50% 42%, #1c2d38 0, #070C10 100%); border-radius: 10px; border: 1px solid #1c2a33; overflow: hidden; }
+.stage svg, .plot svg { display: block; }
+.stage text, .plot text { font-family: var(--font-mono); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0 0 10px; }
+.chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; font: 500 12.5px/1.6 var(--font-mono); background: var(--panel-2); white-space: nowrap; }
+.chip b { font-weight: 600; color: var(--disc); }
+.kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 0 24px; margin: 10px 0 0; }
+.kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.kv dt { color: var(--ink-2); }
+.kv dd { margin: 0; font: 500 14px var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.sub-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 10px; }
+.sub-tools .field { margin: 0; flex: 1 1 200px; }
+.sub-tools .field.sm { flex: 0 1 120px; }
+.exp { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.exp li { padding-top: 14px; border-top: 1px solid var(--line); }
+.exp li:first-child { padding-top: 0; border-top: 0; }
+.exp p { margin: 0 0 4px; }
+.tablewrap table { min-width: 520px; }
+.tablewrap table.fsheet { min-width: 0; }
+tr.pick td { cursor: default; }
+tr.hl td { background: var(--accent-soft); }
+.theory .eq { overflow-x: auto; }
+.theory h3 small { font: 400 13px var(--font-body); color: var(--ink-2); }
+.warn { color: var(--vr); }
+.trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; }
+.trio > * { min-width: 0; }
+.cv { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: pan-y; }
+.cvwrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.cvwrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; font-size: 13px; color: var(--ink-2); align-items: center; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.legend .wheel { width: 90px; height: 12px; border-radius: 6px; display: inline-block; vertical-align: -2px; margin: 0 6px; background: linear-gradient(90deg, hsl(0,80%,60%), hsl(60,80%,55%), hsl(120,70%,50%), hsl(180,75%,50%), hsl(240,80%,65%), hsl(300,75%,60%), hsl(360,80%,60%)); }
+.eqline { margin: 12px 0 0; padding: 10px 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; font: 500 14px/1.6 var(--font-mono); text-align: center; overflow-x: auto; }
+.eqline b { color: var(--disc); }
+.mini { font-size: 12.5px; color: var(--ink-2); margin: 6px 0 0; text-align: center; }
+.mseg { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; width: 100%; }
+.mseg button { flex: 1 1 34px; font: 500 12px/1.2 var(--font-body); padding: 8px 4px; min-height: 36px; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; margin: 0 -1px -1px 0; }
+.mseg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.mseg button:focus-visible { outline: 2px solid var(--disc); outline-offset: -2px; }
+.tabrow { margin-bottom: 12px; }
+.trans td, .trans th { white-space: nowrap; }
+@media (max-width: 640px) { .fsheet td:last-child { white-space: normal; overflow-wrap: anywhere; } .fsheet td:first-child { width: 38%; } }
+
+.scene { width: 100%; display: block; border-radius: 10px; touch-action: pan-y; cursor: grab; }
+.scenewrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.scenewrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.ebar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); margin: 10px 0 4px; font: 600 12px/26px var(--font-mono); color: #07121a; }
+.ebar > div { white-space: nowrap; overflow: hidden; text-align: center; transition: none; }
+.lisgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start; }
+.lisgrid > * { min-width: 0; }
+.pillrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.pillrow .btn { padding: 6px 10px; min-height: 34px; font-size: 12.5px; }
+.state { margin: 6px 0 0; padding: 6px 10px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--line); font-size: 13px; }
+.medgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.medgrid .pb { flex: none; min-height: 52px; }
+.medgrid .pb[disabled] { opacity: 0.4; cursor: not-allowed; }
+.seg button[disabled] { opacity: 0.4; cursor: not-allowed; }
+.explain { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid var(--disc); background: var(--panel-2); border-radius: 0 8px 8px 0; font-size: 14px; }
+.sptab tr.sel td { background: var(--accent-soft); font-weight: 600; }
+.sptab { min-width: 640px; }
+.sptab td, .sptab th { text-align: left; vertical-align: top; }
+.sptab td:nth-child(3) { font-family: var(--font-mono); white-space: nowrap; }
+.sptab td:nth-child(1) { white-space: nowrap; }
+.sptab td:nth-child(2), .sptab td:nth-child(4) { white-space: normal; }
+
+.chk { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); color: var(--ink); }
+.phbox { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; margin: 0 0 10px; font: 500 13px/1.3 var(--font-mono); }
+.phbox > div { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); }
+.phbox > span { align-self: center; color: var(--ink-2); font-weight: 600; }
+.phbox b { display: block; font-size: 15px; }
+.phbox small { display: block; font: 500 11px var(--font-body); color: var(--ink-2); }
+.pb1 { border-left: 4px solid #FFB347 !important; } .pb2 { border-left: 4px solid #4FD1E0 !important; } .pb3 { border-left: 4px solid #FF86B4 !important; } .pb4 { border-left: 4px solid var(--disc) !important; }
+.phgrid { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 700px) { .phgrid { grid-template-columns: minmax(0, 1fr); } }
+.d3 { touch-action: pan-y; cursor: grab; }
+.togs .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pre { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.pre .btn { padding: 5px 10px; min-height: 32px; font-size: 12.5px; }
+
+.wsel { display: flex; flex-wrap: wrap; gap: 6px; }
+.wsel button { flex: 1 1 60px; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px var(--font-body); }
+.wsel button i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.wsel button.off i { opacity: 0.25; }
+.wsel button.off { color: var(--ink-2); font-weight: 500; }
+.wsel button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.wsel button:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.swrow { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.swrow input { width: 18px; height: 18px; accent-color: var(--disc); }
+.wlist { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font: 500 13px/1.5 var(--font-mono); }
+.wlist li { display: flex; gap: 8px; align-items: baseline; }
+.wlist i { flex: none; width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.wlist li.off { opacity: 0.4; }
+.cohgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px 18px; margin: 12px 0 0; }
+.cohgrid .field { margin: 0; }
+.bar2 { display: grid; gap: 6px; margin: 12px 0 0; font: 500 12.5px var(--font-mono); }
+.bar2 > div { display: grid; grid-template-columns: 150px minmax(0, 1fr) 70px; gap: 8px; align-items: center; }
+.bar2 .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.bar2 .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.bar2 .tr u { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ink); }
+@media (max-width: 520px) { .bar2 > div { grid-template-columns: 110px minmax(0, 1fr) 56px; } }
+
+details.grp { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 10px; }
+details.grp > summary { cursor: pointer; font: 600 12px var(--font-display); font-stretch: 90%; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); list-style: none; display: flex; justify-content: space-between; padding: 4px 0 10px; }
+details.grp > summary::after { content: '+'; font-weight: 700; }
+details.grp[open] > summary::after { content: '−'; }
+details.grp > summary::-webkit-details-marker { display: none; }
+.swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1px solid #0003; }
+.vb { display: grid; gap: 8px; margin: 6px 0 0; font: 500 13px var(--font-mono); }
+.vb > div { display: grid; grid-template-columns: 190px minmax(0, 1fr) 62px; gap: 8px; align-items: center; }
+.vb .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.vb .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.vb > div.tot { padding-top: 8px; border-top: 1px solid var(--line); font-weight: 600; }
+@media (max-width: 560px) { .vb > div { grid-template-columns: 120px minmax(0, 1fr) 54px; font-size: 12px; } }
+.mdl { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 0 0 10px; }
+.mdl .field { margin: 0; flex: 1 1 220px; }
+.phgrid.pg2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 700px) { .phgrid.pg2 { grid-template-columns: minmax(0, 1fr); } }
+
+.stages { margin: 0 0 16px; }
+.dsteps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.dstep { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: start; }
+.dn { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--disc); color: #fff; font: 700 13px var(--font-body); margin-top: 2px; }
+.dstep p { margin: 0 0 4px; }
+.dstep .eqline { text-align: left; margin: 6px 0 0; font-size: 13.5px; }
+.live { color: var(--disc); font-weight: 600; }
+.ok { color: var(--ok); font-weight: 600; }
+.predict { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.predict input { width: 110px; font: 500 14px/1.2 var(--font-mono); padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.sgn { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 8px 0 0; font-size: 13px; color: var(--ink-2); }
+.sgn b { color: var(--ink); }
+
+.brow { display: grid; grid-template-columns: 22px 1fr; gap: 6px 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.brow:first-child { border-top: 0; }
+.dotb { width: 18px; height: 18px; border-radius: 50%; display: inline-block; box-shadow: 0 0 8px currentColor; }
+.brow .num { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.brow .num input[type=text] { width: 86px; }
+.brow .rm { margin-left: auto; min-width: 32px; padding: 2px 8px; }
+.brow .slider { grid-column: 1 / -1; }
+.cvwrap canvas { touch-action: none; cursor: grab; }
+table.mini { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.mini th, table.mini td { padding: 6px 8px; border-top: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.mini th:first-child, table.mini td:first-child { text-align: left; }
+table.mini th { font: 600 11.5px var(--font-body); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); border-top: 0; }
+table.mini.lc th { text-transform: none; letter-spacing: 0; font-size: 12px; }
+table.mini td.mono { font-family: var(--font-mono); }
+.tw { overflow-x: auto; }
+.subh { margin: 14px 0 6px; font: 600 12px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.subh:first-child { margin-top: 0; }
+.gtools { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 10px; }
+.gtools .mseg { width: auto; flex: 1 1 260px; }
+.gtools select { width: auto; min-width: 110px; }
+.tmrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin: 6px 0 0; font-size: 14px; }
+.tmrow input { width: 80px; font: 500 14px var(--font-mono); padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.pre { margin: 0 0 14px; }
+@media (max-width: 560px) { table.mini { font-size: 11.5px; } table.mini th, table.mini td { padding: 5px 4px; white-space: normal; } }
+
+.cs { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line); padding: 0; cursor: pointer; position: relative; box-shadow: inset 0 -4px 6px rgba(0,0,0,.28), inset 0 3px 4px rgba(255,255,255,.35); }
+.cs[aria-pressed="true"] { border-color: var(--ink); outline: 2px solid var(--disc); outline-offset: 1px; }
+.cs:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.cs.nonec { background: repeating-linear-gradient(45deg, transparent 0 4px, var(--line) 4px 5px); box-shadow: none; }
+.bandrow { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 6px 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.bandrow:first-child { border-top: 0; }
+.bandrow > b { font-size: 13px; font-weight: 600; }
+.bandrow > b small { display: block; font: 500 11.5px var(--font-mono); color: var(--ink-2); }
+.swlist { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 560px) { .bandrow { grid-template-columns: minmax(0, 1fr); } }
+.inrow { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; margin: 0 0 12px; }
+.inrow .field { margin: 0; flex: 1 1 150px; }
+.inrow input[type=text] { width: 100%; font: 500 15px/1.2 var(--font-mono); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.bigval { font: 700 clamp(26px, 5vw, 38px)/1.1 var(--font-display); font-stretch: 85%; letter-spacing: -0.01em; }
+.bigval small { font: 500 clamp(14px, 2.4vw, 18px) var(--font-mono); color: var(--ink-2); margin-left: 8px; }
+.resrow { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: baseline; margin: 12px 0 4px; }
+.good { color: var(--ok); font-weight: 600; } .bad { color: var(--vr); font-weight: 600; }
+.stage svg text { font-family: var(--font-mono); }
+.stage > svg { max-width: 900px; margin: 0 auto; }
+.stage .key { color: #c6d6dd; }
+.explain:empty { display: none; }
+.kv.txt { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+.kv.txt > div { flex-direction: column; align-items: flex-start; gap: 2px; }
+.kv.txt dd { text-align: left; font: 400 14px/1.4 var(--font-body); }
+#btab th:nth-child(2), #btab td:nth-child(2), #btab th:nth-child(3), #btab td:nth-child(3) { text-align: left; }
+.key { margin: 10px 14px 12px; padding-left: 22px; font-size: 13.5px; color: var(--ink-2); } .key li { margin: 2px 0; } .key li::marker { color: var(--disc); font-weight: 700; }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); }
+
+.ctls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 10px 22px; margin: 0 0 10px; }
+.three { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 10px; margin: 10px 0; }
+.three > div { padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }
+.three small { display: block; font: 600 11px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.three b { display: block; font: 600 17px var(--font-display); font-stretch: 90%; margin-top: 2px; }
+.three i { display: block; font-style: normal; font-size: 12.5px; color: var(--ink-2); margin-top: 2px; }
+.sky { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: manipulation; }
+.tgl { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.cvwrap.scrollx { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.stage + .stage { margin-top: 10px; }
+.scrollnote { display: none; margin: 6px 0 0; }
+.tw { overflow-x: auto; }
+@media (max-width: 760px) {
+  #cv1, #cv2, #cv3, #cv4, #cv5, #cv6, #cv7 { width: 760px; max-width: none; }
+  .scrollnote { display: block; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="simulate" class="at-sec" style="margin-top:0">
+  <header class="top">
+    <p class="kicker">Classical Physics · Laws of motion</p>
+    <h1>Newton’s laws of motion</h1>
+    <p class="lede">A body’s acceleration is the net force on it divided by its mass, and forces between two bodies come in equal and opposite pairs. Everything in this chapter is that, applied with care: choose the body, draw every force on it, resolve along convenient directions and write F = m a for each. Here you can push a block and watch static friction give way to kinetic friction, tilt a slope until a block slides, hang two masses over a pulley, pull a block across a table with a weight, stand on a scale in a lift, drive round a banked curve and crash two blocks together. The pictures are drawn to scale and the formula for each is in the boxes and in the Theory section.</p>
+  </header>
+
+  <div class="stack" style="margin-top:16px">
+
+    <section class="panel" aria-labelledby="h-1">
+      <div class="ph"><h2 id="h-1" class="eyebrow">1 · Pushing a block: static and kinetic friction</h2></div>
+      <div class="gtools"><div class="mseg" id="k1mat" role="group" aria-label="Choose the pair of surfaces" style="flex:1 1 420px"></div></div>
+      <div class="ctls" id="k1sl"></div>
+      <div class="gtools"><button type="button" class="btn primary" id="k1play">Play</button></div>
+      <div class="three" id="k1big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv1" aria-label="A block on a level floor with the push, the friction, the graph of friction against push and the graph of speed against time"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv1"></dl>
+      <p class="explain">Friction has two regimes. While the block is at rest the friction is <b>whatever is needed to hold it</b>, equal to the push, up to a limit f<sub>s,max</sub> = μ<sub>s</sub> N. Push harder than that and the block starts to slide; the friction then <b>drops</b> to the kinetic value f<sub>k</sub> = μ<sub>k</sub> N, which does not depend on how fast it slides or on the push. Two things in the graph are worth noticing: the rising line is the friction matching the push (it is a response, not a fixed number), and the step down at the limit is why a heavy object is harder to start than to keep moving. Once sliding, the acceleration is a = (F − μ<sub>k</sub> N) ÷ m and the speed grows steadily, as the green line shows. The coefficients on the buttons are <b>typical textbook values that I give from memory</b>; real ones vary widely with the surfaces, their cleanness and roughness, so use them as examples and not as data. The two sliders let you set any pair; the page keeps μ<sub>k</sub> from rising above μ<sub>s</sub>, since for ordinary surfaces it is the smaller.</p>
+    </section>
+    <section class="panel" aria-labelledby="h-2">
+      <div class="ph"><h2 id="h-2" class="eyebrow">2 · A block on a rough incline</h2></div>
+      <div class="ctls" id="k2sl"></div>
+      <div class="three" id="k2big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv2" aria-label="A block on a slope with its weight, normal force, friction and push drawn, and a graph of acceleration against the angle of the slope"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv2"></dl>
+      <p class="explain">On a slope of angle θ the weight m g splits into a part <b>along</b> the slope, m g sin θ, and a part <b>into</b> it, m g cos θ, which is balanced by the normal force N. The tendency to slide is m g sin θ − P (P being any push up the slope). If its size is no more than the friction limit μ<sub>s</sub> N, static friction takes up exactly what is needed and nothing moves; otherwise the block slides, and the acceleration is that tendency, less the kinetic friction μ<sub>k</sub> N, divided by m. With no push, the block just begins to slide when m g sin θ = μ<sub>s</sub> m g cos θ, that is <b>tan θ = μ<sub>s</sub></b>: the <b>angle of repose</b>. The mass cancels, so the repose angle does not depend on the mass. This is how a simple tilting test measures μ<sub>s</sub>. Between tan⁻¹ μ<sub>k</sub> and tan⁻¹ μ<sub>s</sub> a block at rest stays at rest, but one that has been set sliding down keeps speeding up; exactly at tan⁻¹ μ<sub>k</sub> a sliding block keeps a steady speed. Try a negative push (pushing down the slope) and a positive one to see which way friction points.</p>
+    </section>
+    <section class="panel" aria-labelledby="h-3">
+      <div class="ph"><h2 id="h-3" class="eyebrow">3 · The Atwood machine</h2></div>
+      <div class="ctls" id="k3sl"></div>
+      <div class="three" id="k3big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv3" aria-label="Two masses on a rope over a pulley, with the forces on them, and graphs of the acceleration and the tension against the mass on the right"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv3"></dl>
+      <p class="explain">Two masses hang from a light rope over a smooth pulley. Apply Newton’s second law to each separately, with the heavier going down: m₂ g − T = m₂ a and T − m₁ g = m₁ a. Adding gives <b>a = (m₂ − m₁) g ÷ (m₁ + m₂)</b>, and putting this back gives <b>T = 2 m₁ m₂ g ÷ (m₁ + m₂)</b>. The tension lies between the two weights, and the acceleration is always less than g, tending to g when one mass is far larger than the other (then the tension tends to twice the lighter weight). If the masses are equal, nothing accelerates. The pulley is held by the rope, so the support carries 2T, which is <b>less than</b> the total weight while the masses accelerate and equal to it only when a = 0. The page assumes a massless rope and a frictionless, massless pulley; a real pulley with mass needs its rotation included, which comes in the chapter on rotational motion.</p>
+    </section>
+    <section class="panel" aria-labelledby="h-4">
+      <div class="ph"><h2 id="h-4" class="eyebrow">4 · A block on a table pulled by a hanging mass</h2></div>
+      <div class="ctls" id="k4sl"></div>
+      <div class="three" id="k4big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv4" aria-label="A block on a table joined by a rope over a pulley to a hanging mass, with the tension and friction, and a graph of acceleration against the hanging mass"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv4"></dl>
+      <p class="explain">The block of mass m₁ is on a rough table and is pulled by the rope, whose other end carries the hanging mass m₂. Before anything moves, the hanging weight m₂ g is balanced by static friction, so the block starts only when <b>m₂ g exceeds μ<sub>s</sub> m₁ g</b>, that is, when m₂ is greater than μ<sub>s</sub> m₁. After that, for the block, T − μ<sub>k</sub> m₁ g = m₁ a, and for the hanging mass, m₂ g − T = m₂ a. Adding: <b>a = (m₂ − μ<sub>k</sub> m₁) g ÷ (m₁ + m₂)</b>, and T = m₂ (g − a). Notice that the tension is <b>smaller than m₂ g</b> (the hanging mass is not in free fall), so the first thing to check in such problems is whether anything moves at all. The acceleration jumps from zero to a positive value at the threshold. If you set both μ to zero you get the frictionless answer a = m₂ g ÷ (m₁ + m₂).</p>
+    </section>
+    <section class="panel" aria-labelledby="h-5">
+      <div class="ph"><h2 id="h-5" class="eyebrow">5 · Apparent weight in a lift</h2></div>
+      <div class="ctls" id="k5sl"></div>
+      <div class="gtools"><button type="button" class="btn primary" id="k5play">Play</button></div>
+      <div class="three" id="k5big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv5" aria-label="A person on a scale in a lift, with graphs of the scale reading and the velocity against time"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv5"></dl>
+      <p class="explain">A scale does not measure the weight; it measures the <b>force the person presses with</b>, which equals the force N it pushes back with. For a person in a lift with an upward acceleration a, Newton’s second law gives N − m g = m a, so <b>N = m (g + a)</b>. Speeding up while going up (or slowing down while going down) has a positive a and the reading is larger than the true weight; speeding up downward or slowing down on the way up has a negative a and the reading is smaller; at constant speed it equals the weight. The reading tells about the acceleration, not the velocity, which is why a lift feels like nothing at all while it moves steadily. If the lift were in free fall (a = −g) the reading would be zero: the person would feel weightless, though gravity has not gone anywhere. The pattern drawn here is a constant acceleration, a steady speed and an equal deceleration, which ends at rest.</p>
+    </section>
+    <section class="panel" aria-labelledby="h-6">
+      <div class="ph"><h2 id="h-6" class="eyebrow">6 · A car on a banked road</h2></div>
+      <div class="ctls" id="k6sl"></div>
+      <div class="three" id="k6big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv6" aria-label="A car on a banked curve seen from behind with the forces on it, and a graph of the friction needed against speed with the limits"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv6"></dl>
+      <p class="explain">A car in a turn needs a net force of m v² ÷ R towards the centre. On a flat road only friction can give it, so v<sub>max</sub> = √(μ R g). Banking the road lets the <b>normal force</b> help: with no friction at all, N sin θ = m v² ÷ R and N cos θ = m g give <b>v = √(R g tan θ)</b>, the speed the road is designed for. With friction, the fastest speed at which the car does not skid outward is v<sub>max</sub> = √(R g (tan θ + μ) ÷ (1 − μ tan θ)), and, if tan θ is more than μ, the slowest speed at which it does not slide inward is v<sub>min</sub> = √(R g (tan θ − μ) ÷ (1 + μ tan θ)). The friction needed at a speed v, taken down the slope, is m (v² cos θ ÷ R − g sin θ): it is negative (up the slope) below the design speed and positive above it, and the car is safe so long as its size does not exceed μ N, where N = m g cos θ + m v² sin θ ÷ R also increases with speed. The mass cancels in all the speed limits. The page assumes that the car is a point mass that does not tip over.</p>
+    </section>
+    <section class="panel" aria-labelledby="h-7">
+      <div class="ph"><h2 id="h-7" class="eyebrow">7 · Collisions and the conservation of momentum</h2></div>
+      <div class="ctls" id="k7sl"></div>
+      <div class="gtools"><button type="button" class="btn primary" id="k7play">Play</button></div>
+      <div class="three" id="k7big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv7" aria-label="Two blocks approaching and colliding on a track, with bar charts of the momentum and the kinetic energy before and after"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv7"></dl>
+      <p class="explain">Whenever the only forces that matter are those between the two bodies, Newton’s third law makes the impulses on the two equal and opposite, so the <b>total momentum is conserved</b>: m₁ v₁ + m₂ v₂ = m₁ v₁′ + m₂ v₂′. That is one equation for two unknown final velocities. The second comes from the nature of the collision, through the <b>coefficient of restitution</b> e = (speed of separation) ÷ (speed of approach): e = 1 for an elastic collision (kinetic energy is conserved too), e = 0 when the bodies stick together, and between 0 and 1 for the rest, which lose kinetic energy to heat, sound and deformation. Solving the two equations gives the formulas in the boxes above. Look at the bar charts: the blue and yellow bars of the <b>total momentum</b> are always equal, whatever e is, while the total energy bar falls as e falls. Try equal masses with e = 1 (the bodies swap velocities), a heavy body hitting a light one (it hardly changes), and a light body hitting a heavy one (it bounces back with nearly its own speed). The velocity of the centre of mass does not change at all.</p>
+    </section>
+
+  </div>
+</section>
+
+
+<section id="theory" class="at-sec">
+  <div class="at-sec-h"><h2>Theory</h2><span>Newton’s three laws; friction; the incline; pulleys; apparent weight; circular motion on a banked road; momentum and collisions</span></div>
+  <div class="panel theory"><div class="col">
+    <div class="callout" style="margin-top:0"><b>How to read this section.</b> Section 1 states the three laws and the method that solves every problem in this chapter. Sections 2 to 7 take the seven simulations in turn. <b>Sources.</b> The friction coefficients of the five pairs of surfaces on the page (wood on wood, rubber on concrete, steel on steel, ice on ice, Teflon on steel) are <b>typical textbook values that I give from memory</b>; real values depend on the condition of the surfaces and are best measured. All the equations are derived here, and the answers to the numerical problems were recomputed independently. The value g = 9.80 m/s² is used throughout.</div>
+
+    <h3>1. The three laws and the method</h3>
+    <p><b>First law.</b> A body stays at rest, or moves in a straight line at constant speed, unless a net external force acts on it. This also defines the frames in which the laws hold: the <i>inertial</i> frames. <b>Second law.</b> The net force on a body equals the rate of change of its momentum, F = dp/dt, which for a constant mass is <b>F = m a</b>. It is a vector equation: it holds along every direction separately. <b>Third law.</b> If body A exerts a force on B, then B exerts an equal and opposite force on A. These two forces act on <i>different</i> bodies, so they never cancel in the equation of either one.</p>
+    <p><b>The method.</b> (1) Choose one body. (2) Draw <i>only the forces acting on it</i> (weight, normal force, tension, friction, push). (3) Choose axes, usually along and across the motion, and resolve. (4) Write F = m a for each axis. (5) For several connected bodies, write one equation for each and join them with the condition that connected bodies share the acceleration (a rope that does not stretch). (6) Check the sign and the limits of the answer.</p>
+
+    <h3>2. Friction (panel 1)</h3>
+    <p>Friction acts along the surface and opposes the <i>relative sliding</i> (or the tendency to slide). While there is no sliding it is <b>static</b>: it takes whatever value is needed, up to the limit f<sub>s,max</sub> = μ<sub>s</sub> N. Beyond that the block slides and the friction is <b>kinetic</b>, f<sub>k</sub> = μ<sub>k</sub> N, nearly independent of the speed and of the area of contact. Usually μ<sub>k</sub> &lt; μ<sub>s</sub>. On a level floor N = m g, so the push that just starts the motion is μ<sub>s</sub> m g, and the acceleration once moving is a = (F − μ<sub>k</sub> m g) ÷ m. If the push is then reduced to μ<sub>k</sub> m g the block moves at constant speed (not at rest: it was already moving). The “laws” of friction are empirical rules that hold roughly; the coefficients depend on the pair of surfaces and their state, and the picture here is a simple model.</p>
+
+    <h3>3. The incline (panel 2)</h3>
+    <p>Resolve the weight along the slope (m g sin θ, down the slope) and across it (m g cos θ, into the slope). The normal force is N = m g cos θ, and if a push P acts up the slope the tendency to slide down the slope is D = m g sin θ − P. If |D| ≤ μ<sub>s</sub> N the block does not move, and the friction up the slope equals D (negative if the push is more than the weight component, when friction points down the slope). Otherwise the block slides: down the slope if D &gt; 0, with a = (D − μ<sub>k</sub> N) ÷ m, and up the slope if D &lt; 0, with a = (|D| − μ<sub>k</sub> N) ÷ m. With P = 0 the block just slides when tan θ = μ<sub>s</sub>, the <b>angle of repose</b>, which is the same for every mass. For θ &gt; tan⁻¹ μ<sub>k</sub> a sliding block speeds up, with a = g (sin θ − μ<sub>k</sub> cos θ); at θ = tan⁻¹ μ<sub>k</sub> it slides at constant speed. With no friction, a = g sin θ.</p>
+
+    <h3>4. The Atwood machine (panel 3)</h3>
+    <p>For a massless, inextensible rope over a smooth massless pulley, the tension is the same on both sides and the two masses have the same size of acceleration. For m₂ &gt; m₁: m₂ g − T = m₂ a and T − m₁ g = m₁ a, so a = (m₂ − m₁) g ÷ (m₁ + m₂) and T = 2 m₁ m₂ g ÷ (m₁ + m₂). The pulley is pulled down by two ropes, so its support carries 2T. Check the limits: for m₂ = m₁, a = 0 and T = m g; for m₂ ≫ m₁, a → g and T → 2 m₁ g. With a pulley that has mass the tensions differ on the two sides, and the result changes (see Rotational motion).</p>
+
+    <h3>5. Block and hanging mass (panel 4)</h3>
+    <p>The block m₁ on the table and the hanging mass m₂ are joined by the rope, so they have the same acceleration. First test whether anything moves: the block can be held by static friction as long as m₂ g ≤ μ<sub>s</sub> m₁ g. If it moves: T − μ<sub>k</sub> m₁ g = m₁ a and m₂ g − T = m₂ a, which give a = (m₂ − μ<sub>k</sub> m₁) g ÷ (m₁ + m₂) and T = m₂ (g − a) = m₁ (a + μ<sub>k</sub> g). If μ = 0, a = m₂ g ÷ (m₁ + m₂) and T = m₁ m₂ g ÷ (m₁ + m₂). The acceleration of the pair is the net external force along the rope divided by the total mass, the idea that makes the sum quick.</p>
+
+    <h3>6. Apparent weight (panel 5)</h3>
+    <p>For a person of mass m on a scale in a lift whose upward acceleration is a, N − m g = m a, so the scale reads N = m (g + a). The reading depends on a only: it is larger than m g when the acceleration is upward (starting up, or stopping on the way down), smaller when downward, equal to m g at rest or at constant velocity, and zero in free fall (a = −g). The velocity of the lift is irrelevant. The same reasoning applies to a bucket of water, a pendulum bob or a spring balance in an accelerating frame: the “weight” a device measures is the contact force it supplies.</p>
+
+    <h3>7. A car on a banked road (panel 6)</h3>
+    <p>The car’s acceleration v² ÷ R is horizontal and towards the centre. On a road banked at θ the normal force has a horizontal part N sin θ towards the centre, and friction f along the slope has a horizontal part f cos θ. Resolve horizontally and vertically: for friction directed <b>up the slope</b> (towards the outside) the equations are N sin θ − f cos θ = m v² ÷ R and N cos θ + f sin θ = m g. For the limiting values, f = ± μ N, and solving gives v<sub>max</sub> = √(R g (tan θ + μ) ÷ (1 − μ tan θ)) (friction down the slope, the car on the point of skidding outward), v<sub>min</sub> = √(R g (tan θ − μ) ÷ (1 + μ tan θ)) (friction up the slope, about to slide inward; only if tan θ &gt; μ), and, for f = 0, the design speed v = √(R g tan θ). If μ tan θ ≥ 1 there is no upper limit. On a flat road, v<sub>max</sub> = √(μ R g). The mass does not appear in any of them. In general the friction needed (down the slope) is f = m (v² cos θ ÷ R − g sin θ) and the normal force is N = m g cos θ + m v² sin θ ÷ R; the page tests |f| ≤ μ N.</p>
+
+    <h3>8. Momentum, impulse and collisions (panel 7)</h3>
+    <p>The impulse of a force, J = ∫F dt, equals the change of momentum. For two bodies with no external force along the line, the third law gives equal and opposite impulses, so m₁ v₁ + m₂ v₂ is conserved. During a collision the internal forces are huge and brief, so external forces such as friction can be ignored for the instant. Newton’s experimental law gives the second equation: v₂′ − v₁′ = −e (v₂ − v₁), with e between 0 and 1. Solving: v₁′ = ((m₁ − e m₂) v₁ + (1 + e) m₂ v₂) ÷ (m₁ + m₂) and v₂′ = ((m₂ − e m₁) v₂ + (1 + e) m₁ v₁) ÷ (m₁ + m₂). The kinetic energy lost is ½ μ<sub>r</sub> (1 − e²) (v₁ − v₂)², where μ<sub>r</sub> = m₁ m₂ ÷ (m₁ + m₂) is the reduced mass; it vanishes for e = 1. For e = 1 and equal masses the velocities are exchanged; for e = 0 the bodies move together at (m₁ v₁ + m₂ v₂) ÷ (m₁ + m₂). The velocity of the centre of mass is not changed by the collision. The collision is assumed instantaneous, in a straight line, with no rotation.</p>
+
+    <h3>9. Common mistakes</h3>
+    <ul>
+      <li>Drawing the reaction force on the same body as the action, and then cancelling them. Action and reaction act on different bodies.</li>
+      <li>Taking the friction to be μ N always. It is μ N only when sliding (or at the point of sliding); at rest it is whatever is needed.</li>
+      <li>Putting N = m g on a slope; it is m g cos θ (and with a push or a curve, something else again).</li>
+      <li>Using the weight of the hanging mass as the tension. The tension is less than m g when the mass accelerates downward.</li>
+      <li>Believing that the scale reading depends on the speed of the lift, instead of its acceleration.</li>
+      <li>Thinking that a heavier car needs a different banking angle or safe speed. The mass cancels.</li>
+      <li>Using conservation of kinetic energy in every collision: only momentum is conserved in all of them.</li>
+    </ul>
+  </div></div>
+</section>
+
+
+<section id="formulae" class="at-sec">
+  <div class="at-sec-h"><h2>Formulae</h2><span>Everything from the theory, ready for use</span></div>
+  <div class="panel"><div class="col">
+    <div class="tw">
+      <table class="fsheet">
+        <thead><tr><th>Quantity</th><th>Formula</th></tr></thead>
+        <tbody>
+          <tr class="grp"><td colspan="2">Laws</td></tr>
+          <tr><td>Second law</td><td>F = dp/dt; &nbsp; F = m a (constant mass); &nbsp; one equation per axis</td></tr>
+          <tr><td>Third law</td><td>F<sub>AB</sub> = −F<sub>BA</sub> (on different bodies)</td></tr>
+          <tr><td>Impulse</td><td>J = ∫F dt = Δp</td></tr>
+          <tr class="grp"><td colspan="2">Friction</td></tr>
+          <tr><td>Static, limiting, kinetic</td><td>f<sub>s</sub> ≤ μ<sub>s</sub> N; &nbsp; f<sub>k</sub> = μ<sub>k</sub> N</td></tr>
+          <tr><td>Pushed block on the level</td><td>starts when F &gt; μ<sub>s</sub> m g; &nbsp; a = (F − μ<sub>k</sub> m g) ÷ m</td></tr>
+          <tr class="grp"><td colspan="2">Incline of angle θ</td></tr>
+          <tr><td>Components</td><td>along the slope m g sin θ; &nbsp; N = m g cos θ</td></tr>
+          <tr><td>Frictionless</td><td>a = g sin θ</td></tr>
+          <tr><td>With friction (sliding down)</td><td>a = g (sin θ − μ<sub>k</sub> cos θ)</td></tr>
+          <tr><td>Angle of repose</td><td>tan θ = μ<sub>s</sub>; &nbsp; steady slide at tan θ = μ<sub>k</sub></td></tr>
+          <tr class="grp"><td colspan="2">Pulleys</td></tr>
+          <tr><td>Atwood machine</td><td>a = (m₂ − m₁) g ÷ (m₁ + m₂); &nbsp; T = 2 m₁ m₂ g ÷ (m₁ + m₂); &nbsp; support force 2T</td></tr>
+          <tr><td>Block on a table + hanging mass</td><td>starts if m₂ &gt; μ<sub>s</sub> m₁; &nbsp; a = (m₂ − μ<sub>k</sub> m₁) g ÷ (m₁ + m₂); &nbsp; T = m₂ (g − a)</td></tr>
+          <tr class="grp"><td colspan="2">Lift</td></tr>
+          <tr><td>Apparent weight</td><td>N = m (g + a), a positive upward; &nbsp; free fall: N = 0</td></tr>
+          <tr class="grp"><td colspan="2">Banked road</td></tr>
+          <tr><td>Flat road</td><td>v<sub>max</sub> = √(μ R g)</td></tr>
+          <tr><td>No friction</td><td>v = √(R g tan θ)</td></tr>
+          <tr><td>Limits</td><td>v<sub>max</sub> = √(R g (tan θ + μ) ÷ (1 − μ tan θ)); &nbsp; v<sub>min</sub> = √(R g (tan θ − μ) ÷ (1 + μ tan θ))</td></tr>
+          <tr><td>Friction needed (down the slope)</td><td>f = m (v² cos θ ÷ R − g sin θ); &nbsp; N = m g cos θ + m v² sin θ ÷ R</td></tr>
+          <tr class="grp"><td colspan="2">Collisions in one line</td></tr>
+          <tr><td>Momentum</td><td>m₁ v₁ + m₂ v₂ = m₁ v₁′ + m₂ v₂′</td></tr>
+          <tr><td>Restitution</td><td>e = (v₂′ − v₁′) ÷ (v₁ − v₂)</td></tr>
+          <tr><td>After the collision</td><td>v₁′ = ((m₁ − e m₂) v₁ + (1 + e) m₂ v₂) ÷ (m₁ + m₂); &nbsp; v₂′ = ((m₂ − e m₁) v₂ + (1 + e) m₁ v₁) ÷ (m₁ + m₂)</td></tr>
+          <tr><td>Energy lost</td><td>ΔK = ½ (m₁ m₂ ÷ (m₁ + m₂)) (1 − e²) (v₁ − v₂)²</td></tr>
+          <tr><td>Stuck together (e = 0)</td><td>v = (m₁ v₁ + m₂ v₂) ÷ (m₁ + m₂)</td></tr>
+          <tr class="grp"><td colspan="2">Constants used</td></tr>
+          <tr><td>Value</td><td>g = 9.80 m/s²</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div></div>
+</section>
+
+
+<section id="practice" class="at-sec">
+  <div class="at-sec-h"><h2>Practice</h2><span>Work them out, click the answer, or set the simulation above</span></div>
+  <div class="panel"><div id="quiz"></div></div>
+</section>
+
+<section id="credits" class="at-sec">
+  <div class="at-sec-h"><h2>Credits and sources</h2><span>What is used, where it comes from, and what is mine</span></div>
+  <div class="panel"><div class="col">
+    <ul>
+      <li><b>Friction coefficients.</b> The values on the surface buttons (wood on wood 0.50 and 0.30; rubber on concrete 1.00 and 0.80; steel on steel 0.74 and 0.57; ice on ice 0.10 and 0.03; Teflon on steel 0.04 and 0.04) are typical textbook values that I give <b>from memory</b>. I did not look them up in this session. They differ widely between sources, and real surfaces vary with dirt, wetness and roughness.</li>
+      <li><b>Models.</b> Ropes and pulleys are ideal (no mass, no stretch, no friction), the car on the bank is a point mass that does not tip, and a collision is instantaneous and along a line. The speeds of the animations are chosen for viewing, not taken from any real event.</li>
+      <li><b>Laws and equations.</b> Newton’s laws and the coefficient of restitution (Newton’s experimental law) are standard physics; all the equations as coded and all the practice problems were written for this atlas, and the numerical answers were recomputed independently, including by stepping the motion forward in small time steps.</li>
+    </ul>
+  </div></div>
+</section>
+
+</div>
+<script src="atlas.js"></script>
+<script>
+
+</script>
+<script>
+/* ui0.js: helpers for the Laws of motion page */
+(function () {
+  'use strict';
+  var MINUS = '−', PI = Math.PI, TAU = 2 * PI;
+  var $ = function (id) { return document.getElementById(id); };
+  var U = window.LMU = { panels: [], $: $ };
+  var FONT = '"IBM Plex Mono", ui-monospace, monospace';
+  var GRID = 'rgba(160,190,205,0.16)', TXT = 'rgba(160,190,205,0.85)', BG = '#070C10';
+  U.GRID = GRID; U.TXT = TXT; U.BG = BG;
+  function f(x, d) { var v = Math.abs(x) < 5e-13 ? 0 : x; return v.toFixed(d).replace('-', MINUS); }
+  U.f = f;
+  U.fh = function (x) { var a = Math.abs(x); return a >= 1e6 ? f(x / 1e6, a >= 1e7 ? 2 : 3) + ' MHz' : a >= 1e3 ? f(x / 1e3, a >= 1e4 ? 2 : 3) + ' kHz' : f(x, a >= 100 ? 1 : 2) + ' Hz'; };
+  U.si = function (x, unit) { var a = Math.abs(x), p = [[1e9, 'G'], [1e6, 'M'], [1e3, 'k'], [1, ''], [1e-3, 'm'], [1e-6, 'µ'], [1e-9, 'n'], [1e-12, 'p'], [1e-15, 'f']], i; for (i = 0; i < p.length; i++) if (a >= p[i][0] * 0.9995) return String(+(x / p[i][0]).toPrecision(3)).replace('-', MINUS) + ' ' + p[i][1] + unit; return String(+(x * 1e15).toPrecision(3)).replace('-', MINUS) + ' f' + unit; };
+  U.cvs = function (id, w, h) {
+    var c = $(id), dpr = Math.min(2, window.devicePixelRatio || 1);
+    c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); c.style.aspectRatio = w + ' / ' + h; c.style.maxWidth = w + 'px';
+    var g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { c: c, g: g, w: w, h: h };
+  };
+  U.txt = function (g, t, x, y, size, col, al, w) { g.font = (w || 500) + ' ' + size + 'px ' + FONT; g.fillStyle = col; g.textAlign = al || 'left'; g.textBaseline = 'middle'; g.fillText(t, x, y); };
+  U.three = function (id, rows) { $(id).innerHTML = rows.map(function (r) { return '<div><small>' + r[0] + '</small><b>' + r[1] + '</b><i>' + r[2] + '</i></div>'; }).join(''); };
+  U.kv = function (id, rows) { $(id).innerHTML = rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join(''); };
+  U.seg = function (host, items, cur, on) {
+    host.innerHTML = '';
+    items.forEach(function (it) { var b = document.createElement('button'); b.type = 'button'; b.textContent = it[1]; b.setAttribute('aria-pressed', it[0] === cur ? 'true' : 'false'); b.addEventListener('click', function () { on(it[0]); }); host.appendChild(b); });
+  };
+  U.segSet = function (host, items, cur) { Array.prototype.forEach.call(host.children, function (c, k) { c.setAttribute('aria-pressed', items[k][0] === cur ? 'true' : 'false'); }); };
+  U.ticks = function (lo, hi, n) {
+    var span = hi - lo, raw = span / n, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p, st = (m < 1.5 ? 1 : m < 3 ? 2 : m < 7 ? 5 : 10) * p, out = [];
+    for (var v = Math.ceil(lo / st - 1e-9) * st; v <= hi + 1e-9; v += st) out.push(+v.toPrecision(12));
+    return out;
+  };
+  var s = U.s = {
+    m1: 10, F1: 30, mus1: 0.5, muk1: 0.3, mat1: 'ww', t1: 2, play1: false,        // panel 1: pushing a block
+    m2: 5, th2: 25, mus2: 0.5, muk2: 0.3, P2: 0, t2: 1,                            // panel 2: incline
+    ma: 2, mb: 3, t3: 0.5,                                                         // panel 3: Atwood
+    m4a: 4, m4b: 2, mus4: 0.4, muk4: 0.3, t4: 0.5,                                 // panel 4: table and hanging mass
+    mp: 60, aL: 1.5, tL1: 3, tL2: 4, tL: 2, playL: false,                          // panel 5: lift
+    R6: 50, th6: 10, mu6: 0.4, v6: 15, m6: 1000,                                   // panel 6: banked road
+    c1m: 2, c1v: 3, c2m: 1, c2v: -1, e7: 1, t7: 0.5, play7: false                  // panel 7: collision
+  };
+  U.sm = [];
+  /* sliders made from a list of specs; each writes s[k] (or s[a][b]) and redraws */
+  U.slider = function (host, spec) {
+    var id = 'sl_' + spec.id, wrap = document.createElement('div'); wrap.className = 'field'; wrap.style.margin = '0';
+    var lab = document.createElement('label'); lab.setAttribute('for', id); wrap.appendChild(lab);
+    var inp = document.createElement('input'); inp.type = 'range'; inp.className = 'slider'; inp.id = id; inp.style.gridColumn = 'auto';
+    var lg = !!spec.log; inp.min = lg ? Math.log10(spec.min) : spec.min; inp.max = lg ? Math.log10(spec.max) : spec.max; inp.step = lg ? 0.005 : spec.step; wrap.appendChild(inp);
+    function get() { var o = s; if (spec.o) o = s[spec.o]; return o[spec.k]; }
+    function set(v) { var o = s; if (spec.o) o = s[spec.o]; o[spec.k] = v; }
+    inp.addEventListener('input', function () { var v = lg ? Math.pow(10, +inp.value) : +inp.value; if (spec.round) v = Math.round(v / spec.round) * spec.round; set(v); U.draw(); });
+    host.appendChild(wrap);
+    var rec = { spec: spec, sync: function () { if (spec.maxf) inp.max = lg ? Math.log10(spec.maxf()) : spec.maxf(); var v = get(); inp.value = lg ? Math.log10(v) : v; lab.innerHTML = spec.lab + ': <b>' + spec.fmt(v) + '</b>'; } };
+    U.sliders.push(rec); return rec;
+  };
+  U.sliders = [];
+  U.frame = function (g, x0, y0, w, h, lo, hi, xlab, ylab, xlo, xhi, ytk, xtk, fy) {
+    g.strokeStyle = GRID; g.lineWidth = 1; g.strokeRect(x0 + 0.5, y0 + 0.5, w, h);
+    U.ticks(lo, hi, ytk || 4).forEach(function (v) { var y = y0 + h - (v - lo) / (hi - lo) * h; g.beginPath(); g.moveTo(x0, y); g.lineTo(x0 + w, y); g.stroke(); U.txt(g, fy ? fy(v) : f(v, Math.abs(v) < 10 && Math.abs(v % 1) > 1e-9 ? 1 : 0), x0 - 5, y, 10.5, TXT, 'right'); });
+    U.ticks(xlo, xhi, xtk || 5).forEach(function (t) { var x = x0 + (t - xlo) / (xhi - xlo) * w; g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y0 + h); g.stroke(); U.txt(g, f(t, Math.abs(t % 1) > 1e-9 ? 1 : 0), x, y0 + h + 12, 10.5, TXT, 'center'); });
+    if (lo < 0 && hi > 0) { var yz = y0 + h - (0 - lo) / (hi - lo) * h; g.strokeStyle = 'rgba(223,233,238,0.5)'; g.beginPath(); g.moveTo(x0, yz); g.lineTo(x0 + w, yz); g.stroke(); }
+    U.txt(g, ylab, x0, y0 - 9, 11.5, '#dfe9ee', 'left', 600); U.txt(g, xlab, x0 + w, y0 + h + 26, 10.5, TXT, 'right');
+  };
+  U.arrow = function (g, x0, y0, x1, y1, col, wd) {
+    var dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy); if (L < 1.5) return; var ux = dx / L, uy = dy / L, hs = Math.min(9, L * 0.5);
+    g.strokeStyle = col; g.fillStyle = col; g.lineWidth = wd || 2.4; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1 - ux * hs * 0.6, y1 - uy * hs * 0.6); g.stroke();
+    g.beginPath(); g.moveTo(x1, y1); g.lineTo(x1 - ux * hs - uy * hs * 0.5, y1 - uy * hs + ux * hs * 0.5); g.lineTo(x1 - ux * hs + uy * hs * 0.5, y1 - uy * hs - ux * hs * 0.5); g.closePath(); g.fill();
+  };
+})();
+
+/* ui1.js: models and panels 1 to 3 (pushed block with friction, incline, Atwood machine) */
+(function () {
+  'use strict';
+  var U = window.LMU, s = U.s, $ = U.$, f = U.f, TAU = 2 * Math.PI, RAD = Math.PI / 180, BG = U.BG, GRID = U.GRID, TXT = U.TXT, G = 9.80;
+  var M = U.M = {};
+  M.mats = { ww: ['Wood on wood', 0.50, 0.30], rc: ['Rubber on concrete', 1.00, 0.80], ss: ['Steel on steel', 0.74, 0.57], ii: ['Ice on ice', 0.10, 0.03], tf: ['Teflon on steel', 0.04, 0.04] };
+  M.fr = function (m, F, mus, muk) { var N = m * G, fm = mus * N; if (F <= fm) return { state: 'rest', f: F, a: 0, N: N, fsmax: fm }; return { state: 'slide', f: muk * N, a: (F - muk * N) / m, N: N, fsmax: fm }; };
+  M.inc = function (m, th, mus, muk, P) {
+    var N = m * G * Math.cos(th * RAD), D = m * G * Math.sin(th * RAD) - P, fm = mus * N;
+    if (Math.abs(D) <= fm) return { state: 'rest', fup: D, a: 0, N: N, D: D, fsmax: fm };
+    if (D > 0) return { state: 'down', fup: muk * N, a: (D - muk * N) / m, N: N, D: D, fsmax: fm };
+    return { state: 'up', fup: -muk * N, a: -(-D - muk * N) / m, N: N, D: D, fsmax: fm };
+  };
+  M.incEnd = function (m, th, mus, muk, P) { var r = M.inc(m, th, mus, muk, P), L = 340, s0 = 0.6 * L, av = r.state === 'down' ? (s0 - 30) / 42 : r.state === 'up' ? (L - 30 - s0) / 42 : 3, a = Math.abs(r.a); return a < 1e-6 ? 3 : Math.min(3, Math.sqrt(2 * av / a)); };
+  M.atw = function (ma, mb) { return { a: (mb - ma) * G / (ma + mb), T: 2 * ma * mb * G / (ma + mb) }; };
+  M.atwEnd = function (ma, mb) { var a = Math.abs(M.atw(ma, mb).a); return a < 1e-6 ? 5 : Math.min(5, Math.sqrt(2 * 1.5 / a)); };
+
+  /* ---------- panel 1: pushing a block ---------- */
+  var cv1, last1 = 0, run1 = false;
+  function draw1() {
+    var g = cv1.g, W = cv1.w, H = cv1.h, r = M.fr(s.m1, s.F1, s.mus1, s.muk1), t = s.t1, x = 0.5 * r.a * t * t, v = r.a * t, i;
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    var xmax = Math.max(0.5 * r.a * 16, 1), bw = 34 + Math.cbrt(s.m1) * 12, bh = 28 + Math.cbrt(s.m1) * 12, X0 = 190, sc = Math.min(70, (W - X0 - bw - 20) / xmax), fy = 172, bx = X0 + x * sc;
+    g.strokeStyle = 'rgba(223,233,238,0.55)'; g.lineWidth = 2; g.beginPath(); g.moveTo(10, fy); g.lineTo(W - 10, fy); g.stroke();
+    for (i = 0; X0 + i * sc <= W - 30 && i <= 60; i++) { g.strokeStyle = GRID; g.beginPath(); g.moveTo(X0 + i * sc + bw / 2, fy); g.lineTo(X0 + i * sc + bw / 2, fy + 8); g.stroke(); if (i % Math.max(1, Math.round(40 / sc)) === 0) U.txt(g, i + ' m', X0 + i * sc + bw / 2, fy + 19, 10, TXT, 'center'); }
+    g.fillStyle = '#1d3340'; g.strokeStyle = '#5fb0ff'; g.lineWidth = 2; g.fillRect(bx, fy - bh, bw, bh); g.strokeRect(bx, fy - bh, bw, bh); U.txt(g, f(s.m1, 1) + ' kg', bx + bw / 2, fy - bh / 2, 12, '#dfe9ee', 'center', 600);
+    var pk = 110 / Math.max(s.F1, r.fsmax, 20), cy = fy - bh / 2;
+    U.arrow(g, bx + bw, cy - 8, bx + bw + s.F1 * pk, cy - 8, '#ff7a7a', 3); U.txt(g, 'push F = ' + f(s.F1, 0) + ' N', bx + bw + 4, cy - 22, 11.5, '#ff7a7a', 'left', 600);
+    U.arrow(g, bx, cy + 8, bx - r.f * pk, cy + 8, '#ff9f43', 3); U.txt(g, 'friction ' + f(r.f, 1) + ' N (' + (r.state === 'rest' ? 'static' : 'kinetic') + ')', bx - 2, cy + 24, 11.5, '#ff9f43', 'right', 600);
+    U.txt(g, r.state === 'rest' ? 'The block does not move: static friction equals the push.' : 'The block slides: friction drops to the kinetic value μ_k N.', 12, 18, 12, r.state === 'rest' ? '#5fd3a8' : '#ffd23f', 'left', 600);
+    // graph: friction against the push
+    var Fm = Math.max(r.fsmax * 1.6, s.F1 * 1.15, 20), Ym = Math.max(r.fsmax * 1.2, 10), gx = 66, gy = 262, gw = 340, gh = 130;
+    U.frame(g, gx, gy, gw, gh, 0, Ym, 'push F, N', 'friction, N', 0, Fm, 4, 5);
+    var X = function (F) { return gx + F / Fm * gw; }, Y = function (v2) { return gy + gh - v2 / Ym * gh; };
+    g.strokeStyle = '#ff9f43'; g.lineWidth = 2.6; g.beginPath(); g.moveTo(X(0), Y(0)); g.lineTo(X(r.fsmax), Y(r.fsmax)); g.lineTo(X(r.fsmax), Y(s.muk1 * r.N)); g.lineTo(X(Fm), Y(s.muk1 * r.N)); g.stroke();
+    g.setLineDash([4, 4]); g.strokeStyle = 'rgba(223,233,238,0.35)'; g.lineWidth = 1; g.beginPath(); g.moveTo(X(0), Y(0)); g.lineTo(X(Math.min(Fm, Ym)), Y(Math.min(Fm, Ym))); g.stroke(); g.setLineDash([]);
+    g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(X(s.F1), Y(r.f), 5.5, 0, TAU); g.fill();
+    U.txt(g, 'μ_s N = ' + f(r.fsmax, 1) + ' N', X(r.fsmax) + 6, Y(r.fsmax) + 2, 10.5, '#ff9f43', 'left'); U.txt(g, 'μ_k N = ' + f(s.muk1 * r.N, 1) + ' N', X(Fm) - 2, Y(s.muk1 * r.N) - 8, 10.5, '#ff9f43', 'right');
+    // graph: speed against time
+    var vx = 540, vw = 340, Tm = 4, Vm = Math.max(Math.abs(r.a) * Tm, 1);
+    U.frame(g, vx, gy, vw, gh, 0, Vm, 'time, s', 'speed, m/s', 0, Tm, 4, 4);
+    g.strokeStyle = '#5fd3a8'; g.lineWidth = 2.6; g.beginPath(); g.moveTo(vx, gy + gh); g.lineTo(vx + vw, gy + gh - (Math.abs(r.a) * Tm) / Vm * gh); g.stroke();
+    g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(vx + t / Tm * vw, gy + gh - v / Vm * gh, 5.5, 0, TAU); g.fill();
+  }
+  function info1() {
+    var r = M.fr(s.m1, s.F1, s.mus1, s.muk1), t = s.t1;
+    U.three('k1big', [
+      ['Normal force', f(r.N, 1) + ' N', 'N = m g on a level floor'],
+      ['Friction', f(r.f, 1) + ' N', r.state === 'rest' ? 'static: it matches the push, up to the limit ' + f(r.fsmax, 1) + ' N' : 'kinetic: μ_k N = ' + f(s.muk1, 2) + ' × ' + f(r.N, 1) + ' N'],
+      ['Acceleration', f(r.a, 2) + ' m/s²', r.state === 'rest' ? 'zero: the push is below the limit' : 'a = (F − μ_k N) ÷ m']
+    ]);
+    U.kv('kv1', [['Speed now', f(r.a * t, 2) + ' m/s'], ['Distance now', f(0.5 * r.a * t * t, 2) + ' m'], ['Smallest push that starts the motion', f(r.fsmax, 1) + ' N (just above μ_s m g)'], ['Push needed to keep it moving at a steady speed', f(s.muk1 * r.N, 1) + ' N']]);
+  }
+  function loop1(ts) { if (!s.play1) { run1 = false; return; } if (!last1) last1 = ts; var dt = Math.min(0.1, (ts - last1) / 1000); last1 = ts; s.t1 += dt; if (s.t1 > 4) s.t1 = 0; U.draw(); if (s.play1) requestAnimationFrame(loop1); else run1 = false; }
+  U.panels.push(function (light) {
+    if (!cv1) {
+      cv1 = U.cvs('cv1', 920, 430); var h = $('k1sl'), items = Object.keys(M.mats).map(function (k) { return [k, M.mats[k][0]]; });
+      U.seg($('k1mat'), items, s.mat1, function (k) { s.mat1 = k; s.mus1 = M.mats[k][1]; s.muk1 = M.mats[k][2]; U.draw(); });
+      U.slider(h, { id: 'm1', k: 'm1', lab: 'Mass of the block', min: 0.5, max: 50, step: 0.5, fmt: function (v) { return f(v, 1) + ' kg'; } });
+      U.slider(h, { id: 'F1', k: 'F1', lab: 'Horizontal push F', min: 0, max: 300, step: 1, fmt: function (v) { return f(v, 0) + ' N'; } });
+      U.slider(h, { id: 'mus1', k: 'mus1', lab: 'Coefficient of static friction μ_s', min: 0.02, max: 1.2, step: 0.01, fmt: function (v) { return f(v, 2); } });
+      U.slider(h, { id: 'muk1', k: 'muk1', lab: 'Coefficient of kinetic friction μ_k (not above μ_s)', min: 0.02, max: 1.2, step: 0.01, fmt: function (v) { return f(v, 2); } });
+      U.slider(h, { id: 't1', k: 't1', lab: 'Time since the push began', min: 0, max: 4, step: 0.01, fmt: function (v) { return f(v, 2) + ' s'; } });
+      $('k1play').addEventListener('click', function () { s.play1 = !s.play1; if (s.play1) { last1 = 0; if (!run1) { run1 = true; requestAnimationFrame(loop1); } } U.draw(); });
+    }
+    $('k1play').textContent = s.play1 ? 'Pause' : 'Play'; U.segSet($('k1mat'), Object.keys(M.mats).map(function (k) { return [k]; }), s.mat1); draw1(); if (!light) info1();
+  });
+
+  /* ---------- panel 2: the incline ---------- */
+  var cv2;
+  function draw2() {
+    var g = cv2.g, W = cv2.w, H = cv2.h, th = s.th2, r = M.inc(s.m2, th, s.mus2, s.muk2, s.P2), ca = Math.cos(th * RAD), sa = Math.sin(th * RAD), i;
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    var L = 340, O = [70, 365], T = [O[0] + L * ca, O[1] - L * sa];
+    g.fillStyle = '#111d25'; g.strokeStyle = 'rgba(223,233,238,0.6)'; g.lineWidth = 2; g.beginPath(); g.moveTo(O[0], O[1]); g.lineTo(T[0], T[1]); g.lineTo(T[0], O[1]); g.closePath(); g.fill(); g.stroke();
+    g.strokeStyle = '#ff9f43'; g.lineWidth = 1.6; g.beginPath(); g.arc(O[0], O[1], 46, -th * RAD, 0); g.stroke(); U.txt(g, 'θ = ' + f(th, 1) + '°', O[0] + 54, O[1] - 10, 11.5, '#ff9f43', 'left', 600);
+    var s0 = 0.6 * L, d = 0.5 * Math.abs(r.a) * s.t2 * s.t2 * 42, pos = r.state === 'down' ? s0 - d : r.state === 'up' ? s0 + d : s0; pos = Math.max(30, Math.min(L - 30, pos));
+    var bw = 30 + Math.cbrt(s.m2) * 8, bp = [O[0] + pos * ca, O[1] - pos * sa];
+    g.save(); g.translate(bp[0], bp[1]); g.rotate(-th * RAD); g.fillStyle = '#1d3340'; g.strokeStyle = '#5fb0ff'; g.lineWidth = 2; g.fillRect(-bw / 2, -bw, bw, bw); g.strokeRect(-bw / 2, -bw, bw, bw); g.restore();
+    var c = [bp[0] - sa * bw / 2, bp[1] - ca * bw / 2], k = 65 / (s.m2 * G);
+    var up = [ca, -sa], nrm = [-sa, -ca];
+    function A(vx, vy, col, lab, la) { U.arrow(g, c[0], c[1], c[0] + vx, c[1] + vy, col, 2.6); U.txt(g, lab, c[0] + vx + (la || 0) + (vx >= 0 ? 8 : -8) * (Math.abs(vx) > Math.abs(vy) ? 1 : 0.3), c[1] + vy + (vy > 0 ? 11 : -6), 11, col, 'center', 600); }
+    A(0, s.m2 * G * k, '#5fb0ff', 'm g', 0);
+    A(nrm[0] * r.N * k, nrm[1] * r.N * k, '#5fd3a8', 'N', 0);
+    if (Math.abs(r.fup) > 0.01) A(up[0] * r.fup * k, up[1] * r.fup * k, '#ff9f43', 'f', 0);
+    if (Math.abs(s.P2) > 0.01) A(up[0] * s.P2 * k, up[1] * s.P2 * k + 14, '#ff7a7a', 'P', 0);
+    g.setLineDash([3, 3]); g.strokeStyle = 'rgba(95,176,255,0.6)'; g.lineWidth = 1.2; var wy = s.m2 * G * k; g.beginPath(); g.moveTo(c[0], c[1]); g.lineTo(c[0] - ca * wy * sa, c[1] + sa * wy * sa); g.stroke(); g.setLineDash([]);
+    U.txt(g, r.state === 'rest' ? 'At rest: static friction f = ' + f(Math.abs(r.fup), 1) + ' N holds the block' + (r.fup < 0 ? ' (it points down the slope)' : '') + '.' : r.state === 'down' ? 'Sliding down the slope.' : 'Sliding up the slope.', 12, 18, 12, r.state === 'rest' ? '#5fd3a8' : '#ffd23f', 'left', 600);
+    // graph a against theta (current mass-independent: P/m enters)
+    var gx = 640, gy = 80, gw = 240, gh = 190, amax = G * 1.0, i2, pts = [];
+    var lo = -3, hi = 8, aa = function (t2) { return M.inc(s.m2, t2, s.mus2, s.muk2, s.P2).a; };
+    var vlo = lo, vhi = hi; for (i2 = 0; i2 <= 90; i2 += 1) { var av = aa(i2); vlo = Math.min(vlo, av); vhi = Math.max(vhi, av); }
+    U.frame(g, gx, gy, gw, gh, vlo, vhi, 'angle θ, degrees', 'acceleration down the slope, m/s²', 0, 90, 4, 6);
+    g.strokeStyle = '#5fd3a8'; g.lineWidth = 2.6; g.beginPath(); for (i2 = 0; i2 <= 180; i2++) { var t3 = i2 / 2, yy = gy + gh - (aa(t3) - vlo) / (vhi - vlo) * gh; if (i2 === 0) g.moveTo(gx, yy); else g.lineTo(gx + t3 / 90 * gw, yy); } g.stroke();
+    g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(gx + th / 90 * gw, gy + gh - (r.a - vlo) / (vhi - vlo) * gh, 5.5, 0, TAU); g.fill();
+    var rep = Math.atan(s.mus2) / RAD; g.setLineDash([4, 4]); g.strokeStyle = '#ff9f43'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(gx + rep / 90 * gw, gy); g.lineTo(gx + rep / 90 * gw, gy + gh); g.stroke(); g.setLineDash([]);
+    U.txt(g, 'tan⁻¹ μ_s = ' + f(rep, 1) + '° (P = 0)', gx + rep / 90 * gw + (rep > 55 ? -4 : 4), gy + 12, 10.5, '#ff9f43', rep > 55 ? 'right' : 'left');
+  }
+  function info2() {
+    var r = M.inc(s.m2, s.th2, s.mus2, s.muk2, s.P2), w = s.m2 * G;
+    U.three('k2big', [
+      ['Along the slope', f(r.D, 1) + ' N', 'm g sin θ − P = ' + f(w * Math.sin(s.th2 * RAD), 1) + ' − ' + f(s.P2, 1) + '; positive: tends to slide down'],
+      ['Normal force', f(r.N, 1) + ' N', 'N = m g cos θ = ' + f(w, 1) + ' × ' + f(Math.cos(s.th2 * RAD), 3)],
+      ['Acceleration down the slope', f(r.a, 2) + ' m/s²', r.state === 'rest' ? 'zero: static friction (limit ' + f(r.fsmax, 1) + ' N) is enough' : 'net force ÷ m, with kinetic friction ' + f(s.muk2 * r.N, 1) + ' N']
+    ]);
+    U.kv('kv2', [['Friction acting', f(r.fup, 1) + ' N up the slope' + (r.fup < 0 ? ' (negative: it points down the slope)' : '')], ['Angle of repose, tan⁻¹ μ_s', f(Math.atan(s.mus2) / RAD, 1) + '°'], ['Steady speed on the slope with no push at', f(Math.atan(s.muk2) / RAD, 1) + '° (tan⁻¹ μ_k)'], ['Distance moved along the slope now', f(0.5 * Math.abs(r.a) * s.t2 * s.t2, 2) + ' m']]);
+  }
+  U.panels.push(function (light) {
+    if (!cv2) {
+      cv2 = U.cvs('cv2', 920, 440); var h = $('k2sl');
+      U.slider(h, { id: 'm2', k: 'm2', lab: 'Mass of the block', min: 0.5, max: 20, step: 0.5, fmt: function (v) { return f(v, 1) + ' kg'; } });
+      U.slider(h, { id: 'th2', k: 'th2', lab: 'Angle of the slope θ', min: 0, max: 80, step: 0.5, fmt: function (v) { return f(v, 1) + '°'; } });
+      U.slider(h, { id: 'mus2', k: 'mus2', lab: 'Coefficient of static friction μ_s', min: 0.02, max: 1.2, step: 0.01, fmt: function (v) { return f(v, 2); } });
+      U.slider(h, { id: 'muk2', k: 'muk2', lab: 'Coefficient of kinetic friction μ_k (not above μ_s)', min: 0.02, max: 1.2, step: 0.01, fmt: function (v) { return f(v, 2); } });
+      U.slider(h, { id: 'P2', k: 'P2', lab: 'Push P along the slope (positive: up the slope)', min: -60, max: 60, step: 1, fmt: function (v) { return f(v, 0) + ' N'; } });
+      U.slider(h, { id: 't2', k: 't2', lab: 'Time since release', min: 0, max: 3, step: 0.01, maxf: function () { return M.incEnd(s.m2, s.th2, s.mus2, s.muk2, s.P2); }, fmt: function (v) { return f(v, 2) + ' s'; } });
+    }
+    draw2(); if (!light) info2();
+  });
+
+  /* ---------- panel 3: Atwood machine ---------- */
+  var cv3;
+  function draw3() {
+    var g = cv3.g, W = cv3.w, H = cv3.h, r = M.atw(s.ma, s.mb), t = Math.min(s.t3, M.atwEnd(s.ma, s.mb)), d = 0.5 * r.a * t * t, i;
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    var px = 250, py = 70, pr = 28, sc = 100, ws = function (m) { return 36 + Math.cbrt(m) * 16; }, ya = 200 + d * sc, yb = 200 - d * sc, wa = ws(s.ma), wb = ws(s.mb);
+    g.strokeStyle = 'rgba(223,233,238,0.5)'; g.lineWidth = 3; g.beginPath(); g.moveTo(px, 10); g.lineTo(px, py - pr); g.stroke(); g.beginPath(); g.moveTo(px - 30, 10); g.lineTo(px + 30, 10); g.stroke();
+    g.fillStyle = '#111d25'; g.strokeStyle = 'rgba(223,233,238,0.8)'; g.lineWidth = 2.4; g.beginPath(); g.arc(px, py, pr, 0, TAU); g.fill(); g.stroke(); g.fillStyle = '#dfe9ee'; g.beginPath(); g.arc(px, py, 3, 0, TAU); g.fill();
+    g.strokeStyle = '#ffd23f'; g.lineWidth = 1.8; g.beginPath(); g.moveTo(px - pr, py); g.lineTo(px - pr, ya); g.moveTo(px + pr, py); g.lineTo(px + pr, yb); g.stroke();
+    g.fillStyle = '#1d3340'; g.strokeStyle = '#5fb0ff'; g.lineWidth = 2; g.fillRect(px - pr - wa / 2, ya, wa, wa); g.strokeRect(px - pr - wa / 2, ya, wa, wa); g.fillStyle = '#3a2a16'; g.strokeStyle = '#ff9f43'; g.fillRect(px + pr - wb / 2, yb, wb, wb); g.strokeRect(px + pr - wb / 2, yb, wb, wb);
+    U.txt(g, f(s.ma, 1) + ' kg', px - pr, ya + wa / 2, 10.5, '#dfe9ee', 'center', 600); U.txt(g, f(s.mb, 1) + ' kg', px + pr, yb + wb / 2, 10.5, '#dfe9ee', 'center', 600); U.txt(g, 'm₁', px - pr, ya + wa + 12, 11.5, '#5fb0ff', 'center', 700); U.txt(g, 'm₂', px + pr, yb + wb + 12, 11.5, '#ff9f43', 'center', 700);
+    var k = 60 / (Math.max(s.ma, s.mb) * G);
+    U.arrow(g, px - pr - wa / 2 - 8, ya + wa / 2, px - pr - wa / 2 - 8, ya + wa / 2 + s.ma * G * k, '#5fb0ff', 2.4); U.txt(g, 'm₁g', px - pr - wa / 2 - 12, ya + wa / 2 + s.ma * G * k + 10, 10.5, '#5fb0ff', 'right');
+    U.arrow(g, px - pr - wa / 2 - 18, ya + wa / 2, px - pr - wa / 2 - 18, ya + wa / 2 - r.T * k, '#ffd23f', 2.4); U.txt(g, 'T', px - pr - wa / 2 - 22, ya + wa / 2 - r.T * k - 6, 10.5, '#ffd23f', 'right');
+    U.arrow(g, px + pr + wb / 2 + 8, yb + wb / 2, px + pr + wb / 2 + 8, yb + wb / 2 + s.mb * G * k, '#ff9f43', 2.4); U.txt(g, 'm₂g', px + pr + wb / 2 + 12, yb + wb / 2 + s.mb * G * k + 10, 10.5, '#ff9f43', 'left');
+    U.arrow(g, px + pr + wb / 2 + 18, yb + wb / 2, px + pr + wb / 2 + 18, yb + wb / 2 - r.T * k, '#ffd23f', 2.4); U.txt(g, 'T', px + pr + wb / 2 + 22, yb + wb / 2 - r.T * k - 6, 10.5, '#ffd23f', 'left');
+    U.txt(g, 'The support must carry 2T = ' + f(2 * r.T, 1) + ' N', 12, 400, 12, '#ffd23f', 'left', 600);
+    U.txt(g, 'Ideal rope and pulley: no mass, no friction. Movement drawn up to 1.5 m.', 12, 420, 10.5, TXT, 'left');
+    // graphs of a and T against m2
+    var gx = 580, gw = 300, xs = function (m) { return gx + (m - 0.1) / 9.9 * gw; }, N = 120, an = [], tn = [];
+    for (i = 0; i <= N; i++) { var m = 0.1 + 9.9 * i / N, q = M.atw(s.ma, m); an.push(q.a); tn.push(q.T); }
+    var tmax = Math.max.apply(null, tn) * 1.05;
+    U.frame(g, gx, 56, gw, 140, -G, G, 'm₂, kg', 'acceleration, m/s²  (positive: m₂ falls)', 0.1, 10, 4, 5);
+    g.strokeStyle = '#5fd3a8'; g.lineWidth = 2.6; g.beginPath(); an.forEach(function (a, i2) { var x = gx + i2 / N * gw, y = 56 + 140 - (a + G) / (2 * G) * 140; if (i2 === 0) g.moveTo(x, y); else g.lineTo(x, y); }); g.stroke();
+    g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(xs(s.mb), 56 + 140 - (r.a + G) / (2 * G) * 140, 5.5, 0, TAU); g.fill();
+    U.frame(g, gx, 266, gw, 120, 0, tmax, 'm₂, kg', 'tension T, N', 0.1, 10, 3, 5);
+    g.strokeStyle = '#ffd23f'; g.lineWidth = 2.6; g.beginPath(); tn.forEach(function (a, i2) { var x = gx + i2 / N * gw, y = 266 + 120 - a / tmax * 120; if (i2 === 0) g.moveTo(x, y); else g.lineTo(x, y); }); g.stroke();
+    g.fillStyle = '#ff7a7a'; g.beginPath(); g.arc(xs(s.mb), 266 + 120 - r.T / tmax * 120, 5.5, 0, TAU); g.fill();
+  }
+  function info3() {
+    var r = M.atw(s.ma, s.mb), te = M.atwEnd(s.ma, s.mb);
+    U.three('k3big', [
+      ['Acceleration', f(Math.abs(r.a), 3) + ' m/s²', Math.abs(r.a) < 1e-6 ? 'equal masses: no acceleration' : (r.a > 0 ? 'm₂ goes down' : 'm₁ goes down') + '; a = (m₂ − m₁) g ÷ (m₁ + m₂)'],
+      ['Tension in the rope', f(r.T, 2) + ' N', 'T = 2 m₁ m₂ g ÷ (m₁ + m₂), between the two weights'],
+      ['Force on the support', f(2 * r.T, 2) + ' N', 'less than the total weight ' + f((s.ma + s.mb) * G, 2) + ' N while the masses accelerate']
+    ]);
+    U.kv('kv3', [['Weights', 'm₁g = ' + f(s.ma * G, 2) + ' N, m₂g = ' + f(s.mb * G, 2) + ' N'], ['Time to move 1.5 m', Math.abs(r.a) < 1e-6 ? '—' : f(te, 2) + ' s'], ['Speed after 1.5 m', f(Math.sqrt(2 * Math.abs(r.a) * 1.5), 2) + ' m/s'], ['As a fraction of g', f(Math.abs(r.a) / G, 3)]]);
+  }
+  U.panels.push(function (light) {
+    if (!cv3) {
+      cv3 = U.cvs('cv3', 920, 440); var h = $('k3sl');
+      U.slider(h, { id: 'ma', k: 'ma', lab: 'Mass m₁ (left)', min: 0.1, max: 10, step: 0.1, fmt: function (v) { return f(v, 1) + ' kg'; } });
+      U.slider(h, { id: 'mb', k: 'mb', lab: 'Mass m₂ (right)', min: 0.1, max: 10, step: 0.1, fmt: function (v) { return f(v, 1) + ' kg'; } });
+      U.slider(h, { id: 't3', k: 't3', lab: 'Time since release', min: 0, max: 5, step: 0.01, maxf: function () { return M.atwEnd(s.ma, s.mb); }, fmt: function (v) { return f(v, 2) + ' s'; } });
+    }
+    draw3(); if (!light) info3();
+  });
+})();
+
+/* ui2.js: panels 4 to 7 (table and hanging mass, lift, banked road, collision) */
+(function () {
+  'use strict';
+  var U = window.LMU, s = U.s, $ = U.$, f = U.f, M = U.M, TAU = 2 * Math.PI, RAD = Math.PI / 180, BG = U.BG, GRID = U.GRID, TXT = U.TXT, G = 9.80;
+  M.tab = function (ma, mb, mus, muk) { var W = mb * G, fm = mus * ma * G; if (W <= fm) return { state: 'rest', a: 0, T: W, f: W, fsmax: fm }; var a = (W - muk * ma * G) / (ma + mb); return { state: 'move', a: a, T: mb * (G - a), f: muk * ma * G, fsmax: fm }; };
+  M.tabEnd = function (ma, mb, mus, muk) { var r = M.tab(ma, mb, mus, muk); return r.a < 1e-6 ? 4 : Math.min(4, Math.sqrt(2 * 1.5 / r.a)); };
+  M.lift = function (m, a, t1, t2, t) { var T = 2 * t1 + t2, v = a * t1, ac, vel, y; t = Math.max(0, Math.min(T, t));
+    if (t <= t1) { ac = a; vel = a * t; y = 0.5 * a * t * t; } else if (t <= t1 + t2) { ac = 0; vel = v; y = 0.5 * a * t1 * t1 + v * (t - t1); } else { var u = t - t1 - t2; ac = -a; vel = v - a * u; y = 0.5 * a * t1 * t1 + v * t2 + v * u - 0.5 * a * u * u; }
+    return { a: ac, v: vel, y: y, R: m * (G + ac), T: T, Y: a * t1 * t1 + v * t2 }; };
+  M.bank = function (R, th, mu, v, m) { var tn = Math.tan(th * RAD), vi = Math.sqrt(R * G * Math.max(tn, 0)), vmax = 1 - mu * tn > 1e-9 ? Math.sqrt(R * G * (tn + mu) / (1 - mu * tn)) : Infinity, vmin = tn > mu ? Math.sqrt(R * G * (tn - mu) / (1 + mu * tn)) : 0;
+    var fd = m * (v * v / R * Math.cos(th * RAD) - G * Math.sin(th * RAD)), N = m * G * Math.cos(th * RAD) + m * v * v / R * Math.sin(th * RAD);
+    return { vi: vi, vmax: vmax, vmin: vmin, fd: fd, N: N, ok: Math.abs(fd) <= mu * N + 1e-9, fmaxF: mu * N }; };
+  M.col = function (m1, v1, m2, v2, e) { var S = m1 + m2; return { v1: ((m1 - e * m2) * v1 + (1 + e) * m2 * v2) / S, v2: ((m2 - e * m1) * v2 + (1 + e) * m1 * v1) / S }; };
+
+  /* ---------- panel 4: block on a table with a hanging mass ---------- */
+  var cv4;
+  function draw4() {
+    var g = cv4.g, W = cv4.w, H = cv4.h, r = M.tab(s.m4a, s.m4b, s.mus4, s.muk4), t = Math.min(s.t4, M.tabEnd(s.m4a, s.m4b, s.mus4, s.muk4)), d = 0.5 * r.a * t * t, sc = 70, i;
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    var ty = 170, px = 520, wa = 30 + Math.cbrt(s.m4a) * 16, wb = 24 + Math.cbrt(s.m4b) * 16, ax = 300 + d * sc, by = ty + 60 + d * sc;
+    g.fillStyle = '#111d25'; g.strokeStyle = 'rgba(223,233,238,0.6)'; g.lineWidth = 2; g.fillRect(30, ty, px - 30 + 10, 22); g.strokeRect(30, ty, px - 30 + 10, 22);
+    g.fillStyle = '#111d25'; g.beginPath(); g.arc(px + 10, ty - 8, 14, 0, TAU); g.fill(); g.stroke();
+    g.fillStyle = '#1d3340'; g.strokeStyle = '#5fb0ff'; g.fillRect(ax, ty - wa, wa, wa); g.strokeRect(ax, ty - wa, wa, wa); U.txt(g, f(s.m4a, 1) + ' kg', ax + wa / 2, ty - wa / 2, 11, '#dfe9ee', 'center', 600);
+    g.strokeStyle = '#ffd23f'; g.lineWidth = 1.8; g.beginPath(); g.moveTo(ax + wa, ty - 22); g.lineTo(px + 10, ty - 22); g.moveTo(px + 24, ty - 8); g.lineTo(px + 24, by); g.stroke();
+    g.fillStyle = '#3a2a16'; g.strokeStyle = '#ff9f43'; g.lineWidth = 2; g.fillRect(px + 24 - wb / 2, by, wb, wb); g.strokeRect(px + 24 - wb / 2, by, wb, wb); U.txt(g, f(s.m4b, 1) + ' kg', px + 24, by + wb / 2, 11, '#dfe9ee', 'center', 600);
+    var k = 70 / Math.max(s.m4b * G, r.T, r.fsmax, 1), cy = ty - 22;
+    U.arrow(g, ax + wa, cy, ax + wa + r.T * k, cy, '#ffd23f', 2.6); U.txt(g, 'T = ' + f(r.T, 1) + ' N', ax + wa + 4, cy - 12, 11, '#ffd23f', 'left', 600);
+    U.arrow(g, ax, ty - 8, ax - r.f * k, ty - 8, '#ff9f43', 2.6); U.txt(g, 'friction ' + f(r.f, 1) + ' N', ax - 4, ty - 22, 11, '#ff9f43', 'right', 600);
+    U.arrow(g, px + 24 + wb / 2 + 8, by + wb / 2, px + 24 + wb / 2 + 8, by + wb / 2 + s.m4b * G * k, '#ff9f43', 2.6); U.txt(g, 'm₂g', px + 24 + wb / 2 + 12, by + wb / 2 + s.m4b * G * k + 8, 11, '#ff9f43', 'left');
+    U.txt(g, r.state === 'rest' ? 'The hanging weight is not enough to start the block: nothing moves, and T = m₂g.' : 'The system accelerates; the hanging mass is not in free fall, so T is less than m₂g.', 12, 18, 12, r.state === 'rest' ? '#5fd3a8' : '#ffd23f', 'left', 600);
+    U.txt(g, 'Ideal rope and pulley. The block moves at most 1.5 m in this picture.', 12, 420, 10.5, TXT, 'left');
+    // graph a against m2
+    var gx = 680, gy = 70, gw = 200, gh = 190, N = 100, amax = G, pts = [], thr = s.mus4 * s.m4a;
+    U.frame(g, gx, gy, gw, gh, 0, amax, 'hanging mass m₂, kg', 'acceleration, m/s²', 0, 10, 4, 5);
+    g.strokeStyle = '#5fd3a8'; g.lineWidth = 2.6; g.beginPath(); for (i = 0; i <= N; i++) { var m = 10 * i / N, a = M.tab(s.m4a, m, s.mus4, s.muk4).a; var x = gx + i / N * gw, y = gy + gh - a / amax * gh; if (i === 0) g.moveTo(x, y); else g.lineTo(x, y); } g.stroke();
+    g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(gx + s.m4b / 10 * gw, gy + gh - r.a / amax * gh, 5.5, 0, TAU); g.fill();
+    g.setLineDash([4, 4]); g.strokeStyle = '#ff9f43'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(gx + thr / 10 * gw, gy); g.lineTo(gx + thr / 10 * gw, gy + gh); g.stroke(); g.setLineDash([]);
+    U.txt(g, 'starts at m₂ = μ_s m₁ = ' + f(thr, 2) + ' kg', gx + 4, gy + gh + 40, 10.5, '#ff9f43', 'left');
+  }
+  function info4() {
+    var r = M.tab(s.m4a, s.m4b, s.mus4, s.muk4);
+    U.three('k4big', [
+      ['Acceleration', f(r.a, 3) + ' m/s²', r.state === 'rest' ? 'zero: the hanging weight is below the limit ' + f(r.fsmax, 1) + ' N' : 'a = (m₂ − μ_k m₁) g ÷ (m₁ + m₂)'],
+      ['Tension in the rope', f(r.T, 2) + ' N', r.state === 'rest' ? 'equals the hanging weight ' + f(s.m4b * G, 2) + ' N' : 'T = m₂ (g − a) = m₁ (a + μ_k g)'],
+      ['Friction on the block', f(r.f, 2) + ' N', r.state === 'rest' ? 'static: it balances the tension' : 'kinetic: μ_k m₁ g']
+    ]);
+    U.kv('kv4', [['Smallest hanging mass that starts the block', f(s.mus4 * s.m4a, 3) + ' kg (μ_s m₁)'], ['Time to move 1.5 m', r.a < 1e-6 ? '—' : f(M.tabEnd(s.m4a, s.m4b, s.mus4, s.muk4), 2) + ' s'], ['Speed after 1.5 m', f(Math.sqrt(2 * Math.max(r.a, 0) * 1.5), 2) + ' m/s'], ['Frictionless limit of the acceleration', f(s.m4b * G / (s.m4a + s.m4b), 3) + ' m/s²']]);
+  }
+  U.panels.push(function (light) {
+    if (!cv4) {
+      cv4 = U.cvs('cv4', 920, 440); var h = $('k4sl');
+      U.slider(h, { id: 'm4a', k: 'm4a', lab: 'Mass of the block on the table m₁', min: 0.5, max: 20, step: 0.5, fmt: function (v) { return f(v, 1) + ' kg'; } });
+      U.slider(h, { id: 'm4b', k: 'm4b', lab: 'Hanging mass m₂', min: 0.1, max: 10, step: 0.1, fmt: function (v) { return f(v, 1) + ' kg'; } });
+      U.slider(h, { id: 'mus4', k: 'mus4', lab: 'Coefficient of static friction μ_s', min: 0, max: 1, step: 0.01, fmt: function (v) { return f(v, 2); } });
+      U.slider(h, { id: 'muk4', k: 'muk4', lab: 'Coefficient of kinetic friction μ_k (not above μ_s)', min: 0, max: 1, step: 0.01, fmt: function (v) { return f(v, 2); } });
+      U.slider(h, { id: 't4', k: 't4', lab: 'Time since release', min: 0, max: 4, step: 0.01, maxf: function () { return M.tabEnd(s.m4a, s.m4b, s.mus4, s.muk4); }, fmt: function (v) { return f(v, 2) + ' s'; } });
+    }
+    draw4(); if (!light) info4();
+  });
+
+  /* ---------- panel 5: apparent weight in a lift ---------- */
+  var cv5, last5 = 0, run5 = false;
+  function draw5() {
+    var g = cv5.g, W = cv5.w, H = cv5.h, L = M.lift(s.mp, s.aL, s.tL1, s.tL2, s.tL), i, T = L.T;
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    var sx = 60, sw = 150, top = 30, bot = 410, span = Math.max(Math.abs(L.Y), 1), sc = Math.min(120, 250 / span), cy0 = L.Y >= 0 ? bot - 100 : top + 100, cy = cy0 - L.y * sc * (L.Y >= 0 ? 1 : 1);
+    g.strokeStyle = 'rgba(223,233,238,0.45)'; g.lineWidth = 2; g.strokeRect(sx, top, sw, bot - top);
+    var bh = 90; cy = Math.max(top + 2, Math.min(bot - bh - 2, cy - bh));
+    g.fillStyle = '#12232c'; g.strokeStyle = '#5fb0ff'; g.lineWidth = 2.4; g.fillRect(sx + 10, cy, sw - 20, bh); g.strokeRect(sx + 10, cy, sw - 20, bh);
+    g.fillStyle = '#dfe9ee'; g.beginPath(); g.arc(sx + sw / 2, cy + bh - 54, 8, 0, TAU); g.fill(); g.fillRect(sx + sw / 2 - 7, cy + bh - 46, 14, 30);
+    g.fillStyle = '#5fd3a8'; g.fillRect(sx + sw / 2 - 28, cy + bh - 14, 56, 8);
+    U.txt(g, f(L.R, 0) + ' N', sx + sw / 2, cy - 10, 12, '#5fd3a8', 'center', 700);
+    var ak = 50 / (s.mp * G);
+    U.txt(g, 'The scale reads ' + f(L.R, 0) + ' N, as if the mass were ' + f(L.R / G, 1) + ' kg', 250, 36, 12.5, '#ffd23f', 'left', 600);
+    U.txt(g, 'Actual weight: ' + f(s.mp * G, 0) + ' N. The lift’s acceleration now: ' + f(L.a, 2) + ' m/s² (positive: upward). Speed ' + f(L.v, 2) + ' m/s.', 250, 54, 11, TXT, 'left');
+    // graphs
+    var gx = 290, gw = 590, gy = 100, gh = 130, N = 300, Rmax = Math.max(s.mp * (G + Math.abs(s.aL)) * 1.15, s.mp * G * 1.3);
+    U.frame(g, gx, gy, gw, gh, 0, Rmax, 'time, s', 'scale reading, N', 0, T, 4, 6);
+    g.strokeStyle = '#5fd3a8'; g.lineWidth = 2.6; g.beginPath(); for (i = 0; i <= N; i++) { var t = T * i / N, q = M.lift(s.mp, s.aL, s.tL1, s.tL2, t), x = gx + t / T * gw, y = gy + gh - q.R / Rmax * gh; if (i === 0) g.moveTo(x, y); else g.lineTo(x, y); } g.stroke();
+    g.setLineDash([4, 4]); g.strokeStyle = 'rgba(223,233,238,0.5)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(gx, gy + gh - s.mp * G / Rmax * gh); g.lineTo(gx + gw, gy + gh - s.mp * G / Rmax * gh); g.stroke(); g.setLineDash([]);
+    U.txt(g, 'true weight ' + f(s.mp * G, 0) + ' N', gx + gw - 4, gy + gh - s.mp * G / Rmax * gh - 8, 10.5, TXT, 'right');
+    g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(gx + s.tL / T * gw, gy + gh - L.R / Rmax * gh, 5.5, 0, TAU); g.fill();
+    var vy = 300, vh = 100, vmax = Math.max(Math.abs(s.aL * s.tL1), 1);
+    U.frame(g, gx, vy, gw, vh, -vmax * 1.1, vmax * 1.1, 'time, s', 'velocity, m/s (positive: up)', 0, T, 4, 6);
+    g.strokeStyle = '#5fb0ff'; g.lineWidth = 2.6; g.beginPath(); for (i = 0; i <= N; i++) { var t2 = T * i / N, q2 = M.lift(s.mp, s.aL, s.tL1, s.tL2, t2), x2 = gx + t2 / T * gw, y2 = vy + vh / 2 - q2.v / (vmax * 1.1) * vh / 2; if (i === 0) g.moveTo(x2, y2); else g.lineTo(x2, y2); } g.stroke();
+    g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(gx + s.tL / T * gw, vy + vh / 2 - L.v / (vmax * 1.1) * vh / 2, 5.5, 0, TAU); g.fill();
+  }
+  function info5() {
+    var L = M.lift(s.mp, s.aL, s.tL1, s.tL2, s.tL), Rup = s.mp * (G + s.aL), Rdn = s.mp * (G - s.aL);
+    U.three('k5big', [
+      ['Scale reading now', f(L.R, 1) + ' N', 'N = m (g + a), where a is the lift’s upward acceleration'],
+      ['While speeding up', f(Rup, 1) + ' N', 'the reading in the first phase, with a = ' + f(s.aL, 2) + ' m/s²'],
+      ['While slowing down', f(Rdn, 1) + ' N', 'the reading in the last phase, with a = ' + f(-s.aL, 2) + ' m/s²']
+    ]);
+    U.kv('kv5', [['Reading during steady motion', f(s.mp * G, 1) + ' N, the true weight'], ['Total distance moved', f(Math.abs(L.Y), 2) + ' m ' + (L.Y >= 0 ? 'up' : 'down')], ['Top speed', f(Math.abs(s.aL * s.tL1), 2) + ' m/s'], ['Total time', f(L.T, 1) + ' s']]);
+  }
+  function loop5(ts) { if (!s.playL) { run5 = false; return; } if (!last5) last5 = ts; var dt = Math.min(0.1, (ts - last5) / 1000); last5 = ts; s.tL += dt; if (s.tL > 2 * s.tL1 + s.tL2) s.tL = 0; U.draw(); if (s.playL) requestAnimationFrame(loop5); else run5 = false; }
+  U.panels.push(function (light) {
+    if (!cv5) {
+      cv5 = U.cvs('cv5', 920, 440); var h = $('k5sl');
+      U.slider(h, { id: 'mp', k: 'mp', lab: 'Mass of the person', min: 20, max: 120, step: 1, fmt: function (v) { return f(v, 0) + ' kg'; } });
+      U.slider(h, { id: 'aL', k: 'aL', lab: 'Acceleration of the lift at the start (positive: upward)', min: -9.8, max: 9.8, step: 0.1, fmt: function (v) { return f(v, 1) + ' m/s²'; } });
+      U.slider(h, { id: 'tL1', k: 'tL1', lab: 'Time spent speeding up (and again slowing down)', min: 1, max: 6, step: 0.5, fmt: function (v) { return f(v, 1) + ' s'; } });
+      U.slider(h, { id: 'tL2', k: 'tL2', lab: 'Time at steady speed', min: 0, max: 10, step: 0.5, fmt: function (v) { return f(v, 1) + ' s'; } });
+      U.slider(h, { id: 'tL', k: 'tL', lab: 'Time now', min: 0, max: 20, step: 0.01, maxf: function () { return 2 * s.tL1 + s.tL2; }, fmt: function (v) { return f(v, 2) + ' s'; } });
+      $('k5play').addEventListener('click', function () { s.playL = !s.playL; if (s.playL) { last5 = 0; if (!run5) { run5 = true; requestAnimationFrame(loop5); } } U.draw(); });
+    }
+    $('k5play').textContent = s.playL ? 'Pause' : 'Play'; draw5(); if (!light) info5();
+  });
+
+  /* ---------- panel 6: car on a banked road ---------- */
+  var cv6;
+  function draw6() {
+    var g = cv6.g, W = cv6.w, H = cv6.h, th = s.th6, b = M.bank(s.R6, th, s.mu6, s.v6, s.m6), ca = Math.cos(th * RAD), sa = Math.sin(th * RAD), i;
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    var O = [70, 320], Lr = 440; g.strokeStyle = 'rgba(223,233,238,0.6)'; g.lineWidth = 3; g.beginPath(); g.moveTo(O[0], O[1]); g.lineTo(O[0] + Lr * ca, O[1] - Lr * sa); g.stroke();
+    g.setLineDash([4, 4]); g.strokeStyle = GRID; g.lineWidth = 1; g.beginPath(); g.moveTo(O[0], O[1]); g.lineTo(O[0] + Lr, O[1]); g.stroke(); g.setLineDash([]);
+    var pos = 230, bp = [O[0] + pos * ca, O[1] - pos * sa];
+    g.save(); g.translate(bp[0], bp[1]); g.rotate(-th * RAD); g.fillStyle = '#1d3340'; g.strokeStyle = '#5fb0ff'; g.lineWidth = 2; g.fillRect(-45, -50, 90, 40); g.strokeRect(-45, -50, 90, 40); g.fillStyle = '#12232c'; g.fillRect(-32, -78, 64, 28); g.strokeRect(-32, -78, 64, 28); g.fillStyle = '#dfe9ee'; g.beginPath(); g.arc(-28, -10, 9, 0, TAU); g.arc(28, -10, 9, 0, TAU); g.fill(); g.restore();
+    var c = [bp[0] - sa * 30, bp[1] - ca * 30], k = 90 / (s.m6 * G), up = [ca, -sa], nrm = [-sa, -ca];
+    function A(vx, vy, col, lab) { U.arrow(g, c[0], c[1], c[0] + vx, c[1] + vy, col, 2.6); U.txt(g, lab, c[0] + vx * 1.12, c[1] + vy * 1.12 + (vy > 0 ? 8 : -2), 11, col, 'center', 600); }
+    A(0, s.m6 * G * k, '#5fb0ff', 'mg'); A(nrm[0] * b.N * k, nrm[1] * b.N * k, '#5fd3a8', 'N');
+    if (Math.abs(b.fd) > 1) A(-up[0] * b.fd * k, -up[1] * b.fd * k, '#ff9f43', 'friction');
+    U.arrow(g, 70, 90, 20, 90, '#ffd23f', 2.4); U.txt(g, 'towards the centre of the bend', 80, 90, 11, '#ffd23f', 'left', 600);
+    U.txt(g, 'Rear view. θ = ' + f(th, 1) + '°. The road rises away from the centre; positive friction below points down the slope.', 12, 18, 11.5, TXT, 'left');
+    var verdict = b.ok ? 'The car holds the road at this speed.' : (s.v6 > b.vmax ? 'Too fast: the car skids outward, up the bank.' : 'Too slow: the car slides inward, down the bank.');
+    U.txt(g, verdict, 12, 400, 12.5, b.ok ? '#5fd3a8' : '#ff7a7a', 'left', 700);
+    // graph: friction needed against speed
+    var gx = 580, gy = 70, gw = 300, gh = 260, vtop = Math.max(isFinite(b.vmax) ? b.vmax * 1.4 : 0, b.vi * 2, s.v6 * 1.2, 20), ptsN = 120;
+    var fneed = function (v) { return s.m6 * (v * v / s.R6 * ca - G * sa); }, lim = function (v) { return s.mu6 * (s.m6 * G * ca + s.m6 * v * v / s.R6 * sa); };
+    var fmx = 0; for (i = 0; i <= ptsN; i++) { var vv = vtop * i / ptsN; fmx = Math.max(fmx, Math.abs(fneed(vv)), lim(vv)); } fmx *= 1.08;
+    U.frame(g, gx, gy, gw, gh, -fmx / 1000, fmx / 1000, 'speed v, m/s', 'friction needed, kN', 0, vtop, 4, 5);
+    var Yf = function (v2) { return gy + gh / 2 - v2 / fmx * gh / 2; };
+    var lo = b.vmin, hi = isFinite(b.vmax) ? b.vmax : vtop; g.fillStyle = 'rgba(95,211,168,0.12)'; g.fillRect(gx + lo / vtop * gw, gy, (Math.min(hi, vtop) - lo) / vtop * gw, gh);
+    [1, -1].forEach(function (sg) { g.strokeStyle = '#ff9f43'; g.lineWidth = 1.8; g.beginPath(); for (i = 0; i <= ptsN; i++) { var v3 = vtop * i / ptsN, x = gx + i / ptsN * gw, y = Yf(sg * lim(v3)); if (i === 0) g.moveTo(x, y); else g.lineTo(x, y); } g.stroke(); });
+    g.strokeStyle = '#ffd23f'; g.lineWidth = 2.6; g.beginPath(); for (i = 0; i <= ptsN; i++) { var v4 = vtop * i / ptsN, x2 = gx + i / ptsN * gw, y2 = Yf(fneed(v4)); if (i === 0) g.moveTo(x2, y2); else g.lineTo(x2, y2); } g.stroke();
+    g.fillStyle = b.ok ? '#5fd3a8' : '#ff7a7a'; g.beginPath(); g.arc(gx + s.v6 / vtop * gw, Yf(b.fd), 5.5, 0, TAU); g.fill();
+    U.txt(g, 'orange: the most friction the tyres can give, ±μN', gx, gy + gh + 40, 10.5, '#ff9f43', 'left'); U.txt(g, 'green band: speeds the car can hold', gx, gy + gh + 56, 10.5, '#5fd3a8', 'left');
+  }
+  function info6() {
+    var b = M.bank(s.R6, s.th6, s.mu6, s.v6, s.m6), kmh = function (v) { return isFinite(v) ? f(v, 1) + ' m/s (' + f(v * 3.6, 0) + ' km/h)' : 'no limit (friction alone holds the car)'; };
+    U.three('k6big', [
+      ['Speed with no friction needed', kmh(b.vi), 'v = √(R g tan θ)'],
+      ['Greatest safe speed', kmh(b.vmax), 'v = √(R g (tan θ + μ) ÷ (1 − μ tan θ))'],
+      ['Least safe speed', b.vmin > 0 ? kmh(b.vmin) : 'none', b.vmin > 0 ? 'v = √(R g (tan θ − μ) ÷ (1 + μ tan θ)); slower than this the car slides down' : 'the bank is gentle enough that the car can even stand still']
+    ]);
+    U.kv('kv6', [['Friction needed now, down the slope', f(b.fd / 1000, 2) + ' kN' + (b.fd < 0 ? ' (negative: up the slope)' : '')], ['Most friction available', f(b.fmaxF / 1000, 2) + ' kN (μN)'], ['Normal force', f(b.N / 1000, 2) + ' kN'], ['Flat road (θ = 0): greatest speed', f(Math.sqrt(s.mu6 * G * s.R6), 1) + ' m/s (' + f(Math.sqrt(s.mu6 * G * s.R6) * 3.6, 0) + ' km/h)']]);
+  }
+  U.panels.push(function (light) {
+    if (!cv6) {
+      cv6 = U.cvs('cv6', 920, 430); var h = $('k6sl');
+      U.slider(h, { id: 'R6', k: 'R6', lab: 'Radius of the bend R', min: 10, max: 300, step: 1, fmt: function (v) { return f(v, 0) + ' m'; } });
+      U.slider(h, { id: 'th6', k: 'th6', lab: 'Banking angle θ', min: 0, max: 40, step: 0.5, fmt: function (v) { return f(v, 1) + '°'; } });
+      U.slider(h, { id: 'mu6', k: 'mu6', lab: 'Coefficient of friction μ (tyre and road)', min: 0.05, max: 1.2, step: 0.01, fmt: function (v) { return f(v, 2); } });
+      U.slider(h, { id: 'v6', k: 'v6', lab: 'Speed of the car', min: 1, max: 60, step: 0.5, fmt: function (v) { return f(v, 1) + ' m/s (' + f(v * 3.6, 0) + ' km/h)'; } });
+      U.slider(h, { id: 'm6', k: 'm6', lab: 'Mass of the car', min: 500, max: 3000, step: 50, fmt: function (v) { return f(v, 0) + ' kg'; } });
+    }
+    draw6(); if (!light) info6();
+  });
+
+  /* ---------- panel 7: collision in one dimension ---------- */
+  var cv7, last7 = 0, run7 = false;
+  function draw7() {
+    var g = cv7.g, W = cv7.w, H = cv7.h, i, m1 = s.c1m, m2 = s.c2m, v1 = s.c1v, v2 = s.c2v, r = M.col(m1, v1, m2, v2, s.e7), w1 = 1.1 + 0.3 * Math.cbrt(m1), w2 = 1.1 + 0.3 * Math.cbrt(m2), D0 = 6, hit = v1 > v2, tc = hit ? (D0 - (w1 + w2) / 2) / (v1 - v2) : Infinity;
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    var pos = function (t) { if (t <= tc) return [v1 * t, D0 + v2 * t]; var u = t - tc, a = v1 * tc + r.v1 * u, b = D0 + v2 * tc + r.v2 * u; return [a, b]; };
+    var lo = 1e9, hi = -1e9; for (i = 0; i <= 60; i++) { var p = pos(6 * i / 60); lo = Math.min(lo, p[0] - w1 / 2); hi = Math.max(hi, p[1] + w2 / 2); } lo -= 0.5; hi += 0.5;
+    var X0 = 30, sc = 860 / (hi - lo), fy = 150, X = function (x) { return X0 + (x - lo) * sc; };
+    g.strokeStyle = 'rgba(223,233,238,0.55)'; g.lineWidth = 2; g.beginPath(); g.moveTo(10, fy); g.lineTo(W - 10, fy); g.stroke();
+    var pn = pos(s.t7), bh1 = 20 + Math.cbrt(m1) * 16, bh2 = 20 + Math.cbrt(m2) * 16;
+    g.fillStyle = '#1d3340'; g.strokeStyle = '#5fb0ff'; g.lineWidth = 2; g.fillRect(X(pn[0] - w1 / 2), fy - bh1, w1 * sc, bh1); g.strokeRect(X(pn[0] - w1 / 2), fy - bh1, w1 * sc, bh1); U.txt(g, f(m1, 1) + ' kg', X(pn[0]), fy - bh1 / 2, 11.5, '#dfe9ee', 'center', 600);
+    g.fillStyle = '#3a2a16'; g.strokeStyle = '#ff9f43'; g.fillRect(X(pn[1] - w2 / 2), fy - bh2, w2 * sc, bh2); g.strokeRect(X(pn[1] - w2 / 2), fy - bh2, w2 * sc, bh2); U.txt(g, f(m2, 1) + ' kg', X(pn[1]), fy - bh2 / 2, 11.5, '#dfe9ee', 'center', 600);
+    var now1 = s.t7 > tc ? r.v1 : v1, now2 = s.t7 > tc ? r.v2 : v2;
+    U.arrow(g, X(pn[0]), fy - bh1 - 14, X(pn[0]) + now1 * 14, fy - bh1 - 14, '#5fb0ff', 2.6); U.txt(g, f(now1, 2) + ' m/s', X(pn[0]), fy - bh1 - 28, 11, '#5fb0ff', 'center', 600);
+    U.arrow(g, X(pn[1]), fy - bh2 - 14, X(pn[1]) + now2 * 14, fy - bh2 - 14, '#ff9f43', 2.6); U.txt(g, f(now2, 2) + ' m/s', X(pn[1]), fy - bh2 - 28, 11, '#ff9f43', 'center', 600);
+    U.txt(g, hit ? 'They meet at t = ' + f(tc, 2) + ' s.' : 'The first body is not catching up with the second: they do not collide.', 12, 18, 12, hit ? '#ffd23f' : '#ff7a7a', 'left', 600);
+    // bar charts: before and after
+    var P = function (m, v) { return m * v; }, K = function (m, v) { return 0.5 * m * v * v; };
+    var pb = [P(m1, v1), P(m2, v2), P(m1, v1) + P(m2, v2)], pa = [P(m1, r.v1), P(m2, r.v2), P(m1, r.v1) + P(m2, r.v2)], kb = [K(m1, v1), K(m2, v2), K(m1, v1) + K(m2, v2)], ka = [K(m1, r.v1), K(m2, r.v2), K(m1, r.v1) + K(m2, r.v2)];
+    function bars(x0, y0, w, h, b, a, title, unit, lo0) {
+      var mx = Math.max.apply(null, b.concat(a).map(Math.abs).concat([1e-9])) * 1.15, mn = lo0 ? -mx : 0, Yz = y0 + h - (0 - mn) / (mx - mn) * h;
+      U.frame(g, x0, y0, w, h, mn, mx, '', title, 0, 1, 4, 1); g.fillStyle = BG; g.fillRect(x0 - 12, y0 + h + 3, w + 24, 14); U.txt(g, unit, x0 + w, y0 + h + 30, 10.5, TXT, 'right');
+      ['m₁', 'm₂', 'total'].forEach(function (nm, j) { var gx = x0 + (j + 0.5) / 3 * w; [[b[j], '#5fb0ff', -1], [a[j], '#ffd23f', 1]].forEach(function (q) { var y = y0 + h - (q[0] - mn) / (mx - mn) * h; g.fillStyle = q[1]; g.fillRect(gx + (q[2] < 0 ? -32 : 2), Math.min(y, Yz), 30, Math.abs(y - Yz)); }); U.txt(g, nm, gx, y0 + h + 12, 10.5, TXT, 'center'); });
+    }
+    bars(70, 230, 330, 130, pb, pa, 'momentum', 'blue: before, yellow: after', true); bars(520, 230, 330, 130, kb, ka, 'kinetic energy', 'blue: before, yellow: after', false);
+  }
+  function info7() {
+    var m1 = s.c1m, m2 = s.c2m, r = M.col(m1, s.c1v, m2, s.c2v, s.e7), ke0 = 0.5 * m1 * s.c1v * s.c1v + 0.5 * m2 * s.c2v * s.c2v, ke1 = 0.5 * m1 * r.v1 * r.v1 + 0.5 * m2 * r.v2 * r.v2, p0 = m1 * s.c1v + m2 * s.c2v, hit = s.c1v > s.c2v;
+    U.three('k7big', [
+      ['Velocity of m₁ after', f(hit ? r.v1 : s.c1v, 3) + ' m/s', hit ? 'v₁′ = ((m₁ − e m₂) v₁ + (1 + e) m₂ v₂) ÷ (m₁ + m₂)' : 'no collision, so unchanged'],
+      ['Velocity of m₂ after', f(hit ? r.v2 : s.c2v, 3) + ' m/s', hit ? 'v₂′ = ((m₂ − e m₁) v₂ + (1 + e) m₁ v₁) ÷ (m₁ + m₂)' : 'no collision, so unchanged'],
+      ['Kinetic energy lost', hit ? f(ke0 - ke1, 3) + ' J' : '0 J', hit ? f(100 * (ke0 - ke1) / Math.max(ke0, 1e-12), 1) + ' % of the energy before; zero only for e = 1' : '']
+    ]);
+    U.kv('kv7', [['Total momentum', f(p0, 3) + ' kg m/s before and after (the same)'], ['Speed of separation ÷ speed of approach', hit ? f(s.e7, 2) + ' (the coefficient of restitution e)' : '—'], ['Velocity of the centre of mass', f(p0 / (m1 + m2), 3) + ' m/s, unchanged by the collision'], ['Perfectly inelastic case (e = 0)', 'both move at ' + f(p0 / (m1 + m2), 3) + ' m/s afterwards']]);
+  }
+  function loop7(ts) { if (!s.play7) { run7 = false; return; } if (!last7) last7 = ts; var dt = Math.min(0.1, (ts - last7) / 1000); last7 = ts; s.t7 += dt * 0.6; if (s.t7 > 6) s.t7 = 0; U.draw(); if (s.play7) requestAnimationFrame(loop7); else run7 = false; }
+  U.panels.push(function (light) {
+    if (!cv7) {
+      cv7 = U.cvs('cv7', 920, 430); var h = $('k7sl');
+      U.slider(h, { id: 'c1m', k: 'c1m', lab: 'Mass m₁', min: 0.5, max: 10, step: 0.5, fmt: function (v) { return f(v, 1) + ' kg'; } });
+      U.slider(h, { id: 'c1v', k: 'c1v', lab: 'Velocity v₁ (right is positive)', min: -6, max: 6, step: 0.1, fmt: function (v) { return f(v, 1) + ' m/s'; } });
+      U.slider(h, { id: 'c2m', k: 'c2m', lab: 'Mass m₂', min: 0.5, max: 10, step: 0.5, fmt: function (v) { return f(v, 1) + ' kg'; } });
+      U.slider(h, { id: 'c2v', k: 'c2v', lab: 'Velocity v₂', min: -6, max: 6, step: 0.1, fmt: function (v) { return f(v, 1) + ' m/s'; } });
+      U.slider(h, { id: 'e7', k: 'e7', lab: 'Coefficient of restitution e', min: 0, max: 1, step: 0.01, fmt: function (v) { return f(v, 2); } });
+      U.slider(h, { id: 't7', k: 't7', lab: 'Time', min: 0, max: 6, step: 0.01, fmt: function (v) { return f(v, 2) + ' s'; } });
+      $('k7play').addEventListener('click', function () { s.play7 = !s.play7; if (s.play7) { last7 = 0; if (!run7) { run7 = true; requestAnimationFrame(loop7); } } U.draw(); });
+    }
+    $('k7play').textContent = s.play7 ? 'Pause' : 'Play'; draw7(); if (!light) info7();
+  });
+})();
+
+/* ui3.js: start-up and the handle used by the problems */
+(function () {
+  'use strict';
+  var U = window.LMU, s = U.s, M = U.M;
+  U.draw = function (light) {
+    s.muk1 = Math.min(s.muk1, s.mus1); s.muk2 = Math.min(s.muk2, s.mus2); s.muk4 = Math.min(s.muk4, s.mus4);
+    var T5 = 2 * s.tL1 + s.tL2; if (s.tL > T5) s.tL = T5; var e3 = M.atwEnd(s.ma, s.mb); if (s.t3 > e3) s.t3 = e3; var e2 = M.incEnd(s.m2, s.th2, s.mus2, s.muk2, s.P2); if (s.t2 > e2) s.t2 = e2; var e4 = M.tabEnd(s.m4a, s.m4b, s.mus4, s.muk4); if (s.t4 > e4) s.t4 = e4;
+    U.sliders.forEach(function (r) { r.sync(); }); U.panels.forEach(function (fn) { fn(light); }); U.sliders.forEach(function (r) { r.sync(); });
+  };
+  U.draw();
+  window.LM = {
+    set: function (o) { Object.keys(o).forEach(function (k) { s[k] = o[k]; }); U.draw(); },
+    snap: function () { return JSON.parse(JSON.stringify(s)); },
+    U: U, M: M
+  };
+})();
+
+
+</script>
+
+<script>
+(function () {
+  'use strict';
+  var LM = window.LM, U = LM.U, M = U.M, MINUS = '−', G = 9.80, RAD = Math.PI / 180, TAU = 2 * Math.PI;
+  function f(x, d) { return (Math.abs(x) < 5e-13 ? 0 : x).toFixed(d).replace('-', MINUS); }
+  var BASE = { m1: 10, F1: 30, mus1: 0.5, muk1: 0.3, mat1: 'ww', t1: 2, play1: false, m2: 5, th2: 25, mus2: 0.5, muk2: 0.3, P2: 0, t2: 1, ma: 2, mb: 3, t3: 0.5, m4a: 4, m4b: 2, mus4: 0.4, muk4: 0.3, t4: 0.5, mp: 60, aL: 1.5, tL1: 3, tL2: 4, tL: 2, playL: false, R6: 50, th6: 10, mu6: 0.4, v6: 15, m6: 1000, c1m: 2, c1v: 3, c2m: 1, c2v: -1, e7: 1, t7: 0.5, play7: false };
+  function go(o) { LM.set(Object.assign({}, BASE, o || {})); }
+  var sin = function (d) { return Math.sin(d * RAD); }, cos = function (d) { return Math.cos(d * RAD); }, tan = function (d) { return Math.tan(d * RAD); };
+  var q2 = M.fr(10, 80, 0.5, 0.3), b3 = M.bank(50, 10, 0.4, 15, 1000), c1 = M.col(2, 3, 1, -1, 1), c35 = M.col(1, 4, 3, 0, 0.5);
+  var a9 = G * (sin(35) - 0.2 * cos(35)), a11 = G * (sin(30) - 0.2 * cos(30)), a19 = (2 - 0.3 * 4) * G / 6, at = M.atw(2, 3);
+  var P = [
+    /* ---------- Theory: choose ---------- */
+    { id: 'm1', group: 'Theory', kind: 'mcq', q: "A book lies on a table. The Earth pulls the book down with its weight. What is the third-law partner (the reaction) of this force?",
+      options: ["The book pulls the Earth up", "The table pushes the book up", "The table pushes the Earth down", "The book presses on the table"], answer: 0,
+      explain: "The pair of forces is of the same kind, on two different bodies: the Earth pulls the book, the book pulls the Earth. The push of the table on the book (the normal force) is a different force that happens to balance the weight here." },
+    { id: 'm2', group: 'Theory', kind: 'mcq', q: "A block is pushed along a rough level floor at a steady speed. How does the friction compare with the push?",
+      options: ["They are equal and opposite", "Friction is larger", "Friction is smaller", "Friction is zero, since the speed is steady"], answer: 0,
+      explain: "A steady speed means zero acceleration, so the net force is zero. In panel 1 the push needed to keep the block going is μ<sub>k</sub> N." },
+    { id: 'm3', group: 'Theory', kind: 'mcq', q: "A block rests on a floor and is pushed with a force smaller than μ<sub>s</sub> N. The friction on it is:",
+      options: ["Equal to the push", "μ<sub>s</sub> N", "μ<sub>k</sub> N", "Zero"], answer: 0,
+      explain: "Static friction adjusts itself to just balance the push, up to its limit. Move the push slider in panel 1 below the limit and watch the orange point follow the sloping line." },
+    { id: 'm4', group: 'Theory', kind: 'mcq', q: "For most pairs of surfaces, the coefficients are related by:",
+      options: ["μ<sub>k</sub> is smaller than μ<sub>s</sub>", "μ<sub>k</sub> is larger than μ<sub>s</sub>", "μ<sub>k</sub> = μ<sub>s</sub> always", "μ<sub>k</sub> depends on the speed in proportion"], answer: 0,
+      explain: "It takes a bigger push to start a body than to keep it going; this is the step down in the friction graph of panel 1." },
+    { id: 'm5', group: 'Theory', kind: 'mcq', q: "The angle of repose of a block on a slope, tan θ = μ<sub>s</sub>, depends on:",
+      options: ["The two surfaces only, not on the mass", "The mass of the block", "The weight of the block", "The area of contact"], answer: 0,
+      explain: "m g sin θ = μ<sub>s</sub> m g cos θ. The mass cancels. In panel 2 change the mass: the dashed line does not move." },
+    { id: 'm6', group: 'Theory', kind: 'mcq', q: "The normal force on a block of mass m resting on a slope of angle θ is:",
+      options: ["m g cos θ", "m g sin θ", "m g", "m g tan θ"], answer: 0,
+      explain: "The normal force balances the part of the weight perpendicular to the slope, m g cos θ. It is smaller than m g on any slope." },
+    { id: 'm7', group: 'Theory', kind: 'mcq', q: "In an Atwood machine with unequal masses, the tension in the rope is:",
+      options: ["Between the two weights", "Equal to the heavier weight", "Equal to the lighter weight", "Equal to the sum of the weights"], answer: 0,
+      explain: "The heavier mass accelerates down, so its weight is more than T; the lighter accelerates up, so T is more than its weight. The graph in panel 3 shows T below both m₂g and above m₁g." },
+    { id: 'm8', group: 'Theory', kind: 'mcq', q: "In an Atwood machine with equal masses m, the tension is:",
+      options: ["m g", "2 m g", "m g ÷ 2", "Zero"], answer: 0,
+      explain: "With equal masses nothing accelerates, so each mass is in equilibrium and T = m g. The formula 2 m₁ m₂ g ÷ (m₁ + m₂) gives the same." },
+    { id: 'm9', group: 'Theory', kind: 'mcq', q: "The support of the pulley of an Atwood machine, while the masses accelerate, carries:",
+      options: ["2T, which is less than the total weight", "The total weight", "T", "More than the total weight"], answer: 0,
+      explain: "The rope pulls down on the pulley with T on each side. T lies between the weights, so 2T is smaller than m₁g + m₂g unless a = 0. Compare the readout in panel 3 with the total weight." },
+    { id: 'm10', group: 'Theory', kind: 'mcq', q: "A block on a table is pulled by a hanging mass m₂ over a pulley, and the system accelerates. The tension is:",
+      options: ["Less than m₂ g", "Equal to m₂ g", "More than m₂ g", "Equal to the friction"], answer: 0,
+      explain: "The hanging mass accelerates downward, so m₂ g − T = m₂ a is positive and T is smaller than m₂ g." },
+    { id: 'm11', group: 'Theory', kind: 'mcq', q: "A person stands on a scale in a lift that is speeding up as it goes up. The scale reads:",
+      options: ["More than the person’s weight", "Less than the weight", "The weight", "Zero"], answer: 0,
+      explain: "N − m g = m a with a upward, so N = m (g + a) is larger than m g." },
+    { id: 'm12', group: 'Theory', kind: 'mcq', q: "The same person is in a lift going up at a steady 4 m/s. The scale reads:",
+      options: ["The true weight", "More than the weight", "Less than the weight", "Zero"], answer: 0,
+      explain: "The reading depends on the acceleration, which is zero. Set the time in the steady-speed stretch in panel 5 and compare with the dashed line." },
+    { id: 'm13', group: 'Theory', kind: 'mcq', q: "If the cable of a lift broke and the lift fell freely (ignoring air and safety brakes), a scale in it would read:",
+      options: ["Zero", "The true weight", "Twice the weight", "Half the weight"], answer: 0,
+      explain: "a = −g gives N = m (g − g) = 0. The person is “weightless” in the sense that nothing presses on the scale, although gravity still acts." },
+    { id: 'm14', group: 'Theory', kind: 'mcq', q: "How does the safe speed on a banked road depend on the mass of the car?",
+      options: ["It does not", "A heavier car must go slower", "A heavier car can go faster", "It depends on the mass only if there is friction"], answer: 0,
+      explain: "The mass appears on both sides of every equation (m v² ÷ R against m g) and cancels, with or without friction." },
+    { id: 'm15', group: 'Theory', kind: 'mcq', q: "The speed at which a car needs no friction on a banked road, √(R g tan θ), depends on:",
+      options: ["The radius and the banking angle only", "The coefficient of friction", "The mass", "The tyres"], answer: 0,
+      explain: "With f = 0, N sin θ = m v² ÷ R and N cos θ = m g give tan θ = v² ÷ (R g)." },
+    { id: 'm16', group: 'Theory', kind: 'mcq', q: "In which kind of collision is the total momentum conserved?",
+      options: ["Every collision with no external impulse", "Only elastic ones", "Only perfectly inelastic ones", "Only when the masses are equal"], answer: 0,
+      explain: "Conservation of momentum follows from the third law and does not depend on the kind of collision. Only the kinetic energy depends on e (the bar charts of panel 7)." },
+    { id: 'm17', group: 'Theory', kind: 'mcq', q: "A collision with e = 0 is one in which:",
+      options: ["The bodies move together afterwards", "The bodies bounce apart with the same relative speed", "Momentum is not conserved", "No energy is lost"], answer: 0,
+      explain: "e = (speed of separation) ÷ (speed of approach) = 0 means there is no separation; the bodies stick together or at least move with the same velocity. Most kinetic energy is lost." },
+    { id: 'm18', group: 'Theory', kind: 'mcq', q: "Two bodies of equal mass collide elastically in a line. After the collision:",
+      options: ["Their velocities are exchanged", "They both stop", "They both move with the average velocity", "The faster one keeps its velocity"], answer: 0,
+      explain: "With m₁ = m₂ and e = 1 the formulas give v₁′ = v₂ and v₂′ = v₁. Try it in panel 7." },
+    { id: 'm19', group: 'Theory', kind: 'mcq', q: "A truck collides head-on with a small car. Which one feels the larger force on it?",
+      options: ["Both feel forces of the same size", "The truck", "The car", "It depends on the speeds"], answer: 0,
+      explain: "Newton’s third law. The effects differ because the accelerations are F ÷ m: the car’s is much larger." },
+    { id: 'm20', group: 'Theory', kind: 'mcq', q: "A block slides down a rough incline. Its acceleration, g (sin θ − μ<sub>k</sub> cos θ), depends on:",
+      options: ["The angle and μ<sub>k</sub> but not the mass", "The mass", "The area of contact", "The mass and the angle only"], answer: 0,
+      explain: "Both the driving component and the friction are proportional to m; the mass cancels, as in free fall." },
+    { id: 'm21', group: 'Theory', kind: 'mcq', q: "A block of 10 kg is pushed with 20 N on a surface where the friction limit is 49 N. The friction is:",
+      options: ["20 N", "49 N", "29.4 N", "0 N"], answer: 0,
+      explain: "The push is below the limit, so nothing moves and static friction equals the push." },
+    { id: 'm22', group: 'Theory', kind: 'mcq', q: "A person pushes on a wall with 100 N, and the wall does not move. The wall pushes back on the person with:",
+      options: ["100 N", "0 N, since it does not move", "More than 100 N", "Less than 100 N"], answer: 0,
+      explain: "The third law holds whether or not anything moves. The wall does not accelerate because other forces (from the ground, through the building) balance the push on it." },
+
+    /* ---------- Theory: numbers ---------- */
+    { id: 'n1', group: 'Theory', kind: 'num', unit: 'N', answer: 1200 * 2.5, rel: 0.01, abs: 0,
+      q: "A car of mass 1200 kg speeds up at 2.5 m/s². What is the net force on it?", hint: "F = m a.", explain: "1200 × 2.5 = <b>3000 N</b>." },
+    { id: 'n2', group: 'Theory', kind: 'num', unit: 'm/s²', answer: q2.a, rel: 0.01, abs: 0,
+      q: "A 10 kg block on a floor with μ<sub>s</sub> = 0.50 and μ<sub>k</sub> = 0.30 is pushed with 80 N. What is its acceleration? (g = 9.80 m/s²)", hint: "Check that the push is above μ<sub>s</sub> m g, then use the kinetic friction.", explain: "Limit: 0.5 × 98 = 49 N, less than 80 N, so it slides. a = (80 − 0.3 × 98) ÷ 10 = <b>" + f(q2.a, 2) + " m/s²</b>." },
+    { id: 'n3', group: 'Theory', kind: 'num', unit: 'N', answer: 0.4 * 15 * G, rel: 0.01, abs: 0,
+      q: "How large a horizontal push is just enough to start a 15 kg block moving on a floor with μ<sub>s</sub> = 0.40?", hint: "μ<sub>s</sub> m g.", explain: "0.40 × 15 × 9.80 = <b>58.8 N</b>." },
+    { id: 'n4', group: 'Theory', kind: 'num', unit: 'N', answer: 0.3 * 10 * G, rel: 0.01, abs: 0,
+      q: "A 10 kg block slides on a floor with μ<sub>k</sub> = 0.30. What push keeps it moving at a steady speed?", hint: "Net force zero: the push equals the kinetic friction.", explain: "0.30 × 10 × 9.80 = <b>29.4 N</b>." },
+    { id: 'n5', group: 'Theory', kind: 'num', unit: 'm', answer: 64 / (2 * 0.25 * G), rel: 0.01, abs: 0,
+      q: "A block slides across a level floor with μ<sub>k</sub> = 0.25 and an initial speed of 8.0 m/s. How far does it go before stopping?", hint: "The deceleration is μ<sub>k</sub> g; then v² = 2 a d.", explain: "a = 0.25 × 9.80 = 2.45 m/s²; d = 64 ÷ (2 × 2.45) = <b>" + f(64 / 4.9, 2) + " m</b>." },
+    { id: 'n6', group: 'Theory', kind: 'num', unit: '°', answer: Math.atan(0.6) / RAD, rel: 0, abs: 0.2,
+      q: "What is the angle of repose for a pair of surfaces with μ<sub>s</sub> = 0.60?", hint: "tan θ = μ<sub>s</sub>.", explain: "θ = tan⁻¹ 0.60 = <b>" + f(Math.atan(0.6) / RAD, 1) + "°</b>." },
+    { id: 'n7', group: 'Theory', kind: 'num', unit: 'm/s²', answer: G * sin(30), rel: 0.01, abs: 0,
+      q: "A block slides down a smooth 30° slope. Find its acceleration.", hint: "g sin θ.", explain: "9.80 × 0.5 = <b>4.90 m/s²</b>." },
+    { id: 'n8', group: 'Theory', kind: 'num', unit: 'm/s²', answer: a9, rel: 0.01, abs: 0,
+      q: "A block slides down a 35° slope where μ<sub>k</sub> = 0.20. What is its acceleration?", hint: "g (sin θ − μ<sub>k</sub> cos θ).", explain: "9.80 × (0.5736 − 0.2 × 0.8192) = <b>" + f(a9, 2) + " m/s²</b>." },
+    { id: 'n9', group: 'Theory', kind: 'num', unit: 'N', answer: 5 * G * cos(40), rel: 0.01, abs: 0,
+      q: "What is the normal force on a 5.0 kg block resting on a 40° slope?", hint: "m g cos θ.", explain: "5.0 × 9.80 × cos 40° = <b>" + f(5 * G * cos(40), 1) + " N</b>." },
+    { id: 'n10', group: 'Theory', kind: 'num', unit: 's', answer: Math.sqrt(2 * 2 / a11), rel: 0.01, abs: 0,
+      q: "A block starts from rest on a 30° slope with μ<sub>k</sub> = 0.20. How long does it take to slide 2.0 m?", hint: "Find the acceleration, then d = ½ a t².", explain: "a = 9.80 × (0.5 − 0.2 × 0.866) = " + f(a11, 3) + " m/s²; t = √(2 × 2.0 ÷ a) = <b>" + f(Math.sqrt(4 / a11), 2) + " s</b>." },
+    { id: 'n11', group: 'Theory', kind: 'num', unit: 'm/s', answer: Math.sqrt(2 * G * sin(25) * 3), rel: 0.01, abs: 0,
+      q: "A block slides 3.0 m down a smooth 25° slope from rest. What is its speed at the bottom?", hint: "a = g sin θ, then v² = 2 a d.", explain: "a = 9.80 × sin 25° = 4.14 m/s²; v = √(2 × 4.14 × 3.0) = <b>" + f(Math.sqrt(2 * G * sin(25) * 3), 2) + " m/s</b>." },
+    { id: 'n12', group: 'Theory', kind: 'num', unit: 'N', answer: 8 * G * sin(20), rel: 0.01, abs: 0,
+      q: "What force along a smooth 20° slope holds an 8.0 kg block at rest?", hint: "It must balance m g sin θ.", explain: "8.0 × 9.80 × sin 20° = <b>" + f(8 * G * sin(20), 1) + " N</b>." },
+    { id: 'n13', group: 'Theory', kind: 'num', unit: 'N', answer: 10 * G * (sin(20) + 0.3 * cos(20)), rel: 0.01, abs: 0,
+      q: "What push along the slope moves a 10 kg block up a 20° slope at a steady speed, if μ<sub>k</sub> = 0.30?", hint: "The push balances the weight component and the kinetic friction, which now acts down the slope.", explain: "P = m g (sin θ + μ<sub>k</sub> cos θ) = 98 × (0.3420 + 0.2819) = <b>" + f(10 * G * (sin(20) + 0.3 * cos(20)), 1) + " N</b>." },
+    { id: 'n14', group: 'Theory', kind: 'num', unit: 'm/s²', answer: at.a, rel: 0.01, abs: 0,
+      q: "In an Atwood machine m₁ = 2.0 kg and m₂ = 3.0 kg. What is the acceleration?", hint: "(m₂ − m₁) g ÷ (m₁ + m₂).", explain: "1.0 × 9.80 ÷ 5.0 = <b>" + f(at.a, 2) + " m/s²</b>." },
+    { id: 'n15', group: 'Theory', kind: 'num', unit: 'N', answer: at.T, rel: 0.01, abs: 0,
+      q: "What is the tension in the rope for the same machine?", hint: "T = 2 m₁ m₂ g ÷ (m₁ + m₂), or use m₁ (g + a).", explain: "2 × 2.0 × 3.0 × 9.80 ÷ 5.0 = <b>" + f(at.T, 2) + " N</b>." },
+    { id: 'n16', group: 'Theory', kind: 'num', unit: 'N', answer: 2 * at.T, rel: 0.01, abs: 0,
+      q: "What force does the rope exert on the pulley (and so on its support) in that machine?", hint: "The rope pulls down on both sides.", explain: "2T = <b>" + f(2 * at.T, 2) + " N</b>, which is less than the total weight 49.0 N." },
+    { id: 'n17', group: 'Theory', kind: 'num', unit: 's', answer: Math.sqrt(2 * 1.5 / at.a), rel: 0.01, abs: 0,
+      q: "In the same machine, released from rest, how long does the heavier mass take to fall 1.5 m?", hint: "d = ½ a t².", explain: "t = √(2 × 1.5 ÷ 1.96) = <b>" + f(Math.sqrt(3 / at.a), 3) + " s</b>." },
+    { id: 'n18', group: 'Theory', kind: 'num', unit: 'm/s²', answer: a19, rel: 0.01, abs: 0,
+      q: "A 4.0 kg block on a table (μ<sub>k</sub> = 0.30) is pulled by a hanging 2.0 kg mass. Given that it moves, what is its acceleration?", hint: "(m₂ − μ<sub>k</sub> m₁) g ÷ (m₁ + m₂).", explain: "(2.0 − 1.2) × 9.80 ÷ 6.0 = <b>" + f(a19, 3) + " m/s²</b>." },
+    { id: 'n19', group: 'Theory', kind: 'num', unit: 'N', answer: 2 * (G - a19), rel: 0.01, abs: 0,
+      q: "What is the tension in the rope in that arrangement?", hint: "T = m₂ (g − a).", explain: "2.0 × (9.80 − 1.307) = <b>" + f(2 * (G - a19), 2) + " N</b>. Check with the block: m₁ (a + μ<sub>k</sub> g) = 4.0 × (1.307 + 2.94) gives the same." },
+    { id: 'n20', group: 'Theory', kind: 'num', unit: 'kg', answer: 0.4 * 5, rel: 0.01, abs: 0,
+      q: "A 5.0 kg block on a table has μ<sub>s</sub> = 0.40. What is the smallest hanging mass that starts it moving?", hint: "m₂ g must exceed μ<sub>s</sub> m₁ g.", explain: "m₂ = μ<sub>s</sub> m₁ = <b>2.0 kg</b> (just above that)." },
+    { id: 'n21', group: 'Theory', kind: 'num', unit: 'm/s²', answer: 1 * G / 4, rel: 0.01, abs: 0,
+      q: "A 3.0 kg block on a smooth table is pulled by a hanging 1.0 kg mass. What is the acceleration?", hint: "m₂ g ÷ (m₁ + m₂).", explain: "9.80 ÷ 4.0 = <b>2.45 m/s²</b>." },
+    { id: 'n22', group: 'Theory', kind: 'num', unit: 'N', answer: 60 * (G + 1.5), rel: 0.005, abs: 0,
+      q: "A 60 kg person stands on a scale in a lift that speeds up upward at 1.5 m/s². What force does the scale show?", hint: "N = m (g + a).", explain: "60 × (9.80 + 1.5) = <b>678 N</b>." },
+    { id: 'n23', group: 'Theory', kind: 'num', unit: 'N', answer: 70 * (G - 2), rel: 0.005, abs: 0,
+      q: "A 70 kg person is in a lift speeding up downward at 2.0 m/s². What does the scale show?", hint: "The acceleration is downward.", explain: "70 × (9.80 − 2.0) = <b>546 N</b>." },
+    { id: 'n24', group: 'Theory', kind: 'num', unit: 'N', answer: 50 * (G - 1.2), rel: 0.005, abs: 0,
+      q: "A 50 kg person is in a lift moving up that slows to a stop with a deceleration of 1.2 m/s². What does the scale show?", hint: "Slowing down while going up means the acceleration is downward.", explain: "50 × (9.80 − 1.2) = <b>430 N</b>." },
+    { id: 'n25', group: 'Theory', kind: 'num', unit: 'm/s²', answer: 0.5 * G, rel: 0.01, abs: 0,
+      q: "With what upward acceleration does a lift make a scale read 1.5 times the true weight?", hint: "m (g + a) = 1.5 m g.", explain: "a = 0.5 g = <b>4.90 m/s²</b>." },
+    { id: 'n26', group: 'Theory', kind: 'num', unit: 'm/s', answer: Math.sqrt(0.5 * 50 * G), rel: 0.01, abs: 0,
+      q: "What is the greatest speed at which a car can take a flat bend of radius 50 m, if μ = 0.50?", hint: "v = √(μ R g).", explain: "√(0.5 × 50 × 9.80) = <b>" + f(Math.sqrt(0.5 * 50 * G), 2) + " m/s</b> (" + f(Math.sqrt(0.5 * 50 * G) * 3.6, 0) + " km/h)." },
+    { id: 'n27', group: 'Theory', kind: 'num', unit: 'm/s', answer: Math.sqrt(100 * G * tan(15)), rel: 0.01, abs: 0,
+      q: "A bend of radius 100 m is banked at 15°. What speed needs no friction?", hint: "v = √(R g tan θ).", explain: "√(100 × 9.80 × 0.2679) = <b>" + f(Math.sqrt(100 * G * tan(15)), 2) + " m/s</b>." },
+    { id: 'n28', group: 'Theory', kind: 'num', unit: 'm/s', answer: b3.vmax, rel: 0.01, abs: 0,
+      q: "For a bend with R = 50 m, banked at 10°, with μ = 0.40, what is the greatest speed at which a car can take it without skidding outward?", hint: "v = √(R g (tan θ + μ) ÷ (1 − μ tan θ)).", explain: "tan 10° = 0.1763; √(50 × 9.80 × 0.5763 ÷ 0.9295) = <b>" + f(b3.vmax, 2) + " m/s</b> (" + f(b3.vmax * 3.6, 0) + " km/h)." },
+    { id: 'n29', group: 'Theory', kind: 'num', unit: '°', answer: Math.atan(400 / (80 * G)) / RAD, rel: 0, abs: 0.2,
+      q: "At what angle should a bend of radius 80 m be banked so that cars at 20 m/s need no friction?", hint: "tan θ = v² ÷ (R g).", explain: "tan θ = 400 ÷ 784 = 0.510, so θ = <b>" + f(Math.atan(400 / (80 * G)) / RAD, 1) + "°</b>." },
+    { id: 'n30', group: 'Theory', kind: 'num', unit: 'm/s', answer: c1.v1, rel: 0.01, abs: 0.01,
+      q: "A 2.0 kg body moving at 3.0 m/s makes an elastic collision with a 1.0 kg body moving at −1.0 m/s (towards it). Find the velocity of the 2.0 kg body afterwards.", hint: "Use the formula with e = 1.", explain: "v₁′ = ((2 − 1) × 3 + 2 × 1 × (−1)) ÷ 3 = <b>" + f(c1.v1, 3) + " m/s</b>." },
+    { id: 'n31', group: 'Theory', kind: 'num', unit: 'm/s', answer: c1.v2, rel: 0.01, abs: 0,
+      q: "Find the velocity of the 1.0 kg body afterwards (same collision).", hint: "v₂′ = v₁′ + (v₁ − v₂), since the speed of separation equals that of approach for e = 1.", explain: "<b>" + f(c1.v2, 3) + " m/s</b>. Check the momentum: 2 × 3 + 1 × (−1) = 5 and 2 × 0.333 + 4.333 = 5." },
+    { id: 'n32', group: 'Theory', kind: 'num', unit: 'm/s', answer: 3 * 4 / 5, rel: 0.01, abs: 0,
+      q: "A 3.0 kg body moving at 4.0 m/s hits a 2.0 kg body at rest and they stick together. What is their velocity?", hint: "Momentum is conserved.", explain: "12 ÷ 5.0 = <b>2.4 m/s</b>." },
+    { id: 'n33', group: 'Theory', kind: 'num', unit: 'J', answer: 0.5 * 3 * 16 - 0.5 * 5 * 2.4 * 2.4, rel: 0.01, abs: 0,
+      q: "How much kinetic energy is lost in that collision?", hint: "Kinetic energy before minus after.", explain: "½ × 3.0 × 16 − ½ × 5.0 × 2.4² = 24 − 14.4 = <b>9.6 J</b>." },
+    { id: 'n34', group: 'Theory', kind: 'num', unit: 'm/s', answer: c35.v2, rel: 0.01, abs: 0,
+      q: "A 1.0 kg body at 4.0 m/s hits a 3.0 kg body at rest, with e = 0.50. Find the velocity of the 3.0 kg body afterwards.", hint: "v₂′ = (1 + e) m₁ v₁ ÷ (m₁ + m₂) when v₂ = 0.", explain: "1.5 × 1.0 × 4.0 ÷ 4.0 = <b>" + f(c35.v2, 2) + " m/s</b>; the 1.0 kg body goes back at " + f(-c35.v1, 2) + " m/s." },
+    { id: 'n35', group: 'Theory', kind: 'num', unit: '', answer: 0.8, rel: 0.01, abs: 0,
+      q: "A ball dropped from 1.00 m rebounds to 0.64 m from the floor. Find the coefficient of restitution.", hint: "The speeds are √(2 g h), so e = √(h′ ÷ h).", explain: "e = √(0.64 ÷ 1.00) = <b>0.80</b>." },
+    { id: 'n36', group: 'Theory', kind: 'num', unit: 'N s', answer: 2 * 0.16 * 20, rel: 0.01, abs: 0,
+      q: "A 0.16 kg ball arrives at 20 m/s and leaves at 20 m/s in the opposite direction. What is the impulse of the bat on it?", hint: "J = Δp, with the signs of the velocities.", explain: "0.16 × (20 − (−20)) = <b>6.4 N s</b>." },
+    { id: 'n37', group: 'Theory', kind: 'num', unit: 'm/s', answer: 0.02 * 300 / 4, rel: 0.01, abs: 0,
+      q: "A 4.0 kg rifle at rest fires a 0.020 kg bullet at 300 m/s. What is its recoil speed? (Ignore the gases.)", hint: "The total momentum remains zero.", explain: "4.0 v = 0.020 × 300, so v = <b>1.5 m/s</b>." },
+
+    /* ---------- Practical ---------- */
+    { id: 'p1', group: 'Practical', kind: 'task', q: "In panel 1 (10 kg, wood on wood) set a push that is <b>just below</b> the limit: the block stays at rest and the friction is within 3 N of its limit.",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "The limit is μ<sub>s</sub> m g = 49 N, so try 47 or 48 N.",
+      check: function () { var q = LM.snap(), r = M.fr(q.m1, q.F1, q.mus1, q.muk1); if (q.m1 !== 10 || q.mat1 !== 'ww') return { ok: false, msg: 'Keep 10 kg and wood on wood.' }; if (r.state !== 'rest') return { ok: false, msg: 'The block slides: the push is above the limit ' + f(r.fsmax, 1) + ' N.' }; if (r.fsmax - q.F1 > 3) return { ok: false, msg: 'The friction is ' + f(r.fsmax - q.F1, 1) + ' N below its limit; get closer than 3 N.' }; return { ok: true, msg: 'The push is ' + f(q.F1, 0) + ' N; the limit is ' + f(r.fsmax, 1) + ' N. One newton more and it would go.' }; } },
+    { id: 'p2', group: 'Practical', kind: 'task', q: "In panel 1 keep the 10 kg block on wood and choose the push so that it slides with an acceleration of <b>2.0 m/s²</b> (within 0.1).",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "F = m a + μ<sub>k</sub> m g = 20 + 29.4 = 49.4 N; the slider needs a whole number of newtons, and at 49 N the block is still at the limit, so use 50 N.",
+      check: function () { var q = LM.snap(), r = M.fr(q.m1, q.F1, q.mus1, q.muk1); if (q.m1 !== 10 || q.mat1 !== 'ww') return { ok: false, msg: 'Keep 10 kg and wood on wood.' }; if (r.state !== 'slide') return { ok: false, msg: 'The block does not move.' }; if (Math.abs(r.a - 2) > 0.1) return { ok: false, msg: 'The acceleration is ' + f(r.a, 2) + ' m/s².' }; return { ok: true, msg: 'a = ' + f(r.a, 2) + ' m/s² with F = ' + f(q.F1, 0) + ' N.' }; } },
+    { id: 'p3', group: 'Practical', kind: 'task', q: "In panel 1 choose <b>ice on ice</b> and a mass of <b>20 kg</b>. Use a push of at most 30 N so that the block slides with an acceleration above 0.5 m/s².",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "On ice the limit is only 0.10 × 196 = 19.6 N, so a push of 25 or 30 N starts it; then a = (F − 5.9) ÷ 20.",
+      check: function () { var q = LM.snap(), r = M.fr(q.m1, q.F1, q.mus1, q.muk1); if (q.mat1 !== 'ii') return { ok: false, msg: 'Choose ice on ice.' }; if (q.m1 !== 20) return { ok: false, msg: 'The mass must be 20 kg.' }; if (q.F1 > 30) return { ok: false, msg: 'The push must be at most 30 N.' }; if (r.a <= 0.5) return { ok: false, msg: 'The acceleration is only ' + f(r.a, 2) + ' m/s².' }; return { ok: true, msg: 'a = ' + f(r.a, 2) + ' m/s² with a push of ' + f(q.F1, 0) + ' N.' }; } },
+    { id: 'p4', group: 'Practical', kind: 'task', q: "In panel 2 (5 kg block, μ<sub>s</sub> = 0.60, no push) set the <b>largest angle in 0.5° steps</b> at which the block still stays at rest.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ mus2: 0.6, muk2: 0.4, P2: 0, th2: 15 }); },
+      hint: "The repose angle is tan⁻¹ 0.60 = 31.0°, so the last angle at rest is 30.5°.",
+      check: function () { var q = LM.snap(); if (Math.abs(q.mus2 - 0.6) > 0.001 || Math.abs(q.P2) > 0.01) return { ok: false, msg: 'Keep μ_s = 0.60 and no push.' }; var a = M.inc(q.m2, q.th2, q.mus2, q.muk2, 0), b = M.inc(q.m2, q.th2 + 0.5, q.mus2, q.muk2, 0); if (a.state !== 'rest') return { ok: false, msg: 'At ' + f(q.th2, 1) + '° the block slides.' }; if (b.state === 'rest') return { ok: false, msg: 'The block would still stay at rest at ' + f(q.th2 + 0.5, 1) + '°; go higher.' }; return { ok: true, msg: 'It holds at ' + f(q.th2, 1) + '° and slides at ' + f(q.th2 + 0.5, 1) + '°. The repose angle is ' + f(Math.atan(0.6) / RAD, 2) + '°.' }; } },
+    { id: 'p5', group: 'Practical', kind: 'task', q: "In panel 2 set the slope to <b>30°</b> with the 5.0 kg block. Choose the push P so that the block is at rest and the friction on it is almost zero (below 0.6 N).",
+      setupLabel: 'Set up the simulation', setup: function () { go({ th2: 30, m2: 5 }); },
+      hint: "With no friction the push must balance m g sin θ = 5.0 × 9.80 × 0.5 = 24.5 N; try 24 or 25 N.",
+      check: function () { var q = LM.snap(); if (q.th2 !== 30 || q.m2 !== 5) return { ok: false, msg: 'Keep 30° and 5.0 kg.' }; var r = M.inc(q.m2, q.th2, q.mus2, q.muk2, q.P2); if (r.state !== 'rest') return { ok: false, msg: 'The block slides.' }; if (Math.abs(r.fup) >= 0.6) return { ok: false, msg: 'The friction is ' + f(Math.abs(r.fup), 2) + ' N.' }; return { ok: true, msg: 'The push of ' + f(q.P2, 0) + ' N balances the weight component; friction ' + f(Math.abs(r.fup), 2) + ' N.' }; } },
+    { id: 'p6', group: 'Practical', kind: 'task', q: "In panel 2 (30°, 5.0 kg, μ<sub>s</sub> = 0.50, μ<sub>k</sub> = 0.30) choose a push that makes the block slide <b>up</b> the slope with an acceleration of at least 1.0 m/s².",
+      setupLabel: 'Set up the simulation', setup: function () { go({ th2: 30, m2: 5 }); },
+      hint: "It needs P above m g sin θ + μ<sub>s</sub> N = 24.5 + 21.2 = 45.7 N to start, and a = (P − 24.5 − 12.7) ÷ 5 afterwards, so P of 50 N or more.",
+      check: function () { var q = LM.snap(); if (q.th2 !== 30 || q.m2 !== 5 || q.mus2 !== 0.5 || q.muk2 !== 0.3) return { ok: false, msg: 'Keep the angle, mass and coefficients as given.' }; var r = M.inc(q.m2, q.th2, q.mus2, q.muk2, q.P2); if (r.state !== 'up') return { ok: false, msg: 'The block does not slide up (state: ' + r.state + ').' }; if (-r.a < 1) return { ok: false, msg: 'It accelerates up at ' + f(-r.a, 2) + ' m/s².' }; return { ok: true, msg: 'It slides up at ' + f(-r.a, 2) + ' m/s² with P = ' + f(q.P2, 0) + ' N.' }; } },
+    { id: 'p7', group: 'Practical', kind: 'task', q: "In panel 3 choose the two masses so that the acceleration is <b>g ÷ 3</b> (within 0.1 m/s²), with both masses at least 1.0 kg.",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "(m₂ − m₁) ÷ (m₁ + m₂) = 1 ÷ 3 means m₂ = 2 m₁: for example 2 kg and 4 kg.",
+      check: function () { var q = LM.snap(), r = M.atw(q.ma, q.mb); if (q.ma < 1 || q.mb < 1) return { ok: false, msg: 'Both masses must be at least 1.0 kg.' }; if (Math.abs(r.a - G / 3) > 0.1) return { ok: false, msg: 'The acceleration is ' + f(r.a, 3) + ' m/s²; it should be ' + f(G / 3, 3) + '.' }; return { ok: true, msg: 'a = ' + f(r.a, 3) + ' m/s²; the ratio m₂ ÷ m₁ is ' + f(q.mb / q.ma, 2) + '.' }; } },
+    { id: 'p8', group: 'Practical', kind: 'task', q: "In panel 3 keep <b>m₁ = 2.0 kg</b> and choose m₂ so that the tension is <b>30 N</b> (within 1 N).",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "2 m₁ m₂ g ÷ (m₁ + m₂) = 30 gives m₂ = 6.5 kg.",
+      check: function () { var q = LM.snap(), r = M.atw(q.ma, q.mb); if (q.ma !== 2) return { ok: false, msg: 'Keep m₁ = 2.0 kg.' }; if (Math.abs(r.T - 30) > 1) return { ok: false, msg: 'The tension is ' + f(r.T, 2) + ' N.' }; return { ok: true, msg: 'T = ' + f(r.T, 2) + ' N with m₂ = ' + f(q.mb, 1) + ' kg. The support carries ' + f(2 * r.T, 1) + ' N.' }; } },
+    { id: 'p9', group: 'Practical', kind: 'task', q: "In panel 4 (m₁ = 4.0 kg, μ<sub>s</sub> = 0.40) find the <b>smallest hanging mass, in 0.1 kg steps</b>, that starts the block moving.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ m4b: 1 }); },
+      hint: "The threshold is μ<sub>s</sub> m₁ = 1.6 kg, so the answer is 1.7 kg.",
+      check: function () { var q = LM.snap(); if (q.m4a !== 4 || Math.abs(q.mus4 - 0.4) > 0.001) return { ok: false, msg: 'Keep m₁ = 4.0 kg and μ_s = 0.40.' }; var a = M.tab(q.m4a, q.m4b, q.mus4, q.muk4), b = M.tab(q.m4a, q.m4b - 0.1, q.mus4, q.muk4); if (a.state !== 'move') return { ok: false, msg: 'With ' + f(q.m4b, 1) + ' kg the block stays at rest.' }; if (b.state === 'move') return { ok: false, msg: 'Even ' + f(q.m4b - 0.1, 1) + ' kg moves it; go lower.' }; return { ok: true, msg: 'It starts at ' + f(q.m4b, 1) + ' kg (threshold 1.6 kg).' }; } },
+    { id: 'p10', group: 'Practical', kind: 'task', q: "In panel 4 keep m₁ = 4.0 kg and m₂ = 2.0 kg and set μ<sub>k</sub> so that the acceleration is <b>1.0 m/s²</b> (within 0.05).",
+      setupLabel: 'Set up the simulation', setup: function () { go({ mus4: 0.4, muk4: 0.1 }); },
+      hint: "(2.0 − 4.0 μ<sub>k</sub>) × 9.80 ÷ 6.0 = 1.0 gives μ<sub>k</sub> = 0.347; set 0.35.",
+      check: function () { var q = LM.snap(); if (q.m4a !== 4 || q.m4b !== 2) return { ok: false, msg: 'Keep m₁ = 4.0 kg and m₂ = 2.0 kg.' }; var r = M.tab(q.m4a, q.m4b, q.mus4, q.muk4); if (r.state !== 'move') return { ok: false, msg: 'The block does not move.' }; if (Math.abs(r.a - 1) > 0.05) return { ok: false, msg: 'The acceleration is ' + f(r.a, 3) + ' m/s².' }; return { ok: true, msg: 'a = ' + f(r.a, 3) + ' m/s² with μ_k = ' + f(q.muk4, 2) + '.' }; } },
+    { id: 'p11', group: 'Practical', kind: 'task', q: "In panel 5 set the lift’s acceleration so that the scale reads <b>1.3 times the person’s weight</b> while speeding up (within 0.03).",
+      setupLabel: 'Set up the simulation', setup: function () { go({ aL: 0.5 }); },
+      hint: "m (g + a) = 1.3 m g gives a = 0.3 g = 2.94 m/s²; use 2.9.",
+      check: function () { var q = LM.snap(), ratio = (G + q.aL) / G; if (Math.abs(ratio - 1.3) > 0.03) return { ok: false, msg: 'The reading is ' + f(ratio, 3) + ' times the weight.' }; return { ok: true, msg: 'The reading is ' + f(q.mp * (G + q.aL), 0) + ' N, which is ' + f(ratio, 3) + ' times the weight.' }; } },
+    { id: 'p12', group: 'Practical', kind: 'task', q: "In panel 5 make the person <b>nearly weightless</b> while the lift speeds up: the scale reading must be less than 5% of the true weight.",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "You need a close to −g, a downward acceleration of 9.3 m/s² or more.",
+      check: function () { var q = LM.snap(), r = q.mp * (G + q.aL); if (r >= 0.05 * q.mp * G) return { ok: false, msg: 'The reading is ' + f(r / (q.mp * G) * 100, 1) + ' % of the weight.' }; return { ok: true, msg: 'The reading is ' + f(r, 1) + ' N: nearly free fall, though the lift is “speeding up downward”.' }; } },
+    { id: 'p13', group: 'Practical', kind: 'task', q: "In panel 5 (default settings) move the time to a moment when the lift is going up fast but the scale shows <b>exactly the true weight</b>.",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "Steady speed means no acceleration. It lasts from 3 s to 7 s here.",
+      check: function () { var q = LM.snap(), L = M.lift(q.mp, q.aL, q.tL1, q.tL2, q.tL); if (L.v < 1) return { ok: false, msg: 'The lift is moving at only ' + f(L.v, 2) + ' m/s.' }; if (Math.abs(L.R - q.mp * G) > 0.5) return { ok: false, msg: 'The reading is ' + f(L.R, 1) + ' N, not the weight ' + f(q.mp * G, 1) + ' N.' }; return { ok: true, msg: 'Going up at ' + f(L.v, 2) + ' m/s and the scale reads ' + f(L.R, 1) + ' N: velocity does not matter, only acceleration.' }; } },
+    { id: 'p14', group: 'Practical', kind: 'task', q: "In panel 6 set R = 80 m and choose the banking angle so that the speed that needs no friction is <b>20 m/s</b> (within 0.3).",
+      setupLabel: 'Set up the simulation', setup: function () { go({ R6: 80 }); },
+      hint: "tan θ = v² ÷ (R g) = 400 ÷ 784, so θ = 27.0°.",
+      check: function () { var q = LM.snap(), b = M.bank(q.R6, q.th6, q.mu6, q.v6, q.m6); if (q.R6 !== 80) return { ok: false, msg: 'Keep R = 80 m.' }; if (Math.abs(b.vi - 20) > 0.3) return { ok: false, msg: 'The no-friction speed is ' + f(b.vi, 2) + ' m/s.' }; return { ok: true, msg: 'Design speed ' + f(b.vi, 2) + ' m/s at θ = ' + f(q.th6, 1) + '°.' }; } },
+    { id: 'p15', group: 'Practical', kind: 'task', q: "In panel 6 (R = 50 m, θ = 10°, μ = 0.40) set a speed at which the car <b>skids outward</b>.",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "The greatest safe speed is 17.4 m/s (63 km/h); go above it.",
+      check: function () { var q = LM.snap(); if (q.R6 !== 50 || q.th6 !== 10 || Math.abs(q.mu6 - 0.4) > 0.001) return { ok: false, msg: 'Keep R = 50 m, θ = 10° and μ = 0.40.' }; var b = M.bank(q.R6, q.th6, q.mu6, q.v6, q.m6); if (b.ok) return { ok: false, msg: 'The car still holds the road (limit ' + f(b.vmax, 1) + ' m/s).' }; if (q.v6 < b.vmax) return { ok: false, msg: 'The car slides inward, not outward.' }; return { ok: true, msg: 'At ' + f(q.v6, 1) + ' m/s the friction needed is ' + f(b.fd / 1000, 2) + ' kN, more than the ' + f(b.fmaxF / 1000, 2) + ' kN available.' }; } },
+    { id: 'p16', group: 'Practical', kind: 'task', q: "In panel 6 make the road <b>flat</b> (θ = 0) with μ = 0.70 and choose the radius so that the greatest speed is <b>25 m/s</b> (within 0.5).",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "R = v² ÷ (μ g) = 625 ÷ 6.86 = 91 m.",
+      check: function () { var q = LM.snap(), b = M.bank(q.R6, q.th6, q.mu6, q.v6, q.m6); if (q.th6 !== 0 || Math.abs(q.mu6 - 0.7) > 0.001) return { ok: false, msg: 'Set θ = 0 and μ = 0.70.' }; if (Math.abs(b.vmax - 25) > 0.5) return { ok: false, msg: 'The greatest speed is ' + f(b.vmax, 2) + ' m/s.' }; return { ok: true, msg: 'v_max = ' + f(b.vmax, 2) + ' m/s on a flat bend of radius ' + f(q.R6, 0) + ' m.' }; } },
+    { id: 'p17', group: 'Practical', kind: 'task', q: "In panel 7 set e = 0 (perfectly inelastic) and choose v₁ and v₂ so that the bodies <b>approach each other</b> and both come to <b>rest</b> after the collision (total momentum within 0.05).",
+      setupLabel: 'Set up the simulation', setup: function () { go({ e7: 0.5 }); },
+      hint: "m₁ v₁ + m₂ v₂ = 0 with m₁ = 2.0 kg, m₂ = 1.0 kg: for example v₁ = 1.0 and v₂ = −2.0.",
+      check: function () { var q = LM.snap(), p = q.c1m * q.c1v + q.c2m * q.c2v; if (q.e7 !== 0) return { ok: false, msg: 'Set e = 0.' }; if (q.c1v <= q.c2v) return { ok: false, msg: 'They do not approach each other.' }; if (Math.abs(p) > 0.05) return { ok: false, msg: 'The total momentum is ' + f(p, 2) + ' kg m/s.' }; if (Math.abs(q.c1v) < 0.5) return { ok: false, msg: 'Give the first body some speed (at least 0.5 m/s).' }; var r = M.col(q.c1m, q.c1v, q.c2m, q.c2v, q.e7); return { ok: true, msg: 'Final velocities ' + f(r.v1, 2) + ' and ' + f(r.v2, 2) + ' m/s; all the kinetic energy is lost.' }; } },
+    { id: 'p18', group: 'Practical', kind: 'task', q: "In panel 7 choose <b>equal masses</b> and the elastic value of e so that the two bodies <b>exchange velocities</b>, with v₁ ≠ v₂ and approaching.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ e7: 0.5 }); },
+      hint: "m₁ = m₂ and e = 1.",
+      check: function () { var q = LM.snap(); if (q.c1m !== q.c2m) return { ok: false, msg: 'The masses are not equal.' }; if (q.c1v <= q.c2v) return { ok: false, msg: 'They do not approach each other.' }; var r = M.col(q.c1m, q.c1v, q.c2m, q.c2v, q.e7); if (Math.abs(r.v1 - q.c2v) > 0.02 || Math.abs(r.v2 - q.c1v) > 0.02) return { ok: false, msg: 'After: ' + f(r.v1, 2) + ' and ' + f(r.v2, 2) + ' m/s; before: ' + f(q.c1v, 2) + ' and ' + f(q.c2v, 2) + '.' }; return { ok: true, msg: 'Velocities exchanged: ' + f(q.c1v, 2) + ' → ' + f(r.v1, 2) + ' and ' + f(q.c2v, 2) + ' → ' + f(r.v2, 2) + ' m/s.' }; } },
+    { id: 'p19', group: 'Practical', kind: 'task', q: "In panel 7 set m₁ = 1.0 kg, m₂ = 2.0 kg, v₁ = 3.0 m/s, v₂ = −1.0 m/s, and choose e so that the first body is left moving at <b>almost zero velocity</b> (below 0.1 m/s) after the collision.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ c1m: 1, c2m: 2, c1v: 3, c2v: -1, e7: 1 }); },
+      hint: "v₁′ = (1 − 8 e) ÷ 3 = 0 gives e = 0.125.",
+      check: function () { var q = LM.snap(); if (q.c1m !== 1 || q.c2m !== 2 || q.c1v !== 3 || q.c2v !== -1) return { ok: false, msg: 'Keep the masses and velocities as given.' }; var r = M.col(q.c1m, q.c1v, q.c2m, q.c2v, q.e7); if (Math.abs(r.v1) >= 0.1) return { ok: false, msg: 'The first body leaves at ' + f(r.v1, 3) + ' m/s.' }; return { ok: true, msg: 'With e = ' + f(q.e7, 2) + ', v₁′ = ' + f(r.v1, 3) + ' m/s and v₂′ = ' + f(r.v2, 3) + ' m/s.' }; } }
+  ];
+  window.LMP = (window.LMP || []).concat(P);
+})();
+
+</script>
+<script>
+(function () {
+  'use strict';
+  var A = window.Atlas;
+  A.top('lm1', [['simulate', 'Simulate'], ['theory', 'Theory'], ['formulae', 'Formulae'], ['practice', 'Practice']]);
+  A.quiz(document.getElementById('quiz'), { module: 'lm1', problems: window.LMP });
+})();
+</script>
+</body></html>

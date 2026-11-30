@@ -1,0 +1,1392 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Speaker, buzzer and crystal</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="atlas.css">
+<style>
+.top { margin: 22px 0 18px; }
+.kicker { margin: 0 0 4px; font: 600 12px/1.4 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--disc); }
+h1 { margin: 0; font-family: var(--font-display); font-stretch: 85%; font-weight: 700; font-size: clamp(30px, 4.6vw, 46px); line-height: 1.05; letter-spacing: -0.01em; text-wrap: balance; }
+.lede { margin: 8px 0 0; max-width: 66ch; color: var(--ink-2); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 980px) {
+  .layout { grid-template-columns: 330px minmax(0, 1fr); align-items: start; }
+  .controls { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto; }
+}
+.stack { display: grid; gap: 16px; min-width: 0; }
+.duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.duo > * { min-width: 0; }
+.field { display: grid; gap: 6px; margin-bottom: 18px; }
+.field > label, .field > .lab { font-weight: 500; font-size: 14px; }
+.field .seg { width: 100%; }
+.field .seg button { flex: 1 1 0; }
+.hint { font-size: 12.5px; color: var(--ink-2); margin: 0; }
+select { width: 100%; font: 500 14px/1.3 var(--font-body); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.vrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; }
+.num { display: inline-flex; align-items: baseline; gap: 6px; }
+.num input { width: 70px; text-align: right; font: 500 14px/1.2 var(--font-mono); padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.slider { -webkit-appearance: none; appearance: none; grid-column: 1 / -1; width: 100%; height: 26px; background: transparent; margin: 0; cursor: pointer; display: block; }
+.slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; border-radius: 4px; }
+.vpre { display: flex; flex-wrap: wrap; gap: 6px; }
+.pb { flex: 1 1 52px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 4px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px/1.2 var(--font-body); }
+.pb small { font: 500 11px var(--font-mono); color: var(--ink-2); }
+.pb[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pb:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.togs { display: flex; flex-wrap: wrap; gap: 6px; }
+.togs .btn { flex: 1 1 130px; }
+.playrow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; }
+
+.stage { background: radial-gradient(ellipse 70% 95% at 50% 42%, #1c2d38 0, #070C10 100%); border-radius: 10px; border: 1px solid #1c2a33; overflow: hidden; }
+.stage svg, .plot svg { display: block; }
+.stage text, .plot text { font-family: var(--font-mono); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0 0 10px; }
+.chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; font: 500 12.5px/1.6 var(--font-mono); background: var(--panel-2); white-space: nowrap; }
+.chip b { font-weight: 600; color: var(--disc); }
+.kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 0 24px; margin: 10px 0 0; }
+.kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.kv dt { color: var(--ink-2); }
+.kv dd { margin: 0; font: 500 14px var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.sub-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 10px; }
+.sub-tools .field { margin: 0; flex: 1 1 200px; }
+.sub-tools .field.sm { flex: 0 1 120px; }
+.exp { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.exp li { padding-top: 14px; border-top: 1px solid var(--line); }
+.exp li:first-child { padding-top: 0; border-top: 0; }
+.exp p { margin: 0 0 4px; }
+.tablewrap table { min-width: 520px; }
+.tablewrap table.fsheet { min-width: 0; }
+tr.pick td { cursor: default; }
+tr.hl td { background: var(--accent-soft); }
+.theory .eq { overflow-x: auto; }
+.theory h3 small { font: 400 13px var(--font-body); color: var(--ink-2); }
+.warn { color: var(--vr); }
+.trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; }
+.trio > * { min-width: 0; }
+.cv { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: pan-y; }
+.cvwrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.cvwrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; font-size: 13px; color: var(--ink-2); align-items: center; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.legend .wheel { width: 90px; height: 12px; border-radius: 6px; display: inline-block; vertical-align: -2px; margin: 0 6px; background: linear-gradient(90deg, hsl(0,80%,60%), hsl(60,80%,55%), hsl(120,70%,50%), hsl(180,75%,50%), hsl(240,80%,65%), hsl(300,75%,60%), hsl(360,80%,60%)); }
+.eqline { margin: 12px 0 0; padding: 10px 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; font: 500 14px/1.6 var(--font-mono); text-align: center; overflow-x: auto; }
+.eqline b { color: var(--disc); }
+.mini { font-size: 12.5px; color: var(--ink-2); margin: 6px 0 0; text-align: center; }
+.mseg { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; width: 100%; }
+.mseg button { flex: 1 1 34px; font: 500 12px/1.2 var(--font-body); padding: 8px 4px; min-height: 36px; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; margin: 0 -1px -1px 0; }
+.mseg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.mseg button:focus-visible { outline: 2px solid var(--disc); outline-offset: -2px; }
+.tabrow { margin-bottom: 12px; }
+.trans td, .trans th { white-space: nowrap; }
+@media (max-width: 640px) { .fsheet td:last-child { white-space: normal; overflow-wrap: anywhere; } .fsheet td:first-child { width: 38%; } }
+
+.scene { width: 100%; display: block; border-radius: 10px; touch-action: pan-y; cursor: grab; }
+.scenewrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.scenewrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.ebar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); margin: 10px 0 4px; font: 600 12px/26px var(--font-mono); color: #07121a; }
+.ebar > div { white-space: nowrap; overflow: hidden; text-align: center; transition: none; }
+.lisgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start; }
+.lisgrid > * { min-width: 0; }
+.pillrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.pillrow .btn { padding: 6px 10px; min-height: 34px; font-size: 12.5px; }
+.state { margin: 6px 0 0; padding: 6px 10px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--line); font-size: 13px; }
+.medgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.medgrid .pb { flex: none; min-height: 52px; }
+.medgrid .pb[disabled] { opacity: 0.4; cursor: not-allowed; }
+.seg button[disabled] { opacity: 0.4; cursor: not-allowed; }
+.explain { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid var(--disc); background: var(--panel-2); border-radius: 0 8px 8px 0; font-size: 14px; }
+.sptab tr.sel td { background: var(--accent-soft); font-weight: 600; }
+.sptab { min-width: 640px; }
+.sptab td, .sptab th { text-align: left; vertical-align: top; }
+.sptab td:nth-child(3) { font-family: var(--font-mono); white-space: nowrap; }
+.sptab td:nth-child(1) { white-space: nowrap; }
+.sptab td:nth-child(2), .sptab td:nth-child(4) { white-space: normal; }
+
+.chk { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); color: var(--ink); }
+.phbox { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; margin: 0 0 10px; font: 500 13px/1.3 var(--font-mono); }
+.phbox > div { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); }
+.phbox > span { align-self: center; color: var(--ink-2); font-weight: 600; }
+.phbox b { display: block; font-size: 15px; }
+.phbox small { display: block; font: 500 11px var(--font-body); color: var(--ink-2); }
+.pb1 { border-left: 4px solid #FFB347 !important; } .pb2 { border-left: 4px solid #4FD1E0 !important; } .pb3 { border-left: 4px solid #FF86B4 !important; } .pb4 { border-left: 4px solid var(--disc) !important; }
+.phgrid { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 700px) { .phgrid { grid-template-columns: minmax(0, 1fr); } }
+.d3 { touch-action: pan-y; cursor: grab; }
+.togs .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pre { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.pre .btn { padding: 5px 10px; min-height: 32px; font-size: 12.5px; }
+
+.wsel { display: flex; flex-wrap: wrap; gap: 6px; }
+.wsel button { flex: 1 1 60px; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px var(--font-body); }
+.wsel button i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.wsel button.off i { opacity: 0.25; }
+.wsel button.off { color: var(--ink-2); font-weight: 500; }
+.wsel button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.wsel button:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.swrow { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.swrow input { width: 18px; height: 18px; accent-color: var(--disc); }
+.wlist { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font: 500 13px/1.5 var(--font-mono); }
+.wlist li { display: flex; gap: 8px; align-items: baseline; }
+.wlist i { flex: none; width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.wlist li.off { opacity: 0.4; }
+.cohgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px 18px; margin: 12px 0 0; }
+.cohgrid .field { margin: 0; }
+.bar2 { display: grid; gap: 6px; margin: 12px 0 0; font: 500 12.5px var(--font-mono); }
+.bar2 > div { display: grid; grid-template-columns: 150px minmax(0, 1fr) 70px; gap: 8px; align-items: center; }
+.bar2 .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.bar2 .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.bar2 .tr u { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ink); }
+@media (max-width: 520px) { .bar2 > div { grid-template-columns: 110px minmax(0, 1fr) 56px; } }
+
+details.grp { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 10px; }
+details.grp > summary { cursor: pointer; font: 600 12px var(--font-display); font-stretch: 90%; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); list-style: none; display: flex; justify-content: space-between; padding: 4px 0 10px; }
+details.grp > summary::after { content: '+'; font-weight: 700; }
+details.grp[open] > summary::after { content: '−'; }
+details.grp > summary::-webkit-details-marker { display: none; }
+.swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1px solid #0003; }
+.vb { display: grid; gap: 8px; margin: 6px 0 0; font: 500 13px var(--font-mono); }
+.vb > div { display: grid; grid-template-columns: 190px minmax(0, 1fr) 62px; gap: 8px; align-items: center; }
+.vb .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.vb .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.vb > div.tot { padding-top: 8px; border-top: 1px solid var(--line); font-weight: 600; }
+@media (max-width: 560px) { .vb > div { grid-template-columns: 120px minmax(0, 1fr) 54px; font-size: 12px; } }
+.mdl { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 0 0 10px; }
+.mdl .field { margin: 0; flex: 1 1 220px; }
+.phgrid.pg2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 700px) { .phgrid.pg2 { grid-template-columns: minmax(0, 1fr); } }
+
+.stages { margin: 0 0 16px; }
+.dsteps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.dstep { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: start; }
+.dn { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--disc); color: #fff; font: 700 13px var(--font-body); margin-top: 2px; }
+.dstep p { margin: 0 0 4px; }
+.dstep .eqline { text-align: left; margin: 6px 0 0; font-size: 13.5px; }
+.live { color: var(--disc); font-weight: 600; }
+.ok { color: var(--ok); font-weight: 600; }
+.predict { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.predict input { width: 110px; font: 500 14px/1.2 var(--font-mono); padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.sgn { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 8px 0 0; font-size: 13px; color: var(--ink-2); }
+.sgn b { color: var(--ink); }
+
+.brow { display: grid; grid-template-columns: 22px 1fr; gap: 6px 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.brow:first-child { border-top: 0; }
+.dotb { width: 18px; height: 18px; border-radius: 50%; display: inline-block; box-shadow: 0 0 8px currentColor; }
+.brow .num { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.brow .num input[type=text] { width: 86px; }
+.brow .rm { margin-left: auto; min-width: 32px; padding: 2px 8px; }
+.brow .slider { grid-column: 1 / -1; }
+.cvwrap canvas { touch-action: none; cursor: grab; }
+table.mini { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.mini th, table.mini td { padding: 6px 8px; border-top: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.mini th:first-child, table.mini td:first-child { text-align: left; }
+table.mini th { font: 600 11.5px var(--font-body); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); border-top: 0; }
+table.mini.lc th { text-transform: none; letter-spacing: 0; font-size: 12px; }
+table.mini td.mono { font-family: var(--font-mono); }
+.tw { overflow-x: auto; }
+.subh { margin: 14px 0 6px; font: 600 12px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.subh:first-child { margin-top: 0; }
+.gtools { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 10px; }
+.gtools .mseg { width: auto; flex: 1 1 260px; }
+.gtools select { width: auto; min-width: 110px; }
+.tmrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin: 6px 0 0; font-size: 14px; }
+.tmrow input { width: 80px; font: 500 14px var(--font-mono); padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.pre { margin: 0 0 14px; }
+@media (max-width: 560px) { table.mini { font-size: 11.5px; } table.mini th, table.mini td { padding: 5px 4px; white-space: normal; } }
+
+.cs { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line); padding: 0; cursor: pointer; position: relative; box-shadow: inset 0 -4px 6px rgba(0,0,0,.28), inset 0 3px 4px rgba(255,255,255,.35); }
+.cs[aria-pressed="true"] { border-color: var(--ink); outline: 2px solid var(--disc); outline-offset: 1px; }
+.cs:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.cs.nonec { background: repeating-linear-gradient(45deg, transparent 0 4px, var(--line) 4px 5px); box-shadow: none; }
+.bandrow { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 6px 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.bandrow:first-child { border-top: 0; }
+.bandrow > b { font-size: 13px; font-weight: 600; }
+.bandrow > b small { display: block; font: 500 11.5px var(--font-mono); color: var(--ink-2); }
+.swlist { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 560px) { .bandrow { grid-template-columns: minmax(0, 1fr); } }
+.inrow { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; margin: 0 0 12px; }
+.inrow .field { margin: 0; flex: 1 1 150px; }
+.inrow input[type=text] { width: 100%; font: 500 15px/1.2 var(--font-mono); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.bigval { font: 700 clamp(26px, 5vw, 38px)/1.1 var(--font-display); font-stretch: 85%; letter-spacing: -0.01em; }
+.bigval small { font: 500 clamp(14px, 2.4vw, 18px) var(--font-mono); color: var(--ink-2); margin-left: 8px; }
+.resrow { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: baseline; margin: 12px 0 4px; }
+.good { color: var(--ok); font-weight: 600; } .bad { color: var(--vr); font-weight: 600; }
+.stage svg text { font-family: var(--font-mono); }
+.stage > svg { max-width: 900px; margin: 0 auto; }
+.stage .key { color: #c6d6dd; }
+.explain:empty { display: none; }
+.kv.txt { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+.kv.txt > div { flex-direction: column; align-items: flex-start; gap: 2px; }
+.kv.txt dd { text-align: left; font: 400 14px/1.4 var(--font-body); }
+#btab th:nth-child(2), #btab td:nth-child(2), #btab th:nth-child(3), #btab td:nth-child(3) { text-align: left; }
+.key { margin: 10px 14px 12px; padding-left: 22px; font-size: 13.5px; color: var(--ink-2); } .key li { margin: 2px 0; } .key li::marker { color: var(--disc); font-weight: 700; }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); }
+
+.ctls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 10px 22px; margin: 0 0 10px; }
+.three { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 10px; margin: 10px 0; }
+.three > div { padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }
+.three small { display: block; font: 600 11px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.three b { display: block; font: 600 17px var(--font-display); font-stretch: 90%; margin-top: 2px; }
+.three i { display: block; font-style: normal; font-size: 12.5px; color: var(--ink-2); margin-top: 2px; }
+.sky { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: manipulation; }
+.tgl { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.cvwrap.scrollx { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.stage + .stage { margin-top: 10px; }
+.scrollnote { display: none; margin: 6px 0 0; }
+.tw { overflow-x: auto; }
+@media (max-width: 760px) {
+  #cv1 { width: 760px; max-width: none; }
+  #cv2, #cv3, #cv4, #cv5a, #cv5b, #cv6, #cv7, #cv8 { width: 720px; max-width: none; }
+  .scrollnote { display: block; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="simulate" class="at-sec" style="margin-top:0">
+  <header class="top">
+    <p class="kicker">Electricity and Electronics · Speaker, buzzer and crystal</p>
+    <h1>Speaker, buzzer and crystal</h1>
+    <p class="lede">Three parts that turn electricity into motion, or motion into electricity, and all three are mechanical resonators in disguise. The loudspeaker is a coil in a magnet pushing a cone that hangs on a spring; the piezo buzzer is a ceramic disc that bends when a voltage is put across it; and the quartz crystal is the same idea cut so finely that it keeps time for a watch. Here you can watch the cone move, read the impedance curve, put the driver in a box, split the sound between two units, make a buzzer click and ring, pull a crystal’s frequency with a few picofarads, and see why a watch gains or loses seconds.</p>
+  </header>
+
+  <div class="stack" style="margin-top:16px">
+
+    <section class="panel" aria-labelledby="h-1">
+      <div class="ph"><h2 id="h-1" class="eyebrow">1 · The moving-coil loudspeaker</h2></div>
+      <div class="ctls" id="k1sl"></div>
+      <div class="gtools"><button type="button" class="btn primary" id="k1play">Pause</button></div>
+      <div class="three" id="k1big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv1" aria-label="Cross-section of a loudspeaker with graphs of the current, the force and the displacement of the cone"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <p class="explain">The coil sits in a gap where the magnet’s field points straight out from the centre pole (green arrows). A current in the coil crosses that field, so each piece of the wire feels a force, and all the pieces push the same way along the axis: the total force is <b>F = B l I</b>, written <b>BL × I</b> because B l is one number for the whole winding. Yellow marks show the direction of the current in the two sides of the coil. The coil is glued to a cone that is held by two springs, the <b>surround</b> and the <b>spider</b>, so the cone is a mass on a spring with some friction. Slide the frequency across the resonance. Well <b>below</b> it the cone simply follows the force and its travel is the same at every frequency (the spring decides). <b>At</b> resonance the travel is largest and the cone is a quarter of a cycle behind the force. Well <b>above</b> it the travel falls as 1 ÷ f² and the cone moves opposite to the force (the mass decides). Raise the voltage: the cone passes the ±5 mm that I have taken as this driver’s clean range (an illustrative figure, not a datasheet value) and the red lines are crossed. The driver is a made-up but typical 6.5-inch woofer: the values are in panel 2.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-2">
+      <div class="ph"><h2 id="h-2" class="eyebrow">2 · The impedance curve and the numbers of the driver</h2></div>
+      <div class="gtools"><div class="mseg" id="k2pre" role="group" aria-label="Example drivers" style="flex:1 1 420px"></div></div>
+      <div class="ctls" id="k2sl"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv2" aria-label="Impedance of the loudspeaker against frequency on a logarithmic axis"></canvas></div></div>
+      <p class="hint scrollnote">The chart is wide: slide it sideways.</p>
+      <dl class="kv" id="kv2"></dl>
+      <p class="explain">The meter on the speaker terminals does not read a constant number. Held still, the coil is a resistor Re with a little inductance Le, so its impedance (dashed) rises slowly with frequency. But when the cone moves, the coil moves through the field and makes its own voltage, the <b>back e.m.f.</b> BL × v, which opposes the current. Near the mechanical resonance the cone moves a lot, the back e.m.f. is large, and the current is small: the impedance <b>peaks</b> at Re + BL² ÷ Rms. This is the same fact seen from the electrical side. The six numbers on the sliders (and the area of the cone) give the quantities that speaker designers read from a data sheet: the resonance <b>fs</b>, the quality factors <b>Qms</b> (losses in the suspension) and <b>Qes</b> (losses to the electrical side, by back e.m.f.), their combination <b>Qts</b>, the volume of air <b>Vas</b> that is as stiff as the suspension, and the efficiency. Choose the heavy cone: the resonance falls by a factor √2. Choose the stiffer suspension: it rises.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-3">
+      <div class="ph"><h2 id="h-3" class="eyebrow">3 · The driver in a closed box</h2></div>
+      <div class="ctls" id="k3sl"></div>
+      <div class="gtools"><button type="button" class="btn" id="k3inf" aria-pressed="false">No box (infinite baffle)</button></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv3" aria-label="Sound level against frequency for the driver in a closed box"></canvas></div></div>
+      <p class="hint scrollnote">The chart is wide: slide it sideways.</p>
+      <dl class="kv" id="kv3"></dl>
+      <p class="explain">A cone with no box has a problem: its back wave goes round the edge and cancels its front wave at low frequency. A sealed box stops that. It also adds a spring: the air in the box is squeezed by the cone. A small box is a stiff spring, so the resonance goes up and so does the total Q; a large box changes little. The low end of the response then follows a second-order high-pass curve with the new resonance <b>fc</b> and the new <b>Qtc</b>. Qtc = 0.707 gives the flattest curve; a higher Q gives a bump and a lower Q a slower fall, but a smaller box always pushes the cut-off up. The curve is the on-axis level for 1 watt at 1 metre when the cone acts as a piston, so it holds from the low end up to the frequencies where the cone starts to beam and Le matters. Level in the passband: 112.02 dB + 10 log η0 (the 112.02 dB is for a 100 % efficient source radiating into half-space; the figure is as quoted by Wikipedia’s article on the Thiele/Small parameters).</p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-4">
+      <div class="ph"><h2 id="h-4" class="eyebrow">4 · Two units and a crossover</h2></div>
+      <div class="ctls" id="k4sl"></div>
+      <div class="gtools"><div class="mseg" id="k4ord" role="group" aria-label="Order of the crossover" style="flex:1 1 520px"></div></div>
+      <div class="gtools"><div class="mseg" id="k4r" role="group" aria-label="Impedance of the units" style="flex:0 1 180px"></div><button type="button" class="btn" id="k4inv" aria-pressed="false">Reverse the tweeter’s connections</button></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv4" aria-label="Responses of the low-pass and high-pass filters of a crossover and their sum"></canvas></div></div>
+      <p class="hint scrollnote">The chart is wide: slide it sideways.</p>
+      <dl class="kv" id="kv4"></dl>
+      <p class="explain">No single cone is good at all frequencies: a big cone cannot move quickly enough for the highs, and a small one cannot move enough air for the lows. So the signal is shared. A capacitor in series with the tweeter blocks low frequencies (its reactance 1 ÷ ωC is large there); an inductor in series with the woofer blocks high frequencies (ωL is large there). The two parts are the same size, C = 1 ÷ (2π fc R) and L = R ÷ (2π fc), in the first-order circuit. In the second-order circuits a second part is added to each branch and the same two values come out in the form L = R ÷ (Q ωc) and C = Q ωc⁻¹ ÷ R, where Q is 0.707 for a Butterworth filter and 0.5 for Linkwitz–Riley. Look at the white dashed sum. The first-order pair adds up flat. The second-order Butterworth pair has a <b>deep null</b> at fc because the two outputs are 180° apart there; reverse the tweeter’s connections and the null becomes a 3 dB bump. The second-order Linkwitz–Riley pair is the one that becomes exactly flat when the tweeter is reversed. The curves treat each unit as a pure resistor, which a real unit is not: its impedance rises with frequency (Le) and peaks at its resonance, so a real crossover has to allow for that.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-5">
+      <div class="ph"><h2 id="h-5" class="eyebrow">5 · The piezo buzzer: its resonance, its square-wave drive, and the click on DC</h2></div>
+      <div class="ctls" id="k5sl"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv5a" aria-label="Motion of the buzzer diaphragm against the drive frequency"></canvas></div></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv5b" aria-label="The ringing of the diaphragm after a voltage step"></canvas></div></div>
+      <p class="hint scrollnote">The charts are wide: slide them sideways.</p>
+      <dl class="kv" id="kv5"></dl>
+      <p class="explain">A piezo buzzer is a thin ceramic disc stuck to a brass plate. Put a voltage across the disc and it changes its size a little; the plate bends; and the whole thing is a diaphragm that, like the speaker’s cone, has a mass, a stiffness and some losses, so it has a resonance. The standard way to draw such a part is the <b>Butterworth–Van Dyke circuit</b>: a capacitor C0 (the disc as a capacitor, 15 nF here) in parallel with a series branch L1, C1, R1 that stands for the motion. The current in that branch is the speed of the diaphragm. Its peak is at the <b>series resonance</b> fs; it is as narrow as the quality factor Q allows (width fs ÷ Q). A <b>passive</b> buzzer has no oscillator and needs a signal: a square wave gives its loudest sound when its frequency is fs, but also, more quietly, at fs ÷ 3 and fs ÷ 5, because a square wave contains odd harmonics (amplitudes 1, ⅓, ⅕ of the fundamental) and one of them then lands on the peak. An <b>active</b> buzzer has the oscillator inside and gives a fixed tone from a DC supply. Connect a passive one to a battery and you hear a <b>click</b>: the step excites the resonance, which rings and dies away in about Q ÷ π cycles. The values of C0, the ratio C1 ÷ C0 and Q are typical ones that I chose (illustrative, not from a datasheet); the shape of the curves does not depend on that.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-6">
+      <div class="ph"><h2 id="h-6" class="eyebrow">6 · The quartz crystal and its load capacitor</h2></div>
+      <div class="gtools"><div class="mseg" id="k6kind" role="group" aria-label="Which crystal" style="flex:1 1 520px"></div></div>
+      <div class="ctls" id="k6sl"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv6" aria-label="Impedance of the quartz crystal near its resonance"></canvas></div></div>
+      <p class="hint scrollnote">The chart is wide: slide it sideways.</p>
+      <dl class="kv" id="kv6"></dl>
+      <p class="explain">A slice of quartz is also a mass and a spring, but a very good one: a quality factor of tens of thousands (hundreds of thousands for a good large crystal) where the buzzer’s is 10 or so. The curve above is the same Butterworth–Van Dyke circuit, now with tiny motional parts: for the 32.768 kHz watch crystal C1 is only 6.3 femtofarads and L1 is thousands of henries (neither is a real coil or a real capacitor: they stand for the mass and the spring). The impedance dips to R1 at the <b>series resonance</b> fs and rises to a very large value at the <b>parallel resonance</b> fp, only 74 Hz above it. Between them (shaded) the crystal behaves like an <b>inductor</b>, and that is where an oscillator circuit uses it: the crystal in series with the capacitors of the circuit forms a resonance whose frequency lies inside this narrow band. So a load capacitance CL <b>pulls</b> the frequency by about fs × C1 ÷ (2 (C0 + CL)), and the further the oscillator’s capacitance is from the one the maker specified, the further the clock is from its nominal frequency. Moving CL by one picofarad changes the frequency by about 45 parts per million for this crystal. The data are those of one maker’s 32.768 kHz tuning-fork crystal (C0 = 1.4 pF, C1 = 6.3 fF, R1 = 40 kΩ typical, for the load capacitances listed by the maker; the load of 7 pF, one of those listed, is used here); the 8 MHz crystal’s values are typical ones, from memory.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-7">
+      <div class="ph"><h2 id="h-7" class="eyebrow">7 · Why a watch gains and loses seconds</h2></div>
+      <div class="ctls" id="k7sl"></div>
+      <div class="three" id="k7big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv7" aria-label="Frequency error of a tuning-fork crystal against temperature"></canvas></div></div>
+      <p class="hint scrollnote">The chart is wide: slide it sideways.</p>
+      <p class="explain">A tuning-fork crystal is cut so that its frequency is highest near room temperature and falls on both sides as a parabola, f = f0 [1 − 0.035 × 10⁻⁶ (T − 25)²]. At 0 °C and at 50 °C the crystal runs 22 ppm slow; at −40 °C it is 148 ppm slow and at 85 °C 126 ppm. A ppm is a part in a million, and a day has 86,400 seconds, so each ppm is 0.0864 s a day: a watch that is worn on the wrist stays near 30 °C and loses almost nothing from this, and one that is left in a freezer or a car in the sun loses seconds a day. The second line, dashed, is the load-capacitance error: an extra picofarad in the circuit moves the whole curve down. Slide both and read the clock error. The coefficient and the turnover temperature are the maker’s (−0.035 ppm per °C² and 25 ± 5 °C).</p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-8">
+      <div class="ph"><h2 id="h-8" class="eyebrow">8 · Where it all comes from: the piezoelectric effect</h2></div>
+      <div class="gtools"><div class="mseg" id="k8mat" role="group" aria-label="Material" style="flex:1 1 560px"></div></div>
+      <div class="ctls" id="k8sl"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv8" aria-label="A piezoelectric plate under force with the voltage it produces"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv8"></dl>
+      <p class="explain">In a piezoelectric material a stress makes charge appear on the faces, and the other way round a voltage changes the size. The charge is proportional to the force: <b>Q = d F</b>, with d the piezoelectric coefficient in coulombs per newton (pC/N). The voltage is that charge divided by the capacitance of the plate, so it also depends on the shape: <b>V = d F t ÷ (ε0 εr A)</b>. A material with a big d (the ceramics) gives much more charge for the same force; but quartz has a low permittivity, so its voltage per newton is bigger. A gas lighter or a gas-grill igniter uses this: a hammer strikes the crystal and the voltage is enough to spark across a few millimetres. The coefficients and permittivities are typical values from memory (quartz d ≈ 2.3 pC/N, εr ≈ 4.5; the ceramics d ≈ 190 to 300 pC/N, εr ≈ 1700), and the plate sizes are illustrative.</p>
+    </section>
+
+  </div>
+</section>
+
+
+<section id="theory" class="at-sec">
+  <div class="at-sec-h"><h2>Theory</h2><span>The force on a coil and the cone it moves, the impedance curve, the closed box, the crossover, the piezoelectric effect, the buzzer, the crystal and the clock</span></div>
+  <div class="panel theory"><div class="col">
+    <div class="callout" style="margin-top:0"><b>How to read this section.</b> The three parts of the title look different but follow one pattern: a mass, a spring and some friction, driven by a force that is produced electrically. Sections 1 to 5 do it for the loudspeaker, Section 6 for the crossover that shares the signal between two of them, Sections 7 and 8 for the piezoelectric buzzer, and Sections 9 and 10 for the quartz crystal and the clock it keeps. <b>Sources.</b> The values of the 32.768 kHz crystal (C0, C1, R1, the temperature coefficient and the turnover temperature) are from one maker’s data sheet (Micro Crystal CM8V-T1A); the equations for the crystal’s resonances and its frequency pulling are from Microchip’s online documentation; the figures for buzzers are from the notes of American Piezo and of DeepBlueMbedded; the loudspeaker names and the 112.02 dB figure are from the Wikipedia article on the Thiele/Small parameters. I read all of these through web summaries, which did not give some of the equations. The numbers of the driver on the page (Re, Le, BL, Mms, Cms, Rms, the area) are <b>made up</b> to be typical of a 6.5-inch woofer, and the values of the buzzer disc are chosen the same way; they are not from a data sheet. A fact marked <b>from memory</b> was not checked against a source in this session.</div>
+
+    <h3>1. The force on the coil: a motor with a very short stroke</h3>
+    <p>A straight piece of wire of length l carrying a current I across a magnetic field B, at right angles, feels a force <b>F = B l I</b>. A loudspeaker’s voice coil is a winding of wire in a gap where the field is radial, everywhere at right angles to the wire, so every turn is pushed along the axis, and the force on the whole winding is F = B l I with l the total length of wire in the field. Because B l is a property of the motor and not of the signal, it is given one name, the <b>force factor BL</b> (symbol BL, in tesla metres or newtons per ampere). For the driver of the page, BL = 8 T m: one ampere gives 8 N. A current that reverses makes a force that reverses, so an alternating current makes the coil, and the cone that it holds, move to and fro. This is the d.c. motor of the previous module with a stroke of millimetres instead of a turn.</p>
+    <p>The same geometry works the other way. If the coil moves with speed v, the wire cuts the field and an e.m.f. <b>e = BL × v</b> appears along it. This <b>back e.m.f.</b> is the reason the speaker’s electrical behaviour is not that of a resistor (Section 3), and it is also why the same coil, pushed by the air, makes a microphone.</p>
+
+    <h3>2. The cone is a mass on a spring</h3>
+    <p>The cone, the dust cap and the coil move together. Their mass, with the mass of the air they carry along, is <b>Mms</b>. The two corrugated rings, the <b>surround</b> at the rim and the <b>spider</b> at the neck, hold the cone in place and bring it back like a spring: its softness is the <b>compliance Cms</b> (metres per newton; the stiffness is 1 ÷ Cms). They also lose energy, which, together with the energy sent away as sound, is a friction force proportional to speed, with a coefficient <b>Rms</b> (kg/s). Newton’s second law for the cone is</p>
+    <div class="eq"><b>Mms ẍ + Rms ẋ + x ÷ Cms = BL × I</b></div>
+    <p>This is the equation of a driven damped oscillator, the same as that of the series LCR circuit with the mass in the place of the inductance and the spring’s stiffness in the place of 1 ÷ C. The natural frequency is the <b>resonance</b></p>
+    <div class="eq"><b>f<sub>s</sub> = 1 ÷ (2π √(Mms Cms))</b></div>
+    <p>and the sharpness of the resonance, in the absence of any electrical damping, is the mechanical quality factor <b>Qms = 2π f<sub>s</sub> Mms ÷ Rms</b>. For the driver of the page, f<sub>s</sub> = 1 ÷ (2π √(0.022 × 0.0007)) = <b>40.6 Hz</b> and Qms = 2π × 40.56 × 0.022 ÷ 1.5 = 3.74. Drive the cone with a force of constant size and three regions appear, which you can see in panel 1:</p>
+    <ul>
+      <li><b>Well below f<sub>s</sub>: the spring controls.</b> The cone moves in step with the force and its travel is x = F × Cms, the same at every frequency. At 10 Hz and 2.83 V the page finds 3.5 mm (and a coil current of 0.6 A, because the back e.m.f. is still small).</li>
+      <li><b>At f<sub>s</sub>: the friction controls.</b> The velocity is F ÷ Rms and the cone is a quarter of a cycle behind the force. The travel is 1.7 mm at 40.6 Hz, but the current is only 83 mA because now the back e.m.f. is large.</li>
+      <li><b>Well above f<sub>s</sub>: the mass controls.</b> The cone moves opposite to the force and its travel falls as x = F ÷ (ω² Mms), that is, as 1 ÷ f²: 0.53 mm at 100 Hz, 0.071 mm at 300 Hz, 0.005 mm at 1 kHz. What matters for sound is the acceleration, not the travel (a small piston radiates a pressure proportional to its acceleration), and that is what stays level in this region, which is why the response of a speaker is flat above the resonance.</li>
+    </ul>
+    <p>A cone cannot move without limit: the suspension becomes stiffer when it is stretched and the coil leaves the gap. The cone’s clean travel, called Xmax, is of the order of millimetres in a woofer; the ±5 mm in the page is an illustrative figure. Pass it and the sound is distorted. It is the low frequencies that ask for the largest travel for the same sound pressure (a lower pitch needs a larger travel by the 1 ÷ f² law).</p>
+
+    <h3>3. The electrical side and the impedance curve</h3>
+    <p>The coil is a resistance Re (6 Ω for an 8 Ω nominal driver; a driver nearly always measures a little less than its nominal value) in series with an inductance Le, a small one (0.7 mH). Kirchhoff’s law with the back e.m.f. is</p>
+    <div class="eq"><b>V = Re I + Le dI/dt + BL × v</b></div>
+    <p>and the force on the cone is BL × I. Put the two together with Section 2, for a sine wave, and the amplifier sees an impedance <b>Z = Re + jωLe + BL² ÷ Z<sub>m</sub></b>, where Z<sub>m</sub> = Rms + j(ω Mms − 1 ÷ ω Cms) is the mechanical impedance of the cone. At f<sub>s</sub> the reactive part of Z<sub>m</sub> is zero, Z<sub>m</sub> = Rms, and the motional term is largest:</p>
+    <div class="eq"><b>Z<sub>max</sub> = Re + BL² ÷ Rms</b> = 5.8 + 64 ÷ 1.5 = <b>48.5 Ω</b></div>
+    <p>This is panel 2: a peak of 48.5 Ω at 40.6 Hz, a trough of 5.8 Ω a little above it, and a slow rise at high frequency because of Le (at 20 kHz, ωLe = 88 Ω). The nominal “8 Ω” of the label is a rough figure for the trough, not the DC resistance and not the average. The amplifier sees something that varies from 6 Ω to 48 Ω, and a design that depends on a pure resistor, such as the crossover of Section 6, has to take the curve into account.</p>
+    <p>The electrical damping of the cone is the other face of the back e.m.f.: with the amplifier’s output as a short circuit, the current produced by the motion flows through Re and opposes it, with a force (BL)² ÷ Re × v. This is a friction with a coefficient BL² ÷ Re, and the quality factor that goes with it is the <b>electrical Q</b>, <b>Qes = 2π f<sub>s</sub> Mms Re ÷ BL²</b> = 0.508. The two dampings act together like two resistors, and the <b>total Q</b> is Qts = Qms Qes ÷ (Qms + Qes) = <b>0.447</b>. The electrical damping is the larger of the two here (Qes ≪ Qms), which is typical of a good woofer: the amplifier’s low output resistance is what controls the cone. A weak magnet (small BL) makes Qes large and the cone ring.</p>
+
+    <h3>4. The data-sheet numbers and the efficiency</h3>
+    <p>A manufacturer lists the quantities of Section 3 as the <b>Thiele–Small parameters</b>: f<sub>s</sub>, Re, Le, Qms, Qes, Qts, the area Sd of the cone, and the <b>equivalent volume Vas</b>: the volume of air that has the same stiffness as the suspension when pushed by a piston of area Sd. Since air in a closed volume V acts as a spring of compliance V ÷ (ρ c² Sd²), setting that equal to Cms gives</p>
+    <div class="eq"><b>Vas = ρ c² Sd² Cms</b> &nbsp;&nbsp; = 1.18 × 343² × 0.0133² × 0.0007 = 0.0172 m³ = <b>17.2 litres</b></div>
+    <p>Here ρ = 1.18 kg/m³ and c = 343 m/s are the density and the speed of sound in air at about 20 °C. The power that comes out as sound, as a fraction of the electrical power, in the middle of the passband, is the <b>reference efficiency</b></p>
+    <div class="eq"><b>η<sub>0</sub> = ρ BL² Sd² ÷ (2π c Re Mms²)</b> &nbsp;&nbsp; (the usual textbook form, from memory)</div>
+    <p>= 1.18 × 64 × 0.0133² ÷ (2π × 343 × 5.8 × 0.022²) = 0.00221, that is, <b>0.22 %</b>. A loudspeaker is a very inefficient machine: of every watt that goes in, 2.2 milliwatts leave as sound and the rest is heat in the coil. A source that is 100 % efficient and radiates into half of space gives, at 1 m for 1 W, 1 ÷ (2π) W/m², which is about 112 dB (the page uses the figure 112.02 dB of the Wikipedia article). Each tenfold loss of efficiency takes away 10 dB, so the <b>sensitivity</b> is 112.02 + 10 log<sub>10</sub> η<sub>0</sub> = 112.02 − 26.56 = <b>85.5 dB</b> for 1 W at 1 m. (A real woofer is usually between 85 and 95 dB: the efficient ones are the light-coned, strong-magnet ones.) Doubling the power adds 3 dB.</p>
+    <p>The efficiency has a reason to be small. A big, heavy cone (Mms) and a weak magnet (BL) lower it; the formula has Mms squared in the denominator and BL squared on top. A low f<sub>s</sub> needs a large Mms Cms, and the efficiency then goes as f<sub>s</sub>³ × Vas ÷ Qes: you can have two of the three, a low bass, a small box or a high efficiency, but not all three. This is the trade-off that every speaker designer faces.</p>
+
+    <h3>5. The closed box</h3>
+    <p>A bare cone radiates the same pressure from both faces but with opposite signs, and at low frequency, when the wavelength is much greater than the cone, the two waves cancel at the edge. Mounting the driver in a sealed box stops the back wave. The air in the box is then compressed by the cone and acts as a <b>spring in parallel with the suspension</b>, whose compliance is Vb ÷ (ρ c² Sd²), where Vb is the volume of the box. Its stiffness, as a fraction of the suspension’s, is Vas ÷ Vb. So the resonance of the driver in the box goes up, and so does the total Q, by the same factor:</p>
+    <div class="eq"><b>f<sub>c</sub> = f<sub>s</sub> √(1 + Vas ÷ Vb)</b> &nbsp;&nbsp; <b>Qtc = Qts √(1 + Vas ÷ Vb)</b></div>
+    <p>For the page’s driver in a 30 litre box: Vas ÷ Vb = 0.573, √1.573 = 1.254, so f<sub>c</sub> = 40.56 × 1.254 = <b>50.9 Hz</b> and Qtc = 0.447 × 1.254 = <b>0.561</b>. Above f<sub>c</sub> the sound level is level (85.5 dB); below it falls with the response of a second-order high-pass filter, |H| = x² ÷ √((1 − x²)² + x² ÷ Qtc²) with x = f ÷ f<sub>c</sub>, that is, at 12 dB per octave far below the resonance (panel 3). The frequency at which the level is 3 dB down is, for Qtc ≤ 1,</p>
+    <div class="eq"><b>f<sub>3</sub> = f<sub>c</sub> √{ [ (1/Qtc² − 2) + √((1/Qtc² − 2)² + 4) ] ÷ 2 }</b></div>
+    <p>and for the 30 litre box that gives f<sub>3</sub> = 67.3 Hz. At Qtc = 0.707 (a “maximally flat” alignment) the square root is 1 and f<sub>3</sub> = f<sub>c</sub>; a higher Qtc makes a bump of 20 log (Qtc² ÷ √(Qtc² − ¼)) dB above the passband and f<sub>3</sub> lower than f<sub>c</sub>; a lower one makes the fall begin earlier and f<sub>3</sub> higher than f<sub>c</sub>. Note what a small box does: the 10 litre box gives f<sub>c</sub> = 66.9 Hz and f<sub>3</sub> = 64.2 Hz, so shrinking the box raises the lowest note. In terms of money and space, a smaller box costs bass.</p>
+
+    <h3>6. The crossover</h3>
+    <p>For the highs a small, light cone is needed (a tweeter); for the lows a large one (a woofer). Each must be kept from the frequencies it cannot handle: the tweeter would be driven past its limit by a bass note, and the woofer’s output would become uneven and beam at high frequencies. A <b>crossover</b> filter divides the signal. The simplest is a capacitor in series with the tweeter (its reactance 1 ÷ ωC is large at low frequency) and an inductor in series with the woofer (its reactance ωL is large at high frequency). If each unit is treated as a resistor R, the first-order filters have the transfer functions 1 ÷ (1 + jx) for the woofer and jx ÷ (1 + jx) for the tweeter, x = f ÷ f<sub>c</sub>, and each is 3 dB down at f<sub>c</sub> = 1 ÷ (2π R C) = R ÷ (2π L). So</p>
+    <div class="eq"><b>C = 1 ÷ (2π f<sub>c</sub> R)</b> &nbsp;&nbsp; <b>L = R ÷ (2π f<sub>c</sub>)</b> &nbsp;&nbsp; (first order)</div>
+    <p>For f<sub>c</sub> = 2.5 kHz and R = 8 Ω: C = 1 ÷ (2π × 2500 × 8) = <b>7.96 µF</b> and L = 8 ÷ (2π × 2500) = <b>0.509 mH</b>. The first-order filter falls only 6 dB per octave, so the woofer still sends too much high-frequency sound and the tweeter too much low-frequency sound near the crossover frequency. A <b>second-order</b> filter adds a shunt capacitor across the woofer and a shunt inductor across the tweeter, and falls at 12 dB per octave. Its transfer functions are 1 ÷ (1 − x² + jx ÷ Q) for the woofer and −x² ÷ (1 − x² + jx ÷ Q) for the tweeter, and the parts are, for both,</p>
+    <div class="eq"><b>C = Q ÷ (ω<sub>c</sub> R)</b> &nbsp;&nbsp; <b>L = R ÷ (Q ω<sub>c</sub>)</b> &nbsp;&nbsp; (second order; ω<sub>c</sub> = 2π f<sub>c</sub>)</div>
+    <p>with Q = 1 ÷ √2 = 0.707 for the Butterworth filter and Q = 0.5 for the Linkwitz–Riley filter. For 2.5 kHz and 8 Ω: Butterworth C = 5.63 µF, L = 0.720 mH; Linkwitz–Riley C = 3.98 µF, L = 1.019 mH. Each filter of the Butterworth kind is 3 dB down at f<sub>c</sub>, each of the Linkwitz–Riley kind 6 dB down. What matters is the sum. For the first-order filters the two outputs add to exactly 1 at all frequencies. For the second-order pair the outputs are in <b>phase opposition</b> at f<sub>c</sub> (their numerators are +1 and −x²): the sum is (1 − x²) ÷ (1 − x² + jx ÷ Q), which is <b>zero</b> at f<sub>c</sub>. Reversing the tweeter changes the numerator to 1 + x²: the Butterworth sum is then 2Q = 1.41, a bump of 3 dB at f<sub>c</sub>; the Linkwitz–Riley sum is 1 at all frequencies, a perfectly flat sum. This is why Linkwitz–Riley crossovers come with one of the two units connected in reverse. All this treats the units as pure resistors. A real unit has Le (its impedance rises) and its resonance, so a real crossover is designed from the measured impedance, and the sound from two units at different distances adds with a path difference that the page does not show.</p>
+
+    <h3>7. The piezoelectric effect</h3>
+    <p>Some crystals and ceramics have no centre of symmetry in their atomic arrangement: a stress moves the positive and negative charges relative to one another and so makes an electric polarisation. This is the <b>direct piezoelectric effect</b>: a charge Q appears on the faces of a plate, proportional to the force,</p>
+    <div class="eq"><b>Q = d F</b> &nbsp;&nbsp; <b>V = Q ÷ C = d F t ÷ (ε<sub>0</sub> ε<sub>r</sub> A)</b></div>
+    <p>where d is the piezoelectric charge coefficient (C/N, usually given in pC/N), t the thickness, A the area and ε<sub>r</sub> the relative permittivity. The plate is a capacitor C = ε<sub>0</sub> ε<sub>r</sub> A ÷ t, and the voltage is the charge over C. The <b>converse effect</b> is the same coefficient the other way: a voltage V across the thickness changes it by d V (so a change of 2.3 pm per volt for quartz, 300 pm per volt for a PZT ceramic, for these typical values) and, because the plate is thin, a stack or a bending plate is used to get a larger motion. Typical values (<b>from memory</b>): quartz d ≈ 2.3 pC/N, ε<sub>r</sub> ≈ 4.5; barium titanate d<sub>33</sub> ≈ 190 pC/N and lead zirconate titanate (PZT) d<sub>33</sub> ≈ 300 pC/N, with ε<sub>r</sub> about 1700 for both. A ceramic gives more than a hundred times more <em>charge</em> for the same force, but its permittivity is also large, so its <em>voltage</em> is less: the ratio g = d ÷ (ε<sub>0</sub> ε<sub>r</sub>) (the voltage coefficient) is 58 × 10⁻³ V m/N for quartz against 20 × 10⁻³ for PZT with these values. Worked example, as on the page: a plate of 10 mm² and 3 mm squeezed by 100 N. Quartz: Q = 230 pC, C = 0.133 pF, V = <b>1.73 kV</b>. PZT: Q = 30 nC, C = 50 pF, V = <b>0.60 kV</b>. Air breaks down at about 3 kV per millimetre (<b>from memory</b>), so 1.7 kV can jump a gap of about 0.6 mm: this is how a gas lighter makes its spark. The energy ½ Q V is tiny (0.2 µJ for quartz), but a spark needs very little.</p>
+
+    <h3>8. The buzzer</h3>
+    <p>There are two kinds. A <b>piezo buzzer</b> is a thin disc of piezoelectric ceramic bonded to a brass or steel plate. A voltage across the disc changes its diameter; because the plate does not, the pair bends, and the whole is a diaphragm that, like the cone, has a mass, a stiffness and a resonance, in the kHz range. A <b>magnetic buzzer</b> has a coil under a thin steel diaphragm; a current in the coil attracts the steel, and the diaphragm vibrates. According to American Piezo’s note the two have operating voltages of about 3 to 250 V and under 30 mA (piezo) against 1.5 to 30 V and up to 100 mA or more (magnetic), and resonant frequencies of 2 to 6 kHz and 1 to 3 kHz, with the piezo type generally louder.</p>
+    <p>The electrical description of any such resonator is the <b>Butterworth–Van Dyke circuit</b> of the page. The disc is a capacitor C<sub>0</sub> (15 nF in the page, a value I chose), in parallel with a series branch of L<sub>1</sub>, C<sub>1</sub> and R<sub>1</sub> that stands for the motion: L<sub>1</sub> is the mass, C<sub>1</sub> the spring and R<sub>1</sub> the friction. The current in the branch is the speed of the diaphragm. It has a peak, the <b>series resonance</b>, at</p>
+    <div class="eq"><b>f<sub>s</sub> = 1 ÷ (2π √(L<sub>1</sub> C<sub>1</sub>))</b> &nbsp;&nbsp; <b>Q = 2π f<sub>s</sub> L<sub>1</sub> ÷ R<sub>1</sub></b> &nbsp;&nbsp; width of the peak ≈ f<sub>s</sub> ÷ Q</div>
+    <p>and the whole circuit has a second resonance, the <b>parallel resonance</b>, where the branch and C<sub>0</sub> exchange energy, at <b>f<sub>p</sub> = f<sub>s</sub> √(1 + C<sub>1</sub> ÷ C<sub>0</sub>)</b>. The size of C<sub>1</sub> ÷ C<sub>0</sub> says how well the disc turns electrical energy into motion. Here it is 0.06 and f<sub>p</sub> is 3 % above f<sub>s</sub> (2780 Hz for 2700 Hz). For f<sub>s</sub> = 2700 Hz and Q = 10, with C<sub>1</sub> = 0.9 nF: L<sub>1</sub> = 1 ÷ ((2π × 2700)² × 0.9 × 10⁻⁹) = 3.86 H and R<sub>1</sub> = 2π × 2700 × 3.86 ÷ 10 = 6.5 kΩ. Neither is a real coil or resistor.</p>
+    <p><b>Active and passive.</b> An <b>active</b> buzzer has the oscillator inside (and often the driving transistor): connect it to a d.c. supply of 3.3 to 12 V and it sounds a fixed tone, about 2.3 kHz in the data of one example (2300 ± 300 Hz). A <b>passive</b> buzzer has no oscillator, and the pitch is whatever the signal has: one data sheet quotes a resonance of 2048 Hz, a range of 50 Hz to 14 kHz and 85 dB at 10 cm for a 2048 Hz square wave (DeepBlueMbedded, quoting data sheets). A square wave of frequency f contains the odd harmonics f, 3f, 5f, … with amplitudes 1, ⅓, ⅕ times the fundamental. A passive buzzer driven at fs ÷ 3 is hit by its third harmonic at resonance, and it sounds more than at nearby frequencies: panel 5 shows it as a bump 9.5 dB below the main peak, because the harmonic has a third of the amplitude. And a battery on a passive buzzer gives only a <b>click</b>, because a step of voltage excites the resonance, which rings and decays with the time constant 2 L<sub>1</sub> ÷ R<sub>1</sub> = 2Q ÷ (2π f<sub>s</sub>) = Q ÷ (π f<sub>s</sub>): 1.2 ms for the disc of the page, which is 3.2 cycles. Do not keep a passive magnetic buzzer on d.c.: its coil is a low resistance and the current is large (DeepBlueMbedded suggests a current limit near 50 mA, or a 100 Ω resistor, for the test).</p>
+    <p>Two further facts about magnetic buzzers. The force of a magnet on a piece of steel does not depend on the direction of the current but on B², so a coil with <b>no permanent magnet</b> pulls on the diaphragm in both half-cycles and the diaphragm moves at twice the frequency of the current: the bias of a permanent magnet makes the force change sign with the current and so it follows the frequency (<b>from memory</b>). And a coil that is switched off suddenly makes a large voltage, V = L dI/dt: 100 mH with the current falling by 30 mA in 1 µs gives 3 kV (illustrative). A transistor that switches a coil must have a diode across the coil, which carries this current as it dies away.</p>
+
+    <h3>9. The quartz crystal</h3>
+    <p>Quartz is piezoelectric, and a slice cut at a chosen angle with two electrodes is a resonator with an extremely high Q. It is a mass on a spring of the finest kind: little internal friction, a very stable spring (it changes little with temperature along the right cuts), and a mass that does not change. The electrical description is the circuit of Section 8, with very different numbers. For the 32.768 kHz “watch crystal”, the data sheet of one maker (Micro Crystal CM8V-T1A, as read through a summary) gives C<sub>0</sub> = 1.4 pF, C<sub>1</sub> = 6.3 fF (6.3 × 10⁻¹⁵ F) and R<sub>1</sub> = 40 kΩ typical (50 kΩ at most), for a nominal frequency of 32.768 kHz at the load capacitance that is chosen from 4, 6, 7, 9 and 12.5 pF. From C<sub>1</sub> and the frequency follows the motional inductance, <b>L<sub>1</sub> = 1 ÷ ((2π f<sub>s</sub>)² C<sub>1</sub>) = 3747 H</b>: a huge inductance, with nothing wound anywhere (it is the mass of the vibrating tines). The quality factor is Q = 2π f<sub>s</sub> L<sub>1</sub> ÷ R<sub>1</sub> = <b>19,300</b> (the data sheet does not state one; it is computed). Crystals of this kind have Q of tens of thousands, and good large crystals have still more (<b>from memory</b>): compare 10 for the buzzer. The peak is only f<sub>s</sub> ÷ Q = 1.7 Hz wide.</p>
+    <p>The resonances are, as in Section 8 (Microchip documentation), <b>f<sub>s</sub> = 1 ÷ (2π √(L<sub>1</sub> C<sub>1</sub>))</b> and <b>f<sub>p</sub> = f<sub>s</sub> √(1 + C<sub>1</sub> ÷ C<sub>0</sub>) ≈ f<sub>s</sub> (1 + C<sub>1</sub> ÷ 2C<sub>0</sub>)</b>. The gap between them is tiny: f<sub>s</sub> C<sub>1</sub> ÷ (2 C<sub>0</sub>) = 32,756 × 6.3 ÷ 2800 = <b>74 Hz</b>, which is 2250 parts per million. Between f<sub>s</sub> and f<sub>p</sub> the crystal behaves like an <b>inductor</b>, and outside it like a capacitor. An oscillator (Pierce circuit, next section) uses the crystal as an inductor inside a resonant loop with two capacitors, and so the circuit oscillates between f<sub>s</sub> and f<sub>p</sub>. The oscillation frequency is that of the crystal in parallel with the <b>load capacitance C<sub>L</sub></b>, seen by the crystal:</p>
+    <div class="eq"><b>f<sub>L</sub> = f<sub>s</sub> √(1 + C<sub>1</sub> ÷ (C<sub>0</sub> + C<sub>L</sub>))</b> &nbsp;&nbsp; ≈ f<sub>s</sub> [1 + C<sub>1</sub> ÷ 2(C<sub>0</sub> + C<sub>L</sub>)] &nbsp;&nbsp; (the shift Δf in the Microchip documentation)</div>
+    <p>With C<sub>L</sub> = 0 this is f<sub>p</sub> and with large C<sub>L</sub> it tends to f<sub>s</sub>. The maker adjusts f<sub>s</sub> so that the crystal runs at exactly 32.768 kHz at the specified load: for C<sub>L</sub> = 7 pF the series resonance is 32,755.7 Hz and f<sub>L</sub> = 32,768 Hz. Change the load and the frequency changes by the <b>pulling sensitivity</b> (1 ÷ f) df ÷ dC<sub>L</sub> = −C<sub>1</sub> ÷ (2 (C<sub>0</sub> + C<sub>L</sub>)²) = <b>−44.6 ppm per pF</b> at 7 pF. At C<sub>L</sub> = 12.5 pF the same crystal runs at 32,763.1 Hz, 148 ppm slow. That is why the load capacitors of the circuit must match what the maker says. An 8 MHz crystal has C<sub>1</sub> near 20 fF and C<sub>0</sub> near 4 pF (typical, <b>from memory</b>), so f<sub>p</sub> − f<sub>s</sub> = 20 kHz and Q is over 30,000.</p>
+    <p>Two kinds of cut are common (<b>from memory</b>): the AT cut, a thin plate that vibrates in thickness shear at a frequency inversely proportional to its thickness (megahertz), and the tuning-fork cut, a small two-tine bar in a metal can, used for 32.768 kHz. 32,768 is 2<sup>15</sup>, so fifteen divisions by two (a chain of 15 flip-flops) give exactly one pulse per second.</p>
+
+    <h3>10. The oscillator and the clock</h3>
+    <p>A crystal oscillator needs a circuit to supply the energy that R<sub>1</sub> takes away. In the usual <b>Pierce oscillator</b> an inverter has the crystal between its output and its input, and a capacitor from each end to ground. The two capacitors, C<sub>a</sub> and C<sub>b</sub>, are in series as seen by the crystal, with the stray capacitance C<sub>stray</sub> of the board and the chip in parallel: <b>C<sub>L</sub> = C<sub>a</sub> C<sub>b</sub> ÷ (C<sub>a</sub> + C<sub>b</sub>) + C<sub>stray</sub></b> (<b>from memory</b>, the standard expression). With two 12 pF capacitors and 3 pF of stray, C<sub>L</sub> = 6 + 3 = 9 pF, which should be the load capacitance of the crystal.</p>
+    <p>The frequency error is expressed in <b>parts per million (ppm)</b>. A clock that counts the crystal’s cycles gains or loses 1 s for every 10<sup>6</sup> s at 1 ppm, so, since a day has 86,400 s,</p>
+    <div class="eq"><b>error in seconds per day = ppm × 0.0864</b></div>
+    <p>A tolerance of ±20 ppm (one of the grades of the data sheet) is ±1.7 s a day, or about ±53 s a month. There are three main sources of error. (1) <b>Load capacitance</b>: each picofarad of error is about 45 ppm for this crystal, or 3.9 s a day. (2) <b>Temperature</b>: the tuning-fork crystal is cut so that its frequency is greatest at a <b>turnover temperature</b> near 25 °C (25 ± 5 °C in the data sheet) and falls on either side as a parabola, <b>Δf ÷ f = −0.035 × 10⁻⁶ (T − T<sub>0</sub>)²</b> (the coefficient is −0.035 ppm per °C² ± 10 % in the data sheet, and the formula is the same shape as in the Microchip documentation). At 0 °C or 50 °C that is 22 ppm slow (1.9 s a day); at −40 °C, 148 ppm (12.8 s a day). Since the clock only ever loses, a watch worn at 30 °C hardly notices, but one in the cold does. (3) <b>Ageing</b>: the frequency drifts slowly, by up to ±3 ppm in the first year for this crystal. The simplest correction is to measure the clock and adjust the load capacitance or the count.</p>
+
+    <h3>11. Practical rules and common faults</h3>
+    <ul>
+      <li><b>Speaker.</b> A nominal 8 Ω driver has Re near 6 Ω: an amplifier rated for 8 Ω delivers more power into it than the label suggests. The limit is heat in the coil as well as the cone’s travel: a fuse or limiter that protects the tweeter must be set from the tweeter’s power rating, not the amplifier’s. Connect the two units of a crossover in the same polarity unless the design says to reverse one (Section 6).</li>
+      <li><b>Frequencies.</b> The sound level changes by 3 dB when the power is doubled and by 10 dB when it is multiplied by ten; the ear takes a 10 dB rise as about a doubling of loudness (<b>from memory</b>), which is why a speaker that is 3 dB more sensitive is like an amplifier twice as powerful.</li>
+      <li><b>Box.</b> A leak in a sealed box lowers the Q and ruins the bass. A bigger box lowers f<sub>c</sub> and Qtc, a smaller one raises them (Section 5).</li>
+      <li><b>Buzzer.</b> Test it first with a d.c. supply: a continuous tone means it is active, a click means it is passive (use the current limit given above). To play notes on a passive one, give it a square wave from a timer or a microcontroller pin, and a transistor if the pin cannot supply the current. Piezo ones need no diode (they are capacitors) but a magnetic one needs the diode across its coil.</li>
+      <li><b>Crystal.</b> Use the load capacitors that the maker gives (Section 10, with the stray capacitance of the board); keep the traces short; do not drive the crystal harder than its data sheet allows (an overdriven crystal ages and can break). A crystal that will not start is often too lightly loaded: the loop gain is too small, or R<sub>1</sub> is larger than the circuit expects.</li>
+    </ul>
+  </div></div>
+</section>
+
+
+<section id="formulae" class="at-sec">
+  <div class="at-sec-h"><h2>Formulae</h2><span>Everything from the theory, ready for use</span></div>
+  <div class="panel"><div class="col">
+    <div class="tw">
+      <table class="fsheet">
+        <thead><tr><th>Quantity</th><th>Formula</th></tr></thead>
+        <tbody>
+          <tr class="grp"><td colspan="2">Loudspeaker: force and motion</td></tr>
+          <tr><td>Force on the coil</td><td>F = B l I = BL × I</td></tr>
+          <tr><td>Back e.m.f.</td><td>e = BL × v</td></tr>
+          <tr><td>Equation of the cone</td><td>Mms ẍ + Rms ẋ + x ÷ Cms = BL × I</td></tr>
+          <tr><td>Resonance</td><td>f<sub>s</sub> = 1 ÷ (2π √(Mms Cms))</td></tr>
+          <tr><td>Mechanical Q</td><td>Qms = 2π f<sub>s</sub> Mms ÷ Rms</td></tr>
+          <tr><td>Travel below, at and above resonance</td><td>x ≈ F Cms; &nbsp; x = F ÷ (ω Rms); &nbsp; x ≈ F ÷ (ω² Mms)</td></tr>
+          <tr class="grp"><td colspan="2">Loudspeaker: electrical side</td></tr>
+          <tr><td>Circuit of the coil</td><td>V = Re I + Le dI/dt + BL × v</td></tr>
+          <tr><td>Impedance</td><td>Z = Re + jωLe + BL² ÷ Z<sub>m</sub>; &nbsp; Z<sub>m</sub> = Rms + j(ω Mms − 1 ÷ ω Cms)</td></tr>
+          <tr><td>Peak of the impedance</td><td>Z<sub>max</sub> = Re + BL² ÷ Rms</td></tr>
+          <tr><td>Electrical Q</td><td>Qes = 2π f<sub>s</sub> Mms Re ÷ BL²</td></tr>
+          <tr><td>Total Q</td><td>Qts = Qms Qes ÷ (Qms + Qes)</td></tr>
+          <tr><td>Equivalent volume</td><td>Vas = ρ c² Sd² Cms; &nbsp; ρ = 1.18 kg/m³, c = 343 m/s</td></tr>
+          <tr><td>Reference efficiency</td><td>η<sub>0</sub> = ρ BL² Sd² ÷ (2π c Re Mms²)</td></tr>
+          <tr><td>Sensitivity, 1 W at 1 m</td><td>112.02 dB + 10 log<sub>10</sub> η<sub>0</sub></td></tr>
+          <tr><td>Change of level with power</td><td>10 log<sub>10</sub> (P<sub>2</sub> ÷ P<sub>1</sub>) dB; &nbsp; ×2 is +3 dB, ×10 is +10 dB</td></tr>
+          <tr class="grp"><td colspan="2">Closed box</td></tr>
+          <tr><td>Resonance and Q in the box</td><td>f<sub>c</sub> = f<sub>s</sub> √(1 + Vas ÷ Vb); &nbsp; Qtc = Qts √(1 + Vas ÷ Vb)</td></tr>
+          <tr><td>Response</td><td>|H| = x² ÷ √((1 − x²)² + x² ÷ Qtc²); &nbsp; x = f ÷ f<sub>c</sub></td></tr>
+          <tr><td>The −3 dB frequency</td><td>f<sub>3</sub> = f<sub>c</sub> √{ [ (1/Qtc² − 2) + √((1/Qtc² − 2)² + 4) ] ÷ 2 }; &nbsp; = f<sub>c</sub> at Qtc = 0.707</td></tr>
+          <tr class="grp"><td colspan="2">Crossover (each unit treated as a resistor R)</td></tr>
+          <tr><td>First order</td><td>C = 1 ÷ (2π f<sub>c</sub> R); &nbsp; L = R ÷ (2π f<sub>c</sub>)</td></tr>
+          <tr><td>Second order</td><td>C = Q ÷ (ω<sub>c</sub> R); &nbsp; L = R ÷ (Q ω<sub>c</sub>); &nbsp; Q = 0.707 (Butterworth), 0.5 (Linkwitz–Riley)</td></tr>
+          <tr><td>Transfer functions (x = f ÷ f<sub>c</sub>)</td><td>low-pass 1 ÷ (1 − x² + jx ÷ Q); &nbsp; high-pass −x² ÷ (1 − x² + jx ÷ Q); &nbsp; first order: 1 ÷ (1 + jx), jx ÷ (1 + jx)</td></tr>
+          <tr class="grp"><td colspan="2">Piezoelectric effect and the buzzer</td></tr>
+          <tr><td>Charge, direct effect</td><td>Q = d F</td></tr>
+          <tr><td>Voltage across the plate</td><td>V = d F t ÷ (ε<sub>0</sub> ε<sub>r</sub> A); &nbsp; C = ε<sub>0</sub> ε<sub>r</sub> A ÷ t; &nbsp; ε<sub>0</sub> = 8.854 × 10⁻¹² F/m</td></tr>
+          <tr><td>Voltage coefficient</td><td>g = d ÷ (ε<sub>0</sub> ε<sub>r</sub>)</td></tr>
+          <tr><td>Converse effect</td><td>change of thickness = d V</td></tr>
+          <tr><td>Series and parallel resonance of the disc</td><td>f<sub>s</sub> = 1 ÷ (2π √(L<sub>1</sub> C<sub>1</sub>)); &nbsp; f<sub>p</sub> = f<sub>s</sub> √(1 + C<sub>1</sub> ÷ C<sub>0</sub>)</td></tr>
+          <tr><td>Quality factor and width</td><td>Q = 2π f<sub>s</sub> L<sub>1</sub> ÷ R<sub>1</sub>; &nbsp; width ≈ f<sub>s</sub> ÷ Q</td></tr>
+          <tr><td>Ring-down time (the click)</td><td>τ = 2 L<sub>1</sub> ÷ R<sub>1</sub> = Q ÷ (π f<sub>s</sub>)</td></tr>
+          <tr><td>Harmonics of a square wave</td><td>odd only: f, 3f, 5f, …, with amplitudes 1, ⅓, ⅕, … of the fundamental</td></tr>
+          <tr><td>Voltage across a coil being switched off</td><td>V = L dI/dt</td></tr>
+          <tr class="grp"><td colspan="2">Quartz crystal and clock</td></tr>
+          <tr><td>Series and parallel resonance</td><td>f<sub>s</sub> = 1 ÷ (2π √(L<sub>1</sub> C<sub>1</sub>)); &nbsp; f<sub>p</sub> = f<sub>s</sub> √(1 + C<sub>1</sub> ÷ C<sub>0</sub>) ≈ f<sub>s</sub> (1 + C<sub>1</sub> ÷ 2C<sub>0</sub>)</td></tr>
+          <tr><td>Motional inductance</td><td>L<sub>1</sub> = 1 ÷ ((2π f<sub>s</sub>)² C<sub>1</sub>)</td></tr>
+          <tr><td>With a load capacitance C<sub>L</sub></td><td>f<sub>L</sub> = f<sub>s</sub> √(1 + C<sub>1</sub> ÷ (C<sub>0</sub> + C<sub>L</sub>)) ≈ f<sub>s</sub> [1 + C<sub>1</sub> ÷ 2(C<sub>0</sub> + C<sub>L</sub>)]</td></tr>
+          <tr><td>Pulling sensitivity</td><td>(1 ÷ f) df ÷ dC<sub>L</sub> = − C<sub>1</sub> ÷ (2 (C<sub>0</sub> + C<sub>L</sub>)²)</td></tr>
+          <tr><td>Load capacitance of a Pierce circuit</td><td>C<sub>L</sub> = C<sub>a</sub> C<sub>b</sub> ÷ (C<sub>a</sub> + C<sub>b</sub>) + C<sub>stray</sub></td></tr>
+          <tr><td>Temperature</td><td>Δf ÷ f = B (T − T<sub>0</sub>)²; &nbsp; B = −0.035 × 10⁻⁶ per °C², T<sub>0</sub> = 25 °C</td></tr>
+          <tr><td>Clock error</td><td>seconds per day = ppm × 0.0864; &nbsp; 1 ppm = 10⁻⁶</td></tr>
+          <tr><td>Divider for a clock</td><td>32,768 = 2<sup>15</sup>: fifteen divide-by-two stages give 1 Hz</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div></div>
+</section>
+
+
+<section id="practice" class="at-sec">
+  <div class="at-sec-h"><h2>Practice</h2><span>Work them out, click the answer, or set the simulation above</span></div>
+  <div class="panel"><div id="quiz"></div></div>
+</section>
+
+<section id="credits" class="at-sec">
+  <div class="at-sec-h"><h2>Credits and sources</h2><span>What is used, where it comes from, and what is mine</span></div>
+  <div class="panel"><div class="col">
+    <ul>
+      <li><b>Crystal data.</b> The values for the 32.768 kHz tuning-fork crystal (motional resistance 40 kΩ typical and 50 kΩ maximum, shunt capacitance 1.4 pF, motional capacitance 6.3 fF, load capacitances of 4, 6, 7, 9 and 12.5 pF, turnover temperature 25 ± 5 °C, temperature coefficient −0.035 ppm/°C² ± 10 %, tolerance ±20 ppm or ±100 ppm, first-year ageing ±3 ppm) are those of one maker’s data sheet (Micro Crystal, CM8V-T1A Low ESR). The inductance L1 and the quality factor Q on the page are computed from these, not quoted: the data sheet does not state a Q.</li>
+      <li><b>Crystal equations.</b> The series and parallel resonances, the pulling by a load capacitance and the temperature law are those of Microchip’s online documentation on crystals (the sections on the electrical model and on the temperature tolerance). Neither of its sections gives numbers for L1, C1, R1, C0 or the coefficient, so those are from the data sheet above.</li>
+      <li><b>Loudspeaker.</b> The names and meanings of the parameters (Fs, Qms, Qes, Qts, Vas, Re, Le, BL, Mms, Cms), the figure of 112.02 dB for 1 W at 1 m of a 100 % efficient speaker, and the remark that many 8 Ω drivers measure about 5.5 Ω, are from the Wikipedia article on the Thiele/Small parameters. Its equations did not come through the summary I read, so the formulae of the page (Vas, the efficiency, Qes, Qts, the closed box and its −3 dB frequency) are the standard small-signal results written from memory, derived again in the theory, and checked by computing the same quantities in two ways.</li>
+      <li><b>Buzzers.</b> The ranges of operating voltage, current and resonant frequency of piezo and magnetic buzzers are from American Piezo’s note on piezo and magnetic buzzers; the active and passive buzzers, the d.c. test and the example data (2300 ± 300 Hz for an active one, 2048 Hz, 50 Hz to 14 kHz and 85 dB at 10 cm for a passive one) are from DeepBlueMbedded’s article. I read both through web summaries.</li>
+      <li><b>Made up to be typical.</b> The driver of the page (Re 5.8 Ω, Le 0.7 mH, BL 8 T m, Mms 22 g, Cms 0.70 mm/N, Rms 1.5 kg/s, a cone area of 133 cm², Xmax ±5 mm), the buzzer disc (C0 = 15 nF, C1 ÷ C0 = 0.06, f<sub>s</sub> = 2700 Hz, Q = 10) and the sizes of the piezoelectric plate. They are not taken from any data sheet; the shapes of the curves do not depend on them.</li>
+      <li><b>From memory.</b> The piezoelectric coefficients and permittivities of quartz, barium titanate and PZT; the breakdown of air at about 3 kV per millimetre; the values of the 8 MHz crystal; the AT and tuning-fork cuts; the quality factors of crystals; the expression for the load capacitance of a Pierce circuit; the unbiased magnetic buzzer doubling the frequency; the rise of 10 dB being heard as about a doubling of loudness. These are marked in the text.</li>
+      <li><b>Mine.</b> The text, the drawings, the model, and the problems are original. All the derived numbers (resonances, Q, efficiency, box and crossover values, pulling, ppm and seconds per day) were computed by the page’s code and again by a second program from the formulas alone; they are not taken from any published table.</li>
+    </ul>
+  </div></div>
+</section>
+
+</div>
+<script src="atlas.js"></script>
+<script>
+
+</script>
+<script>
+/* ui1.js: helpers, the loudspeaker model, panels 1 to 3 (cone motion, impedance, closed box) */
+(function () {
+  'use strict';
+  var MINUS = '−', PI = Math.PI, TAU = 2 * PI;
+  var $ = function (id) { return document.getElementById(id); };
+  var U = window.SBU = { panels: [], $: $ };
+  var FONT = '"IBM Plex Mono", ui-monospace, monospace';
+  var GRID = 'rgba(160,190,205,0.16)', TXT = 'rgba(160,190,205,0.85)', BG = '#070C10';
+  U.GRID = GRID; U.TXT = TXT; U.BG = BG;
+  function f(x, d) { var v = Math.abs(x) < 5e-13 ? 0 : x; return v.toFixed(d).replace('-', MINUS); }
+  U.f = f;
+  U.fh = function (x) { var a = Math.abs(x); return a >= 1e6 ? f(x / 1e6, a >= 1e7 ? 2 : 3) + ' MHz' : a >= 1e3 ? f(x / 1e3, a >= 1e4 ? 2 : 3) + ' kHz' : f(x, a >= 100 ? 1 : 2) + ' Hz'; };
+  U.si = function (x, unit) { var a = Math.abs(x), p = [[1e9, 'G'], [1e6, 'M'], [1e3, 'k'], [1, ''], [1e-3, 'm'], [1e-6, 'µ'], [1e-9, 'n'], [1e-12, 'p'], [1e-15, 'f']], i; for (i = 0; i < p.length; i++) if (a >= p[i][0] * 0.9995) return String(+(x / p[i][0]).toPrecision(3)).replace('-', MINUS) + ' ' + p[i][1] + unit; return String(+(x * 1e15).toPrecision(3)).replace('-', MINUS) + ' f' + unit; };
+  U.cvs = function (id, w, h) {
+    var c = $(id), dpr = Math.min(2, window.devicePixelRatio || 1);
+    c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); c.style.aspectRatio = w + ' / ' + h; c.style.maxWidth = w + 'px';
+    var g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { c: c, g: g, w: w, h: h };
+  };
+  U.txt = function (g, t, x, y, size, col, al, w) { g.font = (w || 500) + ' ' + size + 'px ' + FONT; g.fillStyle = col; g.textAlign = al || 'left'; g.textBaseline = 'middle'; g.fillText(t, x, y); };
+  U.three = function (id, rows) { $(id).innerHTML = rows.map(function (r) { return '<div><small>' + r[0] + '</small><b>' + r[1] + '</b><i>' + r[2] + '</i></div>'; }).join(''); };
+  U.kv = function (id, rows) { $(id).innerHTML = rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join(''); };
+  U.seg = function (host, items, cur, on) {
+    host.innerHTML = '';
+    items.forEach(function (it) { var b = document.createElement('button'); b.type = 'button'; b.textContent = it[1]; b.setAttribute('aria-pressed', it[0] === cur ? 'true' : 'false'); b.addEventListener('click', function () { on(it[0]); }); host.appendChild(b); });
+  };
+  U.segSet = function (host, items, cur) { Array.prototype.forEach.call(host.children, function (c, k) { c.setAttribute('aria-pressed', items[k][0] === cur ? 'true' : 'false'); }); };
+  U.ticks = function (lo, hi, n) {
+    var span = hi - lo, raw = span / n, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p, st = (m < 1.5 ? 1 : m < 3 ? 2 : m < 7 ? 5 : 10) * p, out = [];
+    for (var v = Math.ceil(lo / st - 1e-9) * st; v <= hi + 1e-9; v += st) out.push(+v.toPrecision(12));
+    return out;
+  };
+  /* state shared by the whole page */
+  var s = U.s = {
+    f: 45, V: 2.83,                                     // panel 1: drive frequency and voltage (rms)
+    Re: 5.8, Le: 0.7, BL: 8.0, Mms: 22, Cms: 0.70, Rms: 1.5,   // the driver (panel 2 sliders)
+    Vb: 30, inf: false,                                  // panel 3
+    xo: { fc: 2500, ord: 'bw2', R: 8, inv: false },      // panel 4
+    pz: { Q: 10, fd: 2700, fs: 2700 },                   // panel 5
+    xt: { kind: 'w', CL: 7, dCL: 1 },                    // panel 6 and 7
+    T: 25, pe: { mat: 'quartz', F: 100, A: 10, t: 3 },                 // panel 7 and 8
+    play: true
+  };
+  /* sliders made from a list of specs; each writes s[k] (or s[a][b]) and redraws */
+  U.slider = function (host, spec) {
+    var id = 'sl_' + spec.id, wrap = document.createElement('div'); wrap.className = 'field'; wrap.style.margin = '0';
+    var lab = document.createElement('label'); lab.setAttribute('for', id); wrap.appendChild(lab);
+    var inp = document.createElement('input'); inp.type = 'range'; inp.className = 'slider'; inp.id = id; inp.style.gridColumn = 'auto';
+    var lg = !!spec.log; inp.min = lg ? Math.log10(spec.min) : spec.min; inp.max = lg ? Math.log10(spec.max) : spec.max; inp.step = lg ? 0.005 : spec.step; wrap.appendChild(inp);
+    function get() { var o = s; if (spec.o) o = s[spec.o]; return o[spec.k]; }
+    function set(v) { var o = s; if (spec.o) o = s[spec.o]; o[spec.k] = v; }
+    inp.addEventListener('input', function () { var v = lg ? Math.pow(10, +inp.value) : +inp.value; if (spec.round) v = Math.round(v / spec.round) * spec.round; set(v); U.draw(); });
+    host.appendChild(wrap);
+    var rec = { spec: spec, sync: function () { var v = get(); inp.value = lg ? Math.log10(v) : v; lab.innerHTML = spec.lab + ': <b>' + spec.fmt(v) + '</b>'; } };
+    U.sliders.push(rec); return rec;
+  };
+  U.sliders = [];
+
+  /* ---------- the loudspeaker model ---------- */
+  var M = U.M = {};
+  M.RHO = 1.18; M.C = 343; M.SD = 0.0133;                // air at about 20 °C; a 130 mm diaphragm
+  M.drv = function () { return { Re: s.Re, Le: s.Le * 1e-3, BL: s.BL, Mms: s.Mms * 1e-3, Cms: s.Cms * 1e-3, Rms: s.Rms, Sd: M.SD }; };
+  M.derived = function (d) {
+    d = d || M.drv();
+    var fs = 1 / (TAU * Math.sqrt(d.Mms * d.Cms)), Qms = TAU * fs * d.Mms / d.Rms, Qes = TAU * fs * d.Mms * d.Re / (d.BL * d.BL), Qts = Qms * Qes / (Qms + Qes);
+    var Vas = M.RHO * M.C * M.C * d.Sd * d.Sd * d.Cms, eta0 = M.RHO * d.BL * d.BL * d.Sd * d.Sd / (TAU * M.C * d.Re * d.Mms * d.Mms);
+    return { fs: fs, Qms: Qms, Qes: Qes, Qts: Qts, Vas: Vas, eta0: eta0, spl: 112.02 + 10 * Math.log10(eta0), Zmax: d.Re + d.BL * d.BL / d.Rms };
+  };
+  // complex helpers: [re, im]
+  var cadd = function (a, b) { return [a[0] + b[0], a[1] + b[1]]; };
+  var cmul = function (a, b) { return [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]]; };
+  var cdiv = function (a, b) { var q = b[0] * b[0] + b[1] * b[1]; return [(a[0] * b[0] + a[1] * b[1]) / q, (a[1] * b[0] - a[0] * b[1]) / q]; };
+  var cabs = function (a) { return Math.hypot(a[0], a[1]); };
+  var carg = function (a) { return Math.atan2(a[1], a[0]); };
+  U.c = { add: cadd, mul: cmul, div: cdiv, abs: cabs, arg: carg };
+  M.Zin = function (d, fr) { var w = TAU * fr, Ze = [d.Re, w * d.Le], Zm = [d.Rms, w * d.Mms - 1 / (w * d.Cms)]; return cadd(Ze, cdiv([d.BL * d.BL, 0], Zm)); };
+  // peak amplitudes for a sine drive of rms voltage V at frequency fr
+  M.cone = function (d, fr, V) {
+    var w = TAU * fr, Vp = V * Math.SQRT2, Ze = [d.Re, w * d.Le], Zm = [d.Rms, w * d.Mms - 1 / (w * d.Cms)];
+    var Zt = cadd(Ze, cdiv([d.BL * d.BL, 0], Zm)), I = cdiv([Vp, 0], Zt), F = [d.BL * I[0], d.BL * I[1]], v = cdiv(F, Zm), x = cdiv(v, [0, w]);
+    return { I: cabs(I), F: cabs(F), v: cabs(v), x: cabs(x), phiI: carg(I), phiF: carg(F), phiX: carg(x), phiV: carg(v), Zin: cabs(Zt), Vp: Vp, w: w, Zm: Zm };
+  };
+  M.region = function (d, fr) { var fs = M.derived(d).fs; return fr < 0.7 * fs ? 'stiffness' : fr > 1.4 * fs ? 'mass' : 'resistance'; };
+  // closed box
+  M.box = function (d, Vb, inf) {
+    var t = M.derived(d), a = inf ? 0 : t.Vas / (Vb / 1000), k = Math.sqrt(1 + a);
+    return { alpha: a, fc: t.fs * k, Qtc: t.Qts * k, Vb: Vb };
+  };
+  M.hp = function (fr, fc, Q) { var x = fr / fc, x2 = x * x; return Math.sqrt(x2 * x2 / ((1 - x2) * (1 - x2) + x2 / (Q * Q))); };
+  M.f3 = function (fc, Q) { var lo = fc * 0.05, hi = fc * 5, i, m; for (i = 0; i < 60; i++) { m = Math.sqrt(lo * hi); if (M.hp(m, fc, Q) < Math.SQRT1_2) lo = m; else hi = m; } return Math.sqrt(lo * hi); };
+  M.fpeak = function (d) { var best = 0, bf = 10, fr; for (fr = 10; fr <= 400; fr *= 1.002) { var z = cabs(M.Zin(d, fr)); if (z > best) { best = z; bf = fr; } } return { f: bf, Z: best }; };
+  M.Znom = function (d, fs) { var m = 1e9, fr; for (fr = fs * 1.5; fr <= 1000; fr *= 1.01) m = Math.min(m, cabs(M.Zin(d, fr))); return m; };
+  M.XMAX = 5;   // mm, a typical linear excursion for a 6.5-inch woofer (illustrative)
+
+  /* ---------- panel 1: the cone ---------- */
+  var cv1, tAnim = 0;
+  function sketchCone(g, ox, oy, d, xpx, I, Fn) {
+    var y0 = oy, i;
+    function rect(x, y, w, h, col, st) { g.fillStyle = col; g.fillRect(ox + x, y, w, h); if (st) { g.strokeStyle = st; g.lineWidth = 1; g.strokeRect(ox + x + 0.5, y + 0.5, w - 1, h - 1); } }
+    var iron = '#7e8a93', mag = '#2d3a44';
+    [-1, 1].forEach(function (sg) {
+      // magnet ring (S at the back, N at the front), back plate, top plate
+      var top = sg < 0 ? y0 - 100 : y0 + 60;
+      rect(40, sg < 0 ? y0 - 100 : y0 + 80, 20, 20, iron);                        // back plate piece
+      rect(60, sg < 0 ? y0 - 100 : y0 + 60, 25, 40, '#3b6ea8');                  // S half of the magnet
+      rect(85, sg < 0 ? y0 - 100 : y0 + 60, 25, 40, '#b8473f');                  // N half
+      rect(110, sg < 0 ? y0 - 100 : y0 + 60, 20, 40, iron);                      // top plate
+      rect(40, sg < 0 ? y0 - 100 : y0 + 80, 20, 20, iron);
+    });
+    rect(40, y0 - 100, 20, 200, iron);
+    rect(60, y0 - 22, 120, 44, iron);                                           // centre pole
+    g.fillStyle = BG; g.fillRect(ox + 110, y0 - 40, 20, 18); g.fillRect(ox + 110, y0 + 22, 20, 18);   // the gap
+    // field lines across the gap (radial, outward)
+    g.strokeStyle = 'rgba(95,211,168,0.9)'; g.fillStyle = 'rgba(95,211,168,0.9)'; g.lineWidth = 1.3;
+    [-1, 1].forEach(function (sg) { for (i = 0; i < 3; i++) { var xx = ox + 114 + i * 6, ya = y0 + sg * 24, yb = y0 + sg * 38; g.beginPath(); g.moveTo(xx, ya); g.lineTo(xx, yb); g.stroke(); g.beginPath(); g.moveTo(xx, yb); g.lineTo(xx - 2.5, yb - sg * 5); g.lineTo(xx + 2.5, yb - sg * 5); g.closePath(); g.fill(); } });
+    // basket
+    g.strokeStyle = '#5f6b74'; g.lineWidth = 3; g.beginPath(); g.moveTo(ox + 130, y0 - 100); g.lineTo(ox + 262, y0 - 142); g.moveTo(ox + 130, y0 + 100); g.lineTo(ox + 262, y0 + 142); g.stroke();
+    // moving parts, shifted by xpx
+    var dx = xpx, cx0 = ox + 104 + dx, cx1 = ox + 142 + dx;
+    [-1, 1].forEach(function (sg) {
+      var rr = y0 + sg * 31;
+      g.fillStyle = '#d9c36a'; g.fillRect(cx0, rr - 3, cx1 - cx0, 6);              // former with the winding
+      g.fillStyle = '#b4742f'; for (i = 0; i < 6; i++) { g.beginPath(); g.arc(cx0 + 4 + i * 6, rr, 2.1, 0, TAU); g.fill(); }
+      // current mark: I > 0 is into the page on the top half, out of the page on the bottom half
+      var into = (I >= 0) === (sg < 0), mx = (cx0 + cx1) / 2, my = rr + sg * 13;
+      if (Math.abs(I) > 1e-4) { g.strokeStyle = '#ffd23f'; g.fillStyle = '#ffd23f'; g.lineWidth = 1.5; g.beginPath(); g.arc(mx, my, 6, 0, TAU); g.stroke(); if (into) { g.beginPath(); g.moveTo(mx - 3.5, my - 3.5); g.lineTo(mx + 3.5, my + 3.5); g.moveTo(mx + 3.5, my - 3.5); g.lineTo(mx - 3.5, my + 3.5); g.stroke(); } else { g.beginPath(); g.arc(mx, my, 1.8, 0, TAU); g.fill(); } }
+      // cone: from the former to the rim
+      g.strokeStyle = '#e8eef2'; g.lineWidth = 4; g.beginPath(); g.moveTo(cx1, rr); g.lineTo(ox + 250 + dx, y0 + sg * 128); g.stroke();
+      // surround (half roll) to the basket
+      g.strokeStyle = '#9aa7b0'; g.lineWidth = 3; g.beginPath(); g.moveTo(ox + 250 + dx, y0 + sg * 128); g.quadraticCurveTo(ox + 254 + (dx + 0) * 0.5, y0 + sg * 144, ox + 262, y0 + sg * 141); g.stroke();
+      // spider: zig-zag from the former to the basket, anchored behind
+      g.strokeStyle = '#6f8b9a'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(cx0 + 2, rr); var sx = ox + 108, k;
+      for (k = 1; k <= 5; k++) { var rx = rr + sg * k * 7, ax = sx + dx * (1 - k / 5) * 1 + (k % 2 ? 4 : -4) * 0; g.lineTo(ax + (k % 2 ? 5 : -2), rr + sg * (k * 7 - 3)); g.lineTo(ax + (k % 2 ? -2 : 5), rx); }
+      g.stroke();
+    });
+    // dust cap
+    g.fillStyle = '#e8eef2'; g.beginPath(); g.moveTo(cx1, y0 - 31); g.quadraticCurveTo(cx1 + 22, y0, cx1, y0 + 31); g.closePath(); g.fill();
+    // force arrow
+    var fa = Math.max(-60, Math.min(60, Fn * 16));
+    if (Math.abs(fa) > 3) { g.strokeStyle = '#ff7a7a'; g.fillStyle = '#ff7a7a'; g.lineWidth = 3; var ax0 = cx1 + 34 + dx * 0, ay = y0; g.beginPath(); g.moveTo(ax0, ay); g.lineTo(ax0 + fa, ay); g.stroke(); var dir = fa > 0 ? 1 : -1; g.beginPath(); g.moveTo(ax0 + fa, ay); g.lineTo(ax0 + fa - dir * 9, ay - 6); g.lineTo(ax0 + fa - dir * 9, ay + 6); g.closePath(); g.fill(); }
+    U.txt(g, 'S', ox + 72, y0 - 80, 12, '#fff', 'center', 700); U.txt(g, 'N', ox + 97, y0 - 80, 12, '#fff', 'center', 700);
+    U.txt(g, 'magnet', ox + 85, y0 - 108, 11, TXT, 'center'); U.txt(g, 'centre pole', ox + 112, y0, 10.5, '#10171c', 'center', 600);
+    U.txt(g, 'voice coil', ox + 125, y0 + 70, 11, '#d9c36a', 'center'); U.txt(g, 'cone', ox + 214, y0 + 62, 11.5, '#e8eef2', 'center');
+    U.txt(g, 'spider', ox + 70, y0 + 48, 10.5, '#9fb8c6', 'center'); U.txt(g, 'surround', ox + 236, y0 - 148, 10.5, '#9aa7b0', 'right');
+  }
+  function drawCone() {
+    var g = cv1.g, W = cv1.w, H = cv1.h, d = M.drv(), r = M.cone(d, s.f, s.V), ph = tAnim * TAU / 3;   // slow motion: one cycle in 3 s
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    var It = r.I * Math.cos(ph + r.phiI), Ft = r.F * Math.cos(ph + r.phiF), xt = r.x * Math.cos(ph + r.phiX) * 1000;   // mm
+    var pxmm = 7;   // pixels per millimetre of cone travel (exaggerated)
+    sketchCone(g, 0, 175, d, xt * pxmm, It, Ft);
+    U.txt(g, 'Cross-section, slow motion (1 cycle = 3 s); the cone travel is drawn ' + pxmm + ' times too large', 10, 14, 11.5, '#dfe9ee', 'left', 600);
+    // time traces
+    var px0 = 392, pw = 300, T = 2 / s.f, i;
+    function trace(y0, h, lab, col, amp, func, unit, scale, lim) {
+      g.strokeStyle = GRID; g.lineWidth = 1; g.strokeRect(px0 + 0.5, y0 + 0.5, pw, h);
+      g.beginPath(); g.moveTo(px0, y0 + h / 2); g.lineTo(px0 + pw, y0 + h / 2); g.stroke();
+      var A = Math.max(amp, lim || 0) * 1.15 || 1;
+      if (lim) { [-1, 1].forEach(function (sg) { g.strokeStyle = 'rgba(255,122,122,0.7)'; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(px0, y0 + h / 2 - sg * lim / A * h / 2); g.lineTo(px0 + pw, y0 + h / 2 - sg * lim / A * h / 2); g.stroke(); g.setLineDash([]); }); U.txt(g, '±' + lim + ' mm (Xmax)', px0 + pw - 4, y0 + 9, 10.5, '#ff7a7a', 'right'); }
+      g.beginPath(); for (i = 0; i <= 200; i++) { var tt = i / 200 * 2 * TAU, v = amp * func(tt) * scale; var xx = px0 + i / 200 * pw, yy = y0 + h / 2 - v / A * h / 2; if (i === 0) g.moveTo(xx, yy); else g.lineTo(xx, yy); } g.strokeStyle = col; g.lineWidth = 2.2; g.stroke();
+      var cur = (ph % (2 * TAU)) / (2 * TAU) * pw; if (cur < 0) cur += pw; var cv = amp * func(ph % TAU) * scale;
+      g.strokeStyle = 'rgba(255,255,255,0.5)'; g.lineWidth = 1; g.beginPath(); g.moveTo(px0 + cur, y0); g.lineTo(px0 + cur, y0 + h); g.stroke();
+      g.fillStyle = col; g.beginPath(); g.arc(px0 + cur, y0 + h / 2 - cv / A * h / 2, 5, 0, TAU); g.fill();
+      U.txt(g, lab, px0, y0 - 8, 11.5, col, 'left', 600); U.txt(g, '±' + f(amp * scale, amp * scale < 10 ? 2 : 1) + ' ' + unit, px0 + pw + 8, y0 + h / 2, 11, TXT, 'left');
+    }
+    trace(46, 78, 'Current in the coil', '#ffd23f', r.I, function (t) { return Math.cos(t + r.phiI); }, 'A', 1);
+    trace(154, 78, 'Force on the coil = BL × current', '#ff7a7a', r.F, function (t) { return Math.cos(t + r.phiF); }, 'N', 1);
+    trace(262, 78, 'Displacement of the cone', '#5fd3a8', r.x * 1000, function (t) { return Math.cos(t + r.phiX); }, 'mm', 1, M.XMAX);
+    U.txt(g, '2 cycles', px0 + pw / 2, 350, 11, TXT, 'center');
+  }
+  function info1() {
+    var d = M.drv(), r = M.cone(d, s.f, s.V), t = M.derived(d), reg = M.region(d, s.f);
+    var dphi = ((r.phiX - r.phiF) * 180 / PI), nm = Math.abs(dphi) < 20 ? 'in step with the force' : Math.abs(dphi) > 160 ? 'opposite to the force' : 'a quarter-cycle behind the force';
+    U.three('k1big', [
+      ['Force on the cone', f(r.F, 2) + ' N', 'peak; the peak current is ' + f(r.I * 1000, 0) + ' mA, the coil’s input impedance ' + f(r.Zin, 1) + ' Ω'],
+      ['Cone travel', f(r.x * 1000, 2) + ' mm', 'peak; ' + (r.x * 1000 > M.XMAX ? 'beyond the ±' + M.XMAX + ' mm this driver can take cleanly: distortion' : 'inside the ±' + M.XMAX + ' mm linear range')],
+      ['Who controls the motion', reg === 'stiffness' ? 'the stiffness' : reg === 'mass' ? 'the mass' : 'the damping', 'resonance at ' + f(t.fs, 1) + ' Hz; here the travel is ' + nm]
+    ]);
+  }
+  U.panels.push(function (light) { if (!cv1) cv1 = U.cvs('cv1', 760, 366); drawCone(); if (!light) info1(); });
+  U.anim = function (dt) { tAnim += dt; };
+  U.animOn = function () { return s.play; };
+
+  /* ---------- panel 2: impedance ---------- */
+  var cv2;
+  function drawZ() {
+    var g = cv2.g, W = cv2.w, H = cv2.h, ml = 56, mr = 18, mt = 30, mb = 36, pw = W - ml - mr, ph = H - mt - mb, d = M.drv(), t = M.derived(d);
+    var f0 = 10, f1 = 20000, zmax = Math.max(20, Math.ceil((t.Zmax * 1.08) / 10) * 10);
+    var X = function (fr) { return ml + (Math.log10(fr) - 1) / 3.301 * pw; }, Y = function (z) { return mt + ph - z / zmax * ph; };
+    g.fillStyle = BG; g.fillRect(0, 0, W, H); g.strokeStyle = GRID; g.lineWidth = 1;
+    U.ticks(0, zmax, 5).forEach(function (z) { g.beginPath(); g.moveTo(ml, Y(z)); g.lineTo(W - mr, Y(z)); g.stroke(); U.txt(g, String(z), ml - 6, Y(z), 11.5, TXT, 'right'); });
+    [10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000].forEach(function (fr) { g.beginPath(); g.moveTo(X(fr), mt); g.lineTo(X(fr), mt + ph); g.stroke(); U.txt(g, fr >= 1000 ? (fr / 1000) + 'k' : String(fr), X(fr), mt + ph + 14, 11.5, TXT, 'center'); });
+    // the electrical part alone
+    g.beginPath(); for (var fr = f0; fr <= f1; fr *= 1.02) { var z = Math.hypot(d.Re, TAU * fr * d.Le); if (fr === f0) g.moveTo(X(fr), Y(z)); else g.lineTo(X(fr), Y(z)); } g.strokeStyle = 'rgba(160,190,205,0.6)'; g.setLineDash([5, 4]); g.lineWidth = 1.6; g.stroke(); g.setLineDash([]);
+    g.beginPath(); for (fr = f0; fr <= f1; fr *= 1.01) { z = U.c.abs(M.Zin(d, fr)); if (fr === f0) g.moveTo(X(fr), Y(z)); else g.lineTo(X(fr), Y(z)); } g.strokeStyle = '#ffd23f'; g.lineWidth = 2.6; g.stroke();
+    var pk = M.fpeak(d); g.fillStyle = '#ff7a7a'; g.beginPath(); g.arc(X(pk.f), Y(pk.Z), 5, 0, TAU); g.fill();
+    U.txt(g, 'resonance ' + f(pk.f, 1) + ' Hz, ' + f(pk.Z, 1) + ' Ω', X(pk.f) + 10, Y(pk.Z) + 2, 11.5, '#ff7a7a', 'left', 600);
+    var zn = M.Znom(d, t.fs); U.txt(g, 'lowest above resonance: ' + f(zn, 1) + ' Ω', X(300), Y(zn) - 14, 11.5, '#dfe9ee', 'left');
+    g.strokeStyle = 'rgba(95,211,168,0.7)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(X(s.f), mt); g.lineTo(X(s.f), mt + ph); g.stroke(); U.txt(g, 'panel 1: ' + f(s.f, 0) + ' Hz', X(s.f) + 4, mt + 10, 10.5, '#5fd3a8', 'left');
+    U.txt(g, 'Impedance of the driver (yellow); dashed: the coil alone, Re and Le with the cone held still', 10, 14, 12, '#dfe9ee', 'left', 600);
+    U.txt(g, 'frequency, Hz', W / 2, H - 6, 11, TXT, 'center'); U.txt(g, 'Ω', 14, mt + ph / 2, 11, TXT, 'center');
+  }
+  function info2() {
+    var d = M.drv(), t = M.derived(d), pk = M.fpeak(d);
+    U.kv('kv2', [
+      ['Resonance fs = 1 ÷ (2π √(Mms Cms))', f(t.fs, 1) + ' Hz (peak of the curve: ' + f(pk.f, 1) + ' Hz)'],
+      ['Peak impedance Re + BL² ÷ Rms', f(t.Zmax, 1) + ' Ω'],
+      ['Mechanical Q, Qms = 2π fs Mms ÷ Rms', f(t.Qms, 2)],
+      ['Electrical Q, Qes = 2π fs Mms Re ÷ BL²', f(t.Qes, 3)],
+      ['Total Q, Qts = Qms Qes ÷ (Qms + Qes)', f(t.Qts, 3)],
+      ['Equivalent volume Vas = ρ c² Sd² Cms', f(t.Vas * 1000, 1) + ' litres'],
+      ['Reference efficiency η0', f(t.eta0 * 100, 2) + ' %'],
+      ['Sensitivity, 1 W at 1 m: 112.02 + 10 log η0', f(t.spl, 1) + ' dB']
+    ]);
+  }
+  var PRESETS = [['wf', '6.5-inch woofer (default)', { Re: 5.8, Le: 0.7, BL: 8, Mms: 22, Cms: 0.70, Rms: 1.5 }], ['hv', 'Heavier cone', { Re: 5.8, Le: 0.7, BL: 8, Mms: 44, Cms: 0.70, Rms: 1.5 }], ['st', 'Stiffer suspension', { Re: 5.8, Le: 0.7, BL: 8, Mms: 22, Cms: 0.25, Rms: 1.5 }], ['sm', 'Small cone, light and strong magnet', { Re: 3.4, Le: 0.15, BL: 4.2, Mms: 5, Cms: 0.35, Rms: 0.4 }]];
+  U.PRESETS = PRESETS;
+  U.panels.push(function (light) {
+    if (!cv2) {
+      cv2 = U.cvs('cv2', 900, 360); var host = $('k2sl');
+      [{ id: 'Mms', k: 'Mms', lab: 'Moving mass Mms', min: 2, max: 80, step: 0.5, fmt: function (v) { return f(v, 1) + ' g'; } },
+       { id: 'Cms', k: 'Cms', lab: 'Compliance Cms', min: 0.1, max: 1.5, step: 0.01, fmt: function (v) { return f(v, 2) + ' mm/N'; } },
+       { id: 'BL', k: 'BL', lab: 'Force factor BL', min: 2, max: 14, step: 0.1, fmt: function (v) { return f(v, 1) + ' T m'; } },
+       { id: 'Re', k: 'Re', lab: 'Coil resistance Re', min: 2, max: 12, step: 0.1, fmt: function (v) { return f(v, 1) + ' Ω'; } },
+       { id: 'Le', k: 'Le', lab: 'Coil inductance Le', min: 0.05, max: 3, step: 0.05, fmt: function (v) { return f(v, 2) + ' mH'; } },
+       { id: 'Rms', k: 'Rms', lab: 'Mechanical resistance Rms', min: 0.1, max: 6, step: 0.05, fmt: function (v) { return f(v, 2) + ' kg/s'; } }].forEach(function (sp) { U.slider(host, sp); });
+      U.seg($('k2pre'), PRESETS.map(function (p) { return [p[0], p[1]]; }), '', function (id) { var p = PRESETS.filter(function (x) { return x[0] === id; })[0]; Object.assign(s, p[2]); U.draw(); });
+    }
+    drawZ(); if (!light) info2();
+  });
+
+  /* ---------- panel 3: closed box ---------- */
+  var cv3;
+  function drawBox() {
+    var g = cv3.g, W = cv3.w, H = cv3.h, ml = 56, mr = 18, mt = 30, mb = 36, pw = W - ml - mr, ph = H - mt - mb, d = M.drv(), t = M.derived(d), b = M.box(d, s.Vb, s.inf);
+    var lo = Math.floor((t.spl - 32) / 6) * 6, hi = Math.ceil((t.spl + 8) / 6) * 6;
+    var X = function (fr) { return ml + (Math.log10(fr) - 1) / 2.6 * pw; }, Y = function (db) { return mt + ph - (db - lo) / (hi - lo) * ph; };
+    g.fillStyle = BG; g.fillRect(0, 0, W, H); g.strokeStyle = GRID; g.lineWidth = 1;
+    for (var db = lo; db <= hi; db += 6) { g.beginPath(); g.moveTo(ml, Y(db)); g.lineTo(W - mr, Y(db)); g.stroke(); U.txt(g, String(db), ml - 6, Y(db), 11.5, TXT, 'right'); }
+    [10, 20, 50, 100, 200, 500, 1000, 4000].forEach(function (fr) { g.beginPath(); g.moveTo(X(fr), mt); g.lineTo(X(fr), mt + ph); g.stroke(); U.txt(g, fr >= 1000 ? (fr / 1000) + 'k' : String(fr), X(fr), mt + ph + 14, 11.5, TXT, 'center'); });
+    function curve(fc, Q, col, w, dash) { g.beginPath(); for (var fr = 10; fr <= 4000; fr *= 1.015) { var y = t.spl + 20 * Math.log10(Math.max(1e-6, M.hp(fr, fc, Q))); if (fr === 10) g.moveTo(X(fr), Y(y)); else g.lineTo(X(fr), Y(y)); } g.strokeStyle = col; g.lineWidth = w; g.setLineDash(dash || []); g.stroke(); g.setLineDash([]); }
+    g.save(); g.beginPath(); g.rect(ml, mt, pw, ph); g.clip();
+    [0.5, Math.SQRT1_2, 1].forEach(function (q) { curve(b.fc, q, 'rgba(160,190,205,0.5)', 1.2, [4, 4]); });
+    // the reference curves above are drawn with the same fc; label them at the right
+    curve(b.fc, b.Qtc, '#ffd23f', 2.8); g.restore();
+    var f3 = M.f3(b.fc, b.Qtc); g.strokeStyle = '#ff7a7a'; g.lineWidth = 1.3; g.beginPath(); g.moveTo(X(f3), mt); g.lineTo(X(f3), mt + ph); g.stroke(); g.fillStyle = '#ff7a7a'; g.beginPath(); g.arc(X(f3), Y(t.spl - 3), 5, 0, TAU); g.fill();
+    U.txt(g, '−3 dB at ' + f(f3, 0) + ' Hz', X(f3) + 9, Y(t.spl - 3) + 14, 11.5, '#ff7a7a', 'left', 600);
+    U.txt(g, 'Sound level at 1 m for 1 W. Yellow: this box. Dashed: Qtc = 0.5, 0.707 and 1 with the same fc, for comparison', 10, 14, 12, '#dfe9ee', 'left', 600);
+    U.txt(g, 'frequency, Hz', W / 2, H - 6, 11, TXT, 'center'); U.txt(g, 'dB', 18, mt + ph / 2, 11, TXT, 'center');
+  }
+  function info3() {
+    var d = M.drv(), t = M.derived(d), b = M.box(d, s.Vb, s.inf), f3 = M.f3(b.fc, b.Qtc), pk = (b.Qtc > Math.SQRT1_2) ? 20 * Math.log10(b.Qtc * b.Qtc / Math.sqrt(b.Qtc * b.Qtc - 0.25)) : 0;
+    U.kv('kv3', [
+      ['Box volume', s.inf ? 'none (infinite baffle)' : f(s.Vb, 0) + ' litres, Vas ÷ Vb = ' + f(b.alpha, 2)],
+      ['Resonance of the driver in the box, fc = fs √(1 + Vas ÷ Vb)', f(b.fc, 1) + ' Hz (free: ' + f(t.fs, 1) + ' Hz)'],
+      ['Total Q in the box, Qtc = Qts √(1 + Vas ÷ Vb)', f(b.Qtc, 3)],
+      ['Frequency where the level is 3 dB down', f(f3, 1) + ' Hz'],
+      ['Bump above the passband', b.Qtc > Math.SQRT1_2 ? '+' + f(pk, 1) + ' dB' : 'none (smooth roll-off)'],
+      ['Level in the passband', f(t.spl, 1) + ' dB for 1 W at 1 m']
+    ]);
+  }
+  U.panels.push(function (light) {
+    if (!cv3) {
+      cv3 = U.cvs('cv3', 900, 340);
+      U.slider($('k3sl'), { id: 'Vb', k: 'Vb', lab: 'Box volume Vb', min: 4, max: 200, step: 1, log: true, fmt: function (v) { return f(v, 0) + ' litres'; } });
+      var b = $('k3inf'); b.addEventListener('click', function () { s.inf = !s.inf; U.draw(); });
+    }
+    $('k3inf').setAttribute('aria-pressed', s.inf ? 'true' : 'false'); drawBox(); if (!light) info3();
+  });
+})();
+
+/* ui2.js: panels 4 and 5 (the crossover, the piezo buzzer) */
+(function () {
+  'use strict';
+  var U = window.SBU, s = U.s, M = U.M, $ = U.$, f = U.f, TAU = 2 * Math.PI, BG = U.BG, GRID = U.GRID, TXT = U.TXT, c = U.c;
+
+  /* ---------- panel 4: crossover ---------- */
+  var ORD = { '1': { q: 0, nm: 'first order (6 dB per octave)' }, bw2: { q: Math.SQRT1_2, nm: 'second order, Butterworth (12 dB per octave)' }, lr2: { q: 0.5, nm: 'second order, Linkwitz–Riley (12 dB per octave)' } };
+  U.ORD = ORD;
+  M.xo = function (fr, o) {
+    var x = fr / o.fc, q = ORD[o.ord].q, lp, hp;
+    if (!q) { var den = [1, x]; lp = c.div([1, 0], den); hp = c.div([0, x], den); }
+    else { var d2 = [1 - x * x, x / q]; lp = c.div([1, 0], d2); hp = c.div([-x * x, 0], d2); }
+    var sg = o.inv ? -1 : 1, sum = [lp[0] + sg * hp[0], lp[1] + sg * hp[1]];
+    return { lp: lp, hp: hp, sum: sum };
+  };
+  M.xoParts = function (o) {
+    var w = TAU * o.fc, q = ORD[o.ord].q;
+    if (!q) return { C: 1 / (w * o.R), L: o.R / w };
+    return { C: q / (w * o.R), L: o.R / (q * w) };
+  };
+  var cv4;
+  function drawXo() {
+    var g = cv4.g, W = cv4.w, H = cv4.h, ml = 56, mr = 18, mt = 30, mb = 36, pw = W - ml - mr, ph = H - mt - mb, o = s.xo;
+    var lo = -30, hi = 9, X = function (fr) { return ml + (Math.log10(fr) - 1.3) / 3 * pw; }, Y = function (db) { return mt + ph - (db - lo) / (hi - lo) * ph; };
+    g.fillStyle = BG; g.fillRect(0, 0, W, H); g.strokeStyle = GRID; g.lineWidth = 1;
+    for (var db = lo; db <= hi; db += 6) { g.beginPath(); g.moveTo(ml, Y(db)); g.lineTo(W - mr, Y(db)); g.stroke(); U.txt(g, String(db), ml - 6, Y(db), 11.5, TXT, 'right'); }
+    [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000].forEach(function (fr) { if (fr < 20 || fr > 20000) return; g.beginPath(); g.moveTo(X(fr), mt); g.lineTo(X(fr), mt + ph); g.stroke(); U.txt(g, fr >= 1000 ? (fr / 1000) + 'k' : String(fr), X(fr), mt + ph + 14, 11.5, TXT, 'center'); });
+    function line(key, col, w, dash) { g.beginPath(); var first = true; for (var fr = 20; fr <= 20000; fr *= 1.015) { var h = M.xo(fr, o)[key], y = 20 * Math.log10(Math.max(1e-6, c.abs(h))); if (first) { g.moveTo(X(fr), Y(y)); first = false; } else g.lineTo(X(fr), Y(y)); } g.strokeStyle = col; g.lineWidth = w; g.setLineDash(dash || []); g.stroke(); g.setLineDash([]); }
+    g.save(); g.beginPath(); g.rect(ml, mt, pw, ph); g.clip(); line('sum', '#e8eef2', 1.8, [6, 4]); line('lp', '#5fb0ff', 2.6); line('hp', '#ff9f43', 2.6); g.restore();
+    g.strokeStyle = 'rgba(255,122,122,0.8)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(X(o.fc), mt); g.lineTo(X(o.fc), mt + ph); g.stroke();
+    var at = M.xo(o.fc, o); U.txt(g, 'fc = ' + U.fh(o.fc) + ': each is ' + f(20 * Math.log10(c.abs(at.lp)), 1) + ' dB', X(o.fc) + 8, mt + 12, 11.5, '#ff7a7a', 'left', 600);
+    U.txt(g, 'Woofer (blue), tweeter (orange) and their sum (dashed white), for a load that is a pure resistor', 10, 14, 12, '#dfe9ee', 'left', 600);
+    U.txt(g, 'frequency, Hz', W / 2, H - 6, 11, TXT, 'center'); U.txt(g, 'dB', 18, mt + ph / 2, 11, TXT, 'center');
+  }
+  function info4() {
+    var o = s.xo, p = M.xoParts(o), at = M.xo(o.fc, o), sm = 20 * Math.log10(c.abs(at.sum)), mn = 1e9, mx = -1e9;
+    for (var fr = o.fc / 3; fr <= o.fc * 3; fr *= 1.02) { var v = 20 * Math.log10(c.abs(M.xo(fr, o).sum)); mn = Math.min(mn, v); mx = Math.max(mx, v); }
+    U.kv('kv4', [
+      ['Capacitor in the tweeter’s path (series)', U.si(p.C, 'F')],
+      ['Inductor in the woofer’s path (series)', U.si(p.L, 'H')],
+      ['The other two parts', 'a shunt inductor L across the tweeter and a shunt capacitor C across the woofer (second order only)'],
+      ['Each unit at the crossover frequency', f(20 * Math.log10(c.abs(at.lp)), 1) + ' dB'],
+      ['The sum at the crossover frequency', sm < -40 ? 'a deep null' : f(sm, 1) + ' dB'],
+      ['The sum between fc ÷ 3 and 3 fc', sm < -40 || mn < -12 ? 'falls to ' + f(mn, 0) + ' dB' : f(mn, 1) + ' to ' + (mx >= 0 ? '+' : '') + f(mx, 1) + ' dB']
+    ]);
+  }
+  U.panels.push(function (light) {
+    if (!cv4) {
+      cv4 = U.cvs('cv4', 900, 340);
+      U.slider($('k4sl'), { id: 'fc', o: 'xo', k: 'fc', lab: 'Crossover frequency fc', min: 200, max: 8000, step: 1, log: true, fmt: function (v) { return U.fh(v); } });
+      var items = Object.keys(ORD).map(function (k) { return [k, ORD[k].nm]; });
+      U.seg($('k4ord'), items, s.xo.ord, function (v) { s.xo.ord = v; U.draw(); });
+      U.seg($('k4r'), [['4', '4 Ω'], ['8', '8 Ω']], String(s.xo.R), function (v) { s.xo.R = +v; U.draw(); });
+      $('k4inv').addEventListener('click', function () { s.xo.inv = !s.xo.inv; U.draw(); });
+    }
+    U.segSet($('k4ord'), Object.keys(ORD).map(function (k) { return [k]; }), s.xo.ord); U.segSet($('k4r'), [['4'], ['8']], String(s.xo.R));
+    $('k4inv').setAttribute('aria-pressed', s.xo.inv ? 'true' : 'false');
+    drawXo(); if (!light) info4();
+  });
+
+  /* ---------- panel 5: the piezo buzzer ---------- */
+  var C0 = 15e-9, KR = 0.06;     // clamped capacitance; C1 = KR C0 (effective coupling of a bimorph disc: illustrative)
+  M.pz = function () { var fs = s.pz.fs, C1 = KR * C0, w = TAU * fs, L1 = 1 / (w * w * C1), R1 = w * L1 / s.pz.Q; return { fs: fs, C0: C0, C1: C1, L1: L1, R1: R1, Q: s.pz.Q, fp: fs * Math.sqrt(1 + C1 / C0) }; };
+  M.pzI = function (p, fr) { var w = TAU * fr, Z = [p.R1, w * p.L1 - 1 / (w * p.C1)]; return 1 / c.abs(Z); };   // motional current for 1 V, in A
+  M.pzSq = function (p, fr) { var tot = 0, n; for (n = 1; n <= 41; n += 2) { var a = 4 / (n * Math.PI) / Math.SQRT2; if (n * fr > 40000) break; tot += Math.pow(a * M.pzI(p, n * fr), 2); } return Math.sqrt(tot); };   // for a ±1 V square wave
+  var cv5a, cv5b;
+  function drawPz() {
+    var g = cv5a.g, W = cv5a.w, H = cv5a.h, ml = 56, mr = 18, mt = 30, mb = 36, pw = W - ml - mr, ph = H - mt - mb, p = M.pz(), fd = s.pz.fd;
+    var lo = -50, hi = 5, ref = M.pzI(p, p.fs) * 1.0, X = function (fr) { return ml + (Math.log10(fr) - Math.log10(300)) / (Math.log10(9000) - Math.log10(300)) * pw; }, Y = function (db) { return mt + ph - (db - lo) / (hi - lo) * ph; };
+    g.fillStyle = BG; g.fillRect(0, 0, W, H); g.strokeStyle = GRID; g.lineWidth = 1;
+    for (var db = lo; db <= hi; db += 10) { g.beginPath(); g.moveTo(ml, Y(db)); g.lineTo(W - mr, Y(db)); g.stroke(); U.txt(g, String(db), ml - 6, Y(db), 11.5, TXT, 'right'); }
+    [300, 500, 1000, 2000, 3000, 5000, 9000].forEach(function (fr) { g.beginPath(); g.moveTo(X(fr), mt); g.lineTo(X(fr), mt + ph); g.stroke(); U.txt(g, fr >= 1000 ? (fr / 1000) + 'k' : String(fr), X(fr), mt + ph + 14, 11.5, TXT, 'center'); });
+    var sqRef = M.pzSq(p, p.fs);
+    function curve(fn, norm, col, w, dash) { g.beginPath(); var first = true; for (var fr = 300; fr <= 9000; fr *= 1.01) { var y = 20 * Math.log10(fn(fr) / norm); if (first) { g.moveTo(X(fr), Y(y)); first = false; } else g.lineTo(X(fr), Y(y)); } g.strokeStyle = col; g.lineWidth = w; g.setLineDash(dash || []); g.stroke(); g.setLineDash([]); }
+    g.save(); g.beginPath(); g.rect(ml, mt, pw, ph); g.clip();
+    curve(function (fr) { return M.pzI(p, fr); }, ref, 'rgba(160,190,205,0.7)', 1.6, [6, 4]);
+    curve(function (fr) { return M.pzSq(p, fr); }, ref, '#ffd23f', 2.6); g.restore();
+    g.strokeStyle = 'rgba(255,122,122,0.8)'; g.lineWidth = 1.2; [p.fs, p.fs / 3].forEach(function (fr, k) { g.beginPath(); g.moveTo(X(fr), mt); g.lineTo(X(fr), mt + ph); g.stroke(); U.txt(g, k ? 'fs ÷ 3' : 'fs', X(fr) + 4, mt + 9, 11, '#ff7a7a', 'left', 600); });
+    g.strokeStyle = 'rgba(95,211,168,0.9)'; g.beginPath(); g.moveTo(X(fd), mt); g.lineTo(X(fd), mt + ph); g.stroke(); g.fillStyle = '#5fd3a8'; g.beginPath(); g.arc(X(fd), Y(20 * Math.log10(M.pzSq(p, fd) / ref)), 5, 0, TAU); g.fill();
+    U.txt(g, 'Motion of the diaphragm (dB below a 1 V sine at resonance): yellow, a square-wave drive of the same peak; dashed, a sine', 10, 14, 11.5, '#dfe9ee', 'left', 600);
+    U.txt(g, 'drive frequency, Hz', W / 2, H - 6, 11, TXT, 'center'); U.txt(g, 'dB', 18, mt + ph / 2, 11, TXT, 'center');
+  }
+  M.pzStep = function (p, t) { var a = p.R1 / (2 * p.L1), w0 = 1 / Math.sqrt(p.L1 * p.C1); if (w0 <= a) return 0; var wd = Math.sqrt(w0 * w0 - a * a); return Math.exp(-a * t) * Math.sin(wd * t) / (p.L1 * wd); };
+  function drawStep() {
+    var g = cv5b.g, W = cv5b.w, H = cv5b.h, ml = 56, mr = 18, mt = 28, mb = 30, pw = W - ml - mr, ph = H - mt - mb, p = M.pz(), a = p.R1 / (2 * p.L1), tau = 1 / a, tmax = Math.max(8 / p.fs, Math.min(5 * tau, 40 / p.fs)), i;
+    g.fillStyle = BG; g.fillRect(0, 0, W, H); g.strokeStyle = GRID; g.lineWidth = 1; g.strokeRect(ml + 0.5, mt + 0.5, pw, ph); g.beginPath(); g.moveTo(ml, mt + ph / 2); g.lineTo(ml + pw, mt + ph / 2); g.stroke();
+    var A = 0; for (i = 0; i <= 600; i++) A = Math.max(A, Math.abs(M.pzStep(p, i / 600 * tmax)));
+    g.beginPath(); for (i = 0; i <= 900; i++) { var t = i / 900 * tmax, y = mt + ph / 2 - M.pzStep(p, t) / (A * 1.1) * ph / 2; if (i === 0) g.moveTo(ml, y); else g.lineTo(ml + i / 900 * pw, y); } g.strokeStyle = '#5fd3a8'; g.lineWidth = 2; g.stroke();
+    g.beginPath(); for (i = 0; i <= 200; i++) { t = i / 200 * tmax; y = mt + ph / 2 - Math.exp(-a * t) * (1 / (p.L1 * TAU * p.fs)) / (A * 1.1) * ph / 2; if (i === 0) g.moveTo(ml, y); else g.lineTo(ml + i / 200 * pw, y); } g.strokeStyle = 'rgba(255,210,63,0.8)'; g.setLineDash([5, 4]); g.lineWidth = 1.3; g.stroke(); g.setLineDash([]);
+    U.txt(g, 'The click: the motion of the diaphragm after a voltage step (a battery connected), a ringing that dies away; dashed: its envelope', 10, 12, 11.5, '#dfe9ee', 'left', 600);
+    U.txt(g, 'time, ms:  0', ml, mt + ph + 16, 11, TXT, 'left'); U.txt(g, f(tmax * 1000, 1), ml + pw, mt + ph + 16, 11, TXT, 'right'); U.txt(g, f(1 / p.fs * 1000, 2) + ' ms per cycle', ml + pw / 2, mt + ph + 16, 11, TXT, 'center');
+  }
+  function info5() {
+    var p = M.pz(), fd = s.pz.fd, ref = M.pzSq(p, p.fs), here = M.pzSq(p, fd), fund = M.pzI(p, fd) * 4 / Math.PI / Math.SQRT2, near3 = Math.abs(fd * 3 - p.fs) / p.fs < 0.08;
+    U.kv('kv5', [
+      ['Series resonance of the disc, fs', U.fh(p.fs)],
+      ['Parallel resonance, fp = fs √(1 + C1 ÷ C0)', U.fh(p.fp) + ' (' + f((p.fp / p.fs - 1) * 100, 1) + ' % above)'],
+      ['Width of the peak, fs ÷ Q', f(p.fs / p.Q, 0) + ' Hz'],
+      ['Motional parts: L1, C1, R1', f(p.L1, 2) + ' H, ' + f(p.C1 * 1e9, 2) + ' nF, ' + f(p.R1 / 1000, 2) + ' kΩ'],
+      ['Square wave of ' + U.fh(fd), f(20 * Math.log10(here / ref), 1) + ' dB relative to the best (at ' + U.fh(p.fs) + ')' + (near3 ? ', helped by its third harmonic' : '')],
+      ['The click on DC dies away in', f(1000 * 2 * p.L1 / p.R1, 2) + ' ms (' + f(p.Q / Math.PI, 1) + ' cycles to fall to 1 ÷ e)']
+    ]);
+  }
+  U.panels.push(function (light) {
+    if (!cv5a) {
+      cv5a = U.cvs('cv5a', 900, 340); cv5b = U.cvs('cv5b', 900, 200); var h = $('k5sl');
+      U.slider(h, { id: 'pfs', o: 'pz', k: 'fs', lab: 'Resonance of the disc fs', min: 800, max: 6000, step: 10, log: true, fmt: function (v) { return U.fh(v); } });
+      U.slider(h, { id: 'pQ', o: 'pz', k: 'Q', lab: 'Quality factor Q of the disc', min: 3, max: 100, step: 1, log: true, fmt: function (v) { return f(v, 0); } });
+      U.slider(h, { id: 'pfd', o: 'pz', k: 'fd', lab: 'Frequency of the square wave', min: 300, max: 9000, step: 10, log: true, fmt: function (v) { return U.fh(v); } });
+    }
+    drawPz(); drawStep(); if (!light) info5();
+  });
+})();
+
+/* ui3.js: panels 6 to 8 (the quartz crystal, the clock, the piezoelectric effect) and the start-up */
+(function () {
+  'use strict';
+  var U = window.SBU, s = U.s, M = U.M, $ = U.$, f = U.f, TAU = 2 * Math.PI, BG = U.BG, GRID = U.GRID, TXT = U.TXT, c = U.c;
+
+  /* ---------- panel 6: the crystal ---------- */
+  var XT = {
+    w: { nm: '32.768 kHz watch crystal (datasheet values)', F: 32768, C0: 1.4e-12, C1: 6.3e-15, R1: 40e3, CLn: 7e-12 },
+    h: { nm: '8 MHz fundamental crystal (typical values, from memory)', F: 8e6, C0: 4e-12, C1: 20e-15, R1: 30, CLn: 18e-12 }
+  };
+  U.XT = XT;
+  // fs is chosen so that the frequency with the nominal load capacitance is exactly the nominal frequency of the label
+  M.xtal = function (k) {
+    var x = XT[k || s.xt.kind], fs = x.F / Math.sqrt(1 + x.C1 / (x.C0 + x.CLn)), w = TAU * fs, L1 = 1 / (w * w * x.C1);
+    return { nm: x.nm, F: x.F, C0: x.C0, C1: x.C1, R1: x.R1, CLn: x.CLn, fs: fs, L1: L1, Q: w * L1 / x.R1, fp: fs * Math.sqrt(1 + x.C1 / x.C0) };
+  };
+  M.fL = function (x, CL) { return x.fs * Math.sqrt(1 + x.C1 / (x.C0 + CL)); };
+  M.sens = function (x, CL) { return -x.C1 / (2 * Math.pow(x.C0 + CL, 2)) * 1e-12 * 1e6; };   // ppm per pF (negative: more capacitance, lower frequency)
+  M.Zx = function (x, fr) { var w = TAU * fr, Zm = [x.R1, w * x.L1 - 1 / (w * x.C1)], Zc = [0, -1 / (w * x.C0)]; return c.div(c.mul(Zm, Zc), c.add(Zm, Zc)); };
+  var cv6;
+  function drawX() {
+    var g = cv6.g, W = cv6.w, H = cv6.h, ml = 64, mr = 18, mt = 30, mb = 40, pw = W - ml - mr, ph = H - mt - mb, x = M.xtal(), dl = x.fp - x.fs, f0 = x.fs - 0.7 * dl, f1 = x.fp + 0.9 * dl;
+    var lo = Math.log10(x.R1 * 0.5), hi = Math.max(lo + 3, Math.ceil(Math.log10(c.abs(M.Zx(x, x.fp)) * 1.5)));
+    var X = function (fr) { return ml + (fr - f0) / (f1 - f0) * pw; }, Y = function (z) { return mt + ph - (Math.log10(z) - lo) / (hi - lo) * ph; };
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    g.fillStyle = 'rgba(95,211,168,0.12)'; g.fillRect(X(x.fs), mt, X(x.fp) - X(x.fs), ph); U.txt(g, 'inductive: the crystal works here', (X(x.fs) + X(x.fp)) / 2, mt + ph - 10, 11, '#5fd3a8', 'center', 600);
+    g.strokeStyle = GRID; g.lineWidth = 1;
+    for (var e = Math.ceil(lo); e <= hi; e++) { g.beginPath(); g.moveTo(ml, Y(Math.pow(10, e))); g.lineTo(W - mr, Y(Math.pow(10, e))); g.stroke(); U.txt(g, U.si(Math.pow(10, e), 'Ω').replace(' ', ''), ml - 6, Y(Math.pow(10, e)), 11, TXT, 'right'); }
+    var st = U.ticks(f0 - x.fs, f1 - x.fs, 6); st.forEach(function (o) { g.beginPath(); g.moveTo(X(x.fs + o), mt); g.lineTo(X(x.fs + o), mt + ph); g.stroke(); U.txt(g, (o > 0 ? '+' : '') + f(o, Math.abs(o) < 10 ? 1 : 0), X(x.fs + o), mt + ph + 14, 11, TXT, 'center'); });
+    g.beginPath(); var first = true, n = 1600, i; for (i = 0; i <= n; i++) { var fr = f0 + (f1 - f0) * i / n, z = c.abs(M.Zx(x, fr)); if (first) { g.moveTo(X(fr), Y(z)); first = false; } else g.lineTo(X(fr), Y(Math.max(z, Math.pow(10, lo)))); } g.strokeStyle = '#ffd23f'; g.lineWidth = 2.6; g.stroke();
+    var fl = M.fL(x, s.xt.CL * 1e-12), fn = x.F;
+    [[x.fs, '#ff7a7a', 'fs'], [x.fp, '#ff9f43', 'fp']].forEach(function (m) { g.strokeStyle = m[1]; g.lineWidth = 1.3; g.beginPath(); g.moveTo(X(m[0]), mt); g.lineTo(X(m[0]), mt + ph); g.stroke(); U.txt(g, m[2], X(m[0]) + (m[2] === 'fs' ? -6 : 6), mt + 10, 11.5, m[1], m[2] === 'fs' ? 'right' : 'left', 700); });
+    g.strokeStyle = '#5fd3a8'; g.lineWidth = 2; g.beginPath(); g.moveTo(X(fl), mt); g.lineTo(X(fl), mt + ph); g.stroke(); g.fillStyle = '#5fd3a8'; g.beginPath(); g.arc(X(fl), Y(c.abs(M.Zx(x, fl))), 5, 0, TAU); g.fill();
+    U.txt(g, 'with CL = ' + f(s.xt.CL, 1) + ' pF', X(fl) + 8, mt + 26, 11.5, '#5fd3a8', 'left', 600);
+    U.txt(g, 'Impedance of the crystal (yellow) around its resonance; the axis is the frequency in Hz above fs', 10, 14, 12, '#dfe9ee', 'left', 600);
+    U.txt(g, 'offset from fs, Hz', W / 2, H - 6, 11, TXT, 'center');
+  }
+  function info6() {
+    var x = M.xtal(), CL = s.xt.CL * 1e-12, fl = M.fL(x, CL), fn = M.fL(x, x.CLn), ppm = (fl / fn - 1) * 1e6, tol = 0;
+    U.kv('kv6', [
+      ['Series resonance fs = 1 ÷ (2π √(L1 C1))', f(x.fs, x.fs > 1e6 ? 0 : 2) + ' Hz'],
+      ['Parallel resonance fp = fs √(1 + C1 ÷ C0)', f(x.fp, x.fp > 1e6 ? 0 : 2) + ' Hz'],
+      ['The working band fp − fs (≈ fs C1 ÷ 2C0)', f(x.fp - x.fs, 1) + ' Hz, which is ' + f((x.fp / x.fs - 1) * 1e6, 0) + ' ppm of fs'],
+      ['Motional inductance L1 (from C1 and fs)', U.si(x.L1, 'H')],
+      ['Quality factor Q = 2π fs L1 ÷ R1', f(x.Q, 0)],
+      ['Width of the resonance fs ÷ Q', f(x.fs / x.Q, x.fs > 1e6 ? 0 : 2) + ' Hz'],
+      ['Frequency with the load CL = ' + f(s.xt.CL, 1) + ' pF', f(fl, x.fs > 1e6 ? 0 : 3) + ' Hz (' + (ppm >= 0 ? '+' : '') + f(ppm, 1) + ' ppm from the nominal ' + f(fn, x.fs > 1e6 ? 0 : 3) + ' Hz at CL = ' + f(x.CLn * 1e12, 0) + ' pF)'],
+      ['Pulling sensitivity at this load', f(M.sens(x, CL), 1) + ' ppm per pF']
+    ]);
+  }
+  U.panels.push(function (light) {
+    if (!cv6) {
+      cv6 = U.cvs('cv6', 900, 360);
+      U.seg($('k6kind'), Object.keys(XT).map(function (k) { return [k, XT[k].nm]; }), s.xt.kind, function (k) { s.xt.kind = k; s.xt.CL = XT[k].CLn * 1e12; U.draw(); });
+      U.slider($('k6sl'), { id: 'CL', o: 'xt', k: 'CL', lab: 'Load capacitance CL in the circuit', min: 0, max: 40, step: 0.1, fmt: function (v) { return f(v, 1) + ' pF'; } });
+    }
+    U.segSet($('k6kind'), Object.keys(XT).map(function (k) { return [k]; }), s.xt.kind);
+    drawX(); if (!light) info6();
+  });
+
+  /* ---------- panel 7: the clock ---------- */
+  var B_T = -0.035, T0 = 25;      // ppm per °C², turnover temperature (datasheet of the 32.768 kHz crystal)
+  M.ppmT = function (T) { return B_T * (T - T0) * (T - T0); };
+  var cv7;
+  function drawClock() {
+    var g = cv7.g, W = cv7.w, H = cv7.h, ml = 60, mr = 60, mt = 30, mb = 38, pw = W - ml - mr, ph = H - mt - mb;
+    var lo = -280, hi = 20, X = function (T) { return ml + (T + 40) / 125 * pw; }, Y = function (p) { return mt + ph - (p - lo) / (hi - lo) * ph; };
+    g.fillStyle = BG; g.fillRect(0, 0, W, H); g.strokeStyle = GRID; g.lineWidth = 1;
+    for (var p = lo; p <= hi; p += 40) { g.beginPath(); g.moveTo(ml, Y(p)); g.lineTo(W - mr, Y(p)); g.stroke(); U.txt(g, String(p), ml - 6, Y(p), 11.5, TXT, 'right'); U.txt(g, f(p * 0.0864, 1), W - mr + 6, Y(p), 11, 'rgba(255,159,67,0.9)', 'left'); }
+    for (var T = -40; T <= 85; T += 25) { g.beginPath(); g.moveTo(X(T), mt); g.lineTo(X(T), mt + ph); g.stroke(); U.txt(g, T + ' °C', X(T), mt + ph + 14, 11.5, TXT, 'center'); }
+    g.fillStyle = 'rgba(95,211,168,0.10)'; g.fillRect(X(-40), Y(20), X(85) - X(-40), Y(-20) - Y(20)); U.txt(g, '±20 ppm', X(-40) + 6, Y(20) + 10, 10.5, '#5fd3a8', 'left');
+    var sh = M.sens(M.xtal('w'), 7e-12) * s.xt.dCL;   // ppm from a stray capacitance dCL (pF)
+    g.save(); g.beginPath(); g.rect(ml, mt, pw, ph); g.clip();
+    g.beginPath(); for (T = -40; T <= 85; T += 1) { var y = M.ppmT(T); if (T === -40) g.moveTo(X(T), Y(y)); else g.lineTo(X(T), Y(y)); } g.strokeStyle = '#ffd23f'; g.lineWidth = 2.6; g.stroke();
+    g.beginPath(); for (T = -40; T <= 85; T += 1) { y = M.ppmT(T) + sh; if (T === -40) g.moveTo(X(T), Y(y)); else g.lineTo(X(T), Y(y)); } g.strokeStyle = '#ff9f43'; g.setLineDash([6, 4]); g.lineWidth = 2; g.stroke(); g.setLineDash([]); g.restore();
+    var cur = M.ppmT(s.T) + sh; g.strokeStyle = 'rgba(95,211,168,0.8)'; g.lineWidth = 1.3; g.beginPath(); g.moveTo(X(s.T), mt); g.lineTo(X(s.T), mt + ph); g.stroke(); g.fillStyle = '#5fd3a8'; g.beginPath(); g.arc(X(s.T), Y(cur), 6, 0, TAU); g.fill();
+    U.txt(g, 'Frequency error of the 32.768 kHz crystal against temperature: yellow, as made; dashed, with a load error of ' + f(s.xt.dCL, 1) + ' pF', 10, 14, 11.5, '#dfe9ee', 'left', 600);
+    U.txt(g, 'ppm', 18, mt + ph / 2, 11, TXT, 'center'); U.txt(g, 's per day', W - 8, mt - 8, 11, '#ff9f43', 'right'); U.txt(g, 'temperature', ml + pw / 2, H - 6, 11, TXT, 'center');
+  }
+  function info7() {
+    var sh = M.sens(M.xtal('w'), 7e-12) * s.xt.dCL, a = M.ppmT(s.T), tot = a + sh, spd = tot * 0.0864;
+    U.three('k7big', [
+      ['From the temperature', f(a, 1) + ' ppm', 'at ' + f(s.T, 0) + ' °C: −0.035 ppm per °C² × (T − 25)²'],
+      ['From the load capacitance', f(sh, 1) + ' ppm', f(s.xt.dCL, 1) + ' pF too much × ' + f(M.sens(M.xtal('w'), 7e-12), 1) + ' ppm per pF'],
+      ['The clock', (spd >= 0 ? 'gains ' : 'loses ') + f(Math.abs(spd), 2) + ' s a day', 'which is ' + f(Math.abs(spd) * 30.44, 1) + ' s a month; 1 ppm is 0.0864 s a day']
+    ]);
+  }
+  U.panels.push(function (light) {
+    if (!cv7) {
+      cv7 = U.cvs('cv7', 900, 330); var h = $('k7sl');
+      U.slider(h, { id: 'T', k: 'T', lab: 'Temperature', min: -40, max: 85, step: 1, fmt: function (v) { return f(v, 0) + ' °C'; } });
+      U.slider(h, { id: 'dCL', o: 'xt', k: 'dCL', lab: 'Error in the load capacitance', min: -3, max: 5, step: 0.1, fmt: function (v) { return (v > 0 ? '+' : '') + f(v, 1) + ' pF'; } });
+    }
+    drawClock(); if (!light) info7();
+  });
+
+  /* ---------- panel 8: the piezoelectric effect ---------- */
+  var MAT = { quartz: { nm: 'Quartz (d11)', d: 2.3e-12, er: 4.5 }, bat: { nm: 'Barium titanate ceramic (d33)', d: 190e-12, er: 1700 }, pzt: { nm: 'Lead zirconate titanate, PZT (d33)', d: 300e-12, er: 1700 } };
+  U.MAT = MAT; var E0 = 8.854e-12;
+  M.pe = function () { var m = MAT[s.pe.mat], A = s.pe.A * 1e-6, t = s.pe.t * 1e-3, C = E0 * m.er * A / t, Q = m.d * s.pe.F, V = Q / C; return { m: m, C: C, Q: Q, V: V, E: 0.5 * Q * V, gap: V / 3e6 * 1000, dx: m.d * 100 * 1e9 }; };
+  var cv8;
+  function drawPe() {
+    var g = cv8.g, W = cv8.w, H = cv8.h, p = M.pe();
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    var cx = 220, y0 = 130, w = 170, h = 80 + Math.min(40, s.pe.t * 6);
+    g.fillStyle = '#4a5760'; g.fillRect(cx - w / 2 - 14, y0 + h + 10, w + 28, 16); g.fillStyle = '#4a5760'; g.fillRect(cx - w / 2 - 14, y0 - 36, w + 28, 16);
+    g.fillStyle = '#6f98b3'; g.fillRect(cx - w / 2, y0 - 20, w, h + 30); g.strokeStyle = '#a9c6d8'; g.lineWidth = 1.5; g.strokeRect(cx - w / 2 + 0.5, y0 - 19.5, w, h + 29);
+    var nq = Math.max(1, Math.min(9, Math.round(1 + 2 * Math.log10(Math.max(1e-3, p.Q * 1e12 / 100)) + 2))); var k;
+    for (k = 0; k < nq; k++) { var xx = cx - w / 2 + (k + 0.5) * w / nq; U.txt(g, '+', xx, y0 - 8, 16, '#ff7a7a', 'center', 700); U.txt(g, '−', xx, y0 + h + 2, 16, '#5fb0ff', 'center', 700); }
+    g.strokeStyle = '#ffd23f'; g.fillStyle = '#ffd23f'; g.lineWidth = 3; var fl = 20 + Math.min(40, Math.log10(s.pe.F + 1) * 16);
+    g.beginPath(); g.moveTo(cx, y0 - 36 - fl); g.lineTo(cx, y0 - 40); g.stroke(); g.beginPath(); g.moveTo(cx, y0 - 38); g.lineTo(cx - 7, y0 - 50); g.lineTo(cx + 7, y0 - 50); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(cx, y0 + h + 26 + fl); g.lineTo(cx, y0 + h + 28); g.stroke(); g.beginPath(); g.moveTo(cx, y0 + h + 28); g.lineTo(cx - 7, y0 + h + 40); g.lineTo(cx + 7, y0 + h + 40); g.closePath(); g.fill();
+    U.txt(g, 'F = ' + f(s.pe.F, s.pe.F < 10 ? 1 : 0) + ' N', cx + w / 2 + 24, y0 - 60, 13, '#ffd23f', 'left', 600);
+    U.txt(g, p.m.nm.split(' (')[0], cx, y0 + h / 2 - 4, 12.5, '#0a1218', 'center', 700); U.txt(g, 't = ' + f(s.pe.t, 1) + ' mm, A = ' + f(s.pe.A, 0) + ' mm²', cx, y0 + h / 2 + 14, 11.5, '#0a1218', 'center', 600);
+    // the result, drawn as a spark gap
+    var gx = 500, gy = 160;
+    U.txt(g, 'The open-circuit voltage across the plate', gx, 40, 12, '#dfe9ee', 'left', 600);
+    U.txt(g, U.si(p.V, 'V'), gx, 76, 26, '#5fd3a8', 'left', 700);
+    U.txt(g, 'charge ' + U.si(p.Q, 'C') + ', capacitance ' + U.si(p.C, 'F'), gx, 104, 12, TXT, 'left');
+    g.strokeStyle = '#9aa7b0'; g.lineWidth = 3; g.beginPath(); g.moveTo(gx, gy + 30); g.lineTo(gx + 100, gy + 30); g.stroke(); g.beginPath(); g.moveTo(gx + 100 + 8 + Math.min(120, p.gap * 20), gy + 30); g.lineTo(gx + 330, gy + 30); g.stroke();
+    var ok = p.V >= 1000, gapx = gx + 100, gap2 = gx + 108 + Math.min(120, p.gap * 20);
+    if (ok) { g.strokeStyle = '#fff59a'; g.lineWidth = 2; g.beginPath(); g.moveTo(gapx, gy + 30); var z; for (z = 1; z <= 6; z++) g.lineTo(gapx + (gap2 - gapx) * z / 6, gy + 30 + (z % 2 ? -7 : 7) * (z < 6 ? 1 : 0)); g.stroke(); }
+    U.txt(g, ok ? 'enough for a spark across about ' + f(p.gap, p.gap < 1 ? 2 : 1) + ' mm of air' : 'not enough for a spark (needs about 1 kV)', gx, gy + 62, 11.5, ok ? '#fff59a' : TXT, 'left', 600);
+    U.txt(g, 'Squeeze it and charge d × F appears; the voltage is that charge on the plate’s capacitance', 10, 14, 11.5, '#dfe9ee', 'left', 600);
+    U.txt(g, 'Played backwards: ' + f(p.m.d * 1e12, p.m.d * 1e12 < 10 ? 1 : 0) + ' pm change of thickness per volt;', gx, gy + 92, 12, TXT, 'left'); U.txt(g, '100 V changes it by ' + f(p.m.d * 100 * 1e9, 2) + ' nm', gx, gy + 110, 12, TXT, 'left');
+  }
+  function info8() {
+    var p = M.pe(), g = p.m.d / (E0 * p.m.er);
+    U.kv('kv8', [
+      ['Charge d × F', U.si(p.Q, 'C')], ['Capacitance ε0 εr A ÷ t', U.si(p.C, 'F')], ['Open-circuit voltage V = d F t ÷ (ε0 εr A)', U.si(p.V, 'V')],
+      ['Voltage coefficient g = d ÷ (ε0 εr)', f(g * 1000, 1) + ' × 10⁻³ V m/N'], ['Energy stored ½ Q V', U.si(p.E, 'J')]
+    ]);
+  }
+  U.panels.push(function (light) {
+    if (!cv8) {
+      cv8 = U.cvs('cv8', 900, 330); var h = $('k8sl');
+      U.seg($('k8mat'), Object.keys(MAT).map(function (k) { return [k, MAT[k].nm]; }), s.pe.mat, function (k) { s.pe.mat = k; U.draw(); });
+      U.slider(h, { id: 'F', o: 'pe', k: 'F', lab: 'Force F', min: 1, max: 1000, step: 1, log: true, fmt: function (v) { return f(v, v < 10 ? 1 : 0) + ' N'; } });
+      U.slider(h, { id: 'A', o: 'pe', k: 'A', lab: 'Area A of the plate', min: 1, max: 100, step: 1, log: true, fmt: function (v) { return f(v, 0) + ' mm²'; } });
+      U.slider(h, { id: 'tt', o: 'pe', k: 't', lab: 'Thickness t', min: 0.5, max: 10, step: 0.1, fmt: function (v) { return f(v, 1) + ' mm'; } });
+    }
+    U.segSet($('k8mat'), Object.keys(MAT).map(function (k) { return [k]; }), s.pe.mat);
+    drawPe(); if (!light) info8();
+  });
+
+  /* ---------- start-up, animation, and the handle used by the problems ---------- */
+  U.draw = function (light) { U.sliders.forEach(function (r) { r.sync(); }); U.panels.forEach(function (fn) { fn(light); }); };
+  U.slider($('k1sl'), { id: 'f', k: 'f', lab: 'Frequency of the signal', min: 10, max: 2000, step: 1, log: true, fmt: function (v) { return f(v, v < 100 ? 1 : 0) + ' Hz'; } });
+  U.slider($('k1sl'), { id: 'V', k: 'V', lab: 'Voltage, rms', min: 0.5, max: 12, step: 0.1, log: true, fmt: function (v) { return f(v, 2) + ' V'; } });
+  var pb = $('k1play'); pb.addEventListener('click', function () { s.play = !s.play; pb.textContent = s.play ? 'Pause' : 'Play'; if (s.play) kick(); });
+  var last = 0, vis = true, running = false;
+  function loop(ts) { if (!s.play || !vis) { running = false; return; } if (!last) last = ts; var dt = Math.min(0.1, (ts - last) / 1000); last = ts; U.anim(dt); U.panels[0](true); requestAnimationFrame(loop); }
+  function kick() { if (running) return; running = true; last = 0; requestAnimationFrame(loop); }
+  if ('IntersectionObserver' in window) new IntersectionObserver(function (e) { vis = e[0].isIntersecting; if (vis && s.play) kick(); }).observe($('cv1')); 
+  U.draw(); kick();
+  window.Sb = {
+    set: function (o) { Object.keys(o).forEach(function (k) { if (o[k] && typeof o[k] === 'object' && s[k] && typeof s[k] === 'object') Object.assign(s[k], o[k]); else s[k] = o[k]; }); U.draw(); },
+    snap: function () { return JSON.parse(JSON.stringify(s)); },
+    U: U, M: M
+  };
+})();
+
+
+</script>
+
+<script>
+(function () {
+  'use strict';
+  var Sb = window.Sb, U = window.SBU, M = U.M, MINUS = '−', PI = Math.PI;
+  function f(x, d) { return (Math.abs(x) < 5e-13 ? 0 : x).toFixed(d).replace('-', MINUS); }
+  var BASE = { f: 45, V: 2.83, Re: 5.8, Le: 0.7, BL: 8, Mms: 22, Cms: 0.70, Rms: 1.5, Vb: 30, inf: false, xo: { fc: 2500, ord: 'bw2', R: 8, inv: false }, pz: { Q: 10, fd: 2700, fs: 2700 }, xt: { kind: 'w', CL: 7, dCL: 1 }, T: 25, pe: { mat: 'quartz', F: 100, A: 10, t: 3 } };
+  function go(o) { Sb.set(JSON.parse(JSON.stringify(Object.assign({}, BASE, o || {})))); }
+  var D0 = { Re: 5.8, Le: 0.7e-3, BL: 8, Mms: 0.022, Cms: 0.7e-3, Rms: 1.5, Sd: 0.0133 }, T0 = M.derived(D0);
+  function der(o) { return M.derived(Object.assign({}, D0, o)); }
+  var Dh = der({ Mms: 0.044 }), Ds = der({ Cms: 0.25e-3 });
+  var X1 = M.xtal('w'), X8 = M.xtal('h');
+  var qC = function (q, w, R) { return q / (w * R); }, qL = function (q, w, R) { return R / (q * w); };
+  var W = function (fc) { return 2 * PI * fc; };
+  var b30 = M.box(D0, 30, false), b10 = M.box(D0, 10, false);
+  var P = [
+    /* ---------- Theory: choose ---------- */
+    { id: 'm1', group: 'Theory', kind: 'mcq', q: "What produces the force that moves a loudspeaker’s cone?",
+      options: ["A current in the voice coil, crossing the radial field of the magnet: F = BL × I", "The attraction of the magnet for the steel basket", "The heating of the coil", "The air in the box pushing on the cone"], answer: 0,
+      explain: "Each piece of wire in the gap is pushed along the axis, all in the same direction. B l is one number for the whole winding, written BL. Reverse the current and the force reverses." },
+    { id: 'm2', group: 'Theory', kind: 'mcq', q: "The impedance of a loudspeaker has a <b>peak</b> at the mechanical resonance. Why?",
+      options: ["The cone moves a lot there, so the back e.m.f. BL × v is large and opposes the current", "The coil’s inductance is largest there", "The amplifier’s output falls at that frequency", "The magnet loses strength at that frequency"], answer: 0,
+      explain: "At resonance the speed v is largest, so the coil generates its largest voltage against the one that drives it and the current is smallest. The impedance is Re + BL² ÷ Rms = " + f(T0.Zmax, 1) + " Ω for the driver of the page." },
+    { id: 'm3', group: 'Theory', kind: 'mcq', q: "Well <b>below</b> the resonance of a cone driven by a force of constant size, what decides the travel of the cone?",
+      options: ["The stiffness of the suspension: x = F × Cms, the same at all those frequencies", "The mass of the cone: x falls as 1 ÷ f²", "The friction alone", "The inductance of the coil"], answer: 0,
+      explain: "Slowly, the cone is in equilibrium: the spring force equals the push. In panel 1, move the frequency down and watch the travel level off." },
+    { id: 'm4', group: 'Theory', kind: 'mcq', q: "Well <b>above</b> the resonance, how does the cone’s travel change with frequency, for a force of constant size?",
+      options: ["It falls as 1 ÷ f², and the cone moves opposite to the force", "It rises as f²", "It stays constant", "It falls as 1 ÷ f, and the cone is in step with the force"], answer: 0,
+      explain: "The mass decides: x = F ÷ (ω² Mms). The acceleration stays constant, and a small piston radiates a pressure proportional to its acceleration, so the sound level is flat. From 100 Hz to 1 kHz the page’s travel falls from " + f(M.cone(D0, 100, 2.83).x * 1000, 2) + " mm to " + f(M.cone(D0, 1000, 2.83).x * 1000, 3) + " mm." },
+    { id: 'm5', group: 'Theory', kind: 'mcq', q: "At the resonance, how does the cone’s displacement compare with the force on it?",
+      options: ["The displacement is a quarter of a cycle behind the force", "They are in step", "They are in opposite directions", "The displacement is a quarter of a cycle ahead of the force"], answer: 0,
+      explain: "At resonance the friction decides: the velocity is in step with the force, and the displacement, the integral of the velocity, lags it by 90°. Panel 1 shows the lag of the green curve." },
+    { id: 'm6', group: 'Theory', kind: 'mcq', q: "A heavier cone, with the same suspension, will have:",
+      options: ["a lower resonance, by f<sub>s</sub> = 1 ÷ (2π √(Mms Cms))", "a higher resonance", "the same resonance", "no resonance"], answer: 0,
+      explain: "Doubling Mms divides f<sub>s</sub> by √2: from " + f(T0.fs, 1) + " Hz to " + f(Dh.fs, 1) + " Hz (the “heavier cone” example of panel 2)." },
+    { id: 'm7', group: 'Theory', kind: 'mcq', q: "Which change makes the <b>electrical</b> damping of the cone stronger (a smaller Qes)?",
+      options: ["A stronger magnet and a longer wire in the gap, a larger BL", "A weaker magnet", "A larger coil resistance Re", "A lighter cone"], answer: 0,
+      explain: "Qes = 2π f<sub>s</sub> Mms Re ÷ BL². The back e.m.f. is larger when BL is larger, and so is the braking current. A larger Re gives a weaker braking current and a larger Qes." },
+    { id: 'm8', group: 'Theory', kind: 'mcq', q: "About 0.2 % of the electrical power that goes into a woofer comes out as sound. Where does the rest go?",
+      options: ["Almost all of it is heated in the voice coil (and a little in the suspension)", "It is stored in the magnet", "It is returned to the amplifier", "It is radiated as radio waves"], answer: 0,
+      explain: "The efficiency is η<sub>0</sub> = " + f(T0.eta0 * 100, 2) + " % for the driver of the page. A speaker is a very poor heat engine in reverse: the rest is the I²R loss of the coil." },
+    { id: 'm9', group: 'Theory', kind: 'mcq', q: "How much does the sound level at a given place change when the power to a speaker is doubled?",
+      options: ["It rises by 3 dB", "It rises by 6 dB", "It doubles (+100 %)", "It rises by 10 dB"], answer: 0,
+      explain: "10 log<sub>10</sub> 2 = 3.01 dB. Ten times the power is +10 dB; the voltage must be multiplied by 1.41 for twice the power." },
+    { id: 'm10', group: 'Theory', kind: 'mcq', q: "Why does a driver need a box (or a baffle)?",
+      options: ["Its back wave would go round the edge and cancel the front wave at low frequency", "To make the cone heavier", "To increase the magnet’s strength", "To reduce the coil’s resistance"], answer: 0,
+      explain: "The two faces of the cone radiate opposite pressures. When the wavelength is much longer than the cone, the waves meet almost in antiphase and cancel. A sealed box stops the back wave." },
+    { id: 'm11', group: 'Theory', kind: 'mcq', q: "What does <b>reducing</b> the volume of a closed box do to the driver’s resonance and to its lowest note?",
+      options: ["It raises the resonance and the −3 dB frequency, because the air is a stiffer spring", "It lowers the resonance", "It changes nothing", "It lowers the −3 dB frequency"], answer: 0,
+      explain: "f<sub>c</sub> = f<sub>s</sub> √(1 + Vas ÷ Vb). For the driver of the page, 10 litres gives " + f(b10.fc, 1) + " Hz and 30 litres " + f(b30.fc, 1) + " Hz (free: " + f(T0.fs, 1) + " Hz)." },
+    { id: 'm12', group: 'Theory', kind: 'mcq', q: "A closed-box alignment with Qtc = 0.707 has what property?",
+      options: ["The flattest response with no bump: the −3 dB frequency equals the box resonance", "Zero distortion", "The largest possible bass", "The highest efficiency"], answer: 0,
+      explain: "With Qtc = 0.707 the high-pass response is maximally flat (Butterworth) and f<sub>3</sub> = f<sub>c</sub>. A higher Q gives a bump; a lower Q a slower fall." },
+    { id: 'm13', group: 'Theory', kind: 'mcq', q: "In the simplest crossover, why is a <b>capacitor</b> placed in series with the tweeter?",
+      options: ["Its reactance 1 ÷ ωC is large at low frequency, so the bass is kept away from the tweeter", "To make the tweeter louder", "To store energy for the bass", "To raise the impedance at high frequency"], answer: 0,
+      explain: "A series capacitor passes the highs and blocks the lows. The woofer has the series inductor, whose reactance ωL is large at high frequency." },
+    { id: 'm14', group: 'Theory', kind: 'mcq', q: "A second-order Butterworth crossover connected with both units in the same polarity has what in the summed output?",
+      options: ["A deep null at the crossover frequency, because the two outputs are 180° apart there", "A bump of 3 dB", "A perfectly flat response", "No change from first order"], answer: 0,
+      explain: "The numerators are +1 and −x², so the sum is (1 − x²) ÷ (…), which is zero at x = 1. Reverse one unit and it becomes (1 + x²) ÷ (…): a +3 dB bump for Butterworth." },
+    { id: 'm15', group: 'Theory', kind: 'mcq', q: "Which second-order crossover has an exactly flat sum when the tweeter’s connections are reversed?",
+      options: ["Linkwitz–Riley (Q = 0.5)", "Butterworth (Q = 0.707)", "Both", "Neither"], answer: 0,
+      explain: "With Q = 0.5 the denominator 1 − x² + 2jx has modulus 1 + x², the same as the numerator 1 + x², so |sum| = 1 at every frequency." },
+    { id: 'm16', group: 'Theory', kind: 'mcq', q: "You connect an unknown buzzer to a 5 V battery. You hear one click each time you connect it. It is:",
+      options: ["A passive buzzer, with no oscillator inside", "An active buzzer", "A faulty crystal", "A speaker with a very high Q"], answer: 0,
+      explain: "An active buzzer has an oscillator inside and gives a continuous tone from d.c.; a passive one only responds to changes, and the step of voltage makes it ring briefly at its resonance." },
+    { id: 'm17', group: 'Theory', kind: 'mcq', q: "A passive buzzer has its resonance at 2700 Hz. A square wave of 900 Hz makes it sound quite loudly. Why?",
+      options: ["A square wave has odd harmonics; its third (2700 Hz) is at the resonance", "The buzzer has a second resonance at 900 Hz", "The square wave has a 900 Hz sine wave inside it only", "The buzzer is active"], answer: 0,
+      explain: "The harmonics of a square wave are at f, 3f, 5f, … with amplitudes 1, ⅓, ⅕. At 900 Hz the third is at 2700 Hz, with a third of the amplitude: about " + f(M.pzSq(M.pz(), 900) > 0 ? 20 * Math.log10(M.pzSq(M.pz(), 900) / M.pzSq(M.pz(), 2700)) : 0, 1) + " dB below the sound at 2700 Hz." },
+    { id: 'm18', group: 'Theory', kind: 'mcq', q: "A coil with no permanent magnet is placed near a steel diaphragm and fed with a sine current of 500 Hz. What is the diaphragm’s main frequency of vibration?",
+      options: ["1000 Hz, because the attraction depends on B², not on the sign of the current", "500 Hz", "250 Hz", "It does not vibrate"], answer: 0,
+      explain: "The force on steel is the same for either direction of the field, so it peaks twice a cycle. A permanent magnet gives a bias so that the force follows the current (from memory)." },
+    { id: 'm19', group: 'Theory', kind: 'mcq', q: "Why does a transistor that switches a magnetic buzzer need a diode across the buzzer’s coil?",
+      options: ["When the current is cut, the coil makes a large voltage V = L dI/dt that could destroy the transistor", "To make the sound louder", "To rectify the signal for the diaphragm", "To lower the supply voltage"], answer: 0,
+      explain: "A coil’s current cannot stop at once. The diode gives it a path, so the energy dies away in the coil instead of as a spike across the transistor." },
+    { id: 'm20', group: 'Theory', kind: 'mcq', q: "Between the series resonance f<sub>s</sub> and the parallel resonance f<sub>p</sub>, a quartz crystal behaves as:",
+      options: ["An inductor, and this is where an oscillator uses it", "A capacitor", "A resistor", "A short circuit"], answer: 0,
+      explain: "Below f<sub>s</sub> and above f<sub>p</sub> the crystal looks like a capacitor. In the narrow band between them (74 Hz wide for the watch crystal) its reactance is positive." },
+    { id: 'm21', group: 'Theory', kind: 'mcq', q: "Why can a quartz crystal keep time so much better than a piezo buzzer disc?",
+      options: ["Its Q is far larger (of the order of 10,000 or more against about 10), so its resonance is extremely narrow and sharp", "It has a larger C0", "It is heavier", "It is cooled"], answer: 0,
+      explain: "The width of the resonance is f<sub>s</sub> ÷ Q: " + f(X1.fs / X1.Q, 1) + " Hz for the watch crystal (Q = " + f(X1.Q, 0) + "), 270 Hz for a disc with Q = 10 at 2.7 kHz. A very sharp resonance lets the circuit pick its frequency very exactly." },
+    { id: 'm22', group: 'Theory', kind: 'mcq', q: "Claim: “A crystal oscillator runs at exactly the crystal’s frequency; the capacitors in the circuit do not matter.” Is it right?",
+      options: ["No: the load capacitance pulls the frequency, about 45 ppm per pF for the watch crystal", "Yes, the crystal fixes it", "Only for crystals above 30 MHz", "Only in the cold"], answer: 0,
+      explain: "The circuit runs at f<sub>L</sub> = f<sub>s</sub> √(1 + C<sub>1</sub> ÷ (C<sub>0</sub> + C<sub>L</sub>)). Compare 7 pF (" + f(M.fL(X1, 7e-12), 2) + " Hz) with 12.5 pF (" + f(M.fL(X1, 12.5e-12), 2) + " Hz)." },
+    { id: 'm23', group: 'Theory', kind: 'mcq', q: "A watch with a tuning-fork crystal is left in a freezer at −20 °C. What does it do?",
+      options: ["It runs slow: the frequency falls on both sides of the turnover temperature", "It runs fast, because the cold shrinks the crystal", "It runs exactly the same", "It stops at once"], answer: 0,
+      explain: "The frequency is highest near 25 °C. At −20 °C the error is −0.035 × 45² = " + f(M.ppmT(-20), 1) + " ppm, a loss of " + f(-M.ppmT(-20) * 0.0864, 1) + " s a day." },
+    { id: 'm24', group: 'Theory', kind: 'mcq', q: "A ceramic such as PZT gives a hundred times more <em>charge</em> than quartz for the same force, yet quartz can give a larger <em>voltage</em> from a plate of the same size. Why?",
+      options: ["The ceramic’s permittivity is much larger, so its capacitance is much larger and V = Q ÷ C is smaller", "Quartz has more charge", "The ceramic is a conductor", "Voltage does not depend on capacitance"], answer: 0,
+      explain: "V = d F t ÷ (ε<sub>0</sub> ε<sub>r</sub> A). For the page’s plate and 100 N: quartz " + f(2.3e-12 * 100 * 3e-3 / (8.854e-12 * 4.5 * 10e-6), 0) + " V, PZT " + f(300e-12 * 100 * 3e-3 / (8.854e-12 * 1700 * 10e-6), 0) + " V, though the PZT charge is 130 times larger." },
+    { id: 'm25', group: 'Theory', kind: 'mcq', q: "Claim: “An 8 Ω loudspeaker has an impedance of 8 Ω at every frequency.” What is wrong with it?",
+      options: ["The impedance varies, from the DC resistance (about 6 Ω) to a peak at resonance (here 48 Ω), and rises at high frequency", "Nothing: it is exact", "It is always larger than 8 Ω", "It is always 4 Ω"], answer: 0,
+      explain: "“8 Ω” is a nominal label, about the lowest value above the resonance (" + f(M.Znom(Object.assign({}, D0), T0.fs), 1) + " Ω here)." },
+    { id: 'm26', group: 'Theory', kind: 'mcq', q: "Why do watch crystals have the odd-looking frequency 32,768 Hz?",
+      options: ["It is 2<sup>15</sup>, so fifteen divide-by-two stages give exactly 1 Hz", "It is the resonance of quartz", "It is the mains frequency times 546", "It is the audible limit"], answer: 0,
+      explain: "A chain of 15 flip-flops, each halving the frequency, turns 32,768 Hz into 1 Hz." },
+    { id: 'm27', group: 'Theory', kind: 'mcq', q: "A loudspeaker’s cone is pushed by a sound wave and the terminals are connected to an oscilloscope. What happens?",
+      options: ["The coil moves in the field and generates a voltage BL × v: the speaker is a poor microphone", "Nothing, because it is not connected to a source", "The magnet generates a d.c. voltage", "The coil resistance changes"], answer: 0,
+      explain: "The back e.m.f. works with no current at all: e = BL × v. A real microphone is built on the same principle with a lighter diaphragm." },
+
+    /* ---------- Theory: numbers ---------- */
+    { id: 'n1', group: 'Theory', kind: 'num', unit: 'Hz', answer: T0.fs, rel: 0.01, abs: 0,
+      q: "A cone has Mms = 22 g and a suspension compliance Cms = 0.70 mm/N. Find the resonance f<sub>s</sub>.",
+      hint: "f<sub>s</sub> = 1 ÷ (2π √(Mms Cms)), in kg and m/N.", explain: "√(0.022 × 0.0007) = 3.924 × 10⁻³, so f<sub>s</sub> = 1 ÷ (2π × 3.924 × 10⁻³) = <b>" + f(T0.fs, 1) + " Hz</b>." },
+    { id: 'n2', group: 'Theory', kind: 'num', unit: 'Hz', answer: Dh.fs, rel: 0.01, abs: 0,
+      q: "The same suspension (0.70 mm/N) now carries a cone of 44 g. Find f<sub>s</sub>.",
+      hint: "Twice the mass divides the frequency by √2.", explain: "40.56 ÷ √2 = <b>" + f(Dh.fs, 1) + " Hz</b>." },
+    { id: 'n3', group: 'Theory', kind: 'num', unit: 'Hz', answer: Ds.fs, rel: 0.01, abs: 0,
+      q: "The 22 g cone has a stiffer suspension, Cms = 0.25 mm/N. Find f<sub>s</sub>.",
+      hint: "f<sub>s</sub> = 1 ÷ (2π √(Mms Cms)).", explain: "√(0.022 × 0.00025) = 2.345 × 10⁻³, f<sub>s</sub> = <b>" + f(Ds.fs, 1) + " Hz</b>." },
+    { id: 'n4', group: 'Theory', kind: 'num', unit: '', answer: T0.Qms, rel: 0.01, abs: 0,
+      q: "With f<sub>s</sub> = 40.56 Hz, Mms = 22 g and Rms = 1.5 kg/s, find Qms = 2π f<sub>s</sub> Mms ÷ Rms.",
+      hint: "2π × 40.56 = 254.8 rad/s.", explain: "254.8 × 0.022 ÷ 1.5 = <b>" + f(T0.Qms, 2) + "</b>." },
+    { id: 'n5', group: 'Theory', kind: 'num', unit: '', answer: T0.Qes, rel: 0.01, abs: 0,
+      q: "With f<sub>s</sub> = 40.56 Hz, Mms = 22 g, Re = 5.8 Ω and BL = 8 T m, find Qes = 2π f<sub>s</sub> Mms Re ÷ BL².",
+      hint: "BL² = 64.", explain: "254.8 × 0.022 × 5.8 ÷ 64 = <b>" + f(T0.Qes, 3) + "</b>." },
+    { id: 'n6', group: 'Theory', kind: 'num', unit: '', answer: T0.Qts, rel: 0.01, abs: 0,
+      q: "Find Qts for Qms = 3.74 and Qes = 0.508.",
+      hint: "Qts = Qms Qes ÷ (Qms + Qes).", explain: "3.74 × 0.508 ÷ 4.248 = <b>" + f(T0.Qts, 3) + "</b>." },
+    { id: 'n7', group: 'Theory', kind: 'num', unit: 'Ω', answer: T0.Zmax, rel: 0.01, abs: 0,
+      q: "Find the peak of the impedance at the resonance for Re = 5.8 Ω, BL = 8 T m and Rms = 1.5 kg/s.",
+      hint: "Z<sub>max</sub> = Re + BL² ÷ Rms.", explain: "5.8 + 64 ÷ 1.5 = <b>" + f(T0.Zmax, 1) + " Ω</b>." },
+    { id: 'n8', group: 'Theory', kind: 'num', unit: 'N', answer: 8 * 0.25, rel: 0.005, abs: 0,
+      q: "A current of 0.25 A flows in a voice coil with BL = 8 T m. What is the force on the cone?",
+      hint: "F = BL × I.", explain: "8 × 0.25 = <b>2.0 N</b>." },
+    { id: 'n9', group: 'Theory', kind: 'num', unit: 'V', answer: 8 * 0.25, rel: 0.005, abs: 0,
+      q: "The cone of the same driver (BL = 8 T m) moves at 0.25 m/s. What back e.m.f. does the coil make?",
+      hint: "e = BL × v.", explain: "8 × 0.25 = <b>2.0 V</b>." },
+    { id: 'n10', group: 'Theory', kind: 'num', unit: 'litres', answer: T0.Vas * 1000, rel: 0.01, abs: 0,
+      q: "Find Vas = ρ c² Sd² Cms for Sd = 0.0133 m², Cms = 0.70 mm/N, ρ = 1.18 kg/m³ and c = 343 m/s.",
+      hint: "Use SI units; 1 m³ = 1000 litres.", explain: "1.18 × 343² × 0.0133² × 0.0007 = 0.01719 m³ = <b>" + f(T0.Vas * 1000, 1) + " litres</b>." },
+    { id: 'n11', group: 'Theory', kind: 'num', unit: '%', answer: T0.eta0 * 100, rel: 0.02, abs: 0,
+      q: "Find the reference efficiency η<sub>0</sub> = ρ BL² Sd² ÷ (2π c Re Mms²) for the driver (ρ = 1.18, BL = 8, Sd = 0.0133, c = 343, Re = 5.8, Mms = 0.022). Give it in percent.",
+      hint: "Numerator 1.18 × 64 × 1.769 × 10⁻⁴ = 0.01336; denominator 2π × 343 × 5.8 × 4.84 × 10⁻⁴ = 6.05.", explain: "0.01336 ÷ 6.05 = 0.00221 = <b>" + f(T0.eta0 * 100, 2) + " %</b>." },
+    { id: 'n12', group: 'Theory', kind: 'num', unit: 'dB', answer: T0.spl, rel: 0.005, abs: 0,
+      q: "Find the sensitivity (1 W at 1 m) for η<sub>0</sub> = 0.221 %, using 112.02 dB + 10 log<sub>10</sub> η<sub>0</sub>.",
+      hint: "log<sub>10</sub> 0.00221 = −2.656.", explain: "112.02 − 26.56 = <b>" + f(T0.spl, 1) + " dB</b>." },
+    { id: 'n13', group: 'Theory', kind: 'num', unit: 'dB', answer: T0.spl + 10, rel: 0.005, abs: 0,
+      q: "How loud is that speaker at 1 m when it is given 10 W? (Its level for 1 W is 85.5 dB.)",
+      hint: "Ten times the power is +10 dB.", explain: "85.5 + 10 = <b>" + f(T0.spl + 10, 1) + " dB</b>." },
+    { id: 'n14', group: 'Theory', kind: 'num', unit: 'Hz', answer: b30.fc, rel: 0.01, abs: 0,
+      q: "The driver has f<sub>s</sub> = 40.56 Hz and Vas = 17.2 litres. It is put in a closed box of 30 litres. Find the resonance f<sub>c</sub> in the box.",
+      hint: "f<sub>c</sub> = f<sub>s</sub> √(1 + Vas ÷ Vb).", explain: "1 + 17.19 ÷ 30 = 1.573; √1.573 = 1.254; 40.56 × 1.254 = <b>" + f(b30.fc, 1) + " Hz</b>." },
+    { id: 'n15', group: 'Theory', kind: 'num', unit: '', answer: b30.Qtc, rel: 0.01, abs: 0,
+      q: "The same driver has Qts = 0.447. What is the total Q in the 30 litre box?",
+      hint: "Qtc = Qts √(1 + Vas ÷ Vb); the root is 1.254.", explain: "0.447 × 1.254 = <b>" + f(b30.Qtc, 3) + "</b>." },
+    { id: 'n16', group: 'Theory', kind: 'num', unit: 'Hz', answer: M.f3(b30.fc, b30.Qtc), rel: 0.01, abs: 0,
+      q: "For f<sub>c</sub> = 50.87 Hz and Qtc = 0.561, find the −3 dB frequency f<sub>3</sub>.",
+      hint: "1/Qtc² = 3.178; use f<sub>3</sub> = f<sub>c</sub> √{ [ (1/Qtc² − 2) + √((1/Qtc² − 2)² + 4) ] ÷ 2 }.", explain: "(3.178 − 2) = 1.178; √(1.178² + 4) = 2.321; (1.178 + 2.321) ÷ 2 = 1.7495; √1.7495 = 1.3227; 50.87 × 1.3227 = <b>" + f(M.f3(b30.fc, b30.Qtc), 1) + " Hz</b>." },
+    { id: 'n17', group: 'Theory', kind: 'num', unit: 'litres', answer: T0.Vas * 1000 / (Math.pow(Math.SQRT1_2 / T0.Qts, 2) - 1), rel: 0.02, abs: 0,
+      q: "What closed-box volume gives Qtc = 0.707 for this driver (Qts = 0.447, Vas = 17.2 litres)?",
+      hint: "√(1 + Vas ÷ Vb) = 0.707 ÷ 0.447 = 1.581, so Vas ÷ Vb = 1.581² − 1 = 1.5.", explain: "Vb = 17.19 ÷ 1.50 = <b>" + f(T0.Vas * 1000 / (Math.pow(Math.SQRT1_2 / T0.Qts, 2) - 1), 1) + " litres</b>." },
+    { id: 'n18', group: 'Theory', kind: 'num', unit: 'µF', answer: 1e6 / (W(2000) * 8), rel: 0.01, abs: 0,
+      q: "A first-order crossover at 2 kHz for 8 Ω units. Find the series capacitor of the tweeter.",
+      hint: "C = 1 ÷ (2π f<sub>c</sub> R).", explain: "1 ÷ (2π × 2000 × 8) = 9.95 × 10⁻⁶ F = <b>" + f(1e6 / (W(2000) * 8), 2) + " µF</b>." },
+    { id: 'n19', group: 'Theory', kind: 'num', unit: 'mH', answer: 1e3 * 8 / W(2000), rel: 0.01, abs: 0,
+      q: "For the same crossover, find the series inductor of the woofer.",
+      hint: "L = R ÷ (2π f<sub>c</sub>).", explain: "8 ÷ (2π × 2000) = 6.37 × 10⁻⁴ H = <b>" + f(1e3 * 8 / W(2000), 3) + " mH</b>." },
+    { id: 'n20', group: 'Theory', kind: 'num', unit: 'µF', answer: 1e6 * qC(Math.SQRT1_2, W(3000), 4), rel: 0.01, abs: 0,
+      q: "A second-order Butterworth crossover (Q = 0.707) at 3 kHz for 4 Ω units. Find the capacitors, C = Q ÷ (ω<sub>c</sub> R).",
+      hint: "ω<sub>c</sub> = 2π × 3000 = 18,850 rad/s.", explain: "0.7071 ÷ (18,850 × 4) = 9.38 × 10⁻⁶ F = <b>" + f(1e6 * qC(Math.SQRT1_2, W(3000), 4), 2) + " µF</b>." },
+    { id: 'n21', group: 'Theory', kind: 'num', unit: 'mH', answer: 1e3 * qL(0.5, W(3000), 8), rel: 0.01, abs: 0,
+      q: "A second-order Linkwitz–Riley crossover (Q = 0.5) at 3 kHz for 8 Ω units. Find the inductors, L = R ÷ (Q ω<sub>c</sub>).",
+      hint: "8 ÷ (0.5 × 18,850).", explain: "8 ÷ 9425 = 8.49 × 10⁻⁴ H = <b>" + f(1e3 * qL(0.5, W(3000), 8), 3) + " mH</b>." },
+    { id: 'n22', group: 'Theory', kind: 'num', unit: 'kV', answer: 2.3e-12 * 100 * 3e-3 / (8.854e-12 * 4.5 * 10e-6) / 1000, rel: 0.01, abs: 0,
+      q: "A quartz plate of area 10 mm² and thickness 3 mm (ε<sub>r</sub> = 4.5, d = 2.3 pC/N) is squeezed by 100 N. Find the open-circuit voltage in kV.",
+      hint: "V = d F t ÷ (ε<sub>0</sub> ε<sub>r</sub> A), with ε<sub>0</sub> = 8.854 × 10⁻¹² F/m.", explain: "Q = 2.3 × 10⁻¹² × 100 = 230 pC; C = 8.854 × 10⁻¹² × 4.5 × 10⁻⁵ ÷ 0.003 = 0.133 pF; V = 230 ÷ 0.133 = <b>1.73 kV</b>." },
+    { id: 'n23', group: 'Theory', kind: 'num', unit: 'nC', answer: 300e-12 * 20 * 1e9, rel: 0.005, abs: 0,
+      q: "A PZT disc with d = 300 pC/N is squeezed by 20 N. What charge appears?",
+      hint: "Q = d F.", explain: "300 × 10⁻¹² × 20 = 6 × 10⁻⁹ C = <b>6.0 nC</b>." },
+    { id: 'n24', group: 'Theory', kind: 'num', unit: 'H', answer: M.pz().L1, rel: 0.01, abs: 0,
+      q: "A buzzer disc has f<sub>s</sub> = 2700 Hz and C<sub>1</sub> = 0.90 nF. Find the motional inductance L<sub>1</sub>.",
+      hint: "L<sub>1</sub> = 1 ÷ ((2π f<sub>s</sub>)² C<sub>1</sub>).", explain: "(2π × 2700)² = 2.878 × 10⁸; × 0.9 × 10⁻⁹ = 0.259; L<sub>1</sub> = <b>" + f(M.pz().L1, 2) + " H</b>." },
+    { id: 'n25', group: 'Theory', kind: 'num', unit: 'Hz', answer: M.pz().fp, rel: 0.003, abs: 0,
+      q: "For the same disc C<sub>0</sub> = 15 nF and C<sub>1</sub> = 0.90 nF. Find the parallel resonance f<sub>p</sub> = f<sub>s</sub> √(1 + C<sub>1</sub> ÷ C<sub>0</sub>).",
+      hint: "C<sub>1</sub> ÷ C<sub>0</sub> = 0.06.", explain: "2700 × √1.06 = <b>" + f(M.pz().fp, 0) + " Hz</b>, 3 % above." },
+    { id: 'n26', group: 'Theory', kind: 'num', unit: 'ms', answer: 1000 * 2 * M.pz().L1 / M.pz().R1, rel: 0.02, abs: 0,
+      q: "The disc has L<sub>1</sub> = 3.86 H and R<sub>1</sub> = 6.55 kΩ. The amplitude of its ringing after a step falls as e<sup>−t/τ</sup>. Find τ = 2 L<sub>1</sub> ÷ R<sub>1</sub>, in milliseconds.",
+      hint: "2 × 3.86 ÷ 6550.", explain: "7.72 ÷ 6550 = 1.18 × 10⁻³ s = <b>" + f(1000 * 2 * M.pz().L1 / M.pz().R1, 2) + " ms</b>: about 3.2 cycles of 2.7 kHz." },
+    { id: 'n27', group: 'Theory', kind: 'num', unit: 'H', answer: X1.L1, rel: 0.01, abs: 0,
+      q: "A watch crystal has f<sub>s</sub> = 32,755.7 Hz and C<sub>1</sub> = 6.3 fF. Find its motional inductance.",
+      hint: "L<sub>1</sub> = 1 ÷ ((2π f<sub>s</sub>)² C<sub>1</sub>); 6.3 fF = 6.3 × 10⁻¹⁵ F.", explain: "(2π × 32,755.7)² = 4.236 × 10¹⁰; × 6.3 × 10⁻¹⁵ = 2.669 × 10⁻⁴; L<sub>1</sub> = <b>" + f(X1.L1, 0) + " H</b>." },
+    { id: 'n28', group: 'Theory', kind: 'num', unit: '', answer: X1.Q, rel: 0.01, abs: 0,
+      q: "For the same crystal L<sub>1</sub> = 3747 H and R<sub>1</sub> = 40 kΩ. Find the quality factor Q = 2π f<sub>s</sub> L<sub>1</sub> ÷ R<sub>1</sub>.",
+      hint: "2π × 32,755.7 = 205,800.", explain: "205,800 × 3747 ÷ 40,000 = <b>" + f(X1.Q, 0) + "</b>." },
+    { id: 'n29', group: 'Theory', kind: 'num', unit: 'Hz', answer: 32756 * 6.3e-15 / (2 * 1.4e-12), rel: 0.02, abs: 0,
+      q: "Estimate the gap f<sub>p</sub> − f<sub>s</sub> of the watch crystal (f<sub>s</sub> = 32,756 Hz, C<sub>1</sub> = 6.3 fF, C<sub>0</sub> = 1.4 pF) from f<sub>s</sub> C<sub>1</sub> ÷ (2 C<sub>0</sub>).",
+      hint: "C<sub>1</sub> ÷ 2C<sub>0</sub> = 6.3 × 10⁻¹⁵ ÷ 2.8 × 10⁻¹² = 2.25 × 10⁻³.", explain: "32,756 × 2.25 × 10⁻³ = <b>" + f(32756 * 6.3e-15 / (2 * 1.4e-12), 1) + " Hz</b>." },
+    { id: 'n30', group: 'Theory', kind: 'num', unit: 'ppm per pF', answer: -M.sens(X1, 7e-12), rel: 0.01, abs: 0,
+      q: "How many ppm does the frequency change for 1 pF of extra load at C<sub>L</sub> = 7 pF? (C<sub>1</sub> = 6.3 fF, C<sub>0</sub> = 1.4 pF.) Give the size.",
+      hint: "C<sub>1</sub> ÷ (2 (C<sub>0</sub> + C<sub>L</sub>)²) = 6.3 × 10⁻¹⁵ ÷ (2 × (8.4 × 10⁻¹²)²), per farad.", explain: "6.3 × 10⁻¹⁵ ÷ (1.411 × 10⁻²²) = 4.46 × 10⁷ per F = 4.46 × 10⁻⁵ per pF = <b>" + f(-M.sens(X1, 7e-12), 1) + " ppm per pF</b>." },
+    { id: 'n31', group: 'Theory', kind: 'num', unit: 'ppm', answer: (1 - M.fL(X1, 12.5e-12) / M.fL(X1, 7e-12)) * 1e6, rel: 0.02, abs: 0,
+      q: "The watch crystal is specified at C<sub>L</sub> = 7 pF (32,768.0 Hz) but is used with 12.5 pF, where it runs at 32,763.1 Hz. By how many ppm is it slow?",
+      hint: "(32,768.0 − 32,763.1) ÷ 32,768 × 10⁶.", explain: "4.86 ÷ 32,768 = 1.48 × 10⁻⁴ = <b>" + f((1 - M.fL(X1, 12.5e-12) / M.fL(X1, 7e-12)) * 1e6, 0) + " ppm</b>, or " + f((1 - M.fL(X1, 12.5e-12) / M.fL(X1, 7e-12)) * 1e6 * 0.0864, 1) + " s a day." },
+    { id: 'n32', group: 'Theory', kind: 'num', unit: 's per day', answer: 20 * 0.0864, rel: 0.01, abs: 0,
+      q: "A clock’s crystal is 20 ppm slow. How many seconds does it lose in a day?",
+      hint: "1 ppm of 86,400 s.", explain: "20 × 10⁻⁶ × 86,400 = <b>1.73 s</b>." },
+    { id: 'n33', group: 'Theory', kind: 'num', unit: 'ppm', answer: 14, rel: 0.01, abs: 0,
+      q: "The 32.768 kHz crystal has Δf ÷ f = −0.035 ppm × (T − 25)². By how many ppm is it slow at 5 °C?",
+      hint: "(5 − 25)² = 400.", explain: "0.035 × 400 = <b>14 ppm</b>, which is 1.2 s a day." },
+    { id: 'n34', group: 'Theory', kind: 'num', unit: 's', answer: 22 * 0.0864 * 30, rel: 0.02, abs: 0,
+      q: "A watch is 22 ppm slow all through a month of 30 days. How many seconds does it lose?",
+      hint: "22 ppm is 22 × 0.0864 s a day.", explain: "22 × 0.0864 = 1.90 s a day; × 30 = <b>" + f(22 * 0.0864 * 30, 0) + " s</b>." },
+    { id: 'n35', group: 'Theory', kind: 'num', unit: 'pF', answer: 15 * 15 / 30 + 2.5, rel: 0.01, abs: 0,
+      q: "In a Pierce circuit the two capacitors are 15 pF each and the stray capacitance is 2.5 pF. What load capacitance does the crystal see?",
+      hint: "C<sub>L</sub> = C<sub>a</sub> C<sub>b</sub> ÷ (C<sub>a</sub> + C<sub>b</sub>) + C<sub>stray</sub>.", explain: "15 × 15 ÷ 30 = 7.5 pF; + 2.5 = <b>10 pF</b>." },
+    { id: 'n36', group: 'Theory', kind: 'num', unit: 'stages', answer: 15, rel: 0.001, abs: 0.1,
+      q: "How many divide-by-two stages turn 32,768 Hz into 1 Hz?",
+      hint: "32,768 = 2<sup>n</sup>.", explain: "32,768 = 2<sup>15</sup>, so <b>15</b> stages." },
+
+    /* ---------- Practical: read the simulation ---------- */
+    { id: 'n37', group: 'Practical', kind: 'num', unit: 'mm', answer: M.cone(D0, 100, 2.83).x * 1000, rel: 0.03, abs: 0,
+      q: "In panel 1 set the frequency to <b>100 Hz</b> and the voltage to 2.83 V. What is the peak travel of the cone?",
+      hint: "Set the sliders and read the middle box.", explain: "<b>" + f(M.cone(D0, 100, 2.83).x * 1000, 2) + " mm</b>; at the resonance (40.6 Hz) it is " + f(M.cone(D0, T0.fs, 2.83).x * 1000, 2) + " mm." },
+    { id: 'n38', group: 'Practical', kind: 'num', unit: 'Hz', answer: Dh.fs, rel: 0.01, abs: 0,
+      q: "In panel 2 choose the <b>heavier cone</b>. What is the resonance?",
+      hint: "Read the list under the chart.", explain: "<b>" + f(Dh.fs, 1) + " Hz</b>, lower by √2." },
+    { id: 'n39', group: 'Practical', kind: 'num', unit: 'Hz', answer: Ds.fs, rel: 0.01, abs: 0,
+      q: "In panel 2 choose the <b>stiffer suspension</b>. What is the resonance?",
+      hint: "Read the list under the chart.", explain: "<b>" + f(Ds.fs, 1) + " Hz</b>." },
+    { id: 'n40', group: 'Practical', kind: 'num', unit: 'Hz', answer: M.f3(b10.fc, b10.Qtc), rel: 0.01, abs: 0,
+      q: "In panel 3, with the default driver, set the box to <b>10 litres</b>. At what frequency is the level 3 dB down?",
+      hint: "Read the list under the chart.", explain: "<b>" + f(M.f3(b10.fc, b10.Qtc), 1) + " Hz</b>, with f<sub>c</sub> = " + f(b10.fc, 1) + " Hz and Qtc = " + f(b10.Qtc, 2) + "." },
+    { id: 'n41', group: 'Practical', kind: 'num', unit: 'µF', answer: 1e6 * qC(0.5, W(2500), 8), rel: 0.02, abs: 0,
+      q: "In panel 4 choose the second-order Linkwitz–Riley filter at 2.5 kHz and 8 Ω. What is the capacitor?",
+      hint: "Read the list under the chart.", explain: "<b>" + f(1e6 * qC(0.5, W(2500), 8), 2) + " µF</b>." },
+    { id: 'n42', group: 'Practical', kind: 'num', unit: 'kHz', answer: (X8.fp - X8.fs) / 1000, rel: 0.02, abs: 0,
+      q: "In panel 6 choose the 8 MHz crystal. How wide is the band f<sub>p</sub> − f<sub>s</sub> in which it works?",
+      hint: "Read the third line under the chart.", explain: "<b>" + f((X8.fp - X8.fs) / 1000, 1) + " kHz</b>: " + f((X8.fp / X8.fs - 1) * 1e6, 0) + " ppm of f<sub>s</sub>, nearly the same as for the watch crystal (" + f((X1.fp / X1.fs - 1) * 1e6, 0) + " ppm)." },
+    { id: 'n43', group: 'Practical', kind: 'num', unit: 'ppm', answer: -M.ppmT(-20), rel: 0.02, abs: 0,
+      q: "In panel 7 set the temperature to −20 °C (and the load error to 0). By how many ppm is the crystal slow?",
+      hint: "Read the first box.", explain: "0.035 × 45² = <b>" + f(-M.ppmT(-20), 1) + " ppm</b>." },
+
+    /* ---------- Practical: set the simulation ---------- */
+    { id: 'p1', group: 'Practical', kind: 'task', q: "In panel 1 set the frequency to the <b>resonance</b> of the driver (within 3 Hz).",
+      setupLabel: 'Set up the simulation', setup: function () { go({ f: 200 }); },
+      hint: "The resonance is the peak of the curve of panel 2: about 40 Hz.",
+      check: function () { var q = Sb.snap(), fs = M.derived(M.drv()).fs; if (Math.abs(q.f - fs) > 3) return { ok: false, msg: 'The frequency is ' + f(q.f, 1) + ' Hz; the resonance is at ' + f(fs, 1) + ' Hz.' }; var r = M.cone(M.drv(), q.f, q.V); return { ok: true, msg: 'At ' + f(q.f, 1) + ' Hz the displacement lags the force by ' + f(-(r.phiX - r.phiF) * 180 / PI, 0) + '°.' }; } },
+    { id: 'p2', group: 'Practical', kind: 'task', q: "In panel 1 find a setting of the frequency at <b>20 Hz</b> (within 1 Hz) and a voltage that makes the cone travel <b>more than ±5 mm</b>.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ f: 200 }); },
+      hint: "At 20 Hz and 2.83 V the travel is 2.9 mm; the travel is proportional to the voltage.",
+      check: function () { var q = Sb.snap(); if (Math.abs(q.f - 20) > 1) return { ok: false, msg: 'The frequency is ' + f(q.f, 1) + ' Hz.' }; var x = M.cone(M.drv(), q.f, q.V).x * 1000; if (x <= M.XMAX) return { ok: false, msg: 'The travel is ' + f(x, 2) + ' mm: not enough.' }; return { ok: true, msg: 'The travel is ' + f(x, 2) + ' mm with ' + f(q.V, 1) + ' V.' }; } },
+    { id: 'p3', group: 'Practical', kind: 'task', q: "In panel 2 change the driver so that its resonance is <b>below 30 Hz</b>.",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "A heavier cone, or a softer suspension: f<sub>s</sub> = 1 ÷ (2π √(Mms Cms)).",
+      check: function () { var fs = M.derived(M.drv()).fs; if (fs >= 30) return { ok: false, msg: 'The resonance is ' + f(fs, 1) + ' Hz.' }; return { ok: true, msg: 'The resonance is ' + f(fs, 1) + ' Hz.' }; } },
+    { id: 'p4', group: 'Practical', kind: 'task', q: "In panel 2 make the peak of the impedance <b>higher than 60 Ω</b>.",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "Z<sub>max</sub> = Re + BL² ÷ Rms: a stronger magnet or less friction.",
+      check: function () { var t = M.derived(M.drv()); if (t.Zmax <= 60) return { ok: false, msg: 'The peak is ' + f(t.Zmax, 1) + ' Ω.' }; return { ok: true, msg: 'The peak is ' + f(t.Zmax, 1) + ' Ω.' }; } },
+    { id: 'p5', group: 'Practical', kind: 'task', q: "In panel 3 choose a box for the <b>default driver</b> that gives Qtc between 0.68 and 0.74.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ Vb: 60 }); },
+      hint: "About 11.5 litres: Vas ÷ Vb = 1.5.",
+      check: function () { var q = Sb.snap(); if (q.inf) return { ok: false, msg: 'The box is switched off.' }; var b = M.box(M.drv(), q.Vb, false); if (b.Qtc < 0.68 || b.Qtc > 0.74) return { ok: false, msg: 'Qtc = ' + f(b.Qtc, 3) + ' in ' + f(q.Vb, 0) + ' litres.' }; return { ok: true, msg: 'Qtc = ' + f(b.Qtc, 3) + ', f3 = ' + f(M.f3(b.fc, b.Qtc), 1) + ' Hz.' }; } },
+    { id: 'p6', group: 'Practical', kind: 'task', q: "In panel 3 switch to <b>no box</b> (infinite baffle) and note the −3 dB frequency.",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "Use the button under the slider.",
+      check: function () { var q = Sb.snap(); if (!q.inf) return { ok: false, msg: 'A box is still in use.' }; var b = M.box(M.drv(), q.Vb, true); return { ok: true, msg: 'f3 = ' + f(M.f3(b.fc, b.Qtc), 1) + ' Hz, higher than the free resonance of ' + f(b.fc, 1) + ' Hz because Qts < 0.707.' }; } },
+    { id: 'p7', group: 'Practical', kind: 'task', q: "Using panels 2 and 3, change the driver and choose a box so that the −3 dB frequency is <b>below 40 Hz</b>.",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "A heavier cone lowers f<sub>s</sub>. Try Mms about 44 g and a box of 60 litres or more.",
+      check: function () { var q = Sb.snap(), b = M.box(M.drv(), q.Vb, q.inf), f3 = M.f3(b.fc, b.Qtc); if (f3 >= 40) return { ok: false, msg: 'f3 is ' + f(f3, 1) + ' Hz.' }; return { ok: true, msg: 'f3 is ' + f(f3, 1) + ' Hz (f<sub>c</sub> ' + f(b.fc, 1) + ' Hz, Qtc ' + f(b.Qtc, 2) + ').' }; } },
+    { id: 'p8', group: 'Practical', kind: 'task', q: "In panel 4 choose the <b>second-order Linkwitz–Riley</b> filter and <b>reverse the tweeter’s connections</b>, so that the sum is flat.",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "Use the buttons under the slider.",
+      check: function () { var o = Sb.snap().xo; if (o.ord !== 'lr2') return { ok: false, msg: 'The filter is “' + o.ord + '”.' }; if (!o.inv) return { ok: false, msg: 'The tweeter is not reversed: the sum has a null.' }; var v = 20 * Math.log10(U.c.abs(M.xo(o.fc, o).sum)); return { ok: true, msg: 'The sum at fc is ' + f(v, 2) + ' dB.' }; } },
+    { id: 'p9', group: 'Practical', kind: 'task', q: "In panel 4 choose a <b>first-order</b> crossover at <b>2 kHz</b> (within 5 %) for 8 Ω units.",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "Use the segmented buttons and the slider.",
+      check: function () { var o = Sb.snap().xo; if (o.ord !== '1') return { ok: false, msg: 'The filter is not first order.' }; if (Math.abs(o.fc - 2000) > 100) return { ok: false, msg: 'fc is ' + U.fh(o.fc) + '.' }; if (o.R !== 8) return { ok: false, msg: 'The units are ' + o.R + ' Ω.' }; var p = M.xoParts(o); return { ok: true, msg: 'C = ' + U.si(p.C, 'F') + ', L = ' + U.si(p.L, 'H') + '.' }; } },
+    { id: 'p10', group: 'Practical', kind: 'task', q: "In panel 5 set the frequency of the square wave to <b>a third of the resonance</b> (within 3 %), so that the third harmonic excites it.",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "The resonance is 2700 Hz, so about 900 Hz.",
+      check: function () { var q = Sb.snap(), fs = q.pz.fs, t = fs / 3; if (Math.abs(q.pz.fd - t) / t > 0.03) return { ok: false, msg: 'The drive is ' + f(q.pz.fd, 0) + ' Hz; a third of ' + f(fs, 0) + ' Hz is ' + f(t, 0) + ' Hz.' }; var p = M.pz(); return { ok: true, msg: f(20 * Math.log10(M.pzSq(p, q.pz.fd) / M.pzSq(p, p.fs)), 1) + ' dB relative to driving at resonance.' }; } },
+    { id: 'p11', group: 'Practical', kind: 'task', q: "In panel 5 raise the quality factor to <b>at least 50</b>, and note how the click lasts longer.",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "Use the Q slider.",
+      check: function () { var q = Sb.snap(); if (q.pz.Q < 50) return { ok: false, msg: 'Q is ' + f(q.pz.Q, 0) + '.' }; var p = M.pz(); return { ok: true, msg: 'The ring-down time is ' + f(1000 * 2 * p.L1 / p.R1, 1) + ' ms.' }; } },
+    { id: 'p12', group: 'Practical', kind: 'task', q: "In panel 6 choose the <b>8 MHz</b> crystal.",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "Use the buttons above the chart.",
+      check: function () { var q = Sb.snap(); if (q.xt.kind !== 'h') return { ok: false, msg: 'The crystal is the watch crystal.' }; var x = M.xtal('h'); return { ok: true, msg: 'Q = ' + f(x.Q, 0) + ', f<sub>p</sub> − f<sub>s</sub> = ' + f((x.fp - x.fs) / 1000, 1) + ' kHz.' }; } },
+    { id: 'p13', group: 'Practical', kind: 'task', q: "In panel 6, with the watch crystal, set the load capacitance so that the frequency is within <b>5 ppm</b> of the nominal 32,768 Hz.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ xt: { kind: 'w', CL: 15, dCL: 1 } }); },
+      hint: "The maker’s load capacitance is 7 pF; each pF is 45 ppm.",
+      check: function () { var q = Sb.snap(); if (q.xt.kind !== 'w') return { ok: false, msg: 'Choose the watch crystal.' }; var x = M.xtal('w'), ppm = (M.fL(x, q.xt.CL * 1e-12) / 32768 - 1) * 1e6; if (Math.abs(ppm) > 5) return { ok: false, msg: 'At ' + f(q.xt.CL, 1) + ' pF the error is ' + f(ppm, 1) + ' ppm.' }; return { ok: true, msg: 'At ' + f(q.xt.CL, 1) + ' pF the error is ' + f(ppm, 1) + ' ppm.' }; } },
+    { id: 'p14', group: 'Practical', kind: 'task', q: "In panel 6, with the watch crystal, find the load capacitance that makes it run <b>100 ppm slow</b> (within 10 ppm).",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "More capacitance lowers the frequency; start from 7 pF and add about 2.2 pF per 100 ppm.",
+      check: function () { var q = Sb.snap(); if (q.xt.kind !== 'w') return { ok: false, msg: 'Choose the watch crystal.' }; var x = M.xtal('w'), ppm = (M.fL(x, q.xt.CL * 1e-12) / 32768 - 1) * 1e6; if (Math.abs(ppm + 100) > 10) return { ok: false, msg: 'At ' + f(q.xt.CL, 1) + ' pF the error is ' + f(ppm, 1) + ' ppm.' }; return { ok: true, msg: 'At ' + f(q.xt.CL, 1) + ' pF the error is ' + f(ppm, 1) + ' ppm.' }; } },
+    { id: 'p15', group: 'Practical', kind: 'task', q: "In panel 7 find a temperature at which a watch with no load error <b>loses more than 10 s a day</b>.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ xt: { kind: 'w', CL: 7, dCL: 0 }, T: 25 }); },
+      hint: "More than 116 ppm slow: |T − 25| over about 58 °C.",
+      check: function () { var q = Sb.snap(); if (Math.abs(q.xt.dCL) > 0.05) return { ok: false, msg: 'The load error is ' + f(q.xt.dCL, 1) + ' pF; set it to zero.' }; var d = M.ppmT(q.T) * 0.0864; if (d >= -10) return { ok: false, msg: 'At ' + f(q.T, 0) + ' °C the loss is ' + f(-d, 2) + ' s a day.' }; return { ok: true, msg: 'At ' + f(q.T, 0) + ' °C it loses ' + f(-d, 2) + ' s a day.' }; } },
+    { id: 'p16', group: 'Practical', kind: 'task', q: "In panel 7 set the temperature to <b>0 °C</b> and then use the load error to bring the total error to <b>within 1 ppm of zero</b>.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ xt: { kind: 'w', CL: 7, dCL: 0 }, T: 25 }); },
+      hint: "At 0 °C the crystal is 22 ppm slow; a load error of −0.5 pF raises it by 22 ppm.",
+      check: function () { var q = Sb.snap(); if (Math.abs(q.T) > 0.5) return { ok: false, msg: 'The temperature is ' + f(q.T, 0) + ' °C.' }; var tot = M.ppmT(q.T) + M.sens(M.xtal('w'), 7e-12) * q.xt.dCL; if (Math.abs(tot) > 1) return { ok: false, msg: 'The total error is ' + f(tot, 1) + ' ppm.' }; return { ok: true, msg: 'The total error is ' + f(tot, 2) + ' ppm: a clock that is trimmed for the cold.' }; } },
+    { id: 'p17', group: 'Practical', kind: 'task', q: "In panel 8 choose <b>PZT</b> and a force that gives <b>more than 20 nC</b> of charge.",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "Q = d F with d = 300 pC/N: F above 67 N.",
+      check: function () { var q = Sb.snap(); if (q.pe.mat !== 'pzt') return { ok: false, msg: 'The material is ' + q.pe.mat + '.' }; var p = M.pe(); if (p.Q < 20e-9) return { ok: false, msg: 'The charge is ' + U.si(p.Q, 'C') + '.' }; return { ok: true, msg: 'The charge is ' + U.si(p.Q, 'C') + ' and the voltage ' + U.si(p.V, 'V') + '.' }; } },
+    { id: 'p18', group: 'Practical', kind: 'task', q: "In panel 8 make the open-circuit voltage <b>more than 3 kV</b> with <b>quartz</b>, so that it can spark across a millimetre.",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "V = d F t ÷ (ε<sub>0</sub> ε<sub>r</sub> A): a larger force, a thicker plate or a smaller area.",
+      check: function () { var q = Sb.snap(); if (q.pe.mat !== 'quartz') return { ok: false, msg: 'The material is ' + q.pe.mat + '.' }; var p = M.pe(); if (p.V < 3000) return { ok: false, msg: 'The voltage is ' + U.si(p.V, 'V') + '.' }; return { ok: true, msg: 'The voltage is ' + U.si(p.V, 'V') + ' and the spark can cross ' + f(p.gap, 2) + ' mm.' }; } },
+    { id: 'p19', group: 'Practical', kind: 'task', q: "In panel 8 find a setting with <b>PZT</b> that gives an open-circuit voltage <b>under 20 V</b> with a force of <b>at least 100 N</b>.",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "A thin plate of large area: V is proportional to t ÷ A.",
+      check: function () { var q = Sb.snap(); if (q.pe.mat !== 'pzt') return { ok: false, msg: 'The material is ' + q.pe.mat + '.' }; if (q.pe.F < 100) return { ok: false, msg: 'The force is ' + f(q.pe.F, 0) + ' N.' }; var p = M.pe(); if (p.V >= 20) return { ok: false, msg: 'The voltage is ' + U.si(p.V, 'V') + '.' }; return { ok: true, msg: 'The voltage is ' + U.si(p.V, 'V') + ' with a charge of ' + U.si(p.Q, 'C') + '.' }; } }
+  ];
+  window.SbP = (window.SbP || []).concat(P);
+})();
+
+</script>
+<script>
+(function () {
+  'use strict';
+  var A = window.Atlas;
+  A.top('sb1', [['simulate', 'Simulate'], ['theory', 'Theory'], ['formulae', 'Formulae'], ['practice', 'Practice']]);
+  A.quiz(document.getElementById('quiz'), { module: 'sb1', problems: window.SbP });
+})();
+</script>
+</body></html>

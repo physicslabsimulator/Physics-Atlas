@@ -1,0 +1,1277 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Laws and theorems</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="atlas.css">
+<style>
+.top { margin: 22px 0 18px; }
+.kicker { margin: 0 0 4px; font: 600 12px/1.4 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--disc); }
+h1 { margin: 0; font-family: var(--font-display); font-stretch: 85%; font-weight: 700; font-size: clamp(30px, 4.6vw, 46px); line-height: 1.05; letter-spacing: -0.01em; text-wrap: balance; }
+.lede { margin: 8px 0 0; max-width: 66ch; color: var(--ink-2); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 980px) {
+  .layout { grid-template-columns: 330px minmax(0, 1fr); align-items: start; }
+  .controls { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto; }
+}
+.stack { display: grid; gap: 16px; min-width: 0; }
+.duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.duo > * { min-width: 0; }
+.field { display: grid; gap: 6px; margin-bottom: 18px; }
+.field > label, .field > .lab { font-weight: 500; font-size: 14px; }
+.field .seg { width: 100%; }
+.field .seg button { flex: 1 1 0; }
+.hint { font-size: 12.5px; color: var(--ink-2); margin: 0; }
+select { width: 100%; font: 500 14px/1.3 var(--font-body); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.vrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; }
+.num { display: inline-flex; align-items: baseline; gap: 6px; }
+.num input { width: 70px; text-align: right; font: 500 14px/1.2 var(--font-mono); padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.slider { -webkit-appearance: none; appearance: none; grid-column: 1 / -1; width: 100%; height: 26px; background: transparent; margin: 0; cursor: pointer; display: block; }
+.slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; border-radius: 4px; }
+.vpre { display: flex; flex-wrap: wrap; gap: 6px; }
+.pb { flex: 1 1 52px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 4px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px/1.2 var(--font-body); }
+.pb small { font: 500 11px var(--font-mono); color: var(--ink-2); }
+.pb[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pb:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.togs { display: flex; flex-wrap: wrap; gap: 6px; }
+.togs .btn { flex: 1 1 130px; }
+.playrow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; }
+
+.stage { background: radial-gradient(ellipse 70% 95% at 50% 42%, #1c2d38 0, #070C10 100%); border-radius: 10px; border: 1px solid #1c2a33; overflow: hidden; }
+.stage svg, .plot svg { display: block; }
+.stage text, .plot text { font-family: var(--font-mono); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0 0 10px; }
+.chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; font: 500 12.5px/1.6 var(--font-mono); background: var(--panel-2); white-space: nowrap; }
+.chip b { font-weight: 600; color: var(--disc); }
+.kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 0 24px; margin: 10px 0 0; }
+.kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.kv dt { color: var(--ink-2); }
+.kv dd { margin: 0; font: 500 14px var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.sub-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 10px; }
+.sub-tools .field { margin: 0; flex: 1 1 200px; }
+.sub-tools .field.sm { flex: 0 1 120px; }
+.exp { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.exp li { padding-top: 14px; border-top: 1px solid var(--line); }
+.exp li:first-child { padding-top: 0; border-top: 0; }
+.exp p { margin: 0 0 4px; }
+.tablewrap table { min-width: 520px; }
+.tablewrap table.fsheet { min-width: 0; }
+tr.pick td { cursor: default; }
+tr.hl td { background: var(--accent-soft); }
+.theory .eq { overflow-x: auto; }
+.theory h3 small { font: 400 13px var(--font-body); color: var(--ink-2); }
+.warn { color: var(--vr); }
+.trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; }
+.trio > * { min-width: 0; }
+.cv { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: pan-y; }
+.cvwrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.cvwrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; font-size: 13px; color: var(--ink-2); align-items: center; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.legend .wheel { width: 90px; height: 12px; border-radius: 6px; display: inline-block; vertical-align: -2px; margin: 0 6px; background: linear-gradient(90deg, hsl(0,80%,60%), hsl(60,80%,55%), hsl(120,70%,50%), hsl(180,75%,50%), hsl(240,80%,65%), hsl(300,75%,60%), hsl(360,80%,60%)); }
+.eqline { margin: 12px 0 0; padding: 10px 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; font: 500 14px/1.6 var(--font-mono); text-align: center; overflow-x: auto; }
+.eqline b { color: var(--disc); }
+.mini { font-size: 12.5px; color: var(--ink-2); margin: 6px 0 0; text-align: center; }
+.mseg { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; width: 100%; }
+.mseg button { flex: 1 1 34px; font: 500 12px/1.2 var(--font-body); padding: 8px 4px; min-height: 36px; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; margin: 0 -1px -1px 0; }
+.mseg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.mseg button:focus-visible { outline: 2px solid var(--disc); outline-offset: -2px; }
+.tabrow { margin-bottom: 12px; }
+.trans td, .trans th { white-space: nowrap; }
+@media (max-width: 640px) { .fsheet td:last-child { white-space: normal; overflow-wrap: anywhere; } .fsheet td:first-child { width: 38%; } }
+
+.scene { width: 100%; display: block; border-radius: 10px; touch-action: pan-y; cursor: grab; }
+.scenewrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.scenewrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.ebar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); margin: 10px 0 4px; font: 600 12px/26px var(--font-mono); color: #07121a; }
+.ebar > div { white-space: nowrap; overflow: hidden; text-align: center; transition: none; }
+.lisgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start; }
+.lisgrid > * { min-width: 0; }
+.pillrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.pillrow .btn { padding: 6px 10px; min-height: 34px; font-size: 12.5px; }
+.state { margin: 6px 0 0; padding: 6px 10px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--line); font-size: 13px; }
+.medgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.medgrid .pb { flex: none; min-height: 52px; }
+.medgrid .pb[disabled] { opacity: 0.4; cursor: not-allowed; }
+.seg button[disabled] { opacity: 0.4; cursor: not-allowed; }
+.explain { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid var(--disc); background: var(--panel-2); border-radius: 0 8px 8px 0; font-size: 14px; }
+.sptab tr.sel td { background: var(--accent-soft); font-weight: 600; }
+.sptab { min-width: 640px; }
+.sptab td, .sptab th { text-align: left; vertical-align: top; }
+.sptab td:nth-child(3) { font-family: var(--font-mono); white-space: nowrap; }
+.sptab td:nth-child(1) { white-space: nowrap; }
+.sptab td:nth-child(2), .sptab td:nth-child(4) { white-space: normal; }
+
+.chk { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); color: var(--ink); }
+.phbox { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; margin: 0 0 10px; font: 500 13px/1.3 var(--font-mono); }
+.phbox > div { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); }
+.phbox > span { align-self: center; color: var(--ink-2); font-weight: 600; }
+.phbox b { display: block; font-size: 15px; }
+.phbox small { display: block; font: 500 11px var(--font-body); color: var(--ink-2); }
+.pb1 { border-left: 4px solid #FFB347 !important; } .pb2 { border-left: 4px solid #4FD1E0 !important; } .pb3 { border-left: 4px solid #FF86B4 !important; } .pb4 { border-left: 4px solid var(--disc) !important; }
+.phgrid { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 700px) { .phgrid { grid-template-columns: minmax(0, 1fr); } }
+.d3 { touch-action: pan-y; cursor: grab; }
+.togs .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pre { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.pre .btn { padding: 5px 10px; min-height: 32px; font-size: 12.5px; }
+
+.wsel { display: flex; flex-wrap: wrap; gap: 6px; }
+.wsel button { flex: 1 1 60px; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px var(--font-body); }
+.wsel button i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.wsel button.off i { opacity: 0.25; }
+.wsel button.off { color: var(--ink-2); font-weight: 500; }
+.wsel button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.wsel button:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.swrow { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.swrow input { width: 18px; height: 18px; accent-color: var(--disc); }
+.wlist { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font: 500 13px/1.5 var(--font-mono); }
+.wlist li { display: flex; gap: 8px; align-items: baseline; }
+.wlist i { flex: none; width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.wlist li.off { opacity: 0.4; }
+.cohgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px 18px; margin: 12px 0 0; }
+.cohgrid .field { margin: 0; }
+.bar2 { display: grid; gap: 6px; margin: 12px 0 0; font: 500 12.5px var(--font-mono); }
+.bar2 > div { display: grid; grid-template-columns: 150px minmax(0, 1fr) 70px; gap: 8px; align-items: center; }
+.bar2 .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.bar2 .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.bar2 .tr u { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ink); }
+@media (max-width: 520px) { .bar2 > div { grid-template-columns: 110px minmax(0, 1fr) 56px; } }
+
+details.grp { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 10px; }
+details.grp > summary { cursor: pointer; font: 600 12px var(--font-display); font-stretch: 90%; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); list-style: none; display: flex; justify-content: space-between; padding: 4px 0 10px; }
+details.grp > summary::after { content: '+'; font-weight: 700; }
+details.grp[open] > summary::after { content: '−'; }
+details.grp > summary::-webkit-details-marker { display: none; }
+.swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1px solid #0003; }
+.vb { display: grid; gap: 8px; margin: 6px 0 0; font: 500 13px var(--font-mono); }
+.vb > div { display: grid; grid-template-columns: 190px minmax(0, 1fr) 62px; gap: 8px; align-items: center; }
+.vb .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.vb .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.vb > div.tot { padding-top: 8px; border-top: 1px solid var(--line); font-weight: 600; }
+@media (max-width: 560px) { .vb > div { grid-template-columns: 120px minmax(0, 1fr) 54px; font-size: 12px; } }
+.mdl { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 0 0 10px; }
+.mdl .field { margin: 0; flex: 1 1 220px; }
+.phgrid.pg2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 700px) { .phgrid.pg2 { grid-template-columns: minmax(0, 1fr); } }
+
+.stages { margin: 0 0 16px; }
+.dsteps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.dstep { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: start; }
+.dn { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--disc); color: #fff; font: 700 13px var(--font-body); margin-top: 2px; }
+.dstep p { margin: 0 0 4px; }
+.dstep .eqline { text-align: left; margin: 6px 0 0; font-size: 13.5px; }
+.live { color: var(--disc); font-weight: 600; }
+.ok { color: var(--ok); font-weight: 600; }
+.predict { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.predict input { width: 110px; font: 500 14px/1.2 var(--font-mono); padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.sgn { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 8px 0 0; font-size: 13px; color: var(--ink-2); }
+.sgn b { color: var(--ink); }
+
+.brow { display: grid; grid-template-columns: 22px 1fr; gap: 6px 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.brow:first-child { border-top: 0; }
+.dotb { width: 18px; height: 18px; border-radius: 50%; display: inline-block; box-shadow: 0 0 8px currentColor; }
+.brow .num { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.brow .num input[type=text] { width: 86px; }
+.brow .rm { margin-left: auto; min-width: 32px; padding: 2px 8px; }
+.brow .slider { grid-column: 1 / -1; }
+.cvwrap canvas { touch-action: none; cursor: grab; }
+table.mini { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.mini th, table.mini td { padding: 6px 8px; border-top: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.mini th:first-child, table.mini td:first-child { text-align: left; }
+table.mini th { font: 600 11.5px var(--font-body); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); border-top: 0; }
+table.mini.lc th { text-transform: none; letter-spacing: 0; font-size: 12px; }
+table.mini td.mono { font-family: var(--font-mono); }
+.tw { overflow-x: auto; }
+.subh { margin: 14px 0 6px; font: 600 12px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.subh:first-child { margin-top: 0; }
+.gtools { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 10px; }
+.gtools .mseg { width: auto; flex: 1 1 260px; }
+.gtools select { width: auto; min-width: 110px; }
+.tmrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin: 6px 0 0; font-size: 14px; }
+.tmrow input { width: 80px; font: 500 14px var(--font-mono); padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.pre { margin: 0 0 14px; }
+@media (max-width: 560px) { table.mini { font-size: 11.5px; } table.mini th, table.mini td { padding: 5px 4px; white-space: normal; } }
+
+.cs { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line); padding: 0; cursor: pointer; position: relative; box-shadow: inset 0 -4px 6px rgba(0,0,0,.28), inset 0 3px 4px rgba(255,255,255,.35); }
+.cs[aria-pressed="true"] { border-color: var(--ink); outline: 2px solid var(--disc); outline-offset: 1px; }
+.cs:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.cs.nonec { background: repeating-linear-gradient(45deg, transparent 0 4px, var(--line) 4px 5px); box-shadow: none; }
+.bandrow { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 6px 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.bandrow:first-child { border-top: 0; }
+.bandrow > b { font-size: 13px; font-weight: 600; }
+.bandrow > b small { display: block; font: 500 11.5px var(--font-mono); color: var(--ink-2); }
+.swlist { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 560px) { .bandrow { grid-template-columns: minmax(0, 1fr); } }
+.inrow { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; margin: 0 0 12px; }
+.inrow .field { margin: 0; flex: 1 1 150px; }
+.inrow input[type=text] { width: 100%; font: 500 15px/1.2 var(--font-mono); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.bigval { font: 700 clamp(26px, 5vw, 38px)/1.1 var(--font-display); font-stretch: 85%; letter-spacing: -0.01em; }
+.bigval small { font: 500 clamp(14px, 2.4vw, 18px) var(--font-mono); color: var(--ink-2); margin-left: 8px; }
+.resrow { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: baseline; margin: 12px 0 4px; }
+.good { color: var(--ok); font-weight: 600; } .bad { color: var(--vr); font-weight: 600; }
+.stage svg text { font-family: var(--font-mono); }
+.stage > svg { max-width: 900px; margin: 0 auto; }
+.stage .key { color: #c6d6dd; }
+.explain:empty { display: none; }
+.kv.txt { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+.kv.txt > div { flex-direction: column; align-items: flex-start; gap: 2px; }
+.kv.txt dd { text-align: left; font: 400 14px/1.4 var(--font-body); }
+#btab th:nth-child(2), #btab td:nth-child(2), #btab th:nth-child(3), #btab td:nth-child(3) { text-align: left; }
+.key { margin: 10px 14px 12px; padding-left: 22px; font-size: 13.5px; color: var(--ink-2); } .key li { margin: 2px 0; } .key li::marker { color: var(--disc); font-weight: 700; }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); }
+
+.ctls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 10px 22px; margin: 0 0 10px; }
+.three { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 10px; margin: 10px 0; }
+.three > div { padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }
+.three small { display: block; font: 600 11px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.three b { display: block; font: 600 17px var(--font-display); font-stretch: 90%; margin-top: 2px; }
+.three i { display: block; font-style: normal; font-size: 12.5px; color: var(--ink-2); margin-top: 2px; }
+.sky { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: manipulation; }
+.tgl { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.cvwrap.scrollx { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.stage + .stage { margin-top: 10px; }
+.scrollnote { display: none; margin: 6px 0 0; }
+.tw { overflow-x: auto; }
+@media (max-width: 760px) {
+  #cv1, #cv2, #cv3, #cv4 { width: 760px; max-width: none; }
+  .scrollnote { display: block; }
+}
+.insp { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
+.insp .irow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.insp .ilab { font: 600 13px var(--font-body); color: var(--ink); min-width: 160px; }
+.insp .ifld { display: inline-flex; align-items: center; gap: 6px; font: 500 12.5px var(--font-body); color: var(--ink-2); }
+.insp .ifld input[type=text] { font: 500 13px var(--font-mono, monospace); padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.insp input.slider { flex: 1 1 160px; max-width: 300px; }
+.insp .btn:disabled { opacity: 0.45; cursor: default; }
+.insp { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
+.insp .irow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.insp .ilab { font: 600 13px var(--font-body); color: var(--ink); min-width: 160px; }
+.insp .ifld { display: inline-flex; align-items: center; gap: 6px; font: 500 12.5px var(--font-body); color: var(--ink-2); }
+.insp .ifld input[type=text] { font: 500 13px var(--font-mono, monospace); padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.insp input.slider { flex: 1 1 160px; max-width: 300px; }
+.insp .btn:disabled { opacity: 0.45; cursor: default; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="simulate" class="at-sec" style="margin-top:0">
+  <header class="top">
+    <p class="kicker">Classical Physics · Circuits</p>
+    <h1>Laws and theorems</h1>
+    <p class="lede">The rules that let you solve any circuit by hand, and the shortcuts that follow from them. Kirchhoff’s laws give the equations; superposition lets each source be treated alone; Thevenin’s and Norton’s theorems replace a whole network, seen from two terminals, by a battery or a current source with one resistor. Every number is found by solving the circuit as drawn, so the sums and the equivalents are checks you can watch hold. The practice problems ask you to set the values and to read the results.</p>
+  </header>
+
+  <div class="stack" style="margin-top:16px">
+
+    <section class="panel" aria-labelledby="h-1">
+      <div class="ph"><h2 id="h-1" class="eyebrow">1 · Kirchhoff’s laws on a two-source circuit</h2></div>
+      <div class="gtools"><div class="mseg" id="k1m" role="group" aria-label="What to show" style="flex:1 1 420px"></div></div>
+      <div class="ctls" id="k1sl"></div>
+      <div class="three" id="k1big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv1" aria-label="The circuit with its three currents, and either the currents into the junction N or the potential on a walk round a loop"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv1"></dl>
+      <p class="explain">Two batteries, E1 with R1 and E2 with R2, feed the middle resistor R3 through the junction N. The three currents obey <b>Kirchhoff’s two laws</b>. <b>Junction law:</b> the currents into N add up to zero, since charge does not pile up there. <b>Loop law:</b> on a walk round any closed loop the changes of potential add up to zero; a battery lifts the potential from its − end to its + end, and a resistor lowers it by I R in the direction of its current. Choose <b>Junction N</b> to see the three currents as bars, or one of the loops to see the walk as a staircase that returns to its starting level. The arrows show the direction in which each current is positive: set E1 = 3 V and E2 = 24 V and I1 turns negative, which means it flows the other way. Three equations are enough for the three unknowns (I1 + I2 = I3 and the two loop equations); the outer loop adds nothing new, since it is the left loop minus the right loop. The page finds all the numbers by the node-voltage method of the Circuit sandbox, so the sums above are a check, not an input. <b>The values are my choice (E1 = 12 V, E2 = 9 V, R1 = 100 Ω, R2 = 200 Ω, R3 = 100 Ω to start with); the batteries are ideal.</b></p>
+    </section>
+    <section class="panel" aria-labelledby="h-2">
+      <div class="ph"><h2 id="h-2" class="eyebrow">2 · Superposition, and where it fails</h2></div>
+      <div class="gtools"><div class="mseg" id="k2m" role="group" aria-label="Part in the middle branch" style="flex:1 1 420px"></div></div>
+      <div class="ctls" id="k2sl"></div>
+      <div class="three" id="k2big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv2" aria-label="The same circuit with E1 alone, E2 alone and both batteries, with bars comparing the sum of the two separate results with the real one"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv2"></dl>
+      <p class="explain">In a circuit made of <b>linear</b> parts the effect of several sources is the sum of the effects of each one acting alone. To find the effect of one source, replace each of the others by its internal resistance: an ideal battery becomes a <b>wire</b> (zero EMF), an ideal current source becomes a <b>gap</b> (zero current). The left and middle diagrams do this, and the right one is the real circuit; the current in R3 and the voltage across it in the real circuit equal the sum of the two separate ones. The <b>power</b> does not add, because P = I² R depends on the square of the current: the cross term 2 I(E1) I(E2) R3 is the difference. Choose <b>R3 in series with a diode</b> and superposition fails even for the current, since a diode is not a linear part: for example with E1 = 1 V and E2 = 2 V each battery alone drives only 0.27 mA through R3, but together they drive 3.86 mA, seven times the sum of the separate currents. Superposition also cannot be used to add powers or to deal with a part whose value depends on the current or voltage. <b>The diode is the model of the Circuit sandbox (I = I₀ (e^(V ÷ 25.85 mV) − 1), I₀ = 10⁻¹⁴ A, my choice).</b></p>
+    </section>
+    <section class="panel" aria-labelledby="h-3">
+      <div class="ph"><h2 id="h-3" class="eyebrow">3 · Thevenin and Norton: what the terminals can give</h2></div>
+      <div class="gtools"><div class="mseg" id="k3m" role="group" aria-label="Network" style="flex:1 1 420px"></div></div>
+      <div class="ctls" id="k3sl"></div>
+      <div class="three" id="k3big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv3" aria-label="A network with its load, and a graph of voltage against current at its terminals with the load line"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv3"></dl>
+      <p class="explain">Any network of batteries, current sources and resistors with two terminals A and B behaves, as seen from those terminals, like <b>one battery Vth in series with one resistor Rth</b> (<b>Thevenin’s theorem</b>), or like <b>one current source IN in parallel with Rth</b> (<b>Norton’s theorem</b>), with IN = Vth ÷ Rth. Two tests give them. <b>Open circuit:</b> remove the load and measure the voltage between the terminals; this is Vth. <b>Short circuit:</b> join the terminals through an ammeter; this is IN, and Vth ÷ IN is Rth. The page also finds Rth the other way: <b>switch the sources off</b> (batteries become wires) and push a 1 A test current into the terminals; the voltage is Rth × 1 A. The yellow line on the graph, V = Vth − Rth I, is everything the terminals can offer; the load RL gives the green line V = RL I, and the white dot where they meet is what the load actually gets. Choose a network and change its values: the equivalents always give the same load voltage and current as the real network. Try the <b>Unbalanced bridge</b> with R4 = R1 R3 ÷ R2 = 100 Ω: Vth falls to zero. <b>All values are my choice; the ammeter used for the short-circuit test has the 1 mΩ of the Circuit sandbox.</b></p>
+    </section>
+    <section class="panel" aria-labelledby="h-4">
+      <div class="ph"><h2 id="h-4" class="eyebrow">4 · Source transformation and maximum power</h2></div>
+      <div class="gtools"><div class="mseg" id="k4m" role="group" aria-label="Link to panel 3" style="flex:1 1 420px"></div></div>
+      <div class="ctls" id="k4sl"></div>
+      <div class="three" id="k4big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv4" aria-label="The Thevenin form and the Norton form of one source with the same load, and a graph of the power and efficiency against the load resistance"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv4"></dl>
+      <p class="explain">A battery Vth with a series resistance Rth can be exchanged for a current source <b>IN = Vth ÷ Rth</b> with the same Rth in parallel (<b>source transformation</b>), and the load cannot tell the difference: the two forms give it the same voltage and current. They are equal only <b>at the terminals</b>. Inside, with the load removed, the Thevenin form wastes nothing while the Norton form sends all of IN through Rth; the third box shows the two heats. The graph shows what the load takes. <b>Power transfer:</b> P = Vth² RL ÷ (Rth + RL)² is greatest when <b>RL = Rth</b>, where it is Vth² ÷ (4 Rth), but then half of the power is lost in Rth (efficiency 50 %). A larger RL gives a better efficiency but a smaller power: a power station is run for efficiency, a radio receiver for the greatest signal. The button takes Vth and Rth from the network of panel 3.</p>
+    </section>
+
+  </div>
+</section>
+
+
+<section id="theory" class="at-sec">
+  <div class="at-sec-h"><h2>Theory</h2><span>Kirchhoff’s laws, node voltages, superposition, Thevenin, Norton, source transformation, maximum power</span></div>
+  <div class="panel theory"><div class="col">
+    <div class="callout" style="margin-top:0"><b>How to read this section.</b> It goes with the four panels above and follows on from the Circuit sandbox, which explains the parts (resistor, battery, current source) and the method of node voltages. <b>Sources.</b> The laws and theorems are standard results of circuit theory; the equations as coded and all the numbers in the practice problems were worked out for this atlas. <b>The values in the panels are my choice</b>, and the batteries are ideal (apart from the hidden 1 mΩ that the Circuit sandbox gives every battery). The names and dates in the Credits are given <b>from memory</b>.</div>
+
+    <h3>1. Linear circuits and what the theorems need</h3>
+    <p>All the results below are for <b>linear</b> circuits: circuits made of resistors, ideal batteries and ideal current sources (and, for AC, capacitors and inductors), in which every voltage and current is proportional to the sources. A diode or a lamp whose resistance changes with the current is not linear. For such circuits the sum of the effects of several causes is the effect of the sum of the causes, and this one fact is behind superposition, Thevenin’s and Norton’s theorems and source transformation.</p>
+
+    <h3>2. Kirchhoff’s laws and how to use them (panel 1)</h3>
+    <p><b>Junction law.</b> At every node the currents add up to zero: ΣI = 0, taking currents into the node as positive and those out of it as negative. It says that charge does not collect at a point. <b>Loop law.</b> Round any closed loop the changes of potential add up to zero: ΣV = 0. Walking round the loop in a chosen direction, a battery taken from − to + counts as a rise (+E), a resistor taken in the direction of its current counts as a fall (−I R), and a resistor taken against its current counts as a rise (+I R). <b>Method of branch currents.</b> Choose a direction for the current in each branch (a wrong choice only gives a negative answer), write the junction law for all the nodes but one, and the loop law for enough loops that every branch is used. In the circuit of panel 1 the unknowns are I1, I2 (towards N) and I3 (down through R3), and the equations are I1 + I2 = I3, E1 − I1 R1 − I3 R3 = 0 and E2 − I2 R2 − I3 R3 = 0. With E1 = 12 V, E2 = 9 V, R1 = 100 Ω, R2 = 200 Ω and R3 = 100 Ω, substitute I3 = I1 + I2 to get 12 − 200 I1 − 100 I2 = 0 and 9 − 100 I1 − 300 I2 = 0. Multiply the first by 3 and subtract: 27 − 500 I1 = 0, so I1 = 54 mA, then I2 = 12 mA and I3 = 66 mA, as in the panel. The outer loop, E1 − I1 R1 + I2 R2 − E2 = 0, is the difference of the two loop equations and gives nothing new. <b>Method of node voltages (Millman’s form).</b> With the bottom wire as the 0 V reference only the potential VN of the junction is unknown. The junction law reads (E1 − VN) ÷ R1 + (E2 − VN) ÷ R2 − VN ÷ R3 = 0, which gives <b>VN = (E1 ÷ R1 + E2 ÷ R2) ÷ (1 ÷ R1 + 1 ÷ R2 + 1 ÷ R3)</b> = (0.12 + 0.045) ÷ 0.025 = 6.6 V; then I1 = (12 − 6.6) ÷ 100 = 54 mA, I2 = (9 − 6.6) ÷ 200 = 12 mA, I3 = 6.6 ÷ 100 = 66 mA. When there are many branches between two nodes, one equation in VN is shorter than three equations in three currents; this is the method the page itself uses (in matrix form) for any circuit. <b>Energy check.</b> The batteries supply E1 I1 + E2 I2 = 648 + 108 = 756 mW and the resistors use I1² R1 + I2² R2 + I3² R3 = 292 + 29 + 436 = 756 mW (to the digit shown).</p>
+
+    <h3>3. Superposition (panel 2)</h3>
+    <p><b>Statement.</b> In a linear circuit with several independent sources, any current or voltage is the sum of the values that each source would give if it acted alone. <b>To use it:</b> for each source in turn, switch off all the others: an ideal battery is replaced by a <b>wire</b> (zero voltage across it) and an ideal current source by a <b>gap</b> (zero current through it); a real source keeps its internal resistance. Solve the simple circuit that is left and add the answers with their signs. In panel 2 with E1 alone, R3 (100 Ω) is in parallel with R2 (200 Ω) = 66.7 Ω, in series with R1: I = 12 ÷ 166.7 = 72 mA, of which R3 takes 200 ÷ 300 = two thirds, 48 mA. With E2 alone, R3 in parallel with R1 is 50 Ω, in series with R2: I = 9 ÷ 250 = 36 mA, of which R3 takes one half, 18 mA. The sum, 66 mA, is the current in R3 with both batteries. <b>What cannot be added.</b> Power is not a linear function of the sources: P = I² R, so P(both) = (I′ + I″)² R = P′ + P″ + 2 I′ I″ R. In the panel P(E1) = 230 mW and P(E2) = 32 mW, which add to 263 mW, while with both batteries R3 uses 436 mW; the difference is the cross term, 173 mW. A cross term of zero needs one of the two currents to be zero. <b>Non-linear parts.</b> Superposition fails with a diode in the circuit: its current is not proportional to its voltage. Take R3 in series with a diode, E1 = 1 V and E2 = 2 V (with R1 = 100 Ω, R2 = 200 Ω, R3 = 100 Ω). Each battery alone puts only about 0.62 V across the diode, which is just at its threshold, and drives only 0.27 mA through R3. Both together raise the junction to 1.08 V and drive 3.86 mA, seven times more than the 0.55 mA that the sum of the two separate currents would give. The diode’s current rises faster than its voltage, so the effect of two sources acting together is larger than the sum of their separate effects.</p>
+
+    <h3>4. Thevenin’s and Norton’s theorems (panel 3)</h3>
+    <p>Look at a linear network of sources and resistors through two terminals A and B, to which a load will be joined. The voltage V and current I at the terminals are connected by a straight line, because everything is linear: <b>V = Vth − Rth I</b>. Two numbers describe it completely. <b>Thevenin’s theorem:</b> the network can be replaced by a single battery <b>Vth</b> in series with a single resistor <b>Rth</b>, as far as anything joined to A and B is concerned. <b>Norton’s theorem:</b> it can also be replaced by a current source <b>IN</b> in parallel with the same <b>Rth</b>, where IN = Vth ÷ Rth. <b>How to find them.</b> Vth is the <i>open-circuit voltage</i> (the load removed). IN is the <i>short-circuit current</i> (the terminals joined by a wire). Rth is Vth ÷ IN, or the resistance between the terminals when all the sources are switched off (batteries → wires, current sources → gaps); the page also finds it by pushing 1 A into the terminals with the sources off, and reading the voltage. <i>Example (voltage divider, E = 12 V, R1 = 1 kΩ, R2 = 2 kΩ, terminals across R2).</i> Vth = 12 × 2 ÷ 3 = 8 V; with the battery replaced by a wire, R1 and R2 are in parallel: Rth = 667 Ω; IN = 8 ÷ 667 = 12 mA, which is E ÷ R1, as it must be (a wire across R2 leaves R1 alone). A load of 500 Ω then takes I = 8 ÷ (667 + 500) = 6.86 mA and has V = 3.43 V, the same as in the full circuit. <i>Example (the unbalanced bridge, 10 V, R1 = R2 = R3 = 100 Ω, R4 = 120 Ω).</i> Seen from the middle points, Vth = 10 (100 ÷ 200 − 120 ÷ 220) = −0.455 V and Rth = 100 ∥ 100 + 100 ∥ 120 = 50 + 54.5 = 104.5 Ω. A meter of 10 MΩ across them reads Vth × 10 MΩ ÷ (10 MΩ + 104.5 Ω), which is −0.455 V to four figures; a meter of resistance close to Rth would read much less, which is the same idea as the loading of a voltmeter in the Circuit sandbox. When the bridge is balanced, Vth = 0 and nothing is available at the terminals. <b>Why it works.</b> The load only sees what the network does at the terminals, and for a linear network that is the line above. <b>What it does not give.</b> The equivalent is the same <i>outside</i>, not inside: the Thevenin form uses no power when the load is removed, but in the Norton form all of IN goes through Rth and heats it.</p>
+
+    <h3>5. Source transformation and maximum power (panel 4)</h3>
+    <p>A battery Vth with a resistor Rth in series and a current source IN = Vth ÷ Rth with the same resistor in parallel give the same V and I at the terminals for every load, so one can be swapped for the other in the middle of a calculation (a favourite for simplifying ladders by hand). <b>Power transferred to a load RL.</b> I = Vth ÷ (Rth + RL), and the power in the load is <b>P = Vth² RL ÷ (Rth + RL)²</b>. It is zero at RL = 0 (no voltage) and at very large RL (no current); in between it is greatest when <b>RL = Rth</b>: set dP ÷ dRL = 0, which gives (Rth + RL) − 2 RL = 0. Then Pmax = Vth² ÷ (4 Rth). The efficiency (the power in the load divided by the power the Thevenin battery supplies, Vth I) is <b>RL ÷ (Rth + RL)</b>, which is 50 % at the maximum and tends to 100 % as RL grows. For 12 V and 100 Ω, Pmax = 144 ÷ 400 = 0.36 W at RL = 100 Ω; at RL = 300 Ω the load takes 270 mW with an efficiency of 75 %. When a signal is to be transferred (a loudspeaker, an aerial) the largest power is wanted and the load is matched to the source; when energy is to be carried (the mains) the efficiency is what counts and the load is made much larger than the source’s resistance. Note that the rule is for a <i>fixed</i> source resistance and a variable load: if the load is fixed and Rth can be varied, the power is greatest for Rth = 0.</p>
+  </div></div>
+</section>
+
+
+<section id="formulae" class="at-sec">
+  <div class="at-sec-h"><h2>Formulae</h2><span>Everything from the theory, ready for use</span></div>
+  <div class="panel"><div class="col">
+    <div class="tw">
+      <table class="fsheet">
+        <thead><tr><th>Quantity</th><th>Formula</th></tr></thead>
+        <tbody>
+          <tr class="grp"><td colspan="2">Kirchhoff’s laws</td></tr>
+          <tr><td>Junction law</td><td>ΣI = 0 at a node (into the node positive, out of it negative)</td></tr>
+          <tr><td>Loop law</td><td>ΣV = 0 round a closed loop: battery − to + is +E; a resistor in the direction of its current is −I R, against it +I R</td></tr>
+          <tr><td>Number of equations</td><td>one per unknown branch current: (nodes − 1) junction equations and the rest from independent loops</td></tr>
+          <tr class="grp"><td colspan="2">Node voltages</td></tr>
+          <tr><td>Junction N, branches with a battery Ek and resistor Rk, and R3 to ground</td><td>VN = (E1 ÷ R1 + E2 ÷ R2) ÷ (1 ÷ R1 + 1 ÷ R2 + 1 ÷ R3); &nbsp; Ik = (Ek − VN) ÷ Rk</td></tr>
+          <tr><td>Millman’s theorem (parallel branches Ek, Rk)</td><td>V = Σ(Ek ÷ Rk) ÷ Σ(1 ÷ Rk)</td></tr>
+          <tr class="grp"><td colspan="2">Superposition</td></tr>
+          <tr><td>Linear circuit</td><td>any I or V = sum of the values with each source alone; the others switched off: battery → wire, current source → gap</td></tr>
+          <tr><td>Not additive</td><td>power: P = (I′ + I″)² R = P′ + P″ + 2 I′ I″ R</td></tr>
+          <tr class="grp"><td colspan="2">Thevenin and Norton</td></tr>
+          <tr><td>Terminal line</td><td>V = Vth − Rth I</td></tr>
+          <tr><td>Thevenin voltage</td><td>Vth = open-circuit voltage (load removed)</td></tr>
+          <tr><td>Norton current</td><td>IN = short-circuit current = Vth ÷ Rth</td></tr>
+          <tr><td>Thevenin resistance</td><td>Rth = Vth ÷ IN = resistance between the terminals with the sources switched off</td></tr>
+          <tr><td>Load on the equivalent</td><td>I = Vth ÷ (Rth + RL) = IN Rth ÷ (Rth + RL); &nbsp; V = I RL</td></tr>
+          <tr><td>Voltage divider (terminals across R2)</td><td>Vth = E R2 ÷ (R1 + R2); &nbsp; Rth = R1 R2 ÷ (R1 + R2)</td></tr>
+          <tr><td>Bridge (R1 over R2 on the left, R3 over R4 on the right)</td><td>Vth = E [R2 ÷ (R1 + R2) − R4 ÷ (R3 + R4)]; &nbsp; Rth = R1 R2 ÷ (R1 + R2) + R3 R4 ÷ (R3 + R4)</td></tr>
+          <tr><td>Two batteries (R1 with E1, R2 with E2), terminals at the junction</td><td>Vth = (E1 R2 + E2 R1) ÷ (R1 + R2); &nbsp; Rth = R1 R2 ÷ (R1 + R2)</td></tr>
+          <tr class="grp"><td colspan="2">Source transformation and power</td></tr>
+          <tr><td>Source transformation</td><td>battery Vth with Rth in series ↔ current source IN = Vth ÷ Rth with Rth in parallel</td></tr>
+          <tr><td>Power in a load RL</td><td>P = Vth² RL ÷ (Rth + RL)²</td></tr>
+          <tr><td>Maximum power</td><td>at RL = Rth: &nbsp; Pmax = Vth² ÷ (4 Rth) = IN² Rth ÷ 4</td></tr>
+          <tr><td>Efficiency of the Thevenin source</td><td>η = RL ÷ (Rth + RL); &nbsp; 50 % at maximum power</td></tr>
+          <tr><td>Heat in Rth (inside the source)</td><td>Thevenin form: I² Rth; &nbsp; Norton form: (IN − I)² Rth = V² ÷ Rth</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div></div>
+</section>
+
+
+<section id="practice" class="at-sec">
+  <div class="at-sec-h"><h2>Practice</h2><span>Work them out, click the answer, or set the simulation above</span></div>
+  <div class="panel"><div id="quiz"></div></div>
+</section>
+
+<section id="credits" class="at-sec">
+  <div class="at-sec-h"><h2>Credits and sources</h2><span>What is used, where it comes from, and what is mine</span></div>
+  <div class="panel"><div class="col">
+    <ul>
+      <li><b>Physics.</b> Kirchhoff’s laws, the method of node voltages (Millman’s form), superposition, Thevenin’s and Norton’s theorems, source transformation and the condition for maximum power are standard results of circuit theory. The equations as coded and all the practice problems were written for this atlas.</li>
+      <li><b>Names and dates.</b> Kirchhoff published his laws in 1845 (he was then a student), Thévenin’s theorem is from 1883 (Helmholtz found a version of it in 1853), and Norton’s equivalent is from 1926; I give these dates <b>from memory</b> and did not look them up in this session.</li>
+      <li><b>Method.</b> Every number on the page is found by solving the circuit as drawn, with the method of node voltages, Gaussian elimination and Newton’s method for the diode, as in the Circuit sandbox. The equivalent circuits are solved in the same way, so the agreement of the real network with its Thevenin and Norton forms is a result, not an assumption. The code was checked against independent calculations (Cramer’s rule for the branch currents, Millman’s formula, the series and parallel formulae for each network, the exact load current of the equivalents, a scan for the maximum power).</li>
+      <li><b>Model values that I chose</b> (none is a measurement): all the batteries and resistors in the four panels and the starting values of the sliders; the 1 mΩ hidden internal resistance of every battery (so that a short circuit gives a large but finite current); the 1 mΩ of the ammeter used for the short-circuit test; the leak of 10⁻¹² S from every node to ground; the diode of panel 2 (I₀ = 10⁻¹⁴ A, thermal voltage 25.85 mV, which fixes its forward voltage at about 0.7 V); the 1 A test current used to find Rth; the layout of the four networks and the position of the terminals.</li>
+      <li><b>Limits of the model.</b> Ideal batteries and resistors, no wire resistance, no tolerance of values, DC only. The theorems need linear parts: with the diode in panel 2 superposition fails, as shown. The equivalent circuits agree with the network at the terminals only, not inside.</li>
+    </ul>
+  </div></div>
+</section>
+
+</div>
+<script src="atlas.js"></script>
+<script>
+
+</script>
+<script>
+/* ui0.js: helpers, constants and the shared models for the Circuit sandbox page */
+(function () {
+  'use strict';
+  var MINUS = '−', PI = Math.PI, TAU = 2 * PI;
+  var $ = function (id) { return document.getElementById(id); };
+  var U = window.LAU = { panels: [], $: $ };
+  var FONT = '"IBM Plex Mono", ui-monospace, monospace';
+  var GRID = 'rgba(160,190,205,0.16)', TXT = 'rgba(160,190,205,0.85)', BG = '#070C10';
+  U.GRID = GRID; U.TXT = TXT; U.BG = BG;
+  function f(x, d) { var v = Math.abs(x) < 5e-13 ? 0 : x; return v.toFixed(d).replace('-', MINUS); }
+  U.f = f;
+  /* a number with a power of ten, as text: 6.02 × 10²³ */
+  var SUP = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻' };
+  U.sci = function (x, d) { if (x === 0) return '0'; var e = Math.floor(Math.log10(Math.abs(x))), m = x / Math.pow(10, e); if (+m.toFixed(d) >= 10) { m /= 10; e += 1; } return f(m, d) + ' × 10' + String(e).split('').map(function (c) { return SUP[c]; }).join(''); };
+  U.cvs = function (id, w, h) {
+    var c = $(id), dpr = Math.min(2, window.devicePixelRatio || 1);
+    c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); c.style.aspectRatio = w + ' / ' + h; c.style.maxWidth = w + 'px';
+    var g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { c: c, g: g, w: w, h: h };
+  };
+  U.txt = function (g, t, x, y, size, col, al, w) { g.font = (w || 500) + ' ' + size + 'px ' + FONT; g.fillStyle = col; g.textAlign = al || 'left'; g.textBaseline = 'middle'; g.fillText(t, x, y); };
+  U.three = function (id, rows) { $(id).innerHTML = rows.map(function (r) { return '<div><small>' + r[0] + '</small><b>' + r[1] + '</b><i>' + r[2] + '</i></div>'; }).join(''); };
+  U.kv = function (id, rows) { $(id).innerHTML = rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join(''); };
+  U.seg = function (host, items, cur, on) {
+    host.innerHTML = '';
+    items.forEach(function (it) { var b = document.createElement('button'); b.type = 'button'; b.textContent = it[1]; b.setAttribute('aria-pressed', it[0] === cur ? 'true' : 'false'); b.addEventListener('click', function () { on(it[0]); }); host.appendChild(b); });
+  };
+  U.segSet = function (host, items, cur) { Array.prototype.forEach.call(host.children, function (c, k) { c.setAttribute('aria-pressed', items[k][0] === cur ? 'true' : 'false'); }); };
+  U.ticks = function (lo, hi, n) {
+    var span = hi - lo, raw = span / n, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p, st = (m < 1.5 ? 1 : m < 3 ? 2 : m < 7 ? 5 : 10) * p, out = [];
+    for (var v = Math.ceil(lo / st - 1e-9) * st; v <= hi + 1e-9; v += st) out.push(+v.toPrecision(12));
+    return out;
+  };
+  U.tk = function (v) { var a = Math.abs(v); if (a >= 1e5 || (a > 0 && a < 1e-2)) return U.sci(v, 0); return f(v, Math.abs(v % 1) > 1e-9 ? (a < 10 ? 1 : 0) : 0); };
+  U.frame = function (g, x0, y0, w, h, lo, hi, xlab, ylab, xlo, xhi, ytk, xtk, fy, fx) {
+    g.strokeStyle = GRID; g.lineWidth = 1; g.strokeRect(x0 + 0.5, y0 + 0.5, w, h);
+    U.ticks(lo, hi, ytk || 4).forEach(function (v) { var y = y0 + h - (v - lo) / (hi - lo) * h; g.beginPath(); g.moveTo(x0, y); g.lineTo(x0 + w, y); g.stroke(); U.txt(g, fy ? fy(v) : U.tk(v), x0 - 5, y, 10.5, TXT, 'right'); });
+    U.ticks(xlo, xhi, xtk || 5).forEach(function (t) { var x = x0 + (t - xlo) / (xhi - xlo) * w; g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y0 + h); g.stroke(); U.txt(g, fx ? fx(t) : U.tk(t), x, y0 + h + 12, 10.5, TXT, 'center'); });
+    if (lo < 0 && hi > 0) { var yz = y0 + h - (0 - lo) / (hi - lo) * h; g.strokeStyle = 'rgba(223,233,238,0.5)'; g.beginPath(); g.moveTo(x0, yz); g.lineTo(x0 + w, yz); g.stroke(); }
+    U.txt(g, ylab, x0, y0 - 9, 11.5, '#dfe9ee', 'left', 600); U.txt(g, xlab, x0 + w, y0 + h + 26, 10.5, TXT, 'right');
+  };
+  /* a mapping from data to pixels, and a polyline of a function */
+  U.map = function (x0, y0, w, h, xlo, xhi, ylo, yhi) { return { X: function (x) { return x0 + (x - xlo) / (xhi - xlo) * w; }, Y: function (y) { return y0 + h - (y - ylo) / (yhi - ylo) * h; } }; };
+  U.curve = function (g, m, fn, a, b, n, col, lw, clip) {
+    g.strokeStyle = col; g.lineWidth = lw || 2.4; g.beginPath(); var go = false, i;
+    for (i = 0; i <= n; i++) { var x = a + (b - a) * i / n, y = fn(x); if (!isFinite(y)) { go = false; continue; } var px = m.X(x), py = m.Y(y); if (go) g.lineTo(px, py); else { g.moveTo(px, py); go = true; } }
+    g.stroke();
+  };
+  U.dot = function (g, x, y, col, r) { g.fillStyle = col || '#ffd23f'; g.beginPath(); g.arc(x, y, r || 5.5, 0, TAU); g.fill(); };
+  U.arrow = function (g, x0, y0, x1, y1, col, wd) {
+    var dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy); if (L < 1.5) return; var ux = dx / L, uy = dy / L, hs = Math.min(9, L * 0.5);
+    g.strokeStyle = col; g.fillStyle = col; g.lineWidth = wd || 2.4; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1 - ux * hs * 0.6, y1 - uy * hs * 0.6); g.stroke();
+    g.beginPath(); g.moveTo(x1, y1); g.lineTo(x1 - ux * hs - uy * hs * 0.5, y1 - uy * hs + ux * hs * 0.5); g.lineTo(x1 - ux * hs + uy * hs * 0.5, y1 - uy * hs - ux * hs * 0.5); g.closePath(); g.fill();
+  };
+
+  U.sig = function (v, n) { return String(+v.toPrecision(n || 4)).replace('-', MINUS); };
+  U.nt = function (v) { return String(+v.toPrecision(3)).replace('-', MINUS); };
+
+  /* ---------- engineering notation and parsing ---------- */
+  var PRE = ['p', 'n', 'µ', 'm', '', 'k', 'M', 'G'];
+  U.eng = function (v, unit, nsig) {
+    if (!isFinite(v)) return '∞ ' + unit;
+    if (Math.abs(v) < 1e-15) return '0 ' + unit;
+    var a = Math.abs(v), idx = Math.floor(Math.log10(a) / 3 + 1e-9); idx = Math.max(-4, Math.min(3, idx));
+    var m = v / Math.pow(1000, idx), s = String(+m.toPrecision(nsig || 3)); if (Math.abs(+s) >= 1000 && idx < 3) { idx += 1; m = v / Math.pow(1000, idx); s = String(+m.toPrecision(nsig || 3)); }
+    return s.replace('-', MINUS) + ' ' + PRE[idx + 4] + unit;
+  };
+  U.parse = function (str) {
+    var m = /^\s*([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)\s*([pnuµmkKMG]?)\s*(?:Ω|ohms?|F|H|V|A|W|Hz|s)?\s*$/.exec(String(str).replace('−', '-'));
+    if (!m) return NaN;
+    var mult = { p: 1e-12, n: 1e-9, u: 1e-6, 'µ': 1e-6, m: 1e-3, k: 1e3, K: 1e3, M: 1e6, G: 1e9, '': 1 }[m[2]];
+    return parseFloat(m[1]) * mult;
+  };
+
+  /* ---------- constants of the model (chosen, see the credits) ---------- */
+  var K = U.K = { gmin: 1e-12, rsw: 1e-3, ram: 1e-3, rvm: 1e7, rmin: 1e-3, rL: 1e-3, Is: 1e-14, Vt: 0.02585 };
+  /* ---------- part types: terminals a (the + side or the start) and b; the value is in v ---------- */
+  var T = U.T = {
+    R: { n: 'Resistor', pre: 'R', unit: 'Ω', def: 100, lo: 1, hi: 1e6, col: '#ff9f43' },
+    V: { n: 'Battery', pre: 'B', unit: 'V', def: 9, lo: 0.5, hi: 50, col: '#ffd23f', lin: true },
+    AC: { n: 'AC source (peak value)', pre: 'AC', unit: 'V', def: 10, lo: 0.5, hi: 50, col: '#ffd23f', lin: true },
+    I: { n: 'Current source', pre: 'IS', unit: 'A', def: 0.01, lo: 1e-4, hi: 1, col: '#ffd23f' },
+    C: { n: 'Capacitor', pre: 'C', unit: 'F', def: 100e-6, lo: 1e-9, hi: 1e-2, col: '#5fb0ff' },
+    L: { n: 'Inductor', pre: 'L', unit: 'H', def: 0.1, lo: 1e-5, hi: 10, col: '#5fd3a8' },
+    S: { n: 'Switch', pre: 'S', unit: '', def: 1, col: '#dfe9ee' },
+    LAMP: { n: 'Lamp', pre: 'LP', unit: 'Ω', def: 50, lo: 1, hi: 1e3, col: '#ffd23f' },
+    D: { n: 'Diode', pre: 'D', unit: '', def: 1, col: '#ff7a7a' },
+    A: { n: 'Ammeter', pre: 'A', unit: '', def: 1, col: '#ff7a7a' },
+    Vm: { n: 'Voltmeter', pre: 'VM', unit: '', def: 1, col: '#5fb0ff' },
+    G: { n: 'Ground (0 V reference)', pre: 'GND', unit: '', def: 0, col: '#9fb3bd' }
+  };
+  U.tkeys = ['V', 'AC', 'I', 'R', 'C', 'L', 'S', 'LAMP', 'D', 'A', 'Vm', 'G'];
+  var DIR = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+  var M = U.M = {};
+  M.ends = function (p) { if (p.t === 'G') return [[p.x, p.y]]; var d = DIR[p.o & 3]; return [[p.x, p.y], [p.x + 3 * d[0], p.y + 3 * d[1]]]; };
+  M.copy = function (c) { return JSON.parse(JSON.stringify(c)); };
+  M.name = function (c, t) { var n = 1, used = {}; c.parts.forEach(function (p) { used[p.name] = 1; }); while (used[T[t].pre + n]) n++; return T[t].pre + n; };
+  M.add = function (c, t, x, y, o, v, extra) { var p = { id: c.nid++, t: t, name: M.name(c, t), x: x, y: y, o: o || 0, v: v === undefined ? T[t].def : v }; if (t === 'V' || t === 'AC') p.r = 0; if (t === 'AC') p.ph = 0; if (extra) Object.keys(extra).forEach(function (k) { p[k] = extra[k]; }); c.parts.push(p); return p; };
+  M.wire = function (c, x1, y1, x2, y2) { c.wires.push([x1, y1, x2, y2]); };
+  M.blank = function () { return { parts: [], wires: [], f: 50, nid: 1 }; };
+  M.byName = function (c, nm) { for (var i = 0; i < c.parts.length; i++) if (c.parts[i].name === nm) return c.parts[i]; return null; };
+
+  /* ---------- nets: which grid points are joined by wires ---------- */
+  M.net = function (c) {
+    var par = {};
+    function key(x, y) { return x * 100 + y; }
+    function find(k) { while (par[k] !== k) { par[k] = par[par[k]]; k = par[k]; } return k; }
+    function add(k) { if (!(k in par)) par[k] = k; }
+    function uni(a, b) { add(a); add(b); a = find(a); b = find(b); if (a !== b) par[a] = b; }
+    c.wires.forEach(function (w) { var n = Math.max(Math.abs(w[2] - w[0]), Math.abs(w[3] - w[1])), sx = Math.sign(w[2] - w[0]), sy = Math.sign(w[3] - w[1]); add(key(w[0], w[1])); for (var i = 1; i <= n; i++) uni(key(w[0] + sx * (i - 1), w[1] + sy * (i - 1)), key(w[0] + sx * i, w[1] + sy * i)); });
+    c.parts.forEach(function (p) { M.ends(p).forEach(function (e) { add(key(e[0], e[1])); }); });
+    var idx = {}, N = 0, rep = [];
+    Object.keys(par).map(Number).sort(function (a, b) { return a - b; }).forEach(function (k) { var r = find(k); if (!(r in idx)) { idx[r] = N++; rep.push(k); } });
+    function node(x, y) { return idx[find(key(x, y))]; }
+    var pa = [], pb = [];
+    c.parts.forEach(function (p) { var e = M.ends(p); pa.push(node(e[0][0], e[0][1])); pb.push(e.length > 1 ? node(e[1][0], e[1][1]) : pa[pa.length - 1]); });
+    var g = -1, i;
+    for (i = 0; i < c.parts.length && g < 0; i++) if (c.parts[i].t === 'G') g = pa[i];
+    for (i = 0; i < c.parts.length && g < 0; i++) if (c.parts[i].t === 'V') g = pb[i];
+    for (i = 0; i < c.parts.length && g < 0; i++) if (c.parts[i].t === 'AC') g = pb[i];
+    for (i = 0; i < c.parts.length && g < 0; i++) g = pa[i];
+    if (g < 0) g = 0;
+    return { N: N, node: node, pa: pa, pb: pb, g: g, rep: rep, key: key, hasGround: c.parts.some(function (p) { return p.t === 'G'; }) };
+  };
+
+  /* ---------- dense linear solver (real) ---------- */
+  function gauss(A, z) {
+    var n = z.length, i, j, k, p, t;
+    for (i = 0; i < n; i++) {
+      p = i; for (j = i + 1; j < n; j++) if (Math.abs(A[j][i]) > Math.abs(A[p][i])) p = j;
+      if (Math.abs(A[p][i]) < 1e-300) return null;
+      if (p !== i) { t = A[p]; A[p] = A[i]; A[i] = t; t = z[p]; z[p] = z[i]; z[i] = t; }
+      for (j = i + 1; j < n; j++) { var f0 = A[j][i] / A[i][i]; if (f0 === 0) continue; for (k = i; k < n; k++) A[j][k] -= f0 * A[i][k]; z[j] -= f0 * z[i]; }
+    }
+    var x = new Array(n);
+    for (i = n - 1; i >= 0; i--) { var s = z[i]; for (j = i + 1; j < n; j++) s -= A[i][j] * x[j]; x[i] = s / A[i][i]; }
+    return x;
+  }
+  M.gauss = gauss;
+  function zeros(n) { var A = [], i; for (i = 0; i < n; i++) A.push(new Array(n).fill(0)); return A; }
+  var VT = K.Vt, IS = K.Is;
+  function idiode(v) { return IS * (Math.exp(Math.min(v, 1.2) / VT) - 1) + (v > 1.2 ? IS / VT * Math.exp(1.2 / VT) * (v - 1.2) : 0); }
+  function gdiode(v) { return IS / VT * Math.exp(Math.min(v, 1.2) / VT); }
+  M.idiode = idiode;
+
+  /* ---------- one solution of the circuit (DC, the first instant of a transient, or one time step) ---------- */
+  /* mode: 'dc' (C open, L short), 'init' (C holds its charge as a source, L holds its current), 'tran' (trapezoid step of size dt) */
+  function solveOnce(c, net, mode, ctx) {
+    var n = c.parts.length, N = net.N, g = net.g, nn = Math.max(0, N - 1), j, p, a, b, bi = {}, nb = 0;
+    function row(k) { return k === g ? -1 : (k < g ? k : k - 1); }
+    for (j = 0; j < n; j++) { p = c.parts[j]; if (p.t === 'V' || p.t === 'AC' || (p.t === 'L' && mode !== 'init') || (p.t === 'C' && mode === 'init')) bi[j] = nn + nb++; }
+    var dim = nn + nb, tries = 0, vd = ctx.vd, conv = false, x = null, A, z;
+    var hasD = c.parts.some(function (q) { return q.t === 'D'; });
+    function stampG(r1, r2, gg) { if (r1 >= 0) A[r1][r1] += gg; if (r2 >= 0) A[r2][r2] += gg; if (r1 >= 0 && r2 >= 0) { A[r1][r2] -= gg; A[r2][r1] -= gg; } }
+    function stampI(r1, r2, ii) { if (r1 >= 0) z[r1] -= ii; if (r2 >= 0) z[r2] += ii; }
+    function branch(k, r1, r2, rr, rhs) { if (r1 >= 0) { A[k][r1] += 1; A[r1][k] += 1; } if (r2 >= 0) { A[k][r2] -= 1; A[r2][k] -= 1; } A[k][k] -= rr; z[k] += rhs; }
+    while (tries++ < (hasD ? 200 : 1)) {
+      A = zeros(dim); z = new Array(dim).fill(0);
+      for (j = 0; j < nn; j++) A[j][j] += K.gmin;
+      for (j = 0; j < n; j++) {
+        p = c.parts[j]; a = row(net.pa[j]); b = row(net.pb[j]);
+        switch (p.t) {
+          case 'R': case 'LAMP': stampG(a, b, 1 / p.v); break;
+          case 'S': stampG(a, b, p.v ? 1 / K.rsw : K.gmin); break;
+          case 'A': stampG(a, b, 1 / K.ram); break;
+          case 'Vm': stampG(a, b, 1 / K.rvm); break;
+          case 'C':
+            if (mode === 'dc') stampG(a, b, K.gmin);
+            else if (mode === 'init') branch(bi[j], a, b, 1e-6, ctx.st[j].v);
+            else { var Gc = 2 * p.v / ctx.dt; stampG(a, b, Gc); var Ie = Gc * ctx.st[j].v + ctx.st[j].i; if (a >= 0) z[a] += Ie; if (b >= 0) z[b] -= Ie; }
+            break;
+          case 'L':
+            if (mode === 'dc') branch(bi[j], a, b, K.rL, 0);
+            else if (mode === 'init') stampI(a, b, ctx.st[j].i);
+            else { var R2 = 2 * p.v / ctx.dt; branch(bi[j], a, b, R2, -R2 * ctx.st[j].i - ctx.st[j].v); }
+            break;
+          case 'V': branch(bi[j], a, b, Math.max(p.r || 0, K.rmin), p.v); break;
+          case 'AC': branch(bi[j], a, b, Math.max(p.r || 0, K.rmin), mode === 'dc' ? 0 : p.v * Math.sin(2 * Math.PI * c.f * (ctx.t || 0) + (p.ph || 0) * Math.PI / 180)); break;
+          case 'I': stampI(a, b, p.v); break;
+          case 'D': var gd = gdiode(vd[j]) + K.gmin, Id = idiode(vd[j]); stampG(a, b, gd); stampI(a, b, Id - gd * vd[j]); break;
+          default: break;
+        }
+      }
+      x = gauss(A, z);
+      if (!x) return null;
+      if (!hasD) { conv = true; break; }
+      var worst = 0;
+      for (j = 0; j < n; j++) if (c.parts[j].t === 'D') {
+        var va = net.pa[j] === g ? 0 : x[row(net.pa[j])], vb = net.pb[j] === g ? 0 : x[row(net.pb[j])], vn = va - vb, dv = vn - vd[j];
+        worst = Math.max(worst, Math.abs(dv)); if (dv > 0.1) dv = 0.1; else if (dv < -0.5) dv = -0.5; vd[j] += dv;
+      }
+      if (worst < 1e-10) { conv = true; break; }
+    }
+    var vn = new Array(N).fill(0); for (j = 0; j < N; j++) if (j !== g) vn[j] = x[row(j)];
+    var el = [];
+    for (j = 0; j < n; j++) {
+      p = c.parts[j]; var va2 = vn[net.pa[j]], vb2 = vn[net.pb[j]], v = va2 - vb2, i = 0;
+      switch (p.t) {
+        case 'R': case 'LAMP': i = v / p.v; break;
+        case 'S': i = v * (p.v ? 1 / K.rsw : K.gmin); break;
+        case 'A': i = v / K.ram; break;
+        case 'Vm': i = v / K.rvm; break;
+        case 'C': if (mode === 'dc') i = 0; else if (mode === 'init') i = x[bi[j]]; else { var Gc2 = 2 * p.v / ctx.dt; i = Gc2 * v - (Gc2 * ctx.st[j].v + ctx.st[j].i); } break;
+        case 'L': i = mode === 'init' ? ctx.st[j].i : x[bi[j]]; break;
+        case 'V': case 'AC': i = x[bi[j]]; break;
+        case 'I': i = p.v; break;
+        case 'D': i = idiode(v); vd[j] = v; break;
+        default: i = 0;
+      }
+      el.push({ v: v, i: i, p: v * i });
+    }
+    return { vn: vn, el: el, conv: conv };
+  }
+  function freshCtx(c) { var st = [], vd = []; c.parts.forEach(function (p) { st.push({ v: 0, i: 0 }); vd.push(0); }); return { st: st, vd: vd, dt: 1, t: 0 }; }
+
+  /* DC operating point: capacitors open, inductors short, AC sources at 0 V */
+  M.dc = function (c) {
+    var net = M.net(c), ctx = freshCtx(c), r = solveOnce(c, net, 'dc', ctx);
+    if (!r) return { ok: false, net: net, el: [], vn: [] };
+    r.ok = true; r.net = net; return r;
+  };
+
+  /* transient: zero initial state (capacitors uncharged, inductors without current), N steps over a time T */
+  M.tran = function (c, Ttot, Nst) {
+    var net = M.net(c), ctx = freshCtx(c), n = c.parts.length, j, k, out = { t: [], v: [], i: [], net: net, ok: true };
+    for (j = 0; j < n; j++) { out.v.push(new Float64Array(Nst + 1)); out.i.push(new Float64Array(Nst + 1)); }
+    var dt = Ttot / Nst; ctx.dt = dt; ctx.t = 0;
+    var r = solveOnce(c, net, 'init', ctx); if (!r) { out.ok = false; return out; }
+    function save(kk, rr) { for (j = 0; j < n; j++) { out.v[j][kk] = rr.el[j].v; out.i[j][kk] = rr.el[j].i; } out.t.push(kk * dt); }
+    function upd(rr) { for (j = 0; j < n; j++) { var t = c.parts[j].t; if (t === 'C' || t === 'L') { ctx.st[j].v = rr.el[j].v; ctx.st[j].i = rr.el[j].i; } } }
+    save(0, r); upd(r);
+    for (k = 1; k <= Nst; k++) { ctx.t = k * dt; r = solveOnce(c, net, 'tran', ctx); if (!r) { out.ok = false; break; } save(k, r); upd(r); }
+    return out;
+  };
+
+  /* AC steady state at the frequency c.f: complex amplitudes (peak) by the same method, as a real system of twice the size */
+  M.ac = function (c) {
+    var net = M.net(c), n = c.parts.length, N = net.N, g = net.g, nn = Math.max(0, N - 1), w = 2 * Math.PI * c.f, j, p, a, b, bi = {}, nb = 0;
+    function row(k) { return k === g ? -1 : (k < g ? k : k - 1); }
+    for (j = 0; j < n; j++) { p = c.parts[j]; if (p.t === 'V' || p.t === 'AC') bi[j] = nn + nb++; }
+    var dim = nn + nb, D2 = 2 * dim, A = zeros(D2), z = new Array(D2).fill(0);
+    /* the unknown k has its real part at k and its imaginary part at dim + k; a complex entry (gr, gi) at (r, s) fills [[gr, -gi], [gi, gr]] */
+    function put(r1, s1, gr, gi) { if (r1 < 0 || s1 < 0) return; A[r1][s1] += gr; A[r1][dim + s1] -= gi; A[dim + r1][s1] += gi; A[dim + r1][dim + s1] += gr; }
+    function stampY(r1, r2, gr, gi) { put(r1, r1, gr, gi); put(r2, r2, gr, gi); put(r1, r2, -gr, -gi); put(r2, r1, -gr, -gi); }
+    for (j = 0; j < nn; j++) put(j, j, K.gmin, 0);
+    for (j = 0; j < n; j++) {
+      p = c.parts[j]; a = row(net.pa[j]); b = row(net.pb[j]);
+      switch (p.t) {
+        case 'R': case 'LAMP': stampY(a, b, 1 / p.v, 0); break;
+        case 'S': stampY(a, b, p.v ? 1 / K.rsw : K.gmin, 0); break;
+        case 'A': stampY(a, b, 1 / K.ram, 0); break;
+        case 'Vm': stampY(a, b, 1 / K.rvm, 0); break;
+        case 'C': stampY(a, b, 0, w * p.v); break;
+        case 'L': stampY(a, b, 0, -1 / (w * p.v)); break;
+        case 'D': stampY(a, b, K.gmin, 0); break;
+        case 'V': case 'AC':
+          var k = bi[j], rr = Math.max(p.r || 0, K.rmin);
+          put(k, a, 1, 0); put(k, b, -1, 0); put(k, k, -rr, 0); put(a, k, 1, 0); put(b, k, -1, 0);
+          if (p.t === 'AC') { var ph = (p.ph || 0) * Math.PI / 180; z[k] += p.v * Math.cos(ph); z[dim + k] += p.v * Math.sin(ph); }
+          break;
+        default: break;
+      }
+    }
+    var x = gauss(A, z); if (!x) return { ok: false, net: net, el: [] };
+    function vnode(k, im) { return k === g ? 0 : x[(im ? dim : 0) + row(k)]; }
+    var el = [];
+    for (j = 0; j < n; j++) {
+      p = c.parts[j]; var vr = vnode(net.pa[j], 0) - vnode(net.pb[j], 0), vi = vnode(net.pa[j], 1) - vnode(net.pb[j], 1), ir = 0, ii = 0;
+      switch (p.t) {
+        case 'R': case 'LAMP': ir = vr / p.v; ii = vi / p.v; break;
+        case 'S': var gs = p.v ? 1 / K.rsw : K.gmin; ir = vr * gs; ii = vi * gs; break;
+        case 'A': ir = vr / K.ram; ii = vi / K.ram; break;
+        case 'Vm': ir = vr / K.rvm; ii = vi / K.rvm; break;
+        case 'C': ir = -w * p.v * vi; ii = w * p.v * vr; break;
+        case 'L': ir = vi / (w * p.v); ii = -vr / (w * p.v); break;
+        case 'V': case 'AC': ir = x[bi[j]]; ii = x[dim + bi[j]]; break;
+        default: break;
+      }
+      /* peak amplitudes, phases (degrees), average real power and reactive power in the passive convention (a to b) */
+      el.push({ vr: vr, vi: vi, ir: ir, ii: ii, V: Math.hypot(vr, vi), I: Math.hypot(ir, ii), phV: Math.atan2(vi, vr) * 180 / Math.PI, phI: Math.atan2(ii, ir) * 180 / Math.PI, P: 0.5 * (vr * ir + vi * ii), Q: 0.5 * (vi * ir - vr * ii) });
+    }
+    return { ok: true, net: net, el: el, w: w };
+  };
+
+
+  /* ================= Laws and theorems: the circuits, the state, the drawing of a circuit ================= */
+  M.idx = function (c, nm) { for (var i = 0; i < c.parts.length; i++) if (c.parts[i].name === nm) return i; return -1; };
+  M.out = function (el) { return -el.i; };
+  var WTH = '#9fb3bd', COL = { R: '#ff9f43', V: '#ffd23f', I: '#ffd23f', D: '#ff7a7a', A: '#ff7a7a', Vm: '#5fb0ff' };
+  function W(c, pts) { for (var i = 0; i + 1 < pts.length; i++) M.wire(c, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]); }
+
+  /* the two-source circuit: B1 and R1 on the left, B2 and R2 on the right, R3 in the middle (with a diode if wanted);
+     mode: 'both', 'e1' (B2 replaced by a wire), 'e2' (B1 replaced by a wire) */
+  M.twoCirc = function (q, mode) {
+    var c = M.blank(); mode = mode || 'both';
+    M.add(c, 'V', 3, 3, 1, mode === 'e2' ? 0 : q.E1); M.add(c, 'R', 6, 3, 0, q.R1); M.add(c, 'R', 18, 3, 2, q.R2); M.add(c, 'V', 21, 3, 1, mode === 'e1' ? 0 : q.E2); M.add(c, 'R', 12, 3, 1, q.R3);
+    if (q.dio) M.add(c, 'D', 12, 6, 1);
+    W(c, [[3, 3], [6, 3]]); W(c, [[9, 3], [15, 3]]); W(c, [[18, 3], [21, 3]]); W(c, [[3, 6], [3, 12], [21, 12], [21, 6]]);
+    if (q.dio) W(c, [[12, 9], [12, 12]]); else W(c, [[12, 6], [12, 12]]);
+    return c;
+  };
+  M.twoRes = function (q, mode) {
+    var c = M.twoCirc(q, mode), d = M.dc(c), e = function (n) { return d.el[M.idx(c, n)]; };
+    var VN = d.vn[d.net.node(12, 3)], I3 = e('R3').i;
+    return { c: c, d: d, I1: e('R1').i, I2: e('R2').i, I3: I3, VN: VN, V1: e('R1').v, V2: e('R2').v, V3: e('R3').v, VD: q.dio ? e('D1').v : 0, P3: e('R3').v * I3, E1: c.parts[0].v, E2: c.parts[3].v, i1: -e('B1').i, i2: -e('B2').i, ok: d.ok };
+  };
+
+  /* the four networks behind a pair of terminals A, B, each with its own parameters (E, E2, Ra .. Rd) */
+  U.nets = {
+    div: { n: 'Voltage divider', term: [18, 3, 18, 9], par: { E: ['Battery E', 'V', 0.5, 30, 12], Ra: ['Series resistor R1', 'Ω', 10, 1e5, 1000], Rb: ['Shunt resistor R2', 'Ω', 10, 1e5, 2000] } },
+    brg: { n: 'Unbalanced bridge', term: [10, 7, 20, 7], par: { E: ['Battery E', 'V', 0.5, 30, 10], Ra: ['R1 (top left)', 'Ω', 10, 1e4, 100], Rb: ['R2 (bottom left)', 'Ω', 10, 1e4, 100], Rc: ['R3 (top right)', 'Ω', 10, 1e4, 100], Rd: ['R4 (bottom right)', 'Ω', 10, 1e4, 120] } },
+    two: { n: 'Two batteries', term: [12, 3, 12, 6], par: { E: ['Battery E1', 'V', 0.5, 30, 12], E2: ['Battery E2', 'V', 0.5, 30, 9], Ra: ['R1 (with E1)', 'Ω', 10, 1e4, 100], Rb: ['R2 (with E2)', 'Ω', 10, 1e4, 200] } },
+    lad: { n: 'Two-stage ladder', term: [27, 3, 27, 9], par: { E: ['Battery E', 'V', 0.5, 30, 12], Ra: ['R1 (series)', 'Ω', 10, 1e4, 100], Rb: ['R2 (shunt)', 'Ω', 10, 1e4, 300], Rc: ['R3 (series)', 'Ω', 10, 1e4, 200], Rd: ['R4 (shunt)', 'Ω', 10, 1e4, 600] } }
+  };
+  U.netKeys = ['div', 'brg', 'two', 'lad'];
+  U.netDefaults = function () { var o = {}; U.netKeys.forEach(function (k) { o[k] = {}; Object.keys(U.nets[k].par).forEach(function (q) { o[k][q] = U.nets[k].par[q][4]; }); }); return o; };
+  /* load: { t: 'R', v } a resistor, 'open' nothing, 'short' an ammeter, 'test' a 1 A current source pushing into A (the sources are switched off) */
+  M.netCirc = function (kind, np, load) {
+    var c = M.blank(), off = load.t === 'test', E = off ? 0 : np.E, tm = U.nets[kind].term, ax = tm[0], ay = tm[1], bx = tm[2], by = tm[3];
+    if (kind === 'div') {
+      M.add(c, 'V', 3, 3, 1, E); M.add(c, 'R', 6, 3, 0, np.Ra); M.add(c, 'R', 12, 3, 1, np.Rb);
+      W(c, [[3, 3], [6, 3]]); W(c, [[9, 3], [18, 3]]); W(c, [[12, 6], [12, 9]]); W(c, [[3, 6], [3, 9], [18, 9]]);
+      if (load.t === 'R') { M.add(c, 'R', 18, 3, 1, load.v); W(c, [[18, 6], [18, 9]]); } else if (load.t === 'short') { M.add(c, 'A', 18, 3, 1); W(c, [[18, 6], [18, 9]]); } else if (load.t === 'test') { M.add(c, 'I', 18, 6, 3, 1); W(c, [[18, 6], [18, 9]]); }
+    } else if (kind === 'brg') {
+      M.add(c, 'V', 4, 3, 1, E); M.add(c, 'R', 10, 3, 1, np.Ra); M.add(c, 'R', 10, 8, 1, np.Rb); M.add(c, 'R', 20, 3, 1, np.Rc); M.add(c, 'R', 20, 8, 1, np.Rd);
+      W(c, [[4, 3], [20, 3]]); W(c, [[4, 6], [4, 11], [20, 11]]); W(c, [[10, 6], [10, 8]]); W(c, [[20, 6], [20, 8]]); W(c, [[10, 7], [13, 7]]); W(c, [[16, 7], [20, 7]]);
+      if (load.t === 'R') M.add(c, 'R', 13, 7, 0, load.v); else if (load.t === 'short') M.add(c, 'A', 13, 7, 0); else if (load.t === 'test') M.add(c, 'I', 16, 7, 2, 1);
+    } else if (kind === 'two') {
+      M.add(c, 'V', 3, 3, 1, E); M.add(c, 'R', 6, 3, 0, np.Ra); M.add(c, 'R', 18, 3, 2, np.Rb); M.add(c, 'V', 21, 3, 1, off ? 0 : np.E2);
+      W(c, [[3, 3], [6, 3]]); W(c, [[9, 3], [15, 3]]); W(c, [[18, 3], [21, 3]]); W(c, [[3, 6], [3, 12], [21, 12], [21, 6]]); W(c, [[12, 6], [12, 12]]);
+      if (load.t === 'R') M.add(c, 'R', 12, 3, 1, load.v); else if (load.t === 'short') M.add(c, 'A', 12, 3, 1); else if (load.t === 'test') { M.add(c, 'I', 12, 6, 3, 1); }
+    } else {
+      M.add(c, 'V', 3, 3, 1, E); M.add(c, 'R', 6, 3, 0, np.Ra); M.add(c, 'R', 12, 3, 1, np.Rb); M.add(c, 'R', 15, 3, 0, np.Rc); M.add(c, 'R', 21, 3, 1, np.Rd);
+      W(c, [[3, 3], [6, 3]]); W(c, [[9, 3], [15, 3]]); W(c, [[18, 3], [27, 3]]); W(c, [[12, 6], [12, 9]]); W(c, [[21, 6], [21, 9]]); W(c, [[3, 6], [3, 9], [27, 9]]);
+      if (load.t === 'R') { M.add(c, 'R', 27, 3, 1, load.v); W(c, [[27, 6], [27, 9]]); } else if (load.t === 'short') { M.add(c, 'A', 27, 3, 1); W(c, [[27, 6], [27, 9]]); } else if (load.t === 'test') { M.add(c, 'I', 27, 6, 3, 1); W(c, [[27, 6], [27, 9]]); }
+    }
+    return c;
+  };
+  /* the Thevenin form (a battery Vth and a resistor Rth in series with the load) and the Norton form (a current source Vth/Rth and Rth in parallel with it) */
+  M.equiv = function (Vth, Rth, RL) {
+    var ct = M.blank(); M.add(ct, 'V', 3, 3, 1, Vth); M.add(ct, 'R', 6, 3, 0, Rth); M.add(ct, 'R', 11, 3, 0, RL); W(ct, [[3, 3], [6, 3]]); W(ct, [[9, 3], [11, 3]]); W(ct, [[14, 3], [17, 3], [17, 9], [3, 9], [3, 6]]);
+    var dT = M.dc(ct), In = Vth / Rth, cn = M.blank(); M.add(cn, 'I', 3, 6, 3, In); M.add(cn, 'R', 8, 3, 1, Rth); M.add(cn, 'R', 13, 3, 1, RL); W(cn, [[3, 3], [13, 3]]); W(cn, [[3, 6], [3, 9], [13, 9]]); W(cn, [[8, 6], [8, 9]]); W(cn, [[13, 6], [13, 9]]);
+    var dN = M.dc(cn);
+    return { ct: ct, dT: dT, ITh: dT.el[2].i, VTh: dT.el[2].v, cn: cn, dN: dN, INo: dN.el[2].i, VNo: dN.el[2].v, In: In };
+  };
+  /* everything about one network and one load: open-circuit voltage, short-circuit current, resistance by two methods, the load's own numbers */
+  M.thev = function (kind, np, RL) {
+    var tm = U.nets[kind].term, r = { kind: kind }, c, d, vAB = function (dd) { return dd.vn[dd.net.node(tm[0], tm[1])] - dd.vn[dd.net.node(tm[2], tm[3])]; };
+    c = M.netCirc(kind, np, { t: 'open' }); d = M.dc(c); r.Voc = vAB(d);
+    c = M.netCirc(kind, np, { t: 'short' }); d = M.dc(c); r.Isc = d.el[M.idx(c, 'A1')].i;
+    c = M.netCirc(kind, np, { t: 'test' }); d = M.dc(c); r.RthT = vAB(d);
+    r.Rth = r.RthT; r.Rsc = Math.abs(r.Isc) > 1e-12 ? r.Voc / r.Isc : NaN; r.cL = M.netCirc(kind, np, { t: 'R', v: RL }); r.dL = M.dc(r.cL);
+    var jl = r.cL.parts.length - 1; r.VL = r.dL.el[jl].v; r.IL = r.dL.el[jl].i; r.PL = r.VL * r.IL;
+    var q = M.equiv(r.Voc, r.Rth, RL); Object.keys(q).forEach(function (k) { r[k] = q[k]; });
+    return r;
+  };
+  /* the state of the page */
+  var s = U.s = { two: { E1: 12, E2: 9, R1: 100, R2: 200, R3: 100, dio: 0 }, loop: 'node', net: 'div', np: U.netDefaults(), RL: 500, th: { V: 12, R: 100, RL: 300 }, sup: 'lin' };
+  U.PI = PI;
+
+  /* ---------- sliders on the shared state (a slider may sit in several panels at once) ---------- */
+  U.sliders = [];
+  U.slider = function (host, spec) {
+    var id = 'sl_' + spec.id + '_' + U.sliders.length, wrap = document.createElement('div'); wrap.className = 'field'; wrap.style.margin = '0';
+    var lab = document.createElement('label'); lab.setAttribute('for', id); wrap.appendChild(lab);
+    var inp = document.createElement('input'); inp.type = 'range'; inp.className = 'slider'; inp.id = id; inp.style.gridColumn = 'auto';
+    var lg = !!spec.log; inp.min = lg ? Math.log10(spec.min) : spec.min; inp.max = lg ? Math.log10(spec.max) : spec.max; inp.step = lg ? 0.005 : spec.step; wrap.appendChild(inp);
+    inp.addEventListener('input', function () { var v = lg ? Math.pow(10, +inp.value) : +inp.value; if (spec.round) v = Math.round(v / spec.round) * spec.round; if (spec.snap) v = spec.snap(v); spec.set(v); U.draw(); });
+    host.appendChild(wrap);
+    var rec = { spec: spec, wrap: wrap, inp: inp, lab: lab, sync: function () { var m = spec.rng ? spec.rng() : null; if (m) { inp.min = lg ? Math.log10(m[0]) : m[0]; inp.max = lg ? Math.log10(m[1]) : m[1]; } var v = spec.get(); inp.value = lg ? Math.log10(Math.max(v, 1e-12)) : v; lab.innerHTML = (spec.labf ? spec.labf() : spec.lab) + ': <b>' + spec.fmt(v) + '</b>'; if (spec.show) wrap.style.display = spec.show() ? '' : 'none'; } };
+    U.sliders.push(rec); return rec;
+  };
+  U.syncSliders = function () { U.sliders.forEach(function (r) { r.sync(); }); };
+
+  /* ---------- drawing a circuit (read only): wires, parts, labels and the direction of each current ---------- */
+  var DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+  U.txt2 = function (g, t, x, y, size, col, al, w) { U.txt(g, t, x, y, size, col, al, w); };
+  /* o: { ox, oy, gs, res (result of M.dc), vals (show values), vi (show V and I under each part), arrows, hl: { name: colour }, names: {name: replacement label}, skip: { name: true } } */
+  U.circ = function (g, c, o) {
+    var gs = o.gs || 24, sc = gs / 30, ox = o.ox || 0, oy = o.oy || 0, res = o.res, cnt = {}, fs = Math.max(9.5, Math.min(12.5, gs * 0.52));
+    function px(x) { return ox + x * gs; } function py(y) { return oy + y * gs; }
+    function bump(x, y) { var k = x * 100 + y; cnt[k] = (cnt[k] || 0) + 1; }
+    g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = WTH; g.lineWidth = 2.2;
+    c.wires.forEach(function (w) { g.beginPath(); g.moveTo(px(w[0]), py(w[1])); g.lineTo(px(w[2]), py(w[3])); g.stroke(); bump(w[0], w[1]); bump(w[2], w[3]); });
+    c.parts.forEach(function (p, j) {
+      if (o.skip && o.skip[p.name]) return;
+      var e = M.ends(p), ax = px(e[0][0]), ay = py(e[0][1]), col = (o.hl && o.hl[p.name]) || COL[p.t] || '#dfe9ee', L = 90;
+      bump(e[0][0], e[0][1]); if (e.length > 1) bump(e[1][0], e[1][1]);
+      g.save(); g.translate(ax, ay); g.rotate((p.o & 3) * PI / 2); g.scale(sc, sc); g.lineWidth = 2.4 / sc; g.strokeStyle = col; g.fillStyle = col;
+      function line(x1, y1, x2, y2) { g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); }
+      function lead(a, b) { g.strokeStyle = WTH; line(0, 0, a, 0); line(b, 0, L, 0); g.strokeStyle = col; }
+      switch (p.t) {
+        case 'R': lead(24, 66); g.beginPath(); g.moveTo(24, 0); [0, 1, 2, 3, 4, 5].forEach(function (k) { g.lineTo(24 + 7 * k + 3.5, k % 2 ? 8 : -8); }); g.lineTo(66, 0); g.stroke(); break;
+        case 'V': lead(39, 51); line(39, -13, 39, 13); g.lineWidth = 3.4 / sc; line(51, -7, 51, 7); break;
+        case 'I': lead(30, 60); g.beginPath(); g.arc(45, 0, 15, 0, TAU); g.stroke(); line(36, 0, 54, 0); g.beginPath(); g.moveTo(54, 0); g.lineTo(48, -5); g.lineTo(48, 5); g.closePath(); g.fill(); break;
+        case 'D': lead(36, 56); g.beginPath(); g.moveTo(36, -12); g.lineTo(36, 12); g.lineTo(55, 0); g.closePath(); g.stroke(); line(55, -12, 55, 12); break;
+        case 'A': case 'Vm': lead(30, 60); g.beginPath(); g.arc(45, 0, 15, 0, TAU); g.stroke(); break;
+        default: lead(30, 60); break;
+      }
+      g.restore();
+      var bx = e.length > 1 ? px(e[1][0]) : ax, by = e.length > 1 ? py(e[1][1]) : ay, cx = (ax + bx) / 2, cy = (ay + by) / 2, dd = DIRS[p.o & 3], horiz = dd[1] === 0;
+      if (p.t === 'V') U.txt(g, '+', ax + dd[0] * gs * 1.0 + (horiz ? 0 : 11), ay + dd[1] * gs * 1.0 + (horiz ? -11 : 0), 12, col, 'center', 700);
+      if (p.t === 'A') U.txt(g, 'A', cx, cy, 12, col, 'center', 700);
+      var nm = (o.names && o.names[p.name]) || p.name, val = p.t === 'R' ? U.eng(p.v, 'Ω', 3) : (p.t === 'V' ? U.eng(p.v, 'V', 3) : (p.t === 'I' ? U.eng(p.v, 'A', 3) : ''));
+      if (p.t === 'D') val = '';
+      var lab = o.vals === false ? nm : (val ? nm + ' ' + val : nm);
+      if (o.noval && o.noval[p.name]) lab = nm;
+      if (horiz) U.txt(g, lab, cx, cy - gs * 0.85, fs, col, 'center', 600); else U.txt(g, lab, cx + (o.lside ? -gs * 0.55 : gs * 0.55 + (p.t === 'V' ? 12 : 0)), cy - (o.vi && res ? 8 : 0), fs, col, o.lside ? 'right' : 'left', 600);
+      if (o.vi && res && p.t !== 'G') { var q = res.el[j], t1 = U.eng(Math.abs(q.v), 'V', 3) + '  ' + U.eng(Math.abs(q.i), 'A', 3); if (p.t === 'V' || p.t === 'I') t1 = U.eng(Math.abs(q.i), 'A', 3);
+        if (horiz) U.txt(g, t1, cx, cy + gs * 0.95, fs - 0.5, '#dfe9ee', 'center', 500); else U.txt(g, t1, cx + (o.lside ? -gs * 0.55 : gs * 0.55), cy + 10, fs - 0.5, '#dfe9ee', o.lside ? 'right' : 'left', 500); }
+    });
+    Object.keys(cnt).forEach(function (k) { if (cnt[k] >= 3) { var x = Math.floor(k / 100), y = k % 100; U.dot(g, px(x), py(y), WTH, 3.4); } });
+    return { px: px, py: py };
+  };
+  /* an arrow with a label, drawn beside a part to show the direction of a current (positive along dx, dy) */
+  U.cur = function (g, x, y, dx, dy, val, col, side, gs) {
+    var L = Math.max(20, (gs || 24) * 1.0), ux = dx, uy = dy, n = Math.hypot(ux, uy); ux /= n; uy /= n; var s0 = val >= 0 ? 1 : -1;
+    var x0 = x - ux * L / 2 * s0, y0 = y - uy * L / 2 * s0, x1 = x + ux * L / 2 * s0, y1 = y + uy * L / 2 * s0;
+    U.arrow(g, x0, y0, x1, y1, col, 2.4);
+  };
+})();
+
+/* ui1.js: panel 1, Kirchhoff's laws on the two-source circuit */
+(function () {
+  'use strict';
+  var U = window.LAU, s = U.s, $ = U.$, f = U.f, M = U.M, TAU = 2 * Math.PI, BG = U.BG, TXT = U.TXT, MINUS = '−';
+  var cv1, eu = function (v, u) { return U.eng(v, u, 3); };
+  var LOOPS = [['node', 'Junction N'], ['left', 'Left loop'], ['right', 'Right loop'], ['outer', 'Outer loop']];
+  U.loopSteps = function (r, which) {
+    var e = function (n) { return r.d.el[M.idx(r.c, n)]; }, out;
+    /* moving from terminal u to terminal w changes the potential by V(w) - V(u); B: b to a (+v), R1: a to b (-v) ... */
+    if (which === 'left') out = [['B1', e('B1').v], ['R1', -e('R1').v], ['R3', -e('R3').v]];
+    else if (which === 'right') out = [['B2', e('B2').v], ['R2', -e('R2').v], ['R3', -e('R3').v]];
+    else out = [['B1', e('B1').v], ['R1', -e('R1').v], ['R2', e('R2').v], ['B2', -e('B2').v]];
+    if (r.c.parts.some(function (p) { return p.t === 'D'; })) out.splice(out.length === 3 ? 3 : 4, 0, ['D1', -e('D1').v]);
+    return out;
+  };
+  function draw1() {
+    var g = cv1.g, W = cv1.w, H = cv1.h; g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    var q = s.two, r = M.twoRes({ E1: q.E1, E2: q.E2, R1: q.R1, R2: q.R2, R3: q.R3, dio: 0 }, 'both'); if (!r.ok) { U.txt(g, 'This circuit has no solution.', W / 2, H / 2, 13, TXT, 'center'); return; }
+    var gs = 26, ox = 30 - 3 * gs, oy = 74 - 3 * gs, hl = {};
+    if (s.loop === 'left') hl = { B1: '#5fd3a8', R1: '#5fd3a8', R3: '#5fd3a8' }; else if (s.loop === 'right') hl = { B2: '#5fb0ff', R2: '#5fb0ff', R3: '#5fb0ff' }; else if (s.loop === 'outer') hl = { B1: '#c9a0ff', R1: '#c9a0ff', R2: '#c9a0ff', B2: '#c9a0ff' };
+    var P = U.circ(g, r.c, { ox: ox, oy: oy, gs: gs, res: r.d, hl: hl });
+    /* currents */
+    var cI = '#ff7a7a';
+    function arrowH(xc, yc, sign, txt, dir) { var L = 26; U.arrow(g, xc - dir * sign * L / 2, yc, xc + dir * sign * L / 2, yc, cI, 2.6); U.txt(g, txt, xc, yc + 15, 11.5, cI, 'center', 700); }
+    arrowH(P.px(7.5), P.py(3) + 30, r.I1 >= 0 ? 1 : -1, 'I1 = ' + eu(r.I1, 'A'), 1);
+    arrowH(P.px(16.5), P.py(3) + 30, r.I2 >= 0 ? 1 : -1, 'I2 = ' + eu(r.I2, 'A'), -1);
+    var sg = r.I3 >= 0 ? 1 : -1; U.arrow(g, P.px(12) - 22, P.py(4.5) - sg * 14, P.px(12) - 22, P.py(4.5) + sg * 14, cI, 2.6); U.txt(g, 'I3 = ' + eu(r.I3, 'A'), P.px(12) - 32, P.py(4.5) + 28, 11.5, cI, 'right', 700);
+    U.dot(g, P.px(12), P.py(3), '#dfe9ee', 5.5); U.txt(g, 'N', P.px(12) + 9, P.py(3) - 12, 13, '#dfe9ee', 'left', 700);
+    U.txt(g, 'Reference (0 V): the bottom wire.  Arrows: the positive direction of each current.', 30, H - 14, 10.5, TXT, 'left');
+    /* right side: the loop walk or the junction balance */
+    var x0 = 580, w = 310, y0 = 56, h = 250;
+    if (s.loop === 'node') {
+      var items = [['I1 into N', r.I1, '#ff9f43'], ['I2 into N', r.I2, '#5fb0ff'], ['I3 out of N', -r.I3, '#5fd3a8']], mx = Math.max(1e-9, Math.abs(r.I1), Math.abs(r.I2), Math.abs(r.I3), Math.abs(r.I1 + r.I2));
+      U.txt(g, 'Currents into the junction N', x0, y0 - 16, 12, '#dfe9ee', 'left', 600);
+      var xm = x0 + w / 2, k = 0; g.strokeStyle = 'rgba(223,233,238,0.5)'; g.beginPath(); g.moveTo(xm, y0); g.lineTo(xm, y0 + h); g.stroke();
+      items.forEach(function (it) { var yy = y0 + 30 + k * 52, len = it[1] / mx * (w / 2 - 20); g.fillStyle = it[2]; g.fillRect(Math.min(xm, xm + len), yy, Math.abs(len), 26); U.txt(g, (it[0].indexOf('out') > 0 ? 'I3 leaves N, as into N: ' : it[0] + ': ') + eu(it[1], 'A'), x0, yy - 8, 10.5, TXT, 'left'); k++; });
+      var tot = r.I1 + r.I2 - r.I3, yy = y0 + 30 + 3 * 52 + 4; g.strokeStyle = '#dfe9ee'; g.lineWidth = 1; g.strokeRect(xm - 0.5, yy, 1, 26); U.txt(g, 'sum = ' + (Math.abs(tot) < 1e-9 ? '0 A' : eu(tot, 'A')), xm + 8, yy + 13, 12, '#dfe9ee', 'left', 700);
+      U.txt(g, 'Bars to the right bring charge into N,', x0, y0 + h - 14, 10.5, TXT, 'left'); U.txt(g, 'bars to the left take it away.', x0, y0 + h + 2, 10.5, TXT, 'left');
+    } else {
+      var st = U.loopSteps(r, s.loop), cum = [0], i; st.forEach(function (a) { cum.push(cum[cum.length - 1] + a[1]); });
+      var lo = Math.min.apply(null, cum.concat([0])), hi = Math.max.apply(null, cum.concat([0])), pad = (hi - lo) * 0.12 + 1e-9; lo -= pad; hi += pad;
+      var nm = { left: 'left loop: B1, R1, R3', right: 'right loop: B2, R2, R3', outer: 'outer loop: B1, R1, R2, B2' }[s.loop];
+      U.txt(g, 'Potential on a walk round the ' + nm, x0 - 20, y0 - 16, 12, '#dfe9ee', 'left', 600);
+      var m = U.map(x0, y0, w, h, 0, st.length + 1, lo, hi), n = st.length;
+      U.frame(g, x0, y0, w, h, lo, hi, '', 'potential (V)', 0, 1, 4, 1, function (v) { return f(v, Math.abs(v) < 10 ? 1 : 0); }, function () { return ''; });
+      for (i = 0; i < n; i++) { var xa = m.X(i + 0.5), xb = m.X(i + 1.5), ya = m.Y(cum[i]), yb = m.Y(cum[i + 1]), col = st[i][1] >= 0 ? '#5fd3a8' : '#ff7a7a';
+        g.strokeStyle = 'rgba(223,233,238,0.6)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(xa - 14, ya); g.lineTo(xa + 14, ya); g.stroke();
+        g.fillStyle = col; g.fillRect(xa - 14, Math.min(ya, yb), 28, Math.max(2, Math.abs(yb - ya))); U.txt(g, st[i][0], xa, y0 + h + 14, 11.5, col, 'center', 700); U.txt(g, (st[i][1] >= 0 ? '+' : MINUS) + f(Math.abs(st[i][1]), 2), xa, y0 + h + 30, 10.5, '#dfe9ee', 'center', 500); }
+      var ze = m.Y(0); g.strokeStyle = '#ffd23f'; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(x0, ze); g.lineTo(x0 + w, ze); g.stroke(); g.setLineDash([]);
+      U.txt(g, 'back at ' + f(cum[n], 3) + ' V', x0 + w - 4, ze - 10, 11, '#ffd23f', 'right', 700);
+    }
+  }
+  function info1() {
+    var q = s.two, r = M.twoRes({ E1: q.E1, E2: q.E2, R1: q.R1, R2: q.R2, R3: q.R3, dio: 0 }, 'both'); if (!r.ok) return;
+    var sum = function (a) { return a.reduce(function (t, x) { return t + x[1]; }, 0); }, sl = sum(U.loopSteps(r, 'left')), sr = sum(U.loopSteps(r, 'right')), so = sum(U.loopSteps(r, 'outer')), st = U.loopSteps(r, s.loop === 'node' ? 'left' : s.loop);
+    var vv = function (x) { return f(x, 3) + ' V'; };
+    U.three('k1big', [['Junction law at N', f((r.I1 + r.I2 - r.I3) * 1000, 3) + ' mA', 'I1 + I2 − I3: ' + eu(r.I1, 'A') + ' + ' + eu(r.I2, 'A') + ' − ' + eu(r.I3, 'A')],
+      ['Loop law, left and right loops', vv(sl) + ' and ' + vv(sr), 'the potential changes round each loop add up to zero'], ['Loop law, outer loop', vv(so), 'it contains both batteries and R1, R2 but not R3']]);
+    var P1 = r.E1 * r.i1, P2 = r.E2 * r.i2, loss1 = r.i1 * r.i1 * 1e-3, Pr = r.I1 * r.V1 + r.I2 * r.V2 + r.I3 * r.V3;
+    U.kv('kv1', [['Currents', 'I1 = ' + eu(r.I1, 'A') + ' · I2 = ' + eu(r.I2, 'A') + ' · I3 = ' + eu(r.I3, 'A')], ['Potential of N', 'VN = ' + eu(r.VN, 'V') + ' (this is also the voltage across R3, since R3 goes straight to the 0 V wire)'],
+      ['Walk (' + (s.loop === 'node' ? 'left loop' : s.loop) + ')', st.map(function (a) { return a[0] + ' ' + (a[1] >= 0 ? '+' : MINUS) + f(Math.abs(a[1]), 3); }).join(', ') + ' = ' + vv(sum(st))],
+      ['Power', 'the batteries supply ' + eu(P1 + P2, 'W') + ' (B1 ' + eu(P1, 'W') + ', B2 ' + eu(P2, 'W') + '); the resistors use ' + eu(Pr, 'W') + (P1 < 0 || P2 < 0 ? '. A battery with a negative power is being charged by the other one.' : '')],
+      ['Method', 'with the unknowns I1, I2, I3 the three equations are I1 + I2 = I3, E1 − I1 R1 − I3 R3 = 0 and E2 − I2 R2 − I3 R3 = 0']]);
+  }
+  U.panels.push(function () { draw1(); info1(); });
+  U.init1 = function () {
+    cv1 = U.cvs('cv1', 920, 350); var h = $('k1sl');
+    var spec = function (id, key, lab, lo, hi, st, log, unit) { return { id: id, o: 'two', lab: lab, min: lo, max: hi, step: st, log: log, round: log ? 0 : 0.5, get: function () { return s.two[key]; }, set: function (v) { s.two[key] = log ? +v.toPrecision(3) : v; }, fmt: function (v) { return U.eng(v, unit, 3); } }; };
+    U.slider(h, spec('k1e1', 'E1', 'Battery E1', -24, 24, 0.5, false, 'V')); U.slider(h, spec('k1e2', 'E2', 'Battery E2', -24, 24, 0.5, false, 'V'));
+    U.slider(h, spec('k1r1', 'R1', 'Resistor R1', 10, 1e4, 0, true, 'Ω')); U.slider(h, spec('k1r2', 'R2', 'Resistor R2', 10, 1e4, 0, true, 'Ω')); U.slider(h, spec('k1r3', 'R3', 'Resistor R3', 10, 1e4, 0, true, 'Ω'));
+    U.seg($('k1m'), LOOPS, s.loop, function (k) { s.loop = k; U.draw(); });
+  };
+  U.sync1 = function () { U.segSet($('k1m'), LOOPS, s.loop); };
+})();
+
+/* ui2.js: panel 2, superposition (and where it fails) */
+(function () {
+  'use strict';
+  var U = window.LAU, s = U.s, $ = U.$, f = U.f, M = U.M, BG = U.BG, TXT = U.TXT, MINUS = '−';
+  var cv2, eu = function (v, u) { return U.eng(v, u, 3); };
+  var KIND = [['lin', 'R3 is a resistor'], ['dio', 'R3 in series with a diode']];
+  U.supRes = function () {
+    var q = Object.assign({}, s.two, { dio: s.sup === 'dio' ? 1 : 0 });
+    return { q: q, a: M.twoRes(q, 'e1'), b: M.twoRes(q, 'e2'), c: M.twoRes(q, 'both') };
+  };
+  function draw2() {
+    var g = cv2.g, W = cv2.w, H = cv2.h; g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    var R = U.supRes(), cases = [[R.a, 'E1 alone', 'E2 replaced by a wire'], [R.b, 'E2 alone', 'E1 replaced by a wire'], [R.c, 'Both batteries', 'the real circuit']], gs = 12.4;
+    cases.forEach(function (cs, k) {
+      var x0 = 22 + k * 300, r = cs[0], ox = x0 - 3 * gs, oy = 86 - 3 * gs;
+      U.txt(g, cs[1], x0, 22, 13, k === 2 ? '#ffd23f' : '#dfe9ee', 'left', 700); U.txt(g, cs[2], x0, 40, 10.5, TXT, 'left');
+      var cc = M.copy(r.c), skip = {}; if (k === 0) { cc.wires.push([21, 3, 21, 6]); skip.B2 = true; } if (k === 1) { cc.wires.push([3, 3, 3, 6]); skip.B1 = true; }
+      U.circ(g, cc, { ox: ox, oy: oy, gs: gs, skip: skip });
+      U.txt(g, 'I3 = ' + eu(r.I3, 'A'), x0, 224, 12, '#ff7a7a', 'left', 700); U.txt(g, 'V3 = ' + eu(r.V3 + r.VD, 'V') + (R.q.dio ? ' (R3 + diode)' : ''), x0, 242, 11, TXT, 'left'); U.txt(g, 'P in R3 = ' + eu(r.P3, 'W'), x0, 260, 11, TXT, 'left');
+    });
+    /* bars: current in R3, and power in R3 */
+    function group(x0, title, a, b, c, unit, wmax) {
+      var mx = Math.max(1e-12, Math.abs(a) + Math.abs(b), Math.abs(c)), ys = [304, 346];
+      U.txt(g, title, x0, 288, 11.5, '#dfe9ee', 'left', 600);
+      function bar(y, v, col2, x1) { var len = Math.abs(v) / mx * wmax; g.fillStyle = col2; g.fillRect(x1, y, len, 20); return x1 + len; }
+      var e = bar(ys[0], a, '#ff9f43', x0 + 150); e = bar(ys[0], b, '#5fb0ff', e); U.txt(g, 'E1 alone + E2 alone', x0, ys[0] + 10, 10.5, TXT, 'left'); U.txt(g, eu(a + b, unit), e + 8, ys[0] + 10, 11, '#dfe9ee', 'left', 600);
+      var e2 = bar(ys[1], c, '#ffd23f', x0 + 150); U.txt(g, 'both together', x0, ys[1] + 10, 10.5, TXT, 'left'); U.txt(g, eu(c, unit), e2 + 8, ys[1] + 10, 11, '#ffd23f', 'left', 700);
+    }
+    group(22, 'Current in R3', R.a.I3, R.b.I3, R.c.I3, 'A', 250); group(500, 'Power in R3', R.a.P3, R.b.P3, R.c.P3, 'W', 190);
+    U.txt(g, 'orange: E1 alone · blue: E2 alone · yellow: both batteries acting together', 22, H - 12, 10.5, TXT, 'left');
+  }
+  function info2() {
+    var R = U.supRes(), a = R.a, b = R.b, c = R.c, dI = c.I3 - (a.I3 + b.I3), dV = (c.V3 + c.VD) - (a.V3 + a.VD + b.V3 + b.VD), dP = c.P3 - (a.P3 + b.P3);
+    var zero = function (x, u) { return Math.abs(x) < 1e-9 ? '0 ' + u : eu(x, u); };
+    U.three('k2big', [['Current in R3', eu(a.I3, 'A') + ' + ' + eu(b.I3, 'A') + ' = ' + eu(a.I3 + b.I3, 'A'), 'both together: ' + eu(c.I3, 'A') + '; difference ' + zero(dI, 'A')],
+      ['Voltage across R3 and its diode', eu(a.V3 + a.VD, 'V') + ' + ' + eu(b.V3 + b.VD, 'V') + ' = ' + eu(a.V3 + a.VD + b.V3 + b.VD, 'V'), 'both together: ' + eu(c.V3 + c.VD, 'V') + '; difference ' + zero(dV, 'V')],
+      ['Power in R3', eu(a.P3, 'W') + ' + ' + eu(b.P3, 'W') + ' = ' + eu(a.P3 + b.P3, 'W'), 'both together: ' + eu(c.P3, 'W') + '; difference ' + zero(dP, 'W')]]);
+    var notes = [];
+    if (R.q.dio) notes.push(['A diode', 'is not linear: its current is not proportional to its voltage, so the sums above no longer agree with the real circuit (unless the diode is conducting in all three cases or in none).']);
+    else notes.push(['Resistors', 'are linear, so the current and the voltage add. The power does not: P = I² R depends on the square of the current, so P(both) = P(E1) + P(E2) + a cross term 2 I(E1) I(E2) R3.']);
+    notes.push(['Rule', 'to find the effect of one source, replace each of the other batteries by a wire (zero EMF, but keep its internal resistance) and each other current source by a gap (zero current)']);
+    U.kv('kv2', notes);
+  }
+  U.panels.push(function () { draw2(); info2(); });
+  U.init2 = function () {
+    cv2 = U.cvs('cv2', 920, 400); var h = $('k2sl');
+    var spec = function (id, key, lab, lo, hi, st, log, unit) { return { id: id, lab: lab, min: lo, max: hi, step: st, log: log, round: log ? 0 : 0.5, get: function () { return s.two[key]; }, set: function (v) { s.two[key] = log ? +v.toPrecision(3) : v; }, fmt: function (v) { return U.eng(v, unit, 3); } }; };
+    U.slider(h, spec('k2e1', 'E1', 'Battery E1', -24, 24, 0.5, false, 'V')); U.slider(h, spec('k2e2', 'E2', 'Battery E2', -24, 24, 0.5, false, 'V'));
+    U.slider(h, spec('k2r1', 'R1', 'Resistor R1', 10, 1e4, 0, true, 'Ω')); U.slider(h, spec('k2r2', 'R2', 'Resistor R2', 10, 1e4, 0, true, 'Ω')); U.slider(h, spec('k2r3', 'R3', 'Resistor R3', 10, 1e4, 0, true, 'Ω'));
+    U.seg($('k2m'), KIND, s.sup, function (k) { s.sup = k; U.draw(); });
+  };
+  U.sync2 = function () { U.segSet($('k2m'), KIND, s.sup); };
+})();
+
+/* ui3.js: panel 3, Thevenin and Norton: what the terminals of a network offer */
+(function () {
+  'use strict';
+  var U = window.LAU, s = U.s, $ = U.$, f = U.f, M = U.M, BG = U.BG, TXT = U.TXT, MINUS = '−';
+  var cv3, eu = function (v, u) { return U.eng(v, u, 3); };
+  var NETS = U.netKeys.map(function (k) { return [k, U.nets[k].n]; });
+  var FORM = {
+    div: 'Vth = E R2 ÷ (R1 + R2); Rth = R1 R2 ÷ (R1 + R2)',
+    brg: 'Vth = E [R2 ÷ (R1 + R2) − R4 ÷ (R3 + R4)]; Rth = R1 R2 ÷ (R1 + R2) + R3 R4 ÷ (R3 + R4)',
+    two: 'Vth = (E1 R2 + E2 R1) ÷ (R1 + R2); Rth = R1 R2 ÷ (R1 + R2)',
+    lad: 'first stage: E R2 ÷ (R1 + R2) behind R1 ∥ R2; then Vth = that × R4 ÷ (R1∥R2 + R3 + R4); Rth = (R1∥R2 + R3) ∥ R4'
+  };
+  U.net3 = function () { return M.thev(s.net, s.np[s.net], s.RL); };
+  function draw3() {
+    var g = cv3.g, W = cv3.w, H = cv3.h; g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    var r = U.net3(), tm = U.nets[s.net].term, gs = 22, ox = 24 - 3 * gs, oy = 62 - 3 * gs;
+    var P = U.circ(g, r.cL, { ox: ox, oy: oy, gs: gs, names: (function () { var o = {}, n = r.cL.parts.length; o[r.cL.parts[n - 1].name] = 'RL'; return o; })(), hl: (function () { var o = {}; o[r.cL.parts[r.cL.parts.length - 1].name] = '#5fd3a8'; return o; })() });
+    U.dot(g, P.px(tm[0]), P.py(tm[1]), '#ffffff', 5); U.dot(g, P.px(tm[2]), P.py(tm[3]), '#ffffff', 5);
+    var lx = s.net === 'brg' ? -12 : 14; U.txt(g, 'A', P.px(tm[0]) + (s.net === 'brg' ? -2 : lx), P.py(tm[1]) + (s.net === 'brg' ? 14 : -4) - (s.net === 'brg' ? 0 : 0), 13, '#ffffff', 'center', 700);
+    U.txt(g, 'B', P.px(tm[2]) + (s.net === 'brg' ? 2 : lx), P.py(tm[3]) + (s.net === 'brg' ? 14 : 4), 13, '#ffffff', 'center', 700);
+    U.txt(g, 'The load RL is joined to the terminals A and B (V is measured from B to A).', 24, H - 14, 10.5, TXT, 'left');
+    /* the characteristic of the terminals */
+    var x0 = 612, w = 280, y0 = 62, h = 236;
+    U.txt(g, 'What the terminals can give', x0 - 40, y0 - 30, 12, '#dfe9ee', 'left', 600);
+    if (Math.abs(r.Voc) < 1e-7) { U.txt(g, 'Vth = 0: nothing is available at the terminals', x0 - 40, y0 + 40, 12, '#ff9f43', 'left', 600); U.txt(g, '(a balanced bridge, for example).', x0 - 40, y0 + 60, 11, TXT, 'left'); return; }
+    var sg = r.Voc < 0 ? -1 : 1, Vo = sg * r.Voc, Is = sg * r.Isc, Vh = Vo * 1.1, Ih = Is * 1.1, m = U.map(x0, y0, w, h, 0, Ih, 0, Vh);
+    U.frame(g, x0, y0, w, h, 0, Vh, 'terminal current' + (sg < 0 ? ' (sign reversed)' : ''), 'terminal voltage' + (sg < 0 ? ' (sign reversed)' : ''), 0, Ih, 4, 4, function (v) { return U.eng(v, 'V', 2); }, function (t) { return U.eng(t, 'A', 2); });
+    g.strokeStyle = '#ffd23f'; g.lineWidth = 2.6; g.beginPath(); g.moveTo(m.X(0), m.Y(Vo)); g.lineTo(m.X(Is), m.Y(0)); g.stroke();
+    var iL = sg * r.IL, vL = sg * r.VL; g.strokeStyle = '#5fd3a8'; g.lineWidth = 2; g.beginPath(); g.moveTo(m.X(0), m.Y(0)); var xe = Math.min(Ih, Vh / s.RL); g.lineTo(m.X(xe), m.Y(xe * s.RL)); g.stroke();
+    g.strokeStyle = 'rgba(223,233,238,0.45)'; g.lineWidth = 1; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(m.X(iL), m.Y(0)); g.lineTo(m.X(iL), m.Y(vL)); g.lineTo(m.X(0), m.Y(vL)); g.stroke(); g.setLineDash([]);
+    U.dot(g, m.X(iL), m.Y(vL), '#ffffff', 5.5); U.dot(g, m.X(0), m.Y(Vo), '#ffd23f', 4.5); U.dot(g, m.X(Is), m.Y(0), '#ffd23f', 4.5);
+    U.txt(g, 'Vth = ' + eu(r.Voc, 'V'), m.X(0) + 10, m.Y(Vo) - 9, 11, '#ffd23f', 'left', 700); U.txt(g, 'IN = ' + eu(r.Isc, 'A'), m.X(Is) - 4, m.Y(0) - 12, 11, '#ffd23f', 'right', 700);
+    U.txt(g, 'yellow: the network (a straight line)', x0 + 6, y0 + h + 44, 10.5, '#ffd23f', 'left'); U.txt(g, 'green: the load line V = I × RL; the white dot is where they meet', x0 - 30, y0 + h + 60, 10.5, '#5fd3a8', 'left');
+  }
+  function info3() {
+    var r = U.net3(), eq = function (a, b) { return Math.abs(a - b) <= 1e-6 * Math.max(Math.abs(a), Math.abs(b)) + 1e-12; };
+    var rs = isNaN(r.Rsc) ? 'not defined (Vth and IN are both 0)' : eu(r.Rsc, 'Ω');
+    U.three('k3big', [['Open-circuit voltage', eu(r.Voc, 'V'), 'V from B to A with the load removed: the Thevenin voltage'], ['Short-circuit current', eu(r.Isc, 'A'), 'the load replaced by an ammeter: the Norton current'], ['Resistance seen', eu(r.Rth, 'Ω'), 'sources off (batteries → wires), 1 A pushed in at the terminals; Vth ÷ IN gives ' + rs]]);
+    U.kv('kv3', [['The load RL = ' + eu(s.RL, 'Ω'), 'V = ' + eu(r.VL, 'V') + ' · I = ' + eu(r.IL, 'A') + ' · P = ' + eu(r.PL, 'W')],
+      ['Thevenin form', 'Vth = ' + eu(r.Voc, 'V') + ' in series with Rth = ' + eu(r.Rth, 'Ω') + ' and RL gives V = ' + eu(r.VTh, 'V') + ', I = ' + eu(r.ITh, 'A')],
+      ['Norton form', 'IN = ' + eu(r.In, 'A') + ' in parallel with Rth and RL gives V = ' + eu(r.VNo, 'V') + ', I = ' + eu(r.INo, 'A')],
+      ['Same as the real network?', (eq(r.VL, r.VTh) && eq(r.VL, r.VNo) ? 'Yes: the same load voltage and current from all three, whatever RL you choose' : 'No: check the model') + ' (the equivalents are the same only at the terminals)'],
+      ['Formula for this network', FORM[s.net]]]);
+  }
+  U.panels.push(function () { draw3(); info3(); });
+  U.init3 = function () {
+    cv3 = U.cvs('cv3', 920, 380); var h = $('k3sl'), keys = ['E', 'E2', 'Ra', 'Rb', 'Rc', 'Rd'];
+    keys.forEach(function (key) {
+      var lg = key[0] === 'R';
+      U.slider(h, { id: 'k3' + key, lab: key, min: lg ? 10 : 0.5, max: lg ? 1e4 : 30, step: 0.5, log: lg, round: lg ? 0 : 0.5, labf: function () { var p = U.nets[s.net].par[key]; return p ? p[0] : ''; }, rng: function () { var p = U.nets[s.net].par[key]; return p ? [p[2], p[3]] : null; },
+        show: function () { return !!U.nets[s.net].par[key]; }, get: function () { return s.np[s.net][key] === undefined ? 1 : s.np[s.net][key]; }, set: function (v) { s.np[s.net][key] = lg ? +v.toPrecision(3) : v; }, fmt: function (v) { return U.eng(v, lg ? 'Ω' : 'V', 3); } });
+    });
+    U.slider(h, { id: 'k3RL', lab: 'Load RL', min: 1, max: 1e5, step: 0, log: true, get: function () { return s.RL; }, set: function (v) { s.RL = +v.toPrecision(3); }, fmt: function (v) { return U.eng(v, 'Ω', 3); } });
+    U.seg($('k3m'), NETS, s.net, function (k) { s.net = k; U.draw(); });
+  };
+  U.sync3 = function () { U.segSet($('k3m'), NETS, s.net); };
+})();
+
+/* ui4.js: panel 4, source transformation and maximum power transfer */
+(function () {
+  'use strict';
+  var U = window.LAU, s = U.s, $ = U.$, f = U.f, M = U.M, BG = U.BG, TXT = U.TXT, MINUS = '−';
+  var cv4, eu = function (v, u) { return U.eng(v, u, 3); };
+  function draw4() {
+    var g = cv4.g, W = cv4.w, H = cv4.h; g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    var q = s.th, e = M.equiv(q.V, q.R, q.RL), gs = 18;
+    U.txt(g, 'Thevenin form', 30, 26, 13, '#ffd23f', 'left', 700); U.circ(g, e.ct, { ox: 30 - 3 * gs, oy: 72 - 3 * gs, gs: gs, names: { B1: 'Vth', R1: 'Rth', R2: 'RL' }, hl: { R2: '#5fd3a8' } });
+    U.txt(g, 'V = ' + eu(e.VTh, 'V') + ', I = ' + eu(e.ITh, 'A') + ' in the load', 30, 204, 11.5, '#dfe9ee', 'left', 600);
+    U.txt(g, 'Norton form', 30, 240, 13, '#ffd23f', 'left', 700); U.circ(g, e.cn, { ox: 30 - 3 * gs, oy: 290 - 3 * gs, gs: gs, names: { IS1: 'IN', R1: 'Rth', R2: 'RL' }, hl: { R2: '#5fd3a8' } });
+    U.txt(g, 'V = ' + eu(e.VNo, 'V') + ', I = ' + eu(e.INo, 'A') + ' in the load', 30, 418, 11.5, '#dfe9ee', 'left', 600);
+    var x0 = 480, w = 340, y0 = 64, h = 290, V = q.V, R = q.R, RL = q.RL, xhi = Math.max(4 * R, 1.2 * RL), Pm = V * V / (4 * R) * 1.15, mP = U.map(x0, y0, w, h, 0, xhi, 0, Pm), mE = U.map(x0, y0, w, h, 0, xhi, 0, 1.04 * Pm / Pm);
+    U.txt(g, 'Power and efficiency against the load resistance', x0 - 30, y0 - 32, 12, '#dfe9ee', 'left', 600);
+    U.frame(g, x0, y0, w, h, 0, Pm, 'load resistance RL', 'power in the load (yellow)', 0, xhi, 4, 5, function (v) { return U.eng(v, 'W', 2); }, function (t) { return U.eng(t, 'Ω', 2); });
+    [0, 25, 50, 75, 100].forEach(function (pc) { var y = mE.Y(pc / 100); U.txt(g, pc + ' %', x0 + w + 8, y, 10.5, '#5fb0ff', 'left'); }); U.txt(g, 'efficiency (blue)', x0 + w + 56, y0 - 9, 10.5, '#5fb0ff', 'right', 600);
+    U.curve(g, mP, function (x) { return V * V * x / ((R + x) * (R + x)); }, 0, xhi, 320, '#ffd23f', 2.6); U.curve(g, mE, function (x) { return x / (R + x); }, 0, xhi, 320, '#5fb0ff', 2.2);
+    var pk = V * V / (4 * R); U.dot(g, mP.X(R), mP.Y(pk), '#ffd23f', 5); g.strokeStyle = 'rgba(255,210,63,0.5)'; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(mP.X(R), mP.Y(0)); g.lineTo(mP.X(R), mP.Y(pk)); g.stroke(); g.setLineDash([]);
+    U.txt(g, 'RL = Rth: ' + eu(pk, 'W') + ', 50 %', mP.X(R) + (R > xhi * 0.55 ? -8 : 8), mP.Y(pk) - 12, 11, '#ffd23f', R > xhi * 0.55 ? 'right' : 'left', 700);
+    var PL = e.VTh * e.ITh; g.strokeStyle = 'rgba(255,255,255,0.6)'; g.beginPath(); g.moveTo(mP.X(RL), y0); g.lineTo(mP.X(RL), y0 + h); g.stroke(); U.dot(g, mP.X(RL), mP.Y(PL), '#ffffff', 5.5); U.dot(g, mE.X(RL), mE.Y(RL / (R + RL)), '#ffffff', 5);
+  }
+  function info4() {
+    var q = s.th, e = M.equiv(q.V, q.R, q.RL), I = e.ITh, PL = e.VTh * I, pk = q.V * q.V / (4 * q.R), hT = I * I * q.R, hN = (e.In - e.INo) * (e.In - e.INo) * q.R, eta = q.RL / (q.R + q.RL);
+    U.three('k4big', [['Power in the load', eu(PL, 'W'), 'the most possible is ' + eu(pk, 'W') + ', when RL = Rth = ' + eu(q.R, 'Ω')], ['Efficiency', f(eta * 100, 1) + ' %', 'power in the load ÷ power the Thevenin battery supplies: RL ÷ (Rth + RL)'],
+      ['Heat inside the source', 'Thevenin ' + eu(hT, 'W') + ' · Norton ' + eu(hN, 'W'), 'the two forms agree outside but not inside']]);
+    var open = [['Open circuit (RL very large)', 'Thevenin form: no current, no heat · Norton form: all of IN = ' + eu(e.In, 'A') + ' goes through Rth, heat ' + eu(e.In * e.In * q.R, 'W')]];
+    U.kv('kv4', [['Conversion', 'IN = Vth ÷ Rth = ' + eu(q.V, 'V') + ' ÷ ' + eu(q.R, 'Ω') + ' = ' + eu(e.In, 'A') + '; and Vth = IN × Rth'], ['Load, Thevenin form', 'V = ' + eu(e.VTh, 'V') + ' · I = ' + eu(e.ITh, 'A') + ' · P = ' + eu(PL, 'W')],
+      ['Load, Norton form', 'V = ' + eu(e.VNo, 'V') + ' · I = ' + eu(e.INo, 'A') + ' · P = ' + eu(e.VNo * e.INo, 'W')]].concat(open, [['Maximum power', 'P = Vth² RL ÷ (Rth + RL)² is largest at RL = Rth, where it is Vth² ÷ (4 Rth). Half of the supplied power is then lost inside the source.']]));
+  }
+  U.panels.push(function () { draw4(); info4(); });
+  U.init4 = function () {
+    cv4 = U.cvs('cv4', 920, 436); var h = $('k4sl');
+    U.slider(h, { id: 'k4V', lab: 'Thevenin voltage Vth', min: 0.5, max: 30, step: 0.5, round: 0.5, get: function () { return s.th.V; }, set: function (v) { s.th.V = v; }, fmt: function (v) { return U.eng(v, 'V', 3); } });
+    U.slider(h, { id: 'k4R', lab: 'Resistance Rth', min: 1, max: 1e4, step: 0, log: true, get: function () { return s.th.R; }, set: function (v) { s.th.R = +v.toPrecision(3); }, fmt: function (v) { return U.eng(v, 'Ω', 3); } });
+    U.slider(h, { id: 'k4L', lab: 'Load RL', min: 1, max: 1e5, step: 0, log: true, get: function () { return s.th.RL; }, set: function (v) { s.th.RL = +v.toPrecision(3); }, fmt: function (v) { return U.eng(v, 'Ω', 3); } });
+    var gt = $('k4m'); gt.innerHTML = ''; var b = document.createElement('button'); b.type = 'button'; b.textContent = 'Take Vth and Rth from the network of panel 3'; b.addEventListener('click', function () { var r = U.net3(); s.th.V = Math.max(0.5, Math.min(30, +Math.abs(r.Voc).toPrecision(3))); s.th.R = Math.max(1, Math.min(1e4, +Math.abs(r.Rth).toPrecision(3))); U.draw(); }); gt.appendChild(b);
+  };
+  U.sync4 = function () {};
+})();
+
+/* ui5.js: start-up, and the handle used by the problems */
+(function () {
+  'use strict';
+  var U = window.LAU, s = U.s, M = U.M;
+  U.init1(); U.init2(); U.init3(); U.init4();
+  U.draw = function () { U.syncSliders(); U.sync1(); U.sync2(); U.sync3(); U.sync4(); U.panels.forEach(function (fn) { fn(); }); };
+  U.draw();
+  function copy(o) { return JSON.parse(JSON.stringify(o)); }
+  var START = copy({ two: s.two, loop: s.loop, net: s.net, np: s.np, RL: s.RL, th: s.th, sup: s.sup });
+  window.LA = {
+    /* merge values into the state: set({ two: { E1: 5 }, net: 'brg', np: { brg: { Rd: 100 } }, RL: 50, th: { V: 3 }, sup: 'dio', loop: 'left' }) */
+    set: function (o) { Object.keys(o).forEach(function (k) { if (k === 'two' || k === 'th') Object.assign(s[k], o[k]); else if (k === 'np') Object.keys(o.np).forEach(function (n) { Object.assign(s.np[n], o.np[n]); }); else s[k] = o[k]; }); U.draw(); },
+    reset: function () { var c = copy(START); s.two = c.two; s.loop = c.loop; s.net = c.net; s.np = c.np; s.RL = c.RL; s.th = c.th; s.sup = c.sup; U.draw(); },
+    snap: function () { return copy({ two: s.two, loop: s.loop, net: s.net, np: s.np, RL: s.RL, th: s.th, sup: s.sup }); },
+    U: U, M: M
+  };
+})();
+
+
+</script>
+
+<script>
+(function () {
+  'use strict';
+  function m(id, group, q, options, explain) { return { id: id, group: group, kind: 'mcq', q: q, options: options, answer: 0, explain: explain }; }
+  var P = [
+    /* ---------- Kirchhoff ---------- */
+    m('a1', 'Theory', "Kirchhoff’s junction law says that at a node:", ["The currents into the node add up to the currents out of it", "The voltages on all the wires meeting there are equal", "The largest current always goes to the smallest resistor", "The current in is always larger than the current out, because some is used up"], "Charge does not pile up at a point, so what flows in must flow out: ΣI = 0. Nothing is ‘used up’; energy is, but not current."),
+    m('a2', 'Theory', "Kirchhoff’s loop law is a statement of:", ["Conservation of energy (the potential comes back to its value after a round trip)", "Conservation of charge", "Conservation of momentum", "Ohm’s law applied to the whole circuit"], "The work done on a unit charge in going once round a closed loop is zero, since the potential is a single-valued quantity: ΣV = 0. The junction law is the one that expresses conservation of charge."),
+    m('a3', 'Theory', "Going round a loop you walk through a resistor <b>against</b> the direction of its current. The potential changes by:", ["+I R (a rise)", "−I R (a fall)", "Zero", "+E, as in a battery"], "Current flows from high to low potential through a resistor. Walking against it you go from low to high, so the potential rises by I R."),
+    m('a4', 'Theory', "Walking through a battery from its − end to its + end the potential changes by:", ["+E", "−E", "+E ÷ R", "Zero, if the battery is ideal"], "A battery raises the potential of a charge by E, from the − terminal to the + terminal, whatever current it carries (ideal battery)."),
+    m('a5', 'Theory', "The circuit of panel 1 has two batteries and three resistors, with three unknown currents. How many <b>independent</b> equations do Kirchhoff’s laws give?", ["Three: one junction equation and two loop equations", "Three junction equations", "Four: one for each of the three loops and one junction", "Six: one for each part"], "There are only two nodes, so only one junction equation is independent (the other is its negative). Two independent loops are needed for the other two. The outer loop is the left loop minus the right loop and adds nothing."),
+    m('a6', 'Theory', "In the circuit of panel 1 the outer loop equation, E1 − I1 R1 + I2 R2 − E2 = 0, is:", ["The left-loop equation minus the right-loop equation, so it gives nothing new", "An independent equation that is needed to find I3", "Wrong, because it does not contain R3", "Valid only if E1 = E2"], "Subtract E2 − I2 R2 − I3 R3 = 0 from E1 − I1 R1 − I3 R3 = 0 and the I3 R3 terms cancel, leaving the outer loop. It is correct, but a combination of the others."),
+    m('a7', 'Theory', "You solve for a branch current and get a <b>negative</b> value. This means:", ["The current flows opposite to the direction you assumed", "A mistake was made and the equations must be written again", "The branch has no resistance", "The battery in that branch is broken"], "The direction chosen at the start is only a guess. The sign tells whether the guess was right; the magnitude is correct either way."),
+    m('a8', 'Theory', "At a junction currents of 5 A and 2 A flow in, and 3 A flows out along one wire. The current in the fourth wire is:", ["4 A, flowing out", "4 A, flowing in", "10 A, flowing out", "0 A"], "In: 5 + 2 = 7 A. Out so far: 3 A. The rest, 7 − 3 = 4 A, must leave."),
+    m('a9', 'Theory', "In panel 1 a node-voltage solution gives VN = 6.6 V, with E1 = 12 V and R1 = 100 Ω. The current I1 in R1 (positive towards N) is:", ["54 mA", "66 mA", "120 mA", "6.6 mA"], "I1 = (E1 − VN) ÷ R1 = (12 − 6.6) ÷ 100 = 54 mA. It is the voltage across R1, not the voltage at N, that drives it."),
+    m('a10', 'Theory', "Why is the method of node voltages often shorter than the method of branch currents?", ["There is one unknown per node (apart from the reference) instead of one per branch", "It does not need any of Kirchhoff’s laws", "It works for resistors only when they are in series", "It gives the power directly"], "In panel 1 only VN is unknown, so a single junction equation does the work of three equations. It still uses the junction law (and Ohm’s law); it is just a cleverer choice of unknown."),
+    m('a11', 'Theory', "Three batteries Ek, each in series with a resistor Rk, are joined in parallel between a common node and the ground. The node voltage is:", ["ΣEk ÷ Rk, divided by Σ1 ÷ Rk", "The average of the Ek", "The largest Ek", "ΣEk ÷ ΣRk"], "The currents into the node, Σ(Ek − V) ÷ Rk, must add to zero, so V Σ1 ÷ Rk = ΣEk ÷ Rk. (Millman’s theorem.) It is a weighted average of the Ek, the weights being the conductances."),
+    m('a12', 'Practical', "In panel 1, select the <b>left loop</b>. The staircase starts at E1 and comes back to its starting level because:", ["The rise at the battery equals the falls at R1 and R3", "The current in the loop is zero", "The resistors are all equal", "The two batteries cancel each other"], "E1 = I1 R1 + I3 R3 is the loop law: the single rise of E1 is exactly used up by the two falls. With the default values, 12 = 5.4 + 6.6."),
+    m('a13', 'Practical', "In panel 1 you set E1 = 3 V and E2 = 24 V. What happens to I1?", ["It becomes negative: the battery E1 is being charged by E2", "It is zero", "It is the same as before", "The circuit stops working"], "E2 is so much stronger that VN is above E1, so the current in R1 runs towards E1’s + terminal. E1 then absorbs energy instead of supplying it."),
+    /* ---------- Superposition ---------- */
+    m('a14', 'Theory', "To find the effect of one battery by superposition, each <b>other</b> ideal battery is replaced by:", ["A wire (zero voltage across it)", "A gap in the circuit", "A resistor equal to the largest in the circuit", "Nothing; it is left in place"], "‘Switching off’ a battery means making its EMF zero, so the two terminals are at the same potential: a wire. A real battery keeps its internal resistance."),
+    m('a15', 'Theory', "To find the effect of one source by superposition, an ideal <b>current source</b> that is switched off is replaced by:", ["A gap (open circuit), since no current passes", "A wire", "A battery of 1 V", "A resistor of 1 Ω"], "A current source that gives zero current is a break in the wire. This is the opposite of a battery, which becomes a short."),
+    m('a16', 'Theory', "Superposition can be used to find the sum of:", ["Currents or voltages in a linear circuit", "The powers in a resistor", "Currents in a circuit with a diode", "The energies, but not the currents"], "Only quantities that are linear in the sources (currents and voltages, in a circuit of linear parts) add. Power goes as the square, and a diode is not linear."),
+    m('a17', 'Theory', "In a resistor, source 1 alone gives a current I′ and source 2 alone gives I″ in the same direction. The power with both is:", ["(I′ + I″)² R, which is more than I′² R + I″² R", "I′² R + I″² R", "(I′² + I″²) R ÷ 2", "(I′ + I″) R"], "P = (I′ + I″)² R = I′² R + I″² R + 2 I′ I″ R. The cross term 2 I′ I″ R is not zero, so the powers do not add."),
+    m('a18', 'Theory', "In a resistor source 1 alone gives I′ = 48 mA and source 2 alone gives I″ = 18 mA, but <b>opposite</b> in direction. The current with both is:", ["30 mA", "66 mA", "2.7 mA", "18 mA"], "Add with signs: +48 − 18 = 30 mA, in the direction of I′. In this case the power is less than the sum of the separate powers."),
+    m('a19', 'Theory', "Which of these parts makes superposition fail for currents?", ["A diode", "A resistor", "A battery", "A wire"], "A resistor’s current is proportional to its voltage; a diode’s grows exponentially. The currents from separate sources are not simply additive when a diode lies in the path."),
+    m('a20', 'Practical', "In panel 2 you choose <b>R3 in series with a diode</b>, E1 = 1 V and E2 = 2 V. Compared with the sum of the two separate currents, the real current in R3 is:", ["Larger, because the diode’s current rises faster than its voltage", "Exactly equal", "Smaller, because the batteries oppose", "Zero"], "The diode’s current is a rapidly rising function of its voltage, so f(a + b) is larger than f(a) + f(b). Each battery alone gives 0.27 mA; together they give 3.86 mA, far more than the sum, 0.55 mA."),
+    m('a21', 'Practical', "In panel 2 with plain resistors, the bars for the current in R3 show that the sum of the two separate currents:", ["Equals the real current, to the digit shown", "Is a little smaller than the real current", "Is a little larger than the real current", "Is the same as the real power"], "The circuit is linear, so superposition is exact for the current (48 mA + 18 mA = 66 mA). The power is the quantity that does not add."),
+    /* ---------- Thevenin and Norton ---------- */
+    m('a22', 'Theory', "Thevenin’s theorem says a linear two-terminal network can be replaced, for anything joined to the terminals, by:", ["One battery Vth in series with one resistor Rth", "One battery Vth in parallel with one resistor Rth", "One resistor alone", "One current source alone, in all cases"], "The terminal behaviour of a linear network is a straight line V = Vth − Rth I; a battery with a series resistor is the simplest thing that has that line."),
+    m('a23', 'Theory', "The Thevenin voltage Vth of a network is:", ["The open-circuit voltage between the terminals", "The short-circuit voltage between the terminals", "The voltage of the largest battery inside", "The voltage across the load"], "With the load removed, no current flows out of the terminals and the voltage across Rth is zero, so the terminal voltage is Vth."),
+    m('a24', 'Theory', "The Norton current IN of a network is:", ["The current when the terminals are joined by a wire", "The current in the load", "The current from the largest battery", "Vth × Rth"], "A wire across the terminals makes V = 0, so I = Vth ÷ Rth = IN. In practice an ammeter of very small resistance does the same job."),
+    m('a25', 'Theory', "Which of these gives Rth of a network?", ["Vth ÷ IN, or the resistance between the terminals with the sources switched off", "Vth × IN", "The sum of all the resistors in the network", "The resistance of the load"], "Vth ÷ IN follows from the straight line. With the sources off, what the terminals see is the network’s own resistance, which is also Rth."),
+    m('a26', 'Theory', "To find Rth of a network containing batteries by switching the sources off, each ideal battery is:", ["Replaced by a wire", "Removed, leaving a gap", "Replaced by a 1 Ω resistor", "Left in place"], "Switched off means zero EMF: the terminals of the battery are at the same potential, which is a wire."),
+    m('a27', 'Theory', "The Thevenin and Norton equivalents of a network are identical:", ["Only at the terminals (they differ inside)", "Everywhere, including the heat produced inside", "Only when the load is zero", "Only when Rth = 1 Ω"], "They are the same as far as voltage and current at the terminals go. Inside, with the load removed, the Thevenin form wastes no power and the Norton form wastes Vth² ÷ Rth."),
+    m('a28', 'Theory', "A Thevenin source (Vth, Rth) is turned into a Norton source. The current source and the resistor are:", ["IN = Vth ÷ Rth, with Rth in parallel", "IN = Vth × Rth, with Rth in series", "IN = Vth ÷ Rth, with Rth in series", "IN = Rth ÷ Vth, with Rth in parallel"], "Check by the short circuit: the Thevenin form gives Vth ÷ Rth, which must be the Norton source’s current. The resistor is in parallel with it, since it must carry the current when the load is open."),
+    m('a29', 'Theory', "An ideal battery (no resistance at all) <b>cannot</b> be turned into a Norton source because:", ["IN = V ÷ 0 would be infinite", "A battery has no voltage", "The load would be zero", "A current source has no voltage"], "With Rth = 0 the short-circuit current is unlimited, so there is no finite current source to replace it. (In the page every battery has the hidden 1 mΩ, which makes the numbers finite but huge.)"),
+    m('a30', 'Theory', "A balanced Wheatstone bridge, seen from the two middle points, has:", ["Vth = 0", "Rth = 0", "IN infinite", "Vth = E"], "In a balanced bridge R2 ÷ R1 = R4 ÷ R3, so the two middle points are at the same potential and the open-circuit voltage is zero."),
+    m('a31', 'Theory', "A voltmeter of resistance RV is joined across the terminals of a network with Thevenin values Vth and Rth. It reads:", ["Vth RV ÷ (Rth + RV), always less than Vth", "Vth, whatever RV is", "Vth Rth ÷ (Rth + RV)", "More than Vth when RV is large"], "The meter is just a load RV. Only if RV is much larger than Rth does the reading come close to Vth; this is why a voltmeter needs a large resistance."),
+    m('a32', 'Theory', "Two ideal-looking batteries E1, E2 with resistors R1, R2 are joined in parallel. Seen from the junction, Rth is:", ["R1 R2 ÷ (R1 + R2)", "R1 + R2", "The larger of the two", "(E1 + E2) ÷ 2"], "With both batteries replaced by wires, the two resistors are in parallel between the junction and the ground."),
+    m('a33', 'Practical', "In panel 3 you increase RL from 100 Ω to 10 kΩ on the voltage divider. The load line on the graph and the equivalents:", ["Change slope, and the point where they meet moves along the yellow line to a higher voltage and a smaller current", "Move the yellow line down", "Stay put, since RL does not matter", "Make the yellow line steeper"], "The yellow line V = Vth − Rth I belongs to the network, so only the load line V = RL I changes. A larger RL makes it steeper (slope RL), and it meets the yellow line closer to the open-circuit voltage Vth, so the load gets a higher voltage and a smaller current."),
+    m('a34', 'Practical', "In panel 3 the graph shows a straight yellow line from Vth on the voltage axis to IN on the current axis. Its slope (without the sign) is:", ["Rth", "RL", "Vth", "1 ÷ Rth"], "V = Vth − Rth I: the voltage drops by Rth for each ampere taken out."),
+    /* ---------- Source transformation and power ---------- */
+    m('a35', 'Theory', "A 10 V battery in series with 5 Ω is equivalent, as a source, to:", ["A 2 A current source in parallel with 5 Ω", "A 2 A current source in series with 5 Ω", "A 50 A current source in parallel with 5 Ω", "A 0.5 A current source in parallel with 5 Ω"], "IN = V ÷ R = 10 ÷ 5 = 2 A, and the 5 Ω goes in parallel."),
+    m('a36', 'Theory', "A source of fixed Vth and Rth supplies a variable load RL. The power in the load is greatest when:", ["RL = Rth", "RL = 0", "RL is very large", "RL = 2 Rth"], "P = Vth² RL ÷ (Rth + RL)² is zero at RL = 0 and at very large RL; setting dP ÷ dRL = 0 gives RL = Rth."),
+    m('a37', 'Theory', "At maximum power transfer the efficiency (the power in the load divided by the power the source supplies) is:", ["50 %", "100 %", "25 %", "It depends on Vth"], "With RL = Rth the same current flows in both, so each uses half of the power: RL ÷ (Rth + RL) = ½."),
+    m('a38', 'Theory', "A power station sends energy to homes through long lines. The design aim is:", ["Efficiency: the resistance of the load much larger than that of the source and lines", "Maximum power transfer: the load equal to the source resistance", "A load of zero resistance", "Equal power in the line and in the load"], "Matching would waste half the energy in the line and the generator. For a signal source with little power to spare (an aerial, a microphone) the aim is the other one: the most power, so a matched load."),
+    m('a39', 'Theory', "A load of fixed resistance RL is to be supplied by a source whose Rth can be chosen. The load gets the most power when:", ["Rth = 0", "Rth = RL", "Rth is very large", "Rth = 2 RL"], "P = Vth² RL ÷ (Rth + RL)² is largest when the denominator is smallest, i.e. Rth = 0. The matching rule is for a fixed source and a variable load."),
+    m('a40', 'Practical', "In panel 4 the Norton form heats Rth far more than the Thevenin form for the same load (810 mW against 90 mW at RL = 300 Ω). This shows that:", ["The two forms agree at the terminals but not inside", "One of the two forms is wrong", "The load gets different power in the two forms", "The simulation has an error"], "The load sees the same voltage and current in both. Inside, in the Norton form the whole VL ÷ Rth flows in Rth as heat, while in the Thevenin form only the load current does.")
+  ];
+  window.LAP = P;
+})();
+(function () {
+  'use strict';
+  function par(a, b) { return a * b / (a + b); }
+  function vn(E1, E2, R1, R2, R3) { return (E1 / R1 + E2 / R2) / (1 / R1 + 1 / R2 + 1 / R3); }
+  function N(id, group, unit, answer, rel, q, hint, explain) { return { id: id, group: group, kind: 'num', unit: unit, answer: answer, rel: rel, abs: 0, q: q, hint: hint, explain: explain }; }
+  var vN1 = vn(12, 9, 100, 200, 100);
+  var Pn = [
+    /* ---------- Kirchhoff ---------- */
+    N('n1', 'Theory', 'A', 3.2 + 1.5 - 2.1, 0.01, "At a junction, currents of 3.2 A and 1.5 A flow in, and 2.1 A flows out along one wire. Find the current in the remaining wire, which flows out.", "Currents in = currents out.", "Out = 3.2 + 1.5 − 2.1 = 2.6 A."),
+    N('n2', 'Theory', 'V', 12 - 4.5 - 3.3, 0.01, "A 12 V battery drives a single loop of three resistors. The voltage across two of them is 4.5 V and 3.3 V. Find the voltage across the third.", "The loop law: the rise at the battery equals the falls.", "12 − 4.5 − 3.3 = 4.2 V."),
+    N('n3', 'Theory', 'mA', vN1 / 100 * 1e3, 0.01, "In the circuit of panel 1 (E1 = 12 V, E2 = 9 V, R1 = 100 Ω, R2 = 200 Ω, R3 = 100 Ω), find the current in R3.", "Find the voltage VN of the junction first: VN = (E1 ÷ R1 + E2 ÷ R2) ÷ (1 ÷ R1 + 1 ÷ R2 + 1 ÷ R3).", "VN = (0.12 + 0.045) ÷ 0.025 = 6.6 V, so I3 = 6.6 ÷ 100 = 66 mA."),
+    N('n4', 'Theory', 'mA', (10 - vn(10, 5, 100, 100, 100)) / 100 * 1e3, 0.01, "Two batteries E1 = 10 V and E2 = 5 V, each with its own 100 Ω resistor, feed a third 100 Ω resistor from a common junction (the circuit of panel 1 with all three resistors equal). Find the current I1 from E1.", "VN = (E1 + E2) ÷ 3 when all three resistors are equal.", "VN = 15 ÷ 3 = 5 V. I1 = (10 − 5) ÷ 100 = 50 mA."),
+    N('n5', 'Theory', 'V', vn(6, 12, 1000, 1000, 1000), 0.01, "In the same arrangement E1 = 6 V, E2 = 12 V and all three resistors are 1 kΩ. Find the voltage of the junction N above the ground wire.", "Equal resistors: VN is the sum of the EMFs divided by 3.", "VN = (6 + 12) ÷ 3 = 6 V."),
+    N('n6', 'Theory', 'mA', Math.abs((3 - vn(24, 3, 100, 100, 100)) / 100 * 1e3), 0.01, "With E1 = 24 V, E2 = 3 V and all three resistors equal to 100 Ω, the current in the branch of E2 runs against its battery. Find its magnitude.", "VN = (24 + 3) ÷ 3 = 9 V; the current in R2 is (E2 − VN) ÷ R2.", "VN = 9 V, and I2 = (3 − 9) ÷ 100 = −60 mA: 60 mA flows into the + terminal of E2, charging it."),
+    N('n7', 'Practical', 'mW', (12 * 54e-3 + 9 * 12e-3) * 1e3, 0.01, "In panel 1 at the starting values the currents are I1 = 54 mA and I2 = 12 mA. Find the total power supplied by the two batteries.", "P = E I for each battery.", "12 × 0.054 + 9 × 0.012 = 0.648 + 0.108 = 0.756 W = 756 mW. It all goes into the three resistors (292 + 29 + 436 mW, to the digit shown)."),
+    N('n8', 'Practical', 'mW', (66e-3) ** 2 * 100 * 1e3, 0.01, "In panel 1 at the starting values, find the power used in R3 (66 mA, 100 Ω).", "P = I² R.", "P = 0.066² × 100 = 0.4356 W = 436 mW."),
+    /* ---------- Superposition ---------- */
+    N('n9', 'Theory', 'mA', 12 / (100 + par(200, 100)) * 200 / 300 * 1e3, 0.01, "Panel 2 at the starting values. With E2 replaced by a wire, find the current in R3 due to E1 alone.", "R2 and R3 are in parallel; find the current from E1 and then the share R3 takes.", "R2 ∥ R3 = 66.7 Ω, total 166.7 Ω, so the current from E1 is 72 mA. R3 takes R2 ÷ (R2 + R3) = ⅔ of it: 48 mA."),
+    N('n10', 'Theory', 'mA', 9 / (200 + par(100, 100)) * 0.5 * 1e3, 0.01, "Panel 2 at the starting values. With E1 replaced by a wire, find the current in R3 due to E2 alone.", "R1 and R3 are in parallel.", "R1 ∥ R3 = 50 Ω, total 250 Ω, so the current from E2 is 36 mA. It divides equally between R1 and R3: 18 mA."),
+    N('n11', 'Theory', 'mW', 2 * 48e-3 * 18e-3 * 100 * 1e3, 0.01, "In panel 2, the currents in R3 from E1 alone and from E2 alone are 48 mA and 18 mA, both in the same direction, and R3 = 100 Ω. Find the cross term 2 I′ I″ R3, the amount by which the real power exceeds the sum of the two separate powers.", "P = (I′ + I″)² R = I′² R + I″² R + 2 I′ I″ R.", "2 × 0.048 × 0.018 × 100 = 0.1728 W = 172.8 mW. (The real power is 436 mW, the two separate powers are 230 and 32 mW.)"),
+    N('n12', 'Theory', 'mA', 40 - 25, 0.01, "In a linear circuit, source 1 alone would give a current of 40 mA in a resistor and source 2 alone would give 25 mA in the opposite direction. Find the magnitude of the current with both sources.", "Add with signs.", "40 − 25 = 15 mA in the direction of the first."),
+    N('n13', 'Practical', 'mA', 12 * 200 / (100 * 200 + 100 * 100 + 200 * 100) * 1e3, 0.01, "In panel 2 the current in R3 due to E1 alone is E1 R2 ÷ (R1 R2 + R1 R3 + R2 R3). Find it for E1 = 12 V, with R1 = 100 Ω, R2 = 200 Ω and R3 = 100 Ω.", "Put in the numbers; the denominator is 20 000 + 10 000 + 20 000.", "12 × 200 ÷ 50 000 = 0.048 A = 48 mA, as in the panel."),
+    /* ---------- Thevenin and Norton ---------- */
+    N('n14', 'Theory', 'V', 12 * 2000 / 3000, 0.01, "A 12 V battery with a 1 kΩ resistor (upper) and a 2 kΩ resistor (lower) in series. The terminals are across the 2 kΩ resistor. Find Vth.", "Vth is the open-circuit voltage: a divider.", "Vth = 12 × 2 ÷ 3 = 8 V."),
+    N('n15', 'Theory', 'Ω', par(1000, 2000), 0.01, "For the same network, find Rth (switch the battery off, replace it by a wire).", "R1 and R2 are in parallel as seen from the terminals.", "Rth = 1000 × 2000 ÷ 3000 = 667 Ω."),
+    N('n16', 'Theory', 'mA', 12 / 1000 * 1e3, 0.01, "For the same network, find the Norton current IN (the short-circuit current).", "A wire across the 2 kΩ leaves only R1. Or use IN = Vth ÷ Rth.", "IN = 12 ÷ 1000 = 12 mA, which is also 8 ÷ 667."),
+    N('n17', 'Theory', 'V', 8 * 500 / (1000 * 2 / 3 + 500), 0.01, "A 500 Ω load is joined across the terminals of this network (Vth = 8 V, Rth = 667 Ω). Find the voltage across it.", "Use the divider: V = Vth RL ÷ (Rth + RL).", "V = 8 × 500 ÷ 1167 = 3.43 V."),
+    N('n18', 'Theory', 'V', 8 * 1e4 / (1000 * 2 / 3 + 1e4), 0.01, "A voltmeter of resistance 10 kΩ is joined across the terminals of the same network (Vth = 8 V, Rth = 667 Ω). Find its reading.", "The voltmeter is a load of 10 kΩ.", "V = 8 × 10 000 ÷ 10 667 = 7.50 V, a loading error of 6 %."),
+    N('n19', 'Theory', 'Ω', 220 * 470 / 330, 0.01, "A bridge has R1 = 330 Ω (top left), R2 = 470 Ω (bottom left) and R3 = 220 Ω (top right). Find R4 (bottom right) for Vth = 0.", "Balance: R2 ÷ R1 = R4 ÷ R3.", "R4 = R3 R2 ÷ R1 = 220 × 470 ÷ 330 = 313 Ω."),
+    N('n20', 'Practical', 'mV', Math.abs(10 * (100 / 200 - 120 / 220)) * 1e3, 0.02, "In panel 3 choose the <b>Unbalanced bridge</b> (10 V, R1 = R2 = R3 = 100 Ω, R4 = 120 Ω). Find the magnitude of the open-circuit voltage Vth.", "Vth = E [R2 ÷ (R1 + R2) − R4 ÷ (R3 + R4)].", "Vth = 10 (0.5 − 0.5455) = −0.455 V; the magnitude is 455 mV."),
+    N('n21', 'Practical', 'Ω', par(100, 100) + par(100, 120), 0.01, "For the same bridge, find Rth seen from the middle points.", "Each side is a pair in parallel; the two pairs are in series.", "Rth = 100 ∥ 100 + 100 ∥ 120 = 50 + 54.5 = 104.5 Ω."),
+    N('n22', 'Practical', 'V', (12 * 200 + 9 * 100) / 300, 0.01, "In panel 3 choose <b>Two batteries</b> (E1 = 12 V with R1 = 100 Ω, E2 = 9 V with R2 = 200 Ω). Find Vth at the junction, with the third resistor removed.", "Vth = (E1 R2 + E2 R1) ÷ (R1 + R2).", "Vth = (2400 + 900) ÷ 300 = 11 V."),
+    N('n23', 'Practical', 'V', 12 * 300 / 400 * 600 / (par(100, 300) + 200 + 600), 0.01, "In panel 3 choose the <b>Two-stage ladder</b> (E = 12 V; R1 = 100 Ω series, R2 = 300 Ω shunt, R3 = 200 Ω series, R4 = 600 Ω shunt). Find Vth across R4, with nothing connected.", "Replace the first stage by its Thevenin equivalent: 9 V in series with 75 Ω; then divide again.", "The first stage gives 12 × 300 ÷ 400 = 9 V with 100 ∥ 300 = 75 Ω. Then Vth = 9 × 600 ÷ (75 + 200 + 600) = 6.17 V."),
+    N('n24', 'Practical', 'Ω', par(par(100, 300) + 200, 600), 0.01, "For the same ladder find Rth, with the battery replaced by a wire.", "Start from the far end: R1 ∥ R2, plus R3, then in parallel with R4.", "(75 + 200) ∥ 600 = 275 × 600 ÷ 875 = 188.6 Ω."),
+    /* ---------- Source transformation and power ---------- */
+    N('n25', 'Theory', 'A', 24 / 8, 0.01, "A 24 V battery has a series resistance of 8 Ω. Find the current IN of the equivalent Norton current source.", "IN = Vth ÷ Rth.", "IN = 24 ÷ 8 = 3 A, with the 8 Ω in parallel."),
+    N('n26', 'Theory', 'mW', 144 / (4 * 100) * 1e3, 0.01, "A source has Vth = 12 V and Rth = 100 Ω. Find the greatest power it can give to a load.", "Pmax = Vth² ÷ (4 Rth), at RL = Rth.", "Pmax = 144 ÷ 400 = 0.36 W = 360 mW."),
+    N('n27', 'Theory', 'mW', 144 * 300 / (400 * 400) * 1e3, 0.01, "The same source (12 V, 100 Ω) is joined to a load of 300 Ω. Find the power in the load.", "P = Vth² RL ÷ (Rth + RL)².", "P = 144 × 300 ÷ 160 000 = 0.27 W = 270 mW."),
+    N('n28', 'Theory', '%', 300 / 400 * 100, 0.01, "Find the efficiency of the source of the last problem, RL ÷ (Rth + RL), for RL = 300 Ω and Rth = 100 Ω.", "η = RL ÷ (Rth + RL).", "η = 300 ÷ 400 = 75 %."),
+    N('n29', 'Practical', 'mW', (12 * 300 / 400) ** 2 / 100 * 1e3, 0.01, "In panel 4 at the starting values (Vth = 12 V, Rth = 100 Ω, RL = 300 Ω) find the heat made inside Rth in the <b>Norton</b> form. The load voltage is 9 V and the whole of it is across Rth.", "Heat = V² ÷ Rth, since V is across Rth.", "Heat = 81 ÷ 100 = 0.81 W = 810 mW. In the Thevenin form it is I² Rth = 0.03² × 100 = 90 mW."),
+    N('n30', 'Practical', 'mW', 64 / (4 * 2000 / 3) * 1e3, 0.01, "The voltage divider of panel 3 (Vth = 8 V, Rth = 667 Ω) is used as a source. Find the greatest power it can give to a load.", "Pmax = Vth² ÷ (4 Rth).", "Pmax = 64 ÷ 2667 = 0.024 W = 24 mW, at RL = 667 Ω.")
+  ];
+  window.LAP = window.LAP.concat(Pn);
+})();
+(function () {
+  'use strict';
+  var LA = window.LA, U = LA.U, M = U.M, E = U.eng;
+  function no(m) { return { ok: false, msg: m }; }
+  function yes(m) { return { ok: true, msg: m }; }
+  function ld(o) { return function () { LA.reset(); if (o) LA.set(o); }; }
+  function S() { return LA.snap(); }
+  function two(s, mode) { return M.twoRes(Object.assign({}, s.two, { dio: s.sup === 'dio' ? 1 : 0 }), mode || 'both'); }
+  function fm(v, u) { return E(v, u, 3); }
+  /* keep: check that listed values of an object are unchanged (within 0.5 %) */
+  function kept(o, spec, lab) {
+    for (var n in spec) if (Math.abs(o[n] - spec[n]) > 0.005 * Math.abs(spec[n])) return 'Keep ' + (lab[n] || n) + ' = ' + fm(spec[n], lab.u && lab.u[n] || '') + '.';
+    return null;
+  }
+  var L2 = { E1: 'E1', E2: 'E2', R1: 'R1', R2: 'R2', R3: 'R3', u: { E1: 'V', E2: 'V', R1: 'Ω', R2: 'Ω', R3: 'Ω' } };
+  var LN = { E: 'the battery', Ra: 'the first resistor', Rb: 'the second resistor', Rc: 'the third resistor', Rd: 'the fourth resistor', E2: 'the second battery', u: { E: 'V', E2: 'V', Ra: 'Ω', Rb: 'Ω', Rc: 'Ω', Rd: 'Ω' } };
+  function T(id, group, q, setup, hint, check) { return { id: id, group: group, kind: 'task', q: q, setupLabel: 'Set up the panels', setup: setup, hint: hint, check: check }; }
+  /* a check on panel 1 and 2 (the two-source circuit): keep some values, solve, then test */
+  function c2(spec, fn, mode) { return function () { var s = S(), k = spec ? kept(s.two, spec, L2) : null; if (k) return no(k); var r = two(s, mode); if (!r.ok) return no('The circuit could not be solved.'); return fn(r, s); }; }
+  /* a check on panel 3: keep some of the network values, then test the Thevenin numbers */
+  function c3(kind, spec, fn) { return function () { var s = S(); if (s.net !== kind) return no('Choose the network ' + U.nets[kind].n + ' in panel 3.'); var k = spec ? kept(s.np[kind], spec, LN) : null; if (k) return no(k); var r = M.thev(kind, s.np[kind], s.RL); return fn(r, s); }; }
+  function c4(spec, fn) { return function () { var s = S(), k = spec ? kept(s.th, spec, { V: 'Vth', R: 'Rth', RL: 'RL', u: { V: 'V', R: 'Ω', RL: 'Ω' } }) : null; if (k) return no(k); return fn(s.th, s); }; }
+  function pw(th) { return th.V * th.V * th.RL / ((th.R + th.RL) * (th.R + th.RL)); }
+  function near(a, b, t) { return Math.abs(a / b - 1) <= t; }
+  var P = [
+    /* ---------- Panel 1: Kirchhoff ---------- */
+    T('t1', 'Practical', "In panel 1 keep E1 = 12 V, R1 = 100 Ω, R2 = 200 Ω and R3 = 100 Ω. Change <b>E2</b> so that <b>no current</b> flows in R2 (less than 0.5 mA).", ld(), "If I2 = 0, then R2 has no drop and VN = E2. With I2 = 0 the circuit is E1, R1 and R3 in a divider: VN = 12 × 100 ÷ 200 = 6 V.",
+      c2({ E1: 12, R1: 100, R2: 200, R3: 100 }, function (r) { return Math.abs(r.I2) < 5e-4 ? yes('I2 = ' + fm(r.I2, 'A') + '. With no current in R2, VN = E2 = ' + fm(r.VN, 'V') + '.') : no('I2 is ' + fm(r.I2, 'A') + ', not zero yet. It is zero when E2 equals the potential of the junction N.'); })),
+    T('t2', 'Practical', "In panel 1 keep E2 = 9 V, R1 = 100 Ω, R2 = 200 Ω and R3 = 100 Ω. Change <b>E1</b> so that <b>no current</b> flows in R3 (less than 0.5 mA).", ld(), "I3 = 0 means VN = 0, so the currents of the two batteries must be equal and opposite: E1 ÷ R1 + E2 ÷ R2 = 0.",
+      c2({ E2: 9, R1: 100, R2: 200, R3: 100 }, function (r) { return Math.abs(r.I3) < 5e-4 ? yes('I3 = ' + fm(r.I3, 'A') + '; I1 = ' + fm(r.I1, 'A') + ' and I2 = ' + fm(r.I2, 'A') + ' cancel at the junction.') : no('I3 is ' + fm(r.I3, 'A') + '. I3 = 0 when E1 ÷ R1 + E2 ÷ R2 = 0.'); })),
+    T('t3', 'Practical', "In panel 1 keep both batteries and R1, R2 at their starting values (12 V, 9 V, 100 Ω, 200 Ω). Change <b>R3</b> so that the current in it is <b>50 mA</b>, within 3 %.", ld(), "I3 = VN ÷ R3, with VN = 0.165 ÷ (0.015 + 1 ÷ R3). So 0.165 ÷ (0.015 R3 + 1) = 0.05.",
+      c2({ E1: 12, E2: 9, R1: 100, R2: 200 }, function (r) { return near(r.I3, 0.05, 0.03) ? yes('I3 = ' + fm(r.I3, 'A') + ' with R3 = ' + fm(r.V3 / r.I3, 'Ω') + '.') : no('I3 is ' + fm(r.I3, 'A') + '. A larger R3 lowers the current.'); })),
+    T('t4', 'Practical', "In panel 1 select the <b>left loop</b>. Keep E1 = 12 V, E2 = 9 V, R1 = 100 Ω, R2 = 200 Ω and change <b>R3</b> so that the voltage across it is <b>7.2 V</b>, within 3 %.", ld({ loop: 'left' }), "V3 = VN = 0.165 ÷ (0.015 + 1 ÷ R3). Solve 0.015 + 1 ÷ R3 = 0.165 ÷ 7.2.",
+      c2({ E1: 12, E2: 9, R1: 100, R2: 200 }, function (r) { return near(r.V3, 7.2, 0.03) ? yes('V across R3 = ' + fm(r.V3, 'V') + ', so the loop law gives E1 = ' + fm(r.V1, 'V') + ' + ' + fm(r.V3, 'V') + '.') : no('The voltage across R3 is ' + fm(r.V3, 'V') + '. It rises when R3 is made larger.'); })),
+    T('t5', 'Practical', "In panel 1 keep R1 = 100 Ω, R2 = 200 Ω and R3 = 100 Ω. Set <b>E1 and E2</b> so that I1 and I2 are both <b>40 mA</b>, within 2 mA.", ld(), "I3 = 80 mA, so VN = 8 V. Then E1 = VN + I1 R1 and E2 = VN + I2 R2.",
+      c2({ R1: 100, R2: 200, R3: 100 }, function (r) { return (Math.abs(r.I1 - 0.04) < 0.002 && Math.abs(r.I2 - 0.04) < 0.002) ? yes('I1 = ' + fm(r.I1, 'A') + ', I2 = ' + fm(r.I2, 'A') + ', I3 = ' + fm(r.I3, 'A') + ' with E1 = ' + fm(r.E1, 'V') + ', E2 = ' + fm(r.E2, 'V') + '.') : no('I1 = ' + fm(r.I1, 'A') + ' and I2 = ' + fm(r.I2, 'A') + '. Both must be 40 mA, which makes I3 = 80 mA.'); })),
+    T('t6', 'Practical', "In panel 1 keep the three resistors. Set E1 and E2 so that battery E1 is <b>charged</b>: it should absorb at least <b>10 mW</b> (E1 positive, and the current in it running into its + terminal).", ld(), "Make E2 much larger than E1, so that VN ends up above E1.",
+      c2({ R1: 100, R2: 200, R3: 100 }, function (r) { var p = r.E1 * r.i1; return (r.E1 > 0 && p < -0.01) ? yes('Battery E1 absorbs ' + fm(-p, 'W') + ' (I1 = ' + fm(r.I1, 'A') + ' into its + terminal).') : no('Battery E1 supplies ' + fm(p, 'W') + '. It must absorb power, so I1 has to be negative with E1 positive.'); })),
+    T('t7', 'Practical', "In panel 1 keep E1 = 12 V, E2 = 9 V, R2 = 200 Ω and R3 = 100 Ω. Change <b>R1</b> so that the voltage across R1 is <b>6 V</b>, within 3 %.", ld(), "VN = 12 − 6 = 6 V. Then I2 = (9 − 6) ÷ 200 = 15 mA and I3 = 60 mA, so I1 = 45 mA.",
+      c2({ E1: 12, E2: 9, R2: 200, R3: 100 }, function (r) { return near(r.V1, 6, 0.03) ? yes('V across R1 = ' + fm(r.V1, 'V') + ' with R1 = ' + fm(r.V1 / r.I1, 'Ω') + '.') : no('The voltage across R1 is ' + fm(r.V1, 'V') + '.'); })),
+    T('t30', 'Practical', "In panel 1 keep E2 = 9 V, R1 = 100 Ω, R2 = 200 Ω and R3 = 100 Ω. Change <b>E1</b> so that battery E1 gives <b>no current</b> (|I1| below 0.5 mA).", ld(), "If I1 = 0, then E1 = VN. Without E1’s current the circuit is E2 with R2 and R3 as a divider.",
+      c2({ E2: 9, R1: 100, R2: 200, R3: 100 }, function (r) { return Math.abs(r.I1) < 5e-4 ? yes('I1 = ' + fm(r.I1, 'A') + ': E1 = ' + fm(r.E1, 'V') + ' equals VN = ' + fm(r.VN, 'V') + '.') : no('I1 = ' + fm(r.I1, 'A') + '. It is zero when E1 equals the voltage of the junction N.'); })),
+    /* ---------- Panel 2: Superposition ---------- */
+    T('t8', 'Practical', "In panel 2 choose <b>R3 in series with a diode</b> and keep R1 = 100 Ω, R2 = 200 Ω, R3 = 100 Ω. Set E1 and E2 (each between 0.5 V and 4 V) so that the real current in R3 is at least 3 mA and <b>differs from the sum of the two separate currents by at least 25 %</b>.", ld({ sup: 'dio' }), "The diode needs about 0.6 V before it conducts. With small batteries each one alone leaves the diode almost off, but together they switch it on. Try E1 = 1 V and E2 = 2 V.",
+      function () { var s = S(); if (s.sup !== 'dio') return no('Choose R3 in series with a diode.'); var k = kept(s.two, { R1: 100, R2: 200, R3: 100 }, L2); if (k) return no(k); var a = two(s, 'e1'), b = two(s, 'e2'), c = two(s, 'both'); var sum = a.I3 + b.I3;
+        if (Math.abs(s.two.E1) > 4 || Math.abs(s.two.E2) > 4) return no('Keep both batteries within 4 V.'); if (Math.abs(c.I3) < 0.003) return no('The real current in R3 is only ' + fm(c.I3, 'A') + '. It should be at least 3 mA.'); if (Math.abs(c.I3 - sum) < 0.25 * Math.abs(c.I3)) return no('Real ' + fm(c.I3, 'A') + ', sum of separate ' + fm(sum, 'A') + ': they differ by less than 25 %.');
+        return yes('Real current ' + fm(c.I3, 'A') + ', sum of the two separate ones ' + fm(sum, 'A') + ': superposition fails for a non-linear part.'); }),
+    T('t9', 'Practical', "In panel 2 (plain resistors) keep E1 = 12 V and R1 = 100 Ω, R2 = 200 Ω, R3 = 100 Ω. Set <b>E2</b> so that the real power in R3 is <b>at least 10 mW less</b> than the sum of the powers from each battery alone.", ld(), "The cross term 2 I′ I″ R3 is negative when the two currents in R3 oppose each other. Which sign of E2 does that?",
+      c2({ E1: 12, R1: 100, R2: 200, R3: 100 }, function (r, s) { var a = two(s, 'e1'), b = two(s, 'e2'); var d = r.P3 - (a.P3 + b.P3); return d < -0.01 ? yes('Real power ' + fm(r.P3, 'W') + ', sum of the separate powers ' + fm(a.P3 + b.P3, 'W') + ': the cross term is ' + fm(d, 'W') + '.') : no('The cross term is ' + fm(d, 'W') + '; it has to be below −10 mW. Make the two currents in R3 oppose each other.'); })),
+    T('t10', 'Practical', "In panel 2 keep E2 = 9 V and R1 = 100 Ω, R2 = 200 Ω, R3 = 100 Ω. Change <b>E1</b> so that E1 alone and E2 alone give the <b>same current in R3</b> (within 1 mA).", ld(), "I3 from E1 alone is E1 R2 ÷ (R1 R2 + R1 R3 + R2 R3) and from E2 alone E2 R1 ÷ (same). Equal when E1 R2 = E2 R1.",
+      c2({ E2: 9, R1: 100, R2: 200, R3: 100 }, function (r, s) { var a = two(s, 'e1'), b = two(s, 'e2'); return Math.abs(a.I3 - b.I3) < 1e-3 ? yes('E1 alone: ' + fm(a.I3, 'A') + ', E2 alone: ' + fm(b.I3, 'A') + ', together ' + fm(r.I3, 'A') + '.') : no('E1 alone gives ' + fm(a.I3, 'A') + ' and E2 alone ' + fm(b.I3, 'A') + '.'); })),
+    T('t11', 'Practical', "In panel 2 choose <b>R3 in series with a diode</b>. Set <b>both</b> batteries to magnitudes of at least 5 V, so that <b>no current</b> flows in R3 at all (below 1 µA).", ld({ sup: 'dio' }), "The diode conducts only downwards. What sign of VN does it block?",
+      function () { var s = S(); if (s.sup !== 'dio') return no('Choose R3 in series with a diode.'); var k = kept(s.two, { R1: 100, R2: 200, R3: 100 }, L2); if (k) return no(k); if (Math.abs(s.two.E1) < 5 || Math.abs(s.two.E2) < 5) return no('Both batteries must be at least 5 V in magnitude.'); var r = two(s); return Math.abs(r.I3) < 1e-6 ? yes('I3 = ' + fm(r.I3, 'A') + ': the diode is reverse-biased by the junction voltage ' + fm(r.VN, 'V') + '.') : no('I3 = ' + fm(r.I3, 'A') + '. The diode lets current pass; reverse the batteries so that N is negative.'); }),
+    /* ---------- Panel 3: Thevenin and Norton ---------- */
+    T('t12', 'Practical', "In panel 3 choose the <b>Voltage divider</b>. Keep E = 12 V and the second resistor (2 kΩ). Change the first resistor so that <b>Vth = 4 V</b>, within 3 %.", ld({ net: 'div' }), "Vth = E R2 ÷ (R1 + R2). For 4 V, R1 + R2 must be three times R2.",
+      c3('div', { E: 12, Rb: 2000 }, function (r) { return near(r.Voc, 4, 0.03) ? yes('Vth = ' + fm(r.Voc, 'V') + ', Rth = ' + fm(r.Rth, 'Ω') + '.') : no('Vth is ' + fm(r.Voc, 'V') + '.'); })),
+    T('t13', 'Practical', "In panel 3 choose the <b>Voltage divider</b>. Set E, R1 and R2 so that <b>Vth = 5 V</b> and <b>Rth = 500 Ω</b>, each within 3 %.", ld({ net: 'div' }), "Rth = R1 R2 ÷ (R1 + R2) = 500 and Vth = E R2 ÷ (R1 + R2) = 5, so E Rth ÷ R1 = 5, i.e. E = R1 ÷ 100. Try R1 = R2 = 1 kΩ.",
+      function () { var s = S(); if (s.net !== 'div') return no('Choose the Voltage divider in panel 3.'); var r = M.thev('div', s.np.div, s.RL); return (near(r.Voc, 5, 0.03) && near(r.Rth, 500, 0.03)) ? yes('Vth = ' + fm(r.Voc, 'V') + ', Rth = ' + fm(r.Rth, 'Ω') + ', IN = ' + fm(Math.abs(r.Isc), 'A') + '.') : no('Vth = ' + fm(r.Voc, 'V') + ' and Rth = ' + fm(r.Rth, 'Ω') + '. Both are needed: 5 V and 500 Ω.'); }),
+    T('t14', 'Practical', "In panel 3 choose the <b>Unbalanced bridge</b>. Keep E = 10 V and the first three resistors at 100 Ω. Change the fourth resistor so that the bridge is <b>balanced</b>: |Vth| below 5 mV.", ld({ net: 'brg' }), "Balance needs R2 ÷ R1 = R4 ÷ R3.",
+      c3('brg', { E: 10, Ra: 100, Rb: 100, Rc: 100 }, function (r) { return Math.abs(r.Voc) < 5e-3 ? yes('Vth = ' + fm(r.Voc, 'V') + ': balanced. Rth is ' + fm(r.Rth, 'Ω') + '.') : no('Vth = ' + fm(r.Voc, 'V') + '.'); })),
+    T('t15', 'Practical', "In panel 3 choose the <b>Unbalanced bridge</b>. Keep E = 10 V and the first three resistors at 100 Ω. Change the fourth resistor so that |Vth| is between <b>0.15 V and 0.25 V</b>.", ld({ net: 'brg' }), "Vth = 10 [0.5 − R4 ÷ (100 + R4)]. For 0.2 V, R4 ÷ (100 + R4) must be 0.48 or 0.52.",
+      c3('brg', { E: 10, Ra: 100, Rb: 100, Rc: 100 }, function (r) { var v = Math.abs(r.Voc); return (v >= 0.15 && v <= 0.25) ? yes('Vth = ' + fm(r.Voc, 'V') + '.') : no('|Vth| = ' + fm(v, 'V') + '.'); })),
+    T('t16', 'Practical', "In panel 3 choose <b>Two batteries</b>. Keep E1 = 12 V, R1 = 100 Ω, R2 = 200 Ω. Change <b>E2</b> so that <b>Vth = 10 V</b>, within 2 %.", ld({ net: 'two' }), "Vth = (E1 R2 + E2 R1) ÷ (R1 + R2) = (2400 + 100 E2) ÷ 300.",
+      c3('two', { E: 12, Ra: 100, Rb: 200 }, function (r) { return near(r.Voc, 10, 0.02) ? yes('Vth = ' + fm(r.Voc, 'V') + ', Rth = ' + fm(r.Rth, 'Ω') + '.') : no('Vth is ' + fm(r.Voc, 'V') + '.'); })),
+    T('t17', 'Practical', "In panel 3 choose the <b>Two-stage ladder</b>. Keep E = 12 V, R1 = 100 Ω, R2 = 300 Ω, R3 = 200 Ω. Change <b>R4</b> so that <b>Vth = 5 V</b>, within 3 %.", ld({ net: 'lad' }), "From the first stage: 9 V with 75 Ω. Then Vth = 9 R4 ÷ (275 + R4).",
+      c3('lad', { E: 12, Ra: 100, Rb: 300, Rc: 200 }, function (r) { return near(r.Voc, 5, 0.03) ? yes('Vth = ' + fm(r.Voc, 'V') + ', Rth = ' + fm(r.Rth, 'Ω') + '.') : no('Vth is ' + fm(r.Voc, 'V') + '.'); })),
+    T('t18', 'Practical', "In panel 3 choose the <b>Voltage divider</b> and set it so that the Norton current is <b>20 mA</b> and Rth is <b>300 Ω</b>, each within 3 %.", ld({ net: 'div' }), "Vth = IN Rth = 6 V. With Rth = R1 R2 ÷ (R1 + R2) = 300 and Vth = E R2 ÷ (R1 + R2) = 6, E = R1 ÷ 50. Try R1 = R2 = 600 Ω.",
+      function () { var s = S(); if (s.net !== 'div') return no('Choose the Voltage divider in panel 3.'); var r = M.thev('div', s.np.div, s.RL); return (near(Math.abs(r.Isc), 0.02, 0.03) && near(r.Rth, 300, 0.03)) ? yes('IN = ' + fm(Math.abs(r.Isc), 'A') + ', Rth = ' + fm(r.Rth, 'Ω') + ', Vth = ' + fm(r.Voc, 'V') + '.') : no('IN = ' + fm(Math.abs(r.Isc), 'A') + ' and Rth = ' + fm(r.Rth, 'Ω') + '.'); }),
+    T('t19', 'Practical', "In panel 3 with the <b>Voltage divider</b> at its starting values, set <b>RL</b> so that the load receives the <b>greatest power</b> (RL within 3 % of Rth).", ld({ net: 'div' }), "The greatest power is at RL = Rth, which the page shows (667 Ω at the start).",
+      c3('div', { E: 12, Ra: 1000, Rb: 2000 }, function (r, s) { return near(s.RL, r.Rth, 0.03) ? yes('RL = ' + fm(s.RL, 'Ω') + ' = Rth = ' + fm(r.Rth, 'Ω') + ', and the load power is ' + fm(r.PL, 'W') + '.') : no('RL = ' + fm(s.RL, 'Ω') + ' but Rth = ' + fm(r.Rth, 'Ω') + '.'); })),
+    T('t20', 'Practical', "In panel 3 with the <b>Voltage divider</b> at its starting values, set <b>RL</b> so that the load voltage is <b>75 %</b> of Vth, within 2 %.", ld({ net: 'div' }), "V_L = Vth RL ÷ (Rth + RL) = 0.75 Vth, so RL = 3 Rth.",
+      c3('div', { E: 12, Ra: 1000, Rb: 2000 }, function (r, s) { return near(r.VL / r.Voc, 0.75, 0.02) ? yes('VL = ' + fm(r.VL, 'V') + ' = ' + (100 * r.VL / r.Voc).toFixed(1) + ' % of Vth with RL = ' + fm(s.RL, 'Ω') + '.') : no('VL is ' + (100 * r.VL / r.Voc).toFixed(1) + ' % of Vth.'); })),
+    T('t21', 'Practical', "In panel 3 choose <b>Two batteries</b>. Keep R1 = 100 Ω. Change <b>R2</b> so that Rth is <b>50 Ω</b>, within 3 %.", ld({ net: 'two' }), "Rth = R1 R2 ÷ (R1 + R2).",
+      c3('two', { Ra: 100 }, function (r) { return near(r.Rth, 50, 0.03) ? yes('Rth = ' + fm(r.Rth, 'Ω') + '.') : no('Rth = ' + fm(r.Rth, 'Ω') + '.'); })),
+    T('t29', 'Practical', "In panel 3 choose the <b>Two-stage ladder</b>. Keep E = 12 V, R1 = 100 Ω, R3 = 200 Ω and R4 = 600 Ω. Change <b>R2</b> so that Rth is <b>180 Ω</b>, within 3 %.", ld({ net: 'lad' }), "Rth = [(R1 ∥ R2) + R3] ∥ R4 = 180. Work back: R1 ∥ R2 + 200 = 180 × 600 ÷ 420.",
+      c3('lad', { E: 12, Ra: 100, Rc: 200, Rd: 600 }, function (r) { return near(r.Rth, 180, 0.03) ? yes('Rth = ' + fm(r.Rth, 'Ω') + '.') : no('Rth = ' + fm(r.Rth, 'Ω') + '.'); })),
+    /* ---------- Panel 4: source transformation and power ---------- */
+    T('t22', 'Practical', "In panel 4 keep Vth = 12 V and Rth = 100 Ω. Set <b>RL</b> for the <b>greatest power</b> in the load (within 2 %).", ld(), "RL = Rth.",
+      c4({ V: 12, R: 100 }, function (th) { return near(th.RL, th.R, 0.02) ? yes('RL = ' + fm(th.RL, 'Ω') + ', P = ' + fm(pw(th), 'W') + ' = Vth² ÷ (4 Rth).') : no('RL = ' + fm(th.RL, 'Ω') + '.'); })),
+    T('t23', 'Practical', "In panel 4 set Rth = 25 Ω and choose Vth and RL so that the <b>greatest</b> power the source can give is <b>1 W</b>, and the load is taking it (power within 3 % of 1 W, RL within 3 % of Rth).", ld(), "Pmax = Vth² ÷ (4 Rth) = 1 W, so Vth² = 100.",
+      function () { var th = S().th; return (near(th.R, 25, 0.03) && near(th.RL, th.R, 0.03) && near(pw(th), 1, 0.03)) ? yes('Vth = ' + fm(th.V, 'V') + ', Rth = ' + fm(th.R, 'Ω') + ', RL = ' + fm(th.RL, 'Ω') + ': P = ' + fm(pw(th), 'W') + '.') : no('Rth = ' + fm(th.R, 'Ω') + ', RL = ' + fm(th.RL, 'Ω') + ', load power ' + fm(pw(th), 'W') + '.'); }),
+    T('t24', 'Practical', "In panel 4 keep Vth = 12 V and Rth = 100 Ω. Set <b>RL</b> so that the efficiency is <b>80 %</b>, within 3 %.", ld(), "η = RL ÷ (Rth + RL) = 0.8, so RL = 4 Rth.",
+      c4({ V: 12, R: 100 }, function (th) { var e = th.RL / (th.R + th.RL); return near(e, 0.8, 0.03) ? yes('η = ' + (100 * e).toFixed(1) + ' %, load power ' + fm(pw(th), 'W') + '.') : no('η = ' + (100 * e).toFixed(1) + ' %.'); })),
+    T('t25', 'Practical', "In panel 4 keep Vth = 12 V and Rth = 100 Ω. Set <b>RL</b> so that the heat made in Rth (Thevenin form) is <b>four times</b> the power in the load, within 3 %.", ld(), "The same current flows in both, so the ratio of the powers is Rth ÷ RL = 4.",
+      c4({ V: 12, R: 100 }, function (th) { var q = th.R / th.RL; return near(q, 4, 0.03) ? yes('Heat in Rth ÷ load power = ' + q.toFixed(2) + ' with RL = ' + fm(th.RL, 'Ω') + '.') : no('The ratio is ' + q.toFixed(2) + '.'); })),
+    T('t26', 'Practical', "In panel 3 choose <b>Two batteries</b>. In panel 4 press the button that takes Vth and Rth from panel 3, then set <b>RL</b> in panel 4 for maximum power (within 3 % of Rth).", ld({ net: 'two' }), "The button should give about 11 V and 66.7 Ω.",
+      function () { var s = S(); if (s.net !== 'two') return no('Choose Two batteries in panel 3.'); var r = M.thev('two', s.np.two, s.RL); if (!near(s.th.V, Math.abs(r.Voc), 0.01) || !near(s.th.R, r.Rth, 0.01)) return no('Panel 4 has Vth = ' + fm(s.th.V, 'V') + ' and Rth = ' + fm(s.th.R, 'Ω') + '. Press the button to take them from panel 3 (' + fm(Math.abs(r.Voc), 'V') + ', ' + fm(r.Rth, 'Ω') + ').'); return near(s.th.RL, s.th.R, 0.03) ? yes('Vth = ' + fm(s.th.V, 'V') + ', Rth = ' + fm(s.th.R, 'Ω') + ', RL = ' + fm(s.th.RL, 'Ω') + ': the load takes ' + fm(pw(s.th), 'W') + ', the most possible.') : no('RL = ' + fm(s.th.RL, 'Ω') + ' but Rth = ' + fm(s.th.R, 'Ω') + '.'); }),
+    T('t27', 'Practical', "In panel 4 keep Rth = 100 Ω. Set Vth and RL so that the load takes <b>0.5 W</b> (within 5 %) at an efficiency of <b>75 %</b> (within 3 %).", ld(), "η = 75 % means RL = 3 Rth = 300 Ω. Then P = Vth² × 300 ÷ 160 000 = 0.5.",
+      c4({ R: 100 }, function (th) { var e = th.RL / (th.R + th.RL); return (near(pw(th), 0.5, 0.05) && near(e, 0.75, 0.03)) ? yes('P = ' + fm(pw(th), 'W') + ' at η = ' + (100 * e).toFixed(1) + ' %.') : no('P = ' + fm(pw(th), 'W') + ', η = ' + (100 * e).toFixed(1) + ' %.'); })),
+    T('t28', 'Practical', "In panel 4 keep Vth = 12 V and RL = 50 Ω (change the load back if you move it). Change <b>Rth</b> so that the load power is at least <b>2.5 W</b>.", ld({ th: { RL: 50 } }), "Here the load is fixed and the source resistance is the one to vary: P = Vth² RL ÷ (Rth + RL)² is bigger when Rth is smaller.",
+      c4({ V: 12, RL: 50 }, function (th) { return pw(th) >= 2.5 ? yes('Rth = ' + fm(th.R, 'Ω') + ' gives ' + fm(pw(th), 'W') + ' in the load. (The matching rule does not apply when the load is fixed.)') : no('The load power is only ' + fm(pw(th), 'W') + '; Rth = ' + fm(th.R, 'Ω') + ' is too large.'); }))
+  ];
+  window.LAP = window.LAP.concat(P);
+})();
+
+</script>
+<script>
+(function () {
+  'use strict';
+  var A = window.Atlas;
+  A.top('la1', [['simulate', 'Simulate'], ['theory', 'Theory'], ['formulae', 'Formulae'], ['practice', 'Practice']]);
+  A.quiz(document.getElementById('quiz'), { module: 'la1', problems: window.LAP });
+})();
+</script>
+</body></html>

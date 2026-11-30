@@ -1,0 +1,1303 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ray optics</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="atlas.css">
+<style>
+.top { margin: 22px 0 18px; }
+.kicker { margin: 0 0 4px; font: 600 12px/1.4 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--disc); }
+h1 { margin: 0; font-family: var(--font-display); font-stretch: 85%; font-weight: 700; font-size: clamp(30px, 4.6vw, 46px); line-height: 1.05; letter-spacing: -0.01em; text-wrap: balance; }
+.lede { margin: 8px 0 0; max-width: 66ch; color: var(--ink-2); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 980px) {
+  .layout { grid-template-columns: 330px minmax(0, 1fr); align-items: start; }
+  .controls { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto; }
+}
+.stack { display: grid; gap: 16px; min-width: 0; }
+.duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.duo > * { min-width: 0; }
+.field { display: grid; gap: 6px; margin-bottom: 18px; }
+.field > label, .field > .lab { font-weight: 500; font-size: 14px; }
+.field .seg { width: 100%; }
+.field .seg button { flex: 1 1 0; }
+.hint { font-size: 12.5px; color: var(--ink-2); margin: 0; }
+select { width: 100%; font: 500 14px/1.3 var(--font-body); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.vrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; }
+.num { display: inline-flex; align-items: baseline; gap: 6px; }
+.num input { width: 70px; text-align: right; font: 500 14px/1.2 var(--font-mono); padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.slider { -webkit-appearance: none; appearance: none; grid-column: 1 / -1; width: 100%; height: 26px; background: transparent; margin: 0; cursor: pointer; display: block; }
+.slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; border-radius: 4px; }
+.vpre { display: flex; flex-wrap: wrap; gap: 6px; }
+.pb { flex: 1 1 52px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 4px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px/1.2 var(--font-body); }
+.pb small { font: 500 11px var(--font-mono); color: var(--ink-2); }
+.pb[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pb:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.togs { display: flex; flex-wrap: wrap; gap: 6px; }
+.togs .btn { flex: 1 1 130px; }
+.playrow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; }
+
+.stage { background: radial-gradient(ellipse 70% 95% at 50% 42%, #1c2d38 0, #070C10 100%); border-radius: 10px; border: 1px solid #1c2a33; overflow: hidden; }
+.stage svg, .plot svg { display: block; }
+.stage text, .plot text { font-family: var(--font-mono); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0 0 10px; }
+.chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; font: 500 12.5px/1.6 var(--font-mono); background: var(--panel-2); white-space: nowrap; }
+.chip b { font-weight: 600; color: var(--disc); }
+.kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 0 24px; margin: 10px 0 0; }
+.kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.kv dt { color: var(--ink-2); }
+.kv dd { margin: 0; font: 500 14px var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.sub-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 10px; }
+.sub-tools .field { margin: 0; flex: 1 1 200px; }
+.sub-tools .field.sm { flex: 0 1 120px; }
+.exp { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.exp li { padding-top: 14px; border-top: 1px solid var(--line); }
+.exp li:first-child { padding-top: 0; border-top: 0; }
+.exp p { margin: 0 0 4px; }
+.tablewrap table { min-width: 520px; }
+.tablewrap table.fsheet { min-width: 0; }
+tr.pick td { cursor: default; }
+tr.hl td { background: var(--accent-soft); }
+.theory .eq { overflow-x: auto; }
+.theory h3 small { font: 400 13px var(--font-body); color: var(--ink-2); }
+.warn { color: var(--vr); }
+.trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; }
+.trio > * { min-width: 0; }
+.cv { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: pan-y; }
+.cvwrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.cvwrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; font-size: 13px; color: var(--ink-2); align-items: center; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.legend .wheel { width: 90px; height: 12px; border-radius: 6px; display: inline-block; vertical-align: -2px; margin: 0 6px; background: linear-gradient(90deg, hsl(0,80%,60%), hsl(60,80%,55%), hsl(120,70%,50%), hsl(180,75%,50%), hsl(240,80%,65%), hsl(300,75%,60%), hsl(360,80%,60%)); }
+.eqline { margin: 12px 0 0; padding: 10px 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; font: 500 14px/1.6 var(--font-mono); text-align: center; overflow-x: auto; }
+.eqline b { color: var(--disc); }
+.mini { font-size: 12.5px; color: var(--ink-2); margin: 6px 0 0; text-align: center; }
+.mseg { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; width: 100%; }
+.mseg button { flex: 1 1 34px; font: 500 12px/1.2 var(--font-body); padding: 8px 4px; min-height: 36px; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; margin: 0 -1px -1px 0; }
+.mseg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.mseg button:focus-visible { outline: 2px solid var(--disc); outline-offset: -2px; }
+.tabrow { margin-bottom: 12px; }
+.trans td, .trans th { white-space: nowrap; }
+@media (max-width: 640px) { .fsheet td:last-child { white-space: normal; overflow-wrap: anywhere; } .fsheet td:first-child { width: 38%; } }
+
+.scene { width: 100%; display: block; border-radius: 10px; touch-action: pan-y; cursor: grab; }
+.scenewrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.scenewrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.ebar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); margin: 10px 0 4px; font: 600 12px/26px var(--font-mono); color: #07121a; }
+.ebar > div { white-space: nowrap; overflow: hidden; text-align: center; transition: none; }
+.lisgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start; }
+.lisgrid > * { min-width: 0; }
+.pillrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.pillrow .btn { padding: 6px 10px; min-height: 34px; font-size: 12.5px; }
+.state { margin: 6px 0 0; padding: 6px 10px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--line); font-size: 13px; }
+.medgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.medgrid .pb { flex: none; min-height: 52px; }
+.medgrid .pb[disabled] { opacity: 0.4; cursor: not-allowed; }
+.seg button[disabled] { opacity: 0.4; cursor: not-allowed; }
+.explain { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid var(--disc); background: var(--panel-2); border-radius: 0 8px 8px 0; font-size: 14px; }
+.sptab tr.sel td { background: var(--accent-soft); font-weight: 600; }
+.sptab { min-width: 640px; }
+.sptab td, .sptab th { text-align: left; vertical-align: top; }
+.sptab td:nth-child(3) { font-family: var(--font-mono); white-space: nowrap; }
+.sptab td:nth-child(1) { white-space: nowrap; }
+.sptab td:nth-child(2), .sptab td:nth-child(4) { white-space: normal; }
+
+.chk { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); color: var(--ink); }
+.phbox { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; margin: 0 0 10px; font: 500 13px/1.3 var(--font-mono); }
+.phbox > div { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); }
+.phbox > span { align-self: center; color: var(--ink-2); font-weight: 600; }
+.phbox b { display: block; font-size: 15px; }
+.phbox small { display: block; font: 500 11px var(--font-body); color: var(--ink-2); }
+.pb1 { border-left: 4px solid #FFB347 !important; } .pb2 { border-left: 4px solid #4FD1E0 !important; } .pb3 { border-left: 4px solid #FF86B4 !important; } .pb4 { border-left: 4px solid var(--disc) !important; }
+.phgrid { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 700px) { .phgrid { grid-template-columns: minmax(0, 1fr); } }
+.d3 { touch-action: pan-y; cursor: grab; }
+.togs .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pre { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.pre .btn { padding: 5px 10px; min-height: 32px; font-size: 12.5px; }
+
+.wsel { display: flex; flex-wrap: wrap; gap: 6px; }
+.wsel button { flex: 1 1 60px; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px var(--font-body); }
+.wsel button i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.wsel button.off i { opacity: 0.25; }
+.wsel button.off { color: var(--ink-2); font-weight: 500; }
+.wsel button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.wsel button:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.swrow { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.swrow input { width: 18px; height: 18px; accent-color: var(--disc); }
+.wlist { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font: 500 13px/1.5 var(--font-mono); }
+.wlist li { display: flex; gap: 8px; align-items: baseline; }
+.wlist i { flex: none; width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.wlist li.off { opacity: 0.4; }
+.cohgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px 18px; margin: 12px 0 0; }
+.cohgrid .field { margin: 0; }
+.bar2 { display: grid; gap: 6px; margin: 12px 0 0; font: 500 12.5px var(--font-mono); }
+.bar2 > div { display: grid; grid-template-columns: 150px minmax(0, 1fr) 70px; gap: 8px; align-items: center; }
+.bar2 .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.bar2 .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.bar2 .tr u { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ink); }
+@media (max-width: 520px) { .bar2 > div { grid-template-columns: 110px minmax(0, 1fr) 56px; } }
+
+details.grp { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 10px; }
+details.grp > summary { cursor: pointer; font: 600 12px var(--font-display); font-stretch: 90%; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); list-style: none; display: flex; justify-content: space-between; padding: 4px 0 10px; }
+details.grp > summary::after { content: '+'; font-weight: 700; }
+details.grp[open] > summary::after { content: '−'; }
+details.grp > summary::-webkit-details-marker { display: none; }
+.swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1px solid #0003; }
+.vb { display: grid; gap: 8px; margin: 6px 0 0; font: 500 13px var(--font-mono); }
+.vb > div { display: grid; grid-template-columns: 190px minmax(0, 1fr) 62px; gap: 8px; align-items: center; }
+.vb .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.vb .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.vb > div.tot { padding-top: 8px; border-top: 1px solid var(--line); font-weight: 600; }
+@media (max-width: 560px) { .vb > div { grid-template-columns: 120px minmax(0, 1fr) 54px; font-size: 12px; } }
+.mdl { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 0 0 10px; }
+.mdl .field { margin: 0; flex: 1 1 220px; }
+.phgrid.pg2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 700px) { .phgrid.pg2 { grid-template-columns: minmax(0, 1fr); } }
+
+.stages { margin: 0 0 16px; }
+.dsteps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.dstep { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: start; }
+.dn { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--disc); color: #fff; font: 700 13px var(--font-body); margin-top: 2px; }
+.dstep p { margin: 0 0 4px; }
+.dstep .eqline { text-align: left; margin: 6px 0 0; font-size: 13.5px; }
+.live { color: var(--disc); font-weight: 600; }
+.ok { color: var(--ok); font-weight: 600; }
+.predict { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.predict input { width: 110px; font: 500 14px/1.2 var(--font-mono); padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.sgn { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 8px 0 0; font-size: 13px; color: var(--ink-2); }
+.sgn b { color: var(--ink); }
+
+.brow { display: grid; grid-template-columns: 22px 1fr; gap: 6px 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.brow:first-child { border-top: 0; }
+.dotb { width: 18px; height: 18px; border-radius: 50%; display: inline-block; box-shadow: 0 0 8px currentColor; }
+.brow .num { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.brow .num input[type=text] { width: 86px; }
+.brow .rm { margin-left: auto; min-width: 32px; padding: 2px 8px; }
+.brow .slider { grid-column: 1 / -1; }
+.cvwrap canvas { touch-action: none; cursor: grab; }
+table.mini { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.mini th, table.mini td { padding: 6px 8px; border-top: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.mini th:first-child, table.mini td:first-child { text-align: left; }
+table.mini th { font: 600 11.5px var(--font-body); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); border-top: 0; }
+table.mini.lc th { text-transform: none; letter-spacing: 0; font-size: 12px; }
+table.mini td.mono { font-family: var(--font-mono); }
+.tw { overflow-x: auto; }
+.subh { margin: 14px 0 6px; font: 600 12px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.subh:first-child { margin-top: 0; }
+.gtools { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 10px; }
+.gtools .mseg { width: auto; flex: 1 1 260px; }
+.gtools select { width: auto; min-width: 110px; }
+.tmrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin: 6px 0 0; font-size: 14px; }
+.tmrow input { width: 80px; font: 500 14px var(--font-mono); padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.pre { margin: 0 0 14px; }
+@media (max-width: 560px) { table.mini { font-size: 11.5px; } table.mini th, table.mini td { padding: 5px 4px; white-space: normal; } }
+
+.cs { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line); padding: 0; cursor: pointer; position: relative; box-shadow: inset 0 -4px 6px rgba(0,0,0,.28), inset 0 3px 4px rgba(255,255,255,.35); }
+.cs[aria-pressed="true"] { border-color: var(--ink); outline: 2px solid var(--disc); outline-offset: 1px; }
+.cs:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.cs.nonec { background: repeating-linear-gradient(45deg, transparent 0 4px, var(--line) 4px 5px); box-shadow: none; }
+.bandrow { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 6px 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.bandrow:first-child { border-top: 0; }
+.bandrow > b { font-size: 13px; font-weight: 600; }
+.bandrow > b small { display: block; font: 500 11.5px var(--font-mono); color: var(--ink-2); }
+.swlist { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 560px) { .bandrow { grid-template-columns: minmax(0, 1fr); } }
+.inrow { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; margin: 0 0 12px; }
+.inrow .field { margin: 0; flex: 1 1 150px; }
+.inrow input[type=text] { width: 100%; font: 500 15px/1.2 var(--font-mono); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.bigval { font: 700 clamp(26px, 5vw, 38px)/1.1 var(--font-display); font-stretch: 85%; letter-spacing: -0.01em; }
+.bigval small { font: 500 clamp(14px, 2.4vw, 18px) var(--font-mono); color: var(--ink-2); margin-left: 8px; }
+.resrow { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: baseline; margin: 12px 0 4px; }
+.good { color: var(--ok); font-weight: 600; } .bad { color: var(--vr); font-weight: 600; }
+.stage svg text { font-family: var(--font-mono); }
+.stage > svg { max-width: 900px; margin: 0 auto; }
+.stage .key { color: #c6d6dd; }
+.explain:empty { display: none; }
+.kv.txt { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+.kv.txt > div { flex-direction: column; align-items: flex-start; gap: 2px; }
+.kv.txt dd { text-align: left; font: 400 14px/1.4 var(--font-body); }
+#btab th:nth-child(2), #btab td:nth-child(2), #btab th:nth-child(3), #btab td:nth-child(3) { text-align: left; }
+.key { margin: 10px 14px 12px; padding-left: 22px; font-size: 13.5px; color: var(--ink-2); } .key li { margin: 2px 0; } .key li::marker { color: var(--disc); font-weight: 700; }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); }
+
+.ctls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 10px 22px; margin: 0 0 10px; }
+.three { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 10px; margin: 10px 0; }
+.three > div { padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }
+.three small { display: block; font: 600 11px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.three b { display: block; font: 600 17px var(--font-display); font-stretch: 90%; margin-top: 2px; }
+.three i { display: block; font-style: normal; font-size: 12.5px; color: var(--ink-2); margin-top: 2px; }
+.sky { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: manipulation; }
+.tgl { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.cvwrap.scrollx { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.stage + .stage { margin-top: 10px; }
+.scrollnote { display: none; margin: 6px 0 0; }
+.tw { overflow-x: auto; }
+@media (max-width: 760px) {
+  #cv1, #cv2, #cv3, #cv4, #cv5, #cv6 { width: 760px; max-width: none; }
+  .scrollnote { display: block; }
+}
+.insp { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
+.insp .irow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.insp .ilab { font: 600 13px var(--font-body); color: var(--ink); min-width: 160px; }
+.insp .ifld { display: inline-flex; align-items: center; gap: 6px; font: 500 12.5px var(--font-body); color: var(--ink-2); }
+.insp .ifld input[type=text] { font: 500 13px var(--font-mono, monospace); padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.insp input.slider { flex: 1 1 160px; max-width: 300px; }
+.insp .btn:disabled { opacity: 0.45; cursor: default; }
+.insp { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
+.insp .irow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.insp .ilab { font: 600 13px var(--font-body); color: var(--ink); min-width: 160px; }
+.insp .ifld { display: inline-flex; align-items: center; gap: 6px; font: 500 12.5px var(--font-body); color: var(--ink-2); }
+.insp .ifld input[type=text] { font: 500 13px var(--font-mono, monospace); padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.insp input.slider { flex: 1 1 160px; max-width: 300px; }
+.insp .btn:disabled { opacity: 0.45; cursor: default; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="simulate" class="at-sec" style="margin-top:0">
+  <header class="top">
+    <p class="kicker">Classical Physics · Optics</p>
+    <h1>Ray optics</h1>
+    <p class="lede">Light travelling in straight lines, turned by mirrors, by boundaries between media, by prisms and by lenses. Each panel traces the rays and finds the image or the deviation with the formulae of the Theory section, so you can watch the formula and the drawing agree. The practice problems ask you to calculate, and to set the panels to match a description.</p>
+  </header>
+
+  <div class="stack" style="margin-top:16px">
+
+    <section class="panel" aria-labelledby="h-1">
+      <div class="ph"><h2 id="h-1" class="eyebrow">1 · Plane mirrors</h2></div>
+      <div class="gtools"><div class="mseg" id="k1m" role="group" aria-label="What to show" style="flex:1 1 420px"></div></div>
+      <div class="ctls" id="k1sl"></div>
+      <div class="three" id="k1big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv1" aria-label="The law of reflection, a mirror that turns, and the images made by two mirrors"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv1"></dl>
+      <p class="explain">A plane mirror sends a ray back so that the <b>angle of reflection equals the angle of incidence</b>, both measured from the normal, which is the line at right angles to the mirror; the two rays and the normal lie in one plane. Choose <b>Turning the mirror</b>: if the mirror turns by θ while the incident ray stays fixed, the reflected ray turns by <b>2θ</b>. Choose <b>Two mirrors</b> and every reflection makes an image that can be reflected again. The page finds the images by following the reflections: for a mirror angle α with 360° ÷ α a whole number, the number of images is <b>360° ÷ α − 1</b>, except that if 360° ÷ α is odd and the object is off the bisector of the mirrors there is one more. A single plane mirror (α = 180°) gives one image. <b>The angles in the pictures are my choice.</b></p>
+    </section>
+    <section class="panel" aria-labelledby="h-2">
+      <div class="ph"><h2 id="h-2" class="eyebrow">2 · Spherical mirrors</h2></div>
+      <div class="gtools"><div class="mseg" id="k2m" role="group" aria-label="Mirror" style="flex:1 1 420px"></div></div>
+      <div class="ctls" id="k2sl"></div>
+      <div class="three" id="k2big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv2" aria-label="The three principal rays from the top of the object, the image and the mirror equation"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv2"></dl>
+      <p class="explain">A concave mirror curves inwards and brings parallel rays to a <b>focus</b> F at half the radius of curvature, f = R ÷ 2. A convex mirror spreads them out as if from a focus behind it. With distances measured from the pole P and the incident light travelling from left to right, the <b>mirror equation</b> is <b>1 ÷ v + 1 ÷ u = 1 ÷ f</b> and the magnification is <b>m = −v ÷ u</b>; for a concave mirror f is negative. Three rays locate the image: the ray <b>parallel to the axis</b> goes through F (yellow), the ray <b>aimed at F</b> comes back parallel (blue) and the ray <b>aimed at P</b> is reflected at the same angle on the other side of the axis (red). Move the object inside F and the image of a concave mirror becomes virtual, behind the mirror, erect and magnified; a convex mirror always gives a virtual, erect, diminished image. The rays are drawn as if they all meet the mirror at its pole plane, as in textbooks, and the heights are exaggerated; <b>the object height and the mirror depth in the drawing are my choice</b>.</p>
+    </section>
+    <section class="panel" aria-labelledby="h-3">
+      <div class="ph"><h2 id="h-3" class="eyebrow">3 · Refraction: Snell’s law, apparent depth, a glass slab</h2></div>
+      <div class="gtools"><div class="mseg" id="k3m" role="group" aria-label="What to show" style="flex:1 1 420px"></div></div>
+      <div class="ctls" id="k3sl"></div>
+      <div class="three" id="k3big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv3" aria-label="A ray crossing a flat boundary between two media, an object under the surface, and a ray through a glass slab"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv3"></dl>
+      <p class="explain">Light changes speed when it enters another medium, so a ray bends at the boundary: <b>Snell’s law</b>, n₁ sin θ₁ = n₂ sin θ₂, where n = c ÷ v is the <b>refractive index</b>. Going into a denser medium the ray bends towards the normal. Going into a rarer one it bends away, and beyond the <b>critical angle</b> θc = sin⁻¹ (n₂ ÷ n₁) there is no refracted ray: all the light is reflected, which is <b>total internal reflection</b>. Under <b>Apparent depth</b>, an object in a medium of index n seen from above looks nearer the surface: the depth is d ÷ n for rays near the vertical; for rays at a wider angle the dashed lines meet at a different depth, which is why the picture of a pond bottom is blurred at the edges. A ray crossing a <b>glass slab</b> comes out parallel to its first direction but shifted sideways by t sin (i − r) ÷ cos r. The page shows the ray in each case with the angles measured. <b>The indices and sizes you can set are my choice.</b></p>
+    </section>
+    <section class="panel" aria-labelledby="h-4">
+      <div class="ph"><h2 id="h-4" class="eyebrow">4 · The prism and dispersion</h2></div>
+      <div class="gtools"><div class="mseg" id="k4m" role="group" aria-label="Light" style="flex:1 1 420px"></div></div>
+      <div class="gtools"><div class="mseg" id="k4g" role="group" aria-label="Glass" style="flex:1 1 420px"></div></div>
+      <div class="ctls" id="k4sl"></div>
+      <div class="three" id="k4big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv4" aria-label="A ray through a prism with the deviation graph, and white light spread into a spectrum"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv4"></dl>
+      <p class="explain">A ray is bent at both faces of a prism of angle A and ends up turned towards the base by the <b>angle of deviation</b> δ = i + e − A, where i and e are the angles of incidence and emergence. The deviation is smallest when the ray goes symmetrically through the prism (parallel to the base inside), at <b>minimum deviation</b>; then <b>n = sin ((A + δm) ÷ 2) ÷ sin (A ÷ 2)</b>. If the ray strikes the second face at more than the critical angle it cannot get out. The refractive index of glass is larger for shorter wavelengths, so in <b>White light</b> each colour is bent by a different amount and the beam is spread into a spectrum, with violet turned most. The page uses the fitted formula n = B + C ÷ λ², with B = 1.5046 and C = 0.0042 μm² for a crown glass and B = 1.6030 and C = 0.0100 μm² for a dense flint glass; <b>these two sets of numbers are chosen to look like a typical crown glass and flint glass, and are given from memory, not taken from a catalogue</b>.</p>
+    </section>
+    <section class="panel" aria-labelledby="h-5">
+      <div class="ph"><h2 id="h-5" class="eyebrow">5 · Thin lenses and the lens-maker’s formula</h2></div>
+      <div class="gtools"><div class="mseg" id="k5m" role="group" aria-label="Lens" style="flex:1 1 420px"></div></div>
+      <div class="ctls" id="k5sl"></div>
+      <div class="three" id="k5big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv5" aria-label="The three principal rays through a lens, the image and the lens equation"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv5"></dl>
+      <p class="explain">A convex (converging) lens brings parallel rays to its focus; a concave (diverging) lens spreads them out as if from a focus on the near side. With distances measured from the centre of the lens and light travelling from left to right, the <b>thin-lens equation</b> is <b>1 ÷ v − 1 ÷ u = 1 ÷ f</b> and the magnification is <b>m = v ÷ u</b>. Three rays locate the image: parallel to the axis then through F (yellow), through the centre of the lens undeviated (blue), and through the near focus then parallel (red). With the object beyond F a convex lens gives a real, inverted image on the far side; inside F it gives a virtual, erect, magnified one, which is how a magnifying glass works. A concave lens always gives a virtual, erect, diminished image. In <b>Lens-maker’s formula</b> the focal length follows from the glass and the two surfaces: <b>1 ÷ f = (n − 1)(1 ÷ R₁ − 1 ÷ R₂)</b>, with R positive if the centre of curvature is on the far side. The power 1 ÷ f in metres is in dioptres. <b>The radii you can set, and the heights drawn, are my choice.</b></p>
+    </section>
+    <section class="panel" aria-labelledby="h-6">
+      <div class="ph"><h2 id="h-6" class="eyebrow">6 · Lens systems: two lenses, the telescope, the microscope</h2></div>
+      <div class="gtools"><div class="mseg" id="k6m" role="group" aria-label="System" style="flex:1 1 420px"></div></div>
+      <div class="ctls" id="k6sl"></div>
+      <div class="three" id="k6big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv6" aria-label="Two lenses in a row, an astronomical telescope with its parallel rays, and a compound microscope"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv6"></dl>
+      <p class="explain">For two lenses, the image made by the first lens is the object for the second, and the total magnification is the product m₁ m₂; if the first image falls beyond the second lens it is a <b>virtual object</b> for it, and the same equation works. Two thin lenses a distance d apart act like one lens of focal length f with 1 ÷ f = 1 ÷ f₁ + 1 ÷ f₂ − d ÷ (f₁ f₂); in contact the powers simply add. In an <b>astronomical telescope</b> a long-focus objective makes a small image of a distant object at its focus and the eyepiece, a short-focus lens, views it; in <b>normal adjustment</b> the lenses are fo + fe apart, the final rays are parallel and the angular magnification is <b>−fo ÷ fe</b>. In a <b>compound microscope</b> a short-focus objective makes a magnified, real image of the object and the eyepiece acts as a magnifier on it; the angular magnification is <b>M = |m| D ÷ |v|</b>, where D is the least distance of distinct vision, taken here as 25 cm. <b>The focal lengths, the separation and the 25 cm are my choice, and the sizes in the microscope picture are not to scale.</b></p>
+    </section>
+
+  </div>
+</section>
+
+
+<section id="theory" class="at-sec">
+  <div class="at-sec-h"><h2>Theory</h2><span>Reflection, mirrors, refraction, the prism, thin lenses, the telescope and the microscope</span></div>
+  <div class="panel theory"><div class="col">
+    <div class="callout" style="margin-top:0"><b>How to read this section.</b> It goes with the six panels above. <b>Sources.</b> The laws of reflection and refraction, the mirror and lens equations, the prism formulae and the telescope and microscope formulae are standard results of geometrical (ray) optics; the equations as coded and all the numbers in the practice problems were worked out for this atlas. <b>The values in the panels are my choice</b> (the focal lengths, the indices, the angles, the object heights and the 25 cm of the microscope), and the two sets of constants for the glasses are <b>chosen to look like</b> a crown and a flint glass and are given <b>from memory</b>. The names and dates in the Credits are also from memory. Ray optics is the limit of very small wavelength: it has no diffraction and no interference, and the lenses are thin and the rays near the axis.</div>
+
+    <h3>1. Rays and the law of reflection (panel 1)</h3>
+    <p>A <b>ray</b> is the path along which light energy travels; in a uniform medium it is a straight line. When it meets a smooth surface it is reflected, and the <b>law of reflection</b> says: the reflected ray lies in the plane of the incident ray and the normal, and the <b>angle of reflection equals the angle of incidence</b>, both measured from the normal (the line at right angles to the surface), not from the surface. The image in a plane mirror is as far behind the mirror as the object is in front, is the same size, erect, <b>virtual</b> (the rays only seem to come from it) and laterally inverted. <b>Turning the mirror.</b> If the mirror turns through θ while the incident ray stays fixed, the normal turns through θ, so the angle of incidence changes by θ, and the reflected ray is turned through <b>2θ</b>. This is why a small turn of a mirror on a galvanometer moves a spot of light twice as far, and a mirror 1° off makes the spot move by 2°. <b>Two mirrors at an angle α.</b> Each image in one mirror is an object for the other. When 360° ÷ α is a whole number m, the images and the object fall on a circle round the edge where the mirrors meet, and the number of images is <b>m − 1</b>: α = 90° gives 3, 60° gives 5, 45° gives 7, and the parallel-like limit α → 0 gives very many. When m is odd and the object is not on the bisector of the mirrors there is one image more, m, because the two images that would coincide behind the mirrors separate (the page follows the reflections and counts them, so you can see this). When α = 180° the two mirrors are one mirror and there is 1 image. The formula m − 1 is the standard textbook statement; for a value of 360° ÷ α that is not a whole number the count depends on the position of the object, and the panel only lets you choose angles for which it is whole.</p>
+
+    <h3>2. Spherical mirrors (panel 2)</h3>
+    <p>A spherical mirror has a centre of curvature C at a distance R (the radius) from its pole P, the middle of the mirror. For rays near the axis, parallel rays meet at (or seem to come from) the <b>principal focus</b> F, halfway between P and C: <b>f = R ÷ 2</b>. <b>Sign convention used here (Cartesian).</b> Distances are measured from the pole; those in the direction of the incident light are positive, so for a mirror with the object on the left, u is negative. For a concave mirror F is on the left, so f is negative; for a convex mirror f is positive. The <b>mirror equation</b> is <b>1 ÷ v + 1 ÷ u = 1 ÷ f</b>, and the <b>magnification</b> is <b>m = −v ÷ u</b> (positive for an erect image). <b>Principal rays.</b> A ray parallel to the axis is reflected through F; a ray aimed at F returns parallel to the axis; a ray aimed at P is reflected at equal angles on the other side of the axis. Any two meet at the image, and the panel shows that the meeting point is at the v of the equation. <i>Example.</i> Concave mirror, |f| = 15 cm. With the object 30 cm away (at C), 1 ÷ v = −1 ÷ 15 + 1 ÷ 30 = −1 ÷ 30, so v = −30 cm (in front of the mirror, a real image) and m = −(−30) ÷ (−30) = −1: the same size, inverted. With the object 10 cm away, 1 ÷ v = −1 ÷ 15 + 1 ÷ 10 = 1 ÷ 30, so v = +30 cm (behind the mirror, virtual) and m = −30 ÷ (−10) = +3: erect and three times as big, as in a shaving mirror. <b>A convex mirror</b> always gives a virtual, erect, diminished image between P and F, which is why it is used as a rear-view mirror: it covers a wide field. <b>Why the focus is at R ÷ 2.</b> A ray parallel to the axis at a small height h meets the mirror where the radius makes the angle h ÷ R with the axis; the reflected ray makes twice that angle, so it crosses the axis at a distance close to R ÷ 2 from the pole. For rays far from the axis this fails (spherical aberration), and the panel does not show it.</p>
+
+    <h3>3. Refraction (panel 3)</h3>
+    <p>Light travels more slowly in a medium; the <b>refractive index</b> is n = c ÷ v (the speed in vacuum divided by the speed in the medium), so n ≥ 1. At a boundary the ray changes direction: <b>Snell’s law</b>, <b>n₁ sin θ₁ = n₂ sin θ₂</b>, with the angles measured from the normal. Into a denser medium (n₂ > n₁) the ray bends towards the normal. <b>Total internal reflection.</b> Going into a rarer medium the refracted ray bends away from the normal; sin θ₂ = (n₁ ÷ n₂) sin θ₁ reaches 1 when θ₁ is the <b>critical angle</b>, <b>θc = sin⁻¹ (n₂ ÷ n₁)</b>. Beyond it there is no refracted ray and all the light is reflected. For glass of n = 1.5 into air, θc = 41.8°; for water (n = 1.33) it is 48.8°; for diamond (n = 2.42, from memory) about 24°. The conditions are n₁ > n₂ and θ₁ > θc; there is none going into a denser medium. <b>Apparent depth.</b> A ray from an object at depth d in a medium of index n leaves the surface and bends away from the normal, and the rays seem to come from a point nearer the surface. For rays near the vertical, <b>apparent depth = d ÷ n</b>: a coin 20 cm deep in water (n = 1.33) seems 15 cm deep. For wider angles the apparent depth is d tan i ÷ tan r, which is different for each ray, so the image is blurred; the panel shows this. <b>The glass slab.</b> A ray through a parallel-sided slab of thickness t emerges parallel to its original direction but shifted sideways by <b>t sin (i − r) ÷ cos r</b>, where sin i = n sin r. For i = 50°, n = 1.5 and t = 6 cm: sin r = 0.766 ÷ 1.5 = 0.5107, r = 30.7°, and the shift is 6 sin 19.3° ÷ cos 30.7° = 2.30 cm. At normal incidence the shift is zero. <b>Check.</b> The panel traces the rays by the vector form of Snell’s law and the numbers shown are from the formulae; the test of the page compares the two.</p>
+
+    <h3>4. The prism and dispersion (panel 4)</h3>
+    <p>A ray enters one face of a prism of angle A at an angle of incidence i, is refracted to r₁ inside, meets the other face at r₂ = A − r₁, and leaves at the angle e with n sin r₂ = sin e. The <b>deviation</b> (the angle between the first and last directions of the ray, towards the base) is <b>δ = i + e − A</b>. A plot of δ against i has a minimum, <b>the angle of minimum deviation δm</b>, when the ray goes symmetrically (i = e, r₁ = r₂ = A ÷ 2), parallel to the base inside. Then i = (A + δm) ÷ 2 and Snell’s law at the first face gives <b>n = sin ((A + δm) ÷ 2) ÷ sin (A ÷ 2)</b>. This is the standard way to find the index of a prism in the laboratory. <i>Example.</i> A = 60° and n = 1.5: sin ((60° + δm) ÷ 2) = 1.5 sin 30° = 0.75, so (60° + δm) ÷ 2 = 48.6° and δm = 37.2°. For a thin prism (small A) with rays near the normal, δ ≈ (n − 1) A. <b>Limits.</b> If n sin r₂ > 1 the ray cannot leave the second face (it is totally reflected), which happens for large A or for a small angle of incidence. For A = 60° and n = 1.5, with the ray coming in from the other side of the normal, there is a smallest angle of incidence for which the ray gets out (about 27.9°). <b>Dispersion.</b> The index depends on the wavelength; for glass it is larger for blue than for red. The panel uses the form <b>n = B + C ÷ λ²</b> (Cauchy’s formula, with λ in micrometres), which fits transparent materials well in the visible range. With B = 1.5046 and C = 0.0042 for the crown glass of the panel, n = 1.513 for red light at 700 nm, 1.517 at 589 nm and 1.531 for violet at 400 nm; with B = 1.6030 and C = 0.0100 for the dense flint, the same three wavelengths give n = 1.623, 1.632 and 1.666. <b>These constants are my choice</b>, picked to look like typical glasses and given from memory, not taken from a catalogue. White light, which is a mixture of colours, is spread into a spectrum, violet being turned most and red least; the flint spreads it more than the crown. The colours in the picture are an approximation of each wavelength.</p>
+
+    <h3>5. Thin lenses and the lens-maker’s formula (panel 5)</h3>
+    <p>A thin lens has two spherical surfaces and a thickness small compared with the radii. With distances measured from its centre and the light travelling from left to right, the <b>thin-lens equation</b> is <b>1 ÷ v − 1 ÷ u = 1 ÷ f</b>, and the magnification is <b>m = v ÷ u</b> (positive for an erect image). A convex lens has f &gt; 0 and a concave lens f &lt; 0. <b>Principal rays.</b> A ray parallel to the axis is refracted through the far focus (or seems to come from the near focus, for a concave lens); a ray through the centre passes straight on; a ray through the near focus comes out parallel. <i>Example.</i> A convex lens with f = 15 cm and an object at u = −30 cm: 1 ÷ v = 1 ÷ 15 − 1 ÷ 30 = 1 ÷ 30, so v = 30 cm and m = 30 ÷ (−30) = −1; a real, inverted image of the same size at 2f on the other side. An object at u = −10 cm: 1 ÷ v = 1 ÷ 15 − 1 ÷ 10 = −1 ÷ 30, v = −30 cm, m = +3: a virtual, erect, magnified image on the same side as the object, which is how a magnifying glass works. A concave lens (f = −15 cm) with the object at 30 cm: 1 ÷ v = −1 ÷ 15 − 1 ÷ 30 = −1 ÷ 10, v = −10 cm, m = +1 ÷ 3: always virtual, erect and smaller. <b>Lens-maker’s formula.</b> <b>1 ÷ f = (n − 1)(1 ÷ R₁ − 1 ÷ R₂)</b>, where R₁ is the radius of the first surface the light meets and R₂ that of the second, each taken positive if its centre of curvature is on the far side (to the right). A symmetric biconvex lens has R₁ = +R and R₂ = −R, so 1 ÷ f = 2 (n − 1) ÷ R; with n = 1.5 this is f = R. A plano-convex lens (one flat face) with n = 1.5 and R = 20 cm has f = R ÷ (n − 1) = 40 cm. The same lens in a medium of a larger index has a longer focal length, and a lens of n = 1.5 in water (n = 1.33) is much weaker; a meniscus lens can have either sign. <b>Power.</b> The power of a lens is 1 ÷ f with f in metres, in <b>dioptres</b> (D): f = 25 cm gives 4 D, and a concave lens has negative power. Powers add for lenses in contact.</p>
+
+    <h3>6. Two lenses, the telescope and the microscope (panel 6)</h3>
+    <p><b>Two lenses.</b> The image made by the first lens is the object for the second, and the total magnification is the product, m = m₁ m₂. If the first image falls beyond the second lens (so the rays reach the second lens still converging), it is a <b>virtual object</b> for it: the object distance u₂ is positive and the same equation works. Two thin lenses of focal lengths f₁ and f₂, a distance d apart, act as one lens with <b>1 ÷ f = 1 ÷ f₁ + 1 ÷ f₂ − d ÷ (f₁ f₂)</b>; for d = 0 (in contact) the powers add. This effective focal length is measured from the principal planes, not from either lens, and the formula gives the focal length of the combination for parallel light. <i>Example (panel 6).</i> f₁ = 20 cm, f₂ = 15 cm, d = 80 cm: 1 ÷ f = 0.05 + 0.0667 − 0.2667 = −0.15 cm⁻¹, f = −6.7 cm, so a diverging combination of two converging lenses; with an object 30 cm from the first lens, v₁ = 60 cm and m₁ = −2, then u₂ = 60 − 80 = −20 cm, v₂ = 60 cm, m₂ = −3 and m = 6. <b>Astronomical telescope.</b> A distant object makes parallel rays at an angle θ to the axis. The objective (focal length fo, long) makes a real image in its focal plane, of height fo θ. The eyepiece (fe, short) is a magnifier: if the image is at its focal point the final rays are parallel and the eye is relaxed. This is <b>normal adjustment</b>, and then the lenses are <b>fo + fe</b> apart. The angle of the final rays is (fo θ) ÷ fe, so the <b>angular magnification is M = −fo ÷ fe</b>, negative because the image is inverted. fo = 60 cm and fe = 10 cm give M = −6 (the panel finds this by tracing the ray through the centre of the objective, and shows the same number from the formula). To make M large use a long fo and a short fe, which makes the instrument long. <b>Compound microscope.</b> A short-focus objective (fo) with the object just beyond its focus makes a real, enlarged image; the eyepiece (fe) acts as a magnifier on it, and the final image is virtual and inverted. The angular magnification of the whole is the ratio of the angle that the final image subtends at the eye to the angle that the object would subtend at the near point D, which is <b>M = |m| D ÷ |v|</b>, where m is the total linear magnification and v the distance of the final image. <b>D is the least distance of distinct vision, taken here as 25 cm</b>; this is a convention, not a measurement. In the panel, fo = 1.0 cm, fe = 4.0 cm, the lenses 14 cm apart and the object at 1.1 fo: v₁ = 11 cm and m₁ = −10, u₂ = −3 cm, v₂ = −12 cm, m₂ = +4, so m = −40 and M = 40 × 25 ÷ 12 = 83. The textbook formula for the final image at infinity and the first image at the focus of the eyepiece, M = (L ÷ fo)(D ÷ fe) with L the distance between the foci, is a good approximation for a long tube and gives a different number (56 here) because the panel’s image is at 12 cm, not at infinity. The panel shows both so that you can see the difference.</p>
+  </div></div>
+</section>
+
+
+<section id="formulae" class="at-sec">
+  <div class="at-sec-h"><h2>Formulae</h2><span>Everything from the theory, ready for use</span></div>
+  <div class="panel"><div class="col">
+    <div class="tw">
+      <table class="fsheet">
+        <thead><tr><th>Quantity</th><th>Formula</th></tr></thead>
+        <tbody>
+          <tr class="grp"><td colspan="2">Plane mirrors</td></tr>
+          <tr><td>Law of reflection</td><td>angle of reflection = angle of incidence (from the normal)</td></tr>
+          <tr><td>Turning the mirror by θ</td><td>the reflected ray turns by 2θ</td></tr>
+          <tr><td>Two mirrors at the angle α, with m = 360° ÷ α a whole number</td><td>number of images = m − 1; if m is odd and the object is off the bisector, m</td></tr>
+          <tr class="grp"><td colspan="2">Spherical mirrors (distances from the pole, light travelling left to right, concave f &lt; 0)</td></tr>
+          <tr><td>Focal length</td><td>f = R ÷ 2</td></tr>
+          <tr><td>Mirror equation</td><td>1 ÷ v + 1 ÷ u = 1 ÷ f</td></tr>
+          <tr><td>Magnification</td><td>m = −v ÷ u = (image height) ÷ (object height)</td></tr>
+          <tr class="grp"><td colspan="2">Refraction</td></tr>
+          <tr><td>Refractive index</td><td>n = c ÷ v</td></tr>
+          <tr><td>Snell’s law</td><td>n₁ sin θ₁ = n₂ sin θ₂</td></tr>
+          <tr><td>Critical angle (n₁ &gt; n₂)</td><td>θc = sin⁻¹ (n₂ ÷ n₁); total internal reflection for θ₁ &gt; θc</td></tr>
+          <tr><td>Apparent depth (rays near the vertical)</td><td>d ÷ n</td></tr>
+          <tr><td>Apparent depth for a ray at the angle i</td><td>d tan i ÷ tan r, with sin i = n sin r</td></tr>
+          <tr><td>Shift through a slab of thickness t</td><td>t sin (i − r) ÷ cos r, with sin i = n sin r; emerging ray parallel to the incident ray</td></tr>
+          <tr class="grp"><td colspan="2">Prism</td></tr>
+          <tr><td>Inside the prism</td><td>r₁ + r₂ = A; sin i = n sin r₁; sin e = n sin r₂</td></tr>
+          <tr><td>Deviation</td><td>δ = i + e − A</td></tr>
+          <tr><td>Minimum deviation</td><td>i = e = (A + δm) ÷ 2, r₁ = r₂ = A ÷ 2</td></tr>
+          <tr><td>Index from the minimum deviation</td><td>n = sin ((A + δm) ÷ 2) ÷ sin (A ÷ 2)</td></tr>
+          <tr><td>Thin prism</td><td>δ ≈ (n − 1) A</td></tr>
+          <tr><td>Dispersion (Cauchy, λ in μm)</td><td>n = B + C ÷ λ²; the panel: crown B = 1.5046, C = 0.0042; flint B = 1.6030, C = 0.0100 (chosen, from memory)</td></tr>
+          <tr class="grp"><td colspan="2">Thin lenses (distances from the centre, light travelling left to right, convex f &gt; 0)</td></tr>
+          <tr><td>Thin-lens equation</td><td>1 ÷ v − 1 ÷ u = 1 ÷ f</td></tr>
+          <tr><td>Magnification</td><td>m = v ÷ u</td></tr>
+          <tr><td>Lens-maker’s formula</td><td>1 ÷ f = (n − 1)(1 ÷ R₁ − 1 ÷ R₂)</td></tr>
+          <tr><td>Power</td><td>P = 1 ÷ f, f in metres, P in dioptres; powers add for lenses in contact</td></tr>
+          <tr class="grp"><td colspan="2">Systems</td></tr>
+          <tr><td>Two thin lenses a distance d apart</td><td>1 ÷ f = 1 ÷ f₁ + 1 ÷ f₂ − d ÷ (f₁ f₂); m = m₁ m₂</td></tr>
+          <tr><td>Telescope, normal adjustment</td><td>distance between the lenses = fo + fe; M = −fo ÷ fe</td></tr>
+          <tr><td>Microscope (D = 25 cm, a convention)</td><td>M = |m| D ÷ |v|, with m = m₁ m₂ and v the distance of the final image</td></tr>
+          <tr><td>Microscope, image at infinity, long tube</td><td>M ≈ (L ÷ fo)(D ÷ fe), L = distance between the foci</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div></div>
+</section>
+
+
+<section id="practice" class="at-sec">
+  <div class="at-sec-h"><h2>Practice</h2><span>Work them out, click the answer, or set the simulation above</span></div>
+  <div class="panel"><div id="quiz"></div></div>
+</section>
+
+<section id="credits" class="at-sec">
+  <div class="at-sec-h"><h2>Credits and sources</h2><span>What is used, where it comes from, and what is mine</span></div>
+  <div class="panel"><div class="col">
+    <ul>
+      <li><b>Physics.</b> The laws of reflection and refraction, the mirror and lens equations, the lens-maker’s formula, the prism formulae, Cauchy’s dispersion formula and the formulae of the telescope and the microscope are standard results of geometrical optics. The equations as coded and all the practice problems were written for this atlas.</li>
+      <li><b>Names and dates.</b> Snell’s law is named for Willebrord Snell (early 17th century) and is also called Descartes’ law; Cauchy’s formula for the dispersion of glass is from the 1830s; the compound microscope and the refracting telescope date from about 1600. I give these <b>from memory</b> and did not look them up in this session. The refractive indices of water (1.33), glass (about 1.5) and diamond (2.42) that appear in the text and in some problems are typical values from memory.</li>
+      <li><b>Method.</b> Every number on the page comes from the formulae of the Theory section; each drawing is made by tracing rays, by the principal-ray construction for mirrors and lenses and by the vector form of Snell’s law for the prism, and the page finds the images of two mirrors by following the reflections. The code was checked against independent calculations (the intersection of the traced principal rays against the mirror and lens equations, the vector form of Snell’s law against the scalar form, the deviation of the traced prism ray against i + e − A and against the minimum-deviation formula with a scan for the minimum, the counting of images against the 360° ÷ α rules, the apparent depth and the slab shift by geometry, the chain of two lenses against the combined focal length, and the telescope and microscope magnifications against the formulae).</li>
+      <li><b>Model values that I chose</b> (none is a measurement): all the starting values of the sliders and their ranges; the two sets of constants B and C for the crown and flint glasses (chosen to look like typical glasses; given from memory); the 25 cm for the least distance of distinct vision (a convention); the object heights; the scales and the sizes of the drawings, which are not to scale in the microscope; the colours used for the wavelengths.</li>
+      <li><b>Limits of the model.</b> Thin lenses and rays near the axis only: no spherical or chromatic aberration for mirrors and lenses (although the prism does disperse), no diffraction, no absorption and no partial reflection at the boundaries (the faint reflected ray in panel 3 is drawn only to show the direction). The index of the medium does not change with position.</li>
+    </ul>
+  </div></div>
+</section>
+
+</div>
+<script src="atlas.js"></script>
+<script>
+
+</script>
+<script>
+/* ui0.js: helpers and the models of the Ray optics page */
+(function () {
+  'use strict';
+  var MINUS = '−', PI = Math.PI, TAU = 2 * PI;
+  var $ = function (id) { return document.getElementById(id); };
+  var U = window.ROU = { panels: [], $: $ };
+  var FONT = '"IBM Plex Mono", ui-monospace, monospace';
+  var GRID = 'rgba(160,190,205,0.16)', TXT = 'rgba(160,190,205,0.85)', BG = '#070C10';
+  U.GRID = GRID; U.TXT = TXT; U.BG = BG;
+  function f(x, d) { var v = Math.abs(x) < 5e-13 ? 0 : x; return v.toFixed(d).replace('-', MINUS); }
+  U.f = f;
+  /* a number with a power of ten, as text: 6.02 × 10²³ */
+  var SUP = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻' };
+  U.sci = function (x, d) { if (x === 0) return '0'; var e = Math.floor(Math.log10(Math.abs(x))), m = x / Math.pow(10, e); if (+m.toFixed(d) >= 10) { m /= 10; e += 1; } return f(m, d) + ' × 10' + String(e).split('').map(function (c) { return SUP[c]; }).join(''); };
+  U.cvs = function (id, w, h) {
+    var c = $(id), dpr = Math.min(2, window.devicePixelRatio || 1);
+    c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); c.style.aspectRatio = w + ' / ' + h; c.style.maxWidth = w + 'px';
+    var g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { c: c, g: g, w: w, h: h };
+  };
+  U.txt = function (g, t, x, y, size, col, al, w) { g.font = (w || 500) + ' ' + size + 'px ' + FONT; g.fillStyle = col; g.textAlign = al || 'left'; g.textBaseline = 'middle'; g.fillText(t, x, y); };
+  U.three = function (id, rows) { $(id).innerHTML = rows.map(function (r) { return '<div><small>' + r[0] + '</small><b>' + r[1] + '</b><i>' + r[2] + '</i></div>'; }).join(''); };
+  U.kv = function (id, rows) { $(id).innerHTML = rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join(''); };
+  U.seg = function (host, items, cur, on) {
+    host.innerHTML = '';
+    items.forEach(function (it) { var b = document.createElement('button'); b.type = 'button'; b.textContent = it[1]; b.setAttribute('aria-pressed', it[0] === cur ? 'true' : 'false'); b.addEventListener('click', function () { on(it[0]); }); host.appendChild(b); });
+  };
+  U.segSet = function (host, items, cur) { Array.prototype.forEach.call(host.children, function (c, k) { c.setAttribute('aria-pressed', items[k][0] === cur ? 'true' : 'false'); }); };
+  U.ticks = function (lo, hi, n) {
+    var span = hi - lo, raw = span / n, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p, st = (m < 1.5 ? 1 : m < 3 ? 2 : m < 7 ? 5 : 10) * p, out = [];
+    for (var v = Math.ceil(lo / st - 1e-9) * st; v <= hi + 1e-9; v += st) out.push(+v.toPrecision(12));
+    return out;
+  };
+  U.tk = function (v) { var a = Math.abs(v); if (a >= 1e5 || (a > 0 && a < 1e-2)) return U.sci(v, 0); return f(v, Math.abs(v % 1) > 1e-9 ? (a < 10 ? 1 : 0) : 0); };
+  U.frame = function (g, x0, y0, w, h, lo, hi, xlab, ylab, xlo, xhi, ytk, xtk, fy, fx) {
+    g.strokeStyle = GRID; g.lineWidth = 1; g.strokeRect(x0 + 0.5, y0 + 0.5, w, h);
+    U.ticks(lo, hi, ytk || 4).forEach(function (v) { var y = y0 + h - (v - lo) / (hi - lo) * h; g.beginPath(); g.moveTo(x0, y); g.lineTo(x0 + w, y); g.stroke(); U.txt(g, fy ? fy(v) : U.tk(v), x0 - 5, y, 10.5, TXT, 'right'); });
+    U.ticks(xlo, xhi, xtk || 5).forEach(function (t) { var x = x0 + (t - xlo) / (xhi - xlo) * w; g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y0 + h); g.stroke(); U.txt(g, fx ? fx(t) : U.tk(t), x, y0 + h + 12, 10.5, TXT, 'center'); });
+    if (lo < 0 && hi > 0) { var yz = y0 + h - (0 - lo) / (hi - lo) * h; g.strokeStyle = 'rgba(223,233,238,0.5)'; g.beginPath(); g.moveTo(x0, yz); g.lineTo(x0 + w, yz); g.stroke(); }
+    U.txt(g, ylab, x0, y0 - 9, 11.5, '#dfe9ee', 'left', 600); U.txt(g, xlab, x0 + w, y0 + h + 26, 10.5, TXT, 'right');
+  };
+  /* a mapping from data to pixels, and a polyline of a function */
+  U.map = function (x0, y0, w, h, xlo, xhi, ylo, yhi) { return { X: function (x) { return x0 + (x - xlo) / (xhi - xlo) * w; }, Y: function (y) { return y0 + h - (y - ylo) / (yhi - ylo) * h; } }; };
+  U.curve = function (g, m, fn, a, b, n, col, lw, clip) {
+    g.strokeStyle = col; g.lineWidth = lw || 2.4; g.beginPath(); var go = false, i;
+    for (i = 0; i <= n; i++) { var x = a + (b - a) * i / n, y = fn(x); if (!isFinite(y)) { go = false; continue; } var px = m.X(x), py = m.Y(y); if (go) g.lineTo(px, py); else { g.moveTo(px, py); go = true; } }
+    g.stroke();
+  };
+  U.dot = function (g, x, y, col, r) { g.fillStyle = col || '#ffd23f'; g.beginPath(); g.arc(x, y, r || 5.5, 0, TAU); g.fill(); };
+  U.arrow = function (g, x0, y0, x1, y1, col, wd) {
+    var dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy); if (L < 1.5) return; var ux = dx / L, uy = dy / L, hs = Math.min(9, L * 0.5);
+    g.strokeStyle = col; g.fillStyle = col; g.lineWidth = wd || 2.4; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1 - ux * hs * 0.6, y1 - uy * hs * 0.6); g.stroke();
+    g.beginPath(); g.moveTo(x1, y1); g.lineTo(x1 - ux * hs - uy * hs * 0.5, y1 - uy * hs + ux * hs * 0.5); g.lineTo(x1 - ux * hs + uy * hs * 0.5, y1 - uy * hs - ux * hs * 0.5); g.closePath(); g.fill();
+  };
+
+  U.sig = function (v, n) { return String(+v.toPrecision(n || 4)).replace('-', MINUS); };
+  U.nt = function (v) { return String(+v.toPrecision(3)).replace('-', MINUS); };
+  /* ---------- sliders on the shared state (a slider may sit in several panels at once) ---------- */
+  U.sliders = [];
+  U.slider = function (host, spec) {
+    var id = 'sl_' + spec.id + '_' + U.sliders.length, wrap = document.createElement('div'); wrap.className = 'field'; wrap.style.margin = '0';
+    var lab = document.createElement('label'); lab.setAttribute('for', id); wrap.appendChild(lab);
+    var inp = document.createElement('input'); inp.type = 'range'; inp.className = 'slider'; inp.id = id; inp.style.gridColumn = 'auto';
+    var lg = !!spec.log; inp.min = lg ? Math.log10(spec.min) : spec.min; inp.max = lg ? Math.log10(spec.max) : spec.max; inp.step = lg ? 0.005 : spec.step; wrap.appendChild(inp);
+    inp.addEventListener('input', function () { var v = lg ? Math.pow(10, +inp.value) : +inp.value; if (spec.round) v = Math.round(v / spec.round) * spec.round; if (spec.snap) v = spec.snap(v); spec.set(v); U.draw(); });
+    host.appendChild(wrap);
+    var rec = { spec: spec, wrap: wrap, inp: inp, lab: lab, sync: function () { var m = spec.rng ? spec.rng() : null; if (m) { inp.min = lg ? Math.log10(m[0]) : m[0]; inp.max = lg ? Math.log10(m[1]) : m[1]; } var v = spec.get(); inp.value = lg ? Math.log10(Math.max(v, 1e-12)) : v; lab.innerHTML = (spec.labf ? spec.labf() : spec.lab) + ': <b>' + spec.fmt(v) + '</b>'; if (spec.show) wrap.style.display = spec.show() ? '' : 'none'; } };
+    U.sliders.push(rec); return rec;
+  };
+  U.syncSliders = function () { U.sliders.forEach(function (r) { r.sync(); }); };
+
+  /* ---------- the models (kept apart from the drawing so that the tests can reach them) ---------- */
+  var D = PI / 180, M = U.M = {};
+  var s = U.s = {
+    m1: 'refl', i1: 35, th: 15, al: 60, ph: 0.35,
+    m2: 'conc', f2: 15, u2: 30, h2: 3,
+    m3: 'bound', n1: 1.0, n2: 1.5, i3: 40, nd: 1.33, d3: 20, iw: 20, ns: 1.5, t3: 6, is: 50,
+    gl: 'crown', m4: 'one', A4: 60, i4: 50, lam: 589,
+    m5: 'conv', f5: 15, u5: 30, h5: 3, R1: 20, R2: -20, nl: 1.5,
+    m6: 'two', fa: 20, fb: 15, d6: 80, u6: 30, h6: 3, fo: 60, fe: 10, dt: 70, fmo: 1, fme: 4, dm: 14, ru: 1.1, thd: 3
+  };
+  U.GL = { crown: [1.5046, 0.0042, 'Crown glass'], flint: [1.6030, 0.0100, 'Dense flint glass'] };
+  U.DCLEAR = 25;      /* the least distance of distinct vision, cm (a convention) */
+  /* spherical mirror: pole at 0, object at u < 0 on the left, f < 0 for a concave mirror; 1/v + 1/u = 1/f */
+  M.mirror = function (f, u) { var k = 1 / f - 1 / u, v = Math.abs(k) < 1e-9 ? Infinity : 1 / k; return { v: v, m: -v / u }; };
+  /* thin lens: centre at 0, object at u < 0; 1/v - 1/u = 1/f */
+  M.lens = function (f, u) { var k = 1 / f + 1 / u, v = Math.abs(k) < 1e-9 ? Infinity : 1 / k; return { v: v, m: v / u }; };
+  M.lensMaker = function (n, R1, R2) { return 1 / ((n - 1) * (1 / R1 - 1 / R2)); };
+  M.efl = function (f1, f2, d) { return 1 / (1 / f1 + 1 / f2 - d / (f1 * f2)); };
+  /* a chain of thin lenses [{x, f}] (x in cm, increasing) and an object at xo: every conjugate in turn */
+  M.chain = function (lenses, xo) {
+    var cur = xo, m = 1, steps = [], inf = false;
+    for (var k = 0; k < lenses.length; k++) {
+      var L = lenses[k], u = cur - L.x, r = M.lens(L.f, u);
+      steps.push({ u: u, v: r.v, m: r.m, x: L.x + r.v });
+      if (!isFinite(r.v)) { inf = true; break; }
+      m *= r.m; cur = L.x + r.v;
+    }
+    return { steps: steps, x: cur, m: m, inf: inf, last: steps[steps.length - 1] };
+  };
+  /* Snell's law with angles in degrees; null means total internal reflection */
+  M.snell = function (n1, n2, t1) { var q = n1 / n2 * Math.sin(t1 * D); if (q > 1 + 1e-12) return null; return Math.asin(Math.min(1, q)) / D; };
+  M.crit = function (n1, n2) { return n1 > n2 ? Math.asin(n2 / n1) / D : null; };
+  /* vector form: d the unit direction of the ray, nr the unit normal on the side the ray comes from */
+  M.refr = function (d, nr, n1, n2) {
+    var ci = -(d[0] * nr[0] + d[1] * nr[1]), eta = n1 / n2, k = 1 - eta * eta * (1 - ci * ci); if (k < 0) return null;
+    var ct = Math.sqrt(k), c = eta * ci - ct; return [eta * d[0] + c * nr[0], eta * d[1] + c * nr[1]];
+  };
+  M.cauchy = function (lam, gl) { var g = U.GL[gl], l = lam / 1000; return g[0] + g[1] / (l * l); };
+  /* a prism of apex angle A (degrees) and index n: angles by the formulae */
+  M.prism = function (A, n, i) {
+    var r1 = Math.asin(Math.sin(i * D) / n) / D, r2 = A - r1, q = n * Math.sin(r2 * D);
+    if (q > 1) return { r1: r1, r2: r2, tir: true };
+    var e = Math.asin(q) / D; return { r1: r1, r2: r2, e: e, dev: i + e - A, tir: false };
+  };
+  M.minDev = function (A, n) { var q = n * Math.sin(A * D / 2); if (q > 1) return null; return { i: Math.asin(q) / D, dev: 2 * Math.asin(q) / D - A }; };
+  /* the same prism by vectors: apex at the origin pointing up (y up), faces of unit length; the ray meets the left face a fraction t of the way down */
+  M.prismTrace = function (A, n, i, t) {
+    var a = A * D / 2, nL = [-Math.cos(a), Math.sin(a)], nR = [Math.cos(a), Math.sin(a)], dL = [-Math.sin(a), -Math.cos(a)], dR = [Math.sin(a), -Math.cos(a)];
+    var g0 = (i - A / 2) * D, d0 = [Math.cos(g0), Math.sin(g0)], P1 = [t * dL[0], t * dL[1]], d1 = M.refr(d0, nL, 1, n);
+    var det = -d1[0] * dR[1] + dR[0] * d1[1], sg = (P1[0] * dR[1] - dR[0] * P1[1]) / det, u = (-d1[0] * P1[1] + d1[1] * P1[0]) / det;
+    var r = { d0: d0, d1: d1, P1: P1, hit: sg > 0 && u > 0 && u <= 1, s: sg, u: u };
+    r.P2 = [P1[0] + sg * d1[0], P1[1] + sg * d1[1]];
+    r.d2 = M.refr(d1, [-nR[0], -nR[1]], n, 1); r.tir = !r.d2;
+    if (r.d2) r.dev = (Math.atan2(d0[1], d0[0]) - Math.atan2(r.d2[1], r.d2[0])) / D;
+    return r;
+  };
+  /* two plane mirrors meeting at the angle alpha (degrees), the object at the angle phi from their bisector (degrees) and unit distance from the edge */
+  M.images = function (alpha, phi) {
+    var A = alpha * D, P0 = [Math.cos(phi * D), Math.sin(phi * D)], mir = [{ a: -A / 2, side: 1 }, { a: A / 2, side: -1 }], out = [];
+    function refl(P, a) { var c = Math.cos(2 * a), sn = Math.sin(2 * a); return [c * P[0] + sn * P[1], sn * P[0] - c * P[1]]; }
+    function valid(P, j) { var m = mir[j]; return m.side * (Math.cos(m.a) * P[1] - Math.sin(m.a) * P[0]) > 1e-9; }
+    function dup(P) { if (Math.hypot(P[0] - P0[0], P[1] - P0[1]) < 1e-6) return true; return out.some(function (q) { return Math.hypot(P[0] - q.x, P[1] - q.y) < 1e-6; }); }
+    (function rec(P, last, depth) { for (var j = 0; j < 2; j++) { if (j === last || depth > 24 || !valid(P, j)) continue; var Q = refl(P, mir[j].a); if (!dup(Q)) out.push({ x: Q[0], y: Q[1], n: out.length + 1 }); rec(Q, j, depth + 1); } })(P0, -1, 0);
+    return out;
+  };
+  M.slab = function (n, t, i) { var r = Math.asin(Math.sin(i * D) / n) / D; return { r: r, shift: t * Math.sin((i - r) * D) / Math.cos(r * D) }; };
+  /* apparent depth: the ray leaves the object in the medium of index n at the angle i to the vertical and meets the surface */
+  M.appDepth = function (n, d, i) { var q = n * Math.sin(i * D); if (q > 1) return null; var r = Math.asin(q) / D; if (i < 1e-9) return { r: 0, dapp: d / n }; return { r: r, dapp: d * Math.tan(i * D) / Math.tan(r * D) }; };
+
+  /* ---------- drawing helpers (canvas coordinates, y downwards) ---------- */
+  var YEL = '#ffd23f', RED = '#ff7a7a', GRN = '#5fd3a8', ORG = '#ff9f43', BLU = '#5fb0ff', WHT = '#dfe9ee';
+  U.COL = { YEL: YEL, RED: RED, GRN: GRN, ORG: ORG, BLU: BLU, WHT: WHT };
+  U.line = function (g, x0, y0, x1, y1, col, wd, dash) { g.strokeStyle = col; g.lineWidth = wd || 2; if (dash) g.setLineDash(dash); g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); if (dash) g.setLineDash([]); };
+  U.axisLine = function (g, x0, x1, y) { U.line(g, x0, y, x1, y, 'rgba(160,190,205,0.45)', 1, [6, 5]); };
+  /* an arrow standing on the axis: a real object (solid) or an image (dashed outline if virtual) */
+  U.obj = function (g, x, y0, h, col, virt) { if (!isFinite(h) || !isFinite(x)) return; if (virt) g.setLineDash([5, 4]); U.arrow(g, x, y0, x, y0 - h, col, 2.6); if (virt) g.setLineDash([]); };
+  U.lensSym = function (g, x, y0, H, conv, col) {
+    col = col || BLU; U.line(g, x, y0 - H, x, y0 + H, col, 2.4);
+    [-1, 1].forEach(function (sg) {
+      var y = y0 + sg * H, b = conv ? -sg * 9 : sg * 9;   /* barbs lie inside the line for a convex lens and outside it for a concave one */
+      g.strokeStyle = col; g.lineWidth = 2.4; g.beginPath(); g.moveTo(x - 7, y + b); g.lineTo(x, y); g.lineTo(x + 7, y + b); g.stroke();
+    });
+  };
+  /* an angle arc between two directions given in canvas angles (radians, y down) */
+  U.arc = function (g, cx, cy, r, a0, a1, col, wd) { g.strokeStyle = col; g.lineWidth = wd || 1.6; g.beginPath(); g.arc(cx, cy, r, a0, a1, a1 < a0); g.stroke(); };
+  U.deg = function (x, d) { return U.f(x, d == null ? 1 : d) + '°'; };
+  U.cm = function (x, d) { if (!isFinite(x)) return '∞'; return U.f(x, d == null ? (Math.abs(x) < 10 ? 2 : 1) : d) + ' cm'; };
+  /* slider specs on the shared state */
+  U.sp = function (id, key, lab, lo, hi, step, fmt, o) {
+    var r = { id: id, lab: lab, min: lo, max: hi, step: step, round: step, get: function () { return s[key]; }, set: function (v) { s[key] = v; }, fmt: fmt };
+    if (o) Object.keys(o).forEach(function (k) { r[k] = o[k]; }); return r;
+  };
+  U.fdeg = function (v) { return U.f(v, 0) + '°'; };
+  U.fcm = function (v) { return U.f(v, Math.abs(v - Math.round(v)) < 1e-9 ? 0 : 1) + ' cm'; };
+  U.fn = function (v) { return U.f(v, 2); };
+})();
+
+/* ui1.js: panel 1, plane mirrors (the law of reflection, a turning mirror, two mirrors) */
+(function () {
+  'use strict';
+  var U = window.ROU, s = U.s, $ = U.$, f = U.f, M = U.M, BG = U.BG, TXT = U.TXT, C = U.COL, PI = Math.PI, D = PI / 180, MINUS = '−';
+  var cv1, MODES = [['refl', 'Law of reflection'], ['rot', 'Turning the mirror'], ['two', 'Two mirrors']], ALS = [30, 40, 45, 60, 72, 90, 120, 180];
+  var I0 = 30;   /* the fixed angle of incidence in the turning-mirror picture */
+  function reflect(d, n) { var k = d[0] * n[0] + d[1] * n[1]; return [d[0] - 2 * k * n[0], d[1] - 2 * k * n[1]]; }
+  function ang(v) { return Math.atan2(v[1], v[0]); }
+  /* the ray that falls on a mirror turned by th degrees (visually anticlockwise); canvas coordinates, y down */
+  U.rot1 = function (th) {
+    var d = [Math.sin(I0 * D), Math.cos(I0 * D)];                 /* the incident ray travels down and to the right */
+    var n = [Math.sin(-th * D), -Math.cos(th * D)];               /* the normal of the mirror, pointing up, turned by th */
+    var r = reflect(d, n), r0 = reflect(d, [0, -1]); return { r: r, r0: r0, turn: Math.abs(((ang(r) - ang(r0)) / D + 540) % 360 - 180), n: n };
+  };
+  function draw1() {
+    var g = cv1.g, W = cv1.w, H = cv1.h; g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    if (s.m1 === 'refl') {
+      var P = [460, 300], i = s.i1 * D, L = 230, sx = Math.sin(i), cx = Math.cos(i);
+      g.fillStyle = 'rgba(160,190,205,0.10)'; g.fillRect(140, 300, 640, 22); U.line(g, 140, 300, 780, 300, C.WHT, 3);
+      for (var x = 150; x < 780; x += 18) U.line(g, x, 322, x - 12, 300, 'rgba(160,190,205,0.35)', 1);
+      U.line(g, 460, 300, 460, 60, TXT, 1.2, [6, 5]); U.txt(g, 'normal', 468, 66, 11.5, TXT, 'left');
+      U.line(g, P[0] - L * sx, P[1] - L * cx, P[0], P[1], C.YEL, 2.6); U.arrow(g, P[0] - L * sx * 0.55, P[1] - L * cx * 0.55, P[0] - L * sx * 0.5, P[1] - L * cx * 0.5, C.YEL, 2.6);
+      U.line(g, P[0], P[1], P[0] + L * sx, P[1] - L * cx, C.GRN, 2.6); U.arrow(g, P[0] + L * sx * 0.5, P[1] - L * cx * 0.5, P[0] + L * sx * 0.55, P[1] - L * cx * 0.55, C.GRN, 2.6);
+      U.line(g, P[0], P[1], P[0] - L * sx * 0.6, P[1] + L * cx * 0.6, 'rgba(95,211,168,0.45)', 1.6, [5, 5]);
+      if (s.i1 > 2) { U.arc(g, P[0], P[1], 86, -PI / 2 - i, -PI / 2, C.YEL, 1.8); U.arc(g, P[0], P[1], 100, -PI / 2, -PI / 2 + i, C.GRN, 1.8);
+        U.txt(g, 'i', P[0] - 100 * Math.sin(i / 2) - 8, P[1] - 100 * Math.cos(i / 2) + 2, 14, C.YEL, 'center', 700); U.txt(g, 'r', P[0] + 118 * Math.sin(i / 2) + 6, P[1] - 118 * Math.cos(i / 2) + 2, 14, C.GRN, 'center', 700); }
+      U.txt(g, 'incident ray', P[0] - L * sx - 4, P[1] - L * cx - 14, 12, C.YEL, 'center', 600); U.txt(g, 'reflected ray', P[0] + L * sx + 4, P[1] - L * cx - 14, 12, C.GRN, 'center', 600);
+      U.txt(g, 'The dotted line behind the mirror is where the reflected ray seems to come from.', 30, 352, 11.5, TXT, 'left');
+    } else if (s.m1 === 'rot') {
+      var P2 = [400, 290], q = U.rot1(s.th), ml = 210, t = s.th * D;
+      U.line(g, P2[0] - ml, P2[1], P2[0] + ml, P2[1], 'rgba(160,190,205,0.30)', 2, [7, 5]);
+      var ux = Math.cos(t), uy = -Math.sin(t);
+      U.line(g, P2[0] - ml * ux, P2[1] - ml * uy, P2[0] + ml * ux, P2[1] + ml * uy, C.WHT, 3.4);
+      for (var k = -9; k <= 9; k++) { var bx = P2[0] + k * 22 * ux, by = P2[1] + k * 22 * uy; U.line(g, bx, by, bx - 12 * uy - 9 * ux, by + 12 * ux - 9 * uy, 'rgba(160,190,205,0.35)', 1); }
+      var din = [Math.sin(I0 * D), Math.cos(I0 * D)], Ls = 250;
+      U.line(g, P2[0] - Ls * din[0], P2[1] - Ls * din[1], P2[0], P2[1], C.YEL, 2.6); U.arrow(g, P2[0] - Ls * din[0] * 0.6, P2[1] - Ls * din[1] * 0.6, P2[0] - Ls * din[0] * 0.5, P2[1] - Ls * din[1] * 0.5, C.YEL, 2.6);
+      U.line(g, P2[0], P2[1], P2[0] + Ls * q.r0[0], P2[1] + Ls * q.r0[1], 'rgba(95,211,168,0.40)', 1.8, [6, 5]);
+      U.line(g, P2[0], P2[1], P2[0] + Ls * q.r[0], P2[1] + Ls * q.r[1], C.GRN, 2.6); U.arrow(g, P2[0] + Ls * q.r[0] * 0.5, P2[1] + Ls * q.r[1] * 0.5, P2[0] + Ls * q.r[0] * 0.55, P2[1] + Ls * q.r[1] * 0.55, C.GRN, 2.6);
+      if (q.turn > 0.5) { var a0 = ang(q.r0), a1 = ang(q.r); U.arc(g, P2[0], P2[1], 120, a0, a1, C.ORG, 2); var am = (a0 + a1) / 2; U.txt(g, '2θ = ' + f(q.turn, 1) + '°', P2[0] + 150 * Math.cos(am) + 70, P2[1] + 150 * Math.sin(am) - 4, 13, C.ORG, 'center', 700);
+        U.arc(g, P2[0], P2[1], 60, 0, -t, C.WHT, 1.8); U.txt(g, 'θ', P2[0] + 76 * Math.cos(-t / 2), P2[1] + 76 * Math.sin(-t / 2) + (s.th > 0 ? -2 : 8), 13, C.WHT, 'center', 700); }
+      U.txt(g, 'the mirror before (dashed) and after turning', 560, 60, 11.5, TXT, 'left'); U.txt(g, 'reflected ray before (dotted) and after', 560, 80, 11.5, TXT, 'left');
+    } else {
+      var O = [250, 190], R = 150, A = s.al * D, ph = (s.ph - 0.5) * s.al, Ml = 300;
+      function pt(rr, a) { return [O[0] + rr * Math.cos(a * D), O[1] - rr * Math.sin(a * D)]; }
+      g.fillStyle = 'rgba(160,190,205,0.06)'; g.beginPath(); g.moveTo(O[0], O[1]); var p1 = pt(Ml, s.al / 2), p2 = pt(Ml, -s.al / 2); g.lineTo(p1[0], p1[1]); g.lineTo(p2[0], p2[1]); g.closePath(); g.fill();
+      [-1, 1].forEach(function (sg) { var a = sg * s.al / 2, e = pt(Ml, a); U.line(g, O[0], O[1], e[0], e[1], C.WHT, 3.4);
+        for (var k = 1; k < 15; k++) { var b = pt(k * 20, a); var out = [Math.cos((a + sg * 90) * D), -Math.sin((a + sg * 90) * D)]; U.line(g, b[0], b[1], b[0] + 10 * out[0] - 8 * Math.cos(a * D), b[1] + 10 * out[1] + 8 * Math.sin(a * D), 'rgba(160,190,205,0.35)', 1); } });
+      U.arc(g, O[0], O[1], R, 0, 2 * PI, 'rgba(160,190,205,0.30)', 1.2);
+      var ims = M.images(s.al, ph); ims.forEach(function (m) { var x = O[0] + R * m.x, y = O[1] - R * m.y; g.strokeStyle = C.ORG; g.lineWidth = 2.2; g.beginPath(); g.arc(x, y, 7, 0, 2 * PI); g.stroke(); U.txt(g, String(m.n), x + (x >= O[0] ? 14 : -14), y - 10, 12, C.ORG, 'center', 600); });
+      var ob = pt(R, ph); U.dot(g, ob[0], ob[1], C.YEL, 7); U.txt(g, 'object', ob[0] + 12, ob[1] - 12, 12, C.YEL, 'left', 600);
+      U.dot(g, O[0], O[1], C.WHT, 3); U.txt(g, 'α = ' + f(s.al, 0) + '°', O[0] + 48, O[1] + 4, 13, C.WHT, 'left', 700);
+      ['The mirrors look into the shaded wedge.', 'Every image lies on the circle through the object,', 'centred on the edge where the mirrors meet.', '', 'Each image is the reflection of the object', 'or of another image, in one of the mirrors.'].forEach(function (tt, k) { U.txt(g, tt, 560, 80 + 20 * k, 12, TXT, 'left'); });
+      U.txt(g, 'Images (orange): ' + ims.length, 560, 224, 15, C.ORG, 'left', 700);
+      var mm = 360 / s.al; U.txt(g, '360° ÷ α = ' + U.sig(mm, 4), 560, 250, 13, C.WHT, 'left', 600);
+    }
+  }
+  function info1() {
+    if (s.m1 === 'refl') {
+      U.three('k1big', [['Angle of incidence i', f(s.i1, 0) + '°', 'between the incident ray and the normal'], ['Angle of reflection r', f(s.i1, 0) + '°', 'always equal to i'], ['The ray is turned through', f(180 - 2 * s.i1, 0) + '°', '180° − 2i']]);
+      U.kv('kv1', [['Law', 'the incident ray, the normal and the reflected ray lie in one plane, and r = i'], ['Normal incidence', 'at i = 0° the ray goes straight back'], ['Image', 'a plane mirror gives a virtual image, as far behind the mirror as the object is in front']]);
+    } else if (s.m1 === 'rot') {
+      var q = U.rot1(s.th);
+      U.three('k1big', [['Mirror turned by θ', f(s.th, 0) + '°', 'the incident ray stays fixed'], ['Reflected ray turned by', f(q.turn, 1) + '°', 'always twice θ'], ['Angle of incidence now', f(Math.abs(I0 + s.th), 1) + '°', 'it started at ' + I0 + '°']]);
+      U.kv('kv1', [['Why twice', 'turning the mirror by θ turns its normal by θ, so the angle of incidence changes by θ and the reflected ray moves by θ on account of that and by θ more because the normal has moved'], ['Use', 'a small mirror on a galvanometer coil turns a light spot through twice the angle of the coil']]);
+    } else {
+      var ims = M.images(s.al, (s.ph - 0.5) * s.al), m = 360 / s.al, whole = Math.abs(m - Math.round(m)) < 1e-9, odd = Math.round(m) % 2 === 1, bis = Math.abs(s.ph - 0.5) < 1e-9;
+      U.three('k1big', [['Angle between mirrors', f(s.al, 0) + '°', '360° ÷ ' + f(s.al, 0) + '° = ' + U.sig(m, 4)], ['Images counted', String(ims.length), 'by following every reflection'], ['360° ÷ α − 1', whole ? String(Math.round(m) - 1) : '—', whole ? 'the rule for a whole number' : 'not a whole number']]);
+      U.kv('kv1', [['Rule', whole ? (odd ? 'n = 360° ÷ α − 1 when the object is on the bisector; one more (n = 360° ÷ α) when it is not, since 360° ÷ α is odd' : 'n = 360° ÷ α − 1, for any position of the object, since 360° ÷ α is even') : 'for a ratio that is not a whole number the count is found by following the reflections'], ['Object', bis ? 'on the bisector of the mirrors' : 'off the bisector'], ['At 180°', 'the two mirrors are one flat mirror and give the one image']]);
+    }
+  }
+  U.panels.push(function () { draw1(); info1(); });
+  U.init1 = function () {
+    cv1 = U.cvs('cv1', 920, 380); var h = $('k1sl');
+    U.slider(h, U.sp('k1i', 'i1', 'Angle of incidence i', 0, 85, 1, U.fdeg, { show: function () { return s.m1 === 'refl'; } }));
+    U.slider(h, U.sp('k1t', 'th', 'Mirror turned by θ', -30, 30, 1, U.fdeg, { show: function () { return s.m1 === 'rot'; } }));
+    U.slider(h, U.sp('k1a', 'al', 'Angle between the mirrors α', 30, 180, 1, U.fdeg, { round: 1, snap: function (v) { var b = ALS[0]; ALS.forEach(function (a) { if (Math.abs(a - v) < Math.abs(b - v)) b = a; }); return b; }, show: function () { return s.m1 === 'two'; } }));
+    U.slider(h, U.sp('k1p', 'ph', 'Position of the object across the wedge', 0.1, 0.9, 0.05, function (v) { return U.f(v, 2) + (Math.abs(v - 0.5) < 1e-9 ? ' (bisector)' : ''); }, { show: function () { return s.m1 === 'two'; } }));
+    U.seg($('k1m'), MODES, s.m1, function (k) { s.m1 = k; U.draw(); });
+  };
+  U.sync1 = function () { U.segSet($('k1m'), MODES, s.m1); };
+})();
+
+/* ui2.js: panel 2, spherical mirrors (principal rays, the mirror equation) */
+(function () {
+  'use strict';
+  var U = window.ROU, s = U.s, $ = U.$, f = U.f, M = U.M, BG = U.BG, TXT = U.TXT, C = U.COL, PI = Math.PI, MINUS = '−';
+  var cv2, MODES = [['conc', 'Concave mirror'], ['conv', 'Convex mirror']], K = 5.5, KY = 15, XP = 640, YA = 190;
+  /* what the mirror does to the object: Cartesian numbers, in cm */
+  U.mir2 = function () { var fc = s.m2 === 'conc' ? -s.f2 : s.f2, u = -s.u2, r = M.mirror(fc, u); return { f: fc, u: u, v: r.v, m: r.m, hi: r.m * s.h2, conc: s.m2 === 'conc' }; };
+  function nature(r) {
+    if (!isFinite(r.v)) return 'the reflected rays are parallel: the image is at infinity';
+    var kind = r.v < 0 ? 'real' : 'virtual', dir = r.m < 0 ? 'inverted' : 'erect', am = Math.abs(r.m), size = Math.abs(am - 1) < 0.02 ? 'the same size' : am > 1 ? 'magnified' : 'diminished';
+    return kind + ', ' + dir + ', ' + size;
+  }
+  U.nature = nature;
+  function draw2() {
+    var g = cv2.g, W = cv2.w, H = cv2.h; g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    var r = U.mir2(), xT = XP + r.u * K, yT = YA - s.h2 * KY, F = XP + r.f * K, Cc = XP + 2 * r.f * K;
+    U.axisLine(g, 20, 900, YA);
+    /* the mirror (drawn with a shallow curve) and its back */
+    var Hm = 118, sag = 14, sg = r.conc ? -1 : 1; g.strokeStyle = C.WHT; g.lineWidth = 3.4; g.beginPath();
+    for (var k = -Hm; k <= Hm; k += 4) { var x = XP + sg * sag * (k / Hm) * (k / Hm), y = YA + k; if (k === -Hm) g.moveTo(x, y); else g.lineTo(x, y); } g.stroke();
+    for (var k2 = -Hm; k2 <= Hm; k2 += 14) { var x2 = XP + sg * sag * (k2 / Hm) * (k2 / Hm); U.line(g, x2, YA + k2, x2 + 11, YA + k2 + 9, 'rgba(160,190,205,0.4)', 1); }
+    [['P', XP], ['F', F], ['C', Cc]].forEach(function (p) { if (p[1] > 12 && p[1] < 908) { U.line(g, p[1], YA - 5, p[1], YA + 5, TXT, 1.5); U.txt(g, p[0], p[1], YA + 18, 12.5, TXT, 'center', 600); } });
+    U.obj(g, xT, YA, s.h2 * KY, C.ORG); U.txt(g, 'object', xT, YA + 34, 11.5, C.ORG, 'center', 600);
+    /* the three rays: parallel to the axis, toward the focus, to the pole */
+    var yH1 = yT, yH2 = yT + (YA - yT) * (XP - xT) / (F - xT), yH3 = YA;
+    var rays = [{ y: yH1, col: C.YEL, d: r.conc ? [F - XP, YA - yH1] : [XP - F, yH1 - YA] }, { y: yH2, col: C.BLU, d: [-1, 0] }, { y: yH3, col: C.RED, d: [-(XP - xT), YA - yT] }];
+    var virt = isFinite(r.v) && r.v > 0, xI = XP + r.v * K, yI = YA - r.hi * KY;
+    rays.forEach(function (q) {
+      U.line(g, xT, yT, XP, q.y, q.col, 2.2);
+      var L = Math.hypot(q.d[0], q.d[1]), dx = q.d[0] / L, dy = q.d[1] / L;
+      U.line(g, XP, q.y, XP + dx * 2000, q.y + dy * 2000, q.col, 2.2);
+      if (virt && isFinite(xI)) U.line(g, XP, q.y, xI, yI, q.col, 1.6, [5, 5]);
+    });
+    if (isFinite(r.v)) { U.obj(g, xI, YA, r.hi * KY, C.GRN, virt); if (xI > 8 && xI < 912) U.txt(g, 'image', xI, YA + (r.hi > 0 ? 34 : -18), 11.5, C.GRN, 'center', 600); }
+    U.txt(g, r.conc ? 'concave mirror' : 'convex mirror', XP + 24, 340, 12.5, C.WHT, 'left', 600);
+    U.txt(g, 'solid: real rays · dashed: where the rays seem to come from · heights are drawn larger than distances', 30, 358, 11.5, TXT, 'left');
+  }
+  function info2() {
+    var r = U.mir2(), e = function (v) { return U.cm(v); };
+    U.three('k2big', [['Image distance v', isFinite(r.v) ? U.f(r.v, 1) + ' cm' : '∞', r.v < 0 ? 'in front of the mirror' : isFinite(r.v) ? 'behind the mirror' : 'object at the focus'], ['Magnification m', isFinite(r.m) ? U.f(r.m, 2) : '∞', 'm = −v ÷ u, image height ÷ object height'], ['Image', isFinite(r.v) ? U.f(Math.abs(r.hi), 1) + ' cm tall' : '—', nature(r)]]);
+    U.kv('kv2', [['Signs', 'distances from the pole; the object is at u = ' + U.f(r.u, 1) + ' cm (left, so negative); the focal length is f = ' + U.f(r.f, 1) + ' cm (' + (r.conc ? 'concave: negative' : 'convex: positive') + ')'],
+      ['Mirror equation', '1 ÷ v + 1 ÷ u = ' + (isFinite(r.v) ? U.f(1 / r.v + 1 / r.u, 4) : U.f(1 / r.u, 4)) + ' per cm, and 1 ÷ f = ' + U.f(1 / r.f, 4) + ' per cm'], ['Centre of curvature', 'C is at ' + U.f(2 * r.f, 1) + ' cm; R = 2f']]);
+  }
+  U.panels.push(function () { draw2(); info2(); });
+  U.init2 = function () {
+    cv2 = U.cvs('cv2', 920, 380); var h = $('k2sl');
+    U.slider(h, U.sp('k2f', 'f2', 'Focal length |f|', 5, 40, 1, U.fcm));
+    U.slider(h, U.sp('k2u', 'u2', 'Object distance |u|', 2, 100, 1, U.fcm));
+    U.slider(h, U.sp('k2h', 'h2', 'Object height', 1, 6, 0.5, function (v) { return U.f(v, 1) + ' cm'; }));
+    U.seg($('k2m'), MODES, s.m2, function (k) { s.m2 = k; U.draw(); });
+  };
+  U.sync2 = function () { U.segSet($('k2m'), MODES, s.m2); };
+})();
+
+/* ui3.js: panel 3, refraction at a plane boundary (Snell's law and total internal reflection, apparent depth, a glass slab) */
+(function () {
+  'use strict';
+  var U = window.ROU, s = U.s, $ = U.$, f = U.f, M = U.M, BG = U.BG, TXT = U.TXT, C = U.COL, PI = Math.PI, D = PI / 180, MINUS = '−';
+  var cv3, MODES = [['bound', 'Snell’s law and total reflection'], ['depth', 'Apparent depth'], ['slab', 'Glass slab']];
+  function tint(n) { return 'rgba(95,176,255,' + (0.03 + 0.07 * (n - 1)).toFixed(3) + ')'; }
+  function fn2(v) { return U.f(v, 2); }
+  function draw3() {
+    var g = cv3.g, W = cv3.w, H = cv3.h; g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    if (s.m3 === 'bound') {
+      var P = [460, 210], i = s.i3 * D, L = 190, t2 = M.snell(s.n1, s.n2, s.i3), tc = M.crit(s.n1, s.n2);
+      g.fillStyle = tint(s.n1); g.fillRect(40, 40, 840, 170); g.fillStyle = tint(s.n2); g.fillRect(40, 210, 840, 170); U.line(g, 40, 210, 880, 210, C.WHT, 2.4);
+      U.line(g, 460, 40, 460, 380, TXT, 1.2, [6, 5]); U.txt(g, 'normal', 470, 52, 11.5, TXT, 'left');
+      U.txt(g, 'n₁ = ' + fn2(s.n1), 56, 62, 14, C.WHT, 'left', 700); U.txt(g, 'n₂ = ' + fn2(s.n2), 56, 360, 14, C.WHT, 'left', 700);
+      if (tc != null) { var cc = tc * D; U.line(g, P[0] - L * Math.sin(cc), P[1] - L * Math.cos(cc), P[0], P[1], 'rgba(255,159,67,0.55)', 1.6, [6, 5]); U.txt(g, 'critical angle ' + f(tc, 1) + '°', P[0] - L * Math.sin(cc) - 4, P[1] - L * Math.cos(cc) - 12, 12, C.ORG, 'center', 600); }
+      U.line(g, P[0] - L * Math.sin(i), P[1] - L * Math.cos(i), P[0], P[1], C.YEL, 2.6); U.arrow(g, P[0] - L * Math.sin(i) * 0.6, P[1] - L * Math.cos(i) * 0.6, P[0] - L * Math.sin(i) * 0.5, P[1] - L * Math.cos(i) * 0.5, C.YEL, 2.6);
+      var rcol = t2 == null ? C.GRN : 'rgba(95,211,168,0.40)'; U.line(g, P[0], P[1], P[0] + L * Math.sin(i), P[1] - L * Math.cos(i), rcol, t2 == null ? 2.6 : 1.6);
+      if (t2 != null) { var r = t2 * D; U.line(g, P[0], P[1], P[0] + L * Math.sin(r), P[1] + L * Math.cos(r), C.GRN, 2.6); U.arrow(g, P[0] + L * Math.sin(r) * 0.5, P[1] + L * Math.cos(r) * 0.5, P[0] + L * Math.sin(r) * 0.6, P[1] + L * Math.cos(r) * 0.6, C.GRN, 2.6);
+        if (t2 > 2) { U.arc(g, P[0], P[1], 64, PI / 2, PI / 2 - r, C.GRN, 1.8); U.txt(g, 'θ₂', P[0] + 84 * Math.sin(r / 2) + 22, P[1] + 84 * Math.cos(r / 2) + 6, 13, C.GRN, 'center', 700); } }
+      else U.txt(g, 'total internal reflection: no refracted ray', 700, 300, 13, C.GRN, 'center', 700);
+      if (s.i3 > 2) { U.arc(g, P[0], P[1], 78, -PI / 2 - i, -PI / 2, C.YEL, 1.8); U.txt(g, 'θ₁', P[0] - 92 * Math.sin(i / 2) - 14, P[1] - 92 * Math.cos(i / 2) - 4, 13, C.YEL, 'center', 700); }
+    } else if (s.m3 === 'depth') {
+      var Y0 = 130, K = 6, xo = 330, dpx = s.d3 * K, yo = Y0 + dpx, n = s.nd, ad = M.appDepth(n, s.d3, s.iw), hx = xo + dpx * Math.tan(s.iw * D);
+      g.fillStyle = tint(n); g.fillRect(40, Y0, 840, 380 - Y0); U.line(g, 40, Y0, 880, Y0, C.WHT, 2.4); U.txt(g, 'air', 56, 62, 14, C.WHT, 'left', 700); U.txt(g, 'medium of index n = ' + fn2(n), 56, 360, 14, C.WHT, 'left', 700);
+      U.dot(g, xo, yo, C.ORG, 7); U.txt(g, 'object', xo + 14, yo + 8, 12, C.ORG, 'left', 600);
+      U.line(g, xo, Y0 - 90, xo, yo, 'rgba(160,190,205,0.35)', 1.2, [5, 5]);
+      var p0 = M.appDepth(n, s.d3, 0); var yp = Y0 + p0.dapp * K; g.strokeStyle = C.GRN; g.lineWidth = 2; g.beginPath(); g.arc(xo, yp, 6, 0, 2 * PI); g.stroke(); U.txt(g, 'seen from straight above: d ÷ n = ' + U.cm(p0.dapp), xo + 14, yp - 16, 12, C.GRN, 'left', 600);
+      U.line(g, xo, yo, xo, Y0 - 90, C.YEL, 1.6);
+      if (s.iw > 0.5) {
+        U.line(g, xo, yo, hx, Y0, C.YEL, 2.6);
+        if (ad) { var r = ad.r * D, ex = hx + 160 * Math.sin(r), ey = Y0 - 160 * Math.cos(r); U.line(g, hx, Y0, ex, ey, C.YEL, 2.6); U.arrow(g, hx + 90 * Math.sin(r), Y0 - 90 * Math.cos(r), hx + 110 * Math.sin(r), Y0 - 110 * Math.cos(r), C.YEL, 2.6);
+          var ya = Y0 + ad.dapp * K; U.line(g, hx, Y0, xo, ya, 'rgba(95,211,168,0.8)', 1.6, [5, 5]); U.dot(g, xo, ya, C.GRN, 5); U.txt(g, 'apparent depth for this ray: ' + U.cm(ad.dapp), xo - 14, ya + 6, 12, C.GRN, 'right', 600); }
+        else U.txt(g, 'total internal reflection at the surface', hx + 20, Y0 + 24, 12.5, C.GRN, 'left', 700); }
+      U.txt(g, 'depth d = ' + U.cm(s.d3), xo - 14, (Y0 + yo) / 2, 12, TXT, 'right');
+    } else {
+      var Y1 = 130, KK = 20, th = s.t3 * KK, n3 = s.ns, i = s.is * D, r2 = M.slab(n3, s.t3, s.is), r = r2.r * D, P1 = [380, Y1], P2 = [P1[0] + th * Math.tan(r), Y1 + th], P3 = [P1[0] + th * Math.tan(i), Y1 + th];
+      g.fillStyle = tint(n3) ; g.fillRect(40, Y1, 840, th); U.line(g, 40, Y1, 880, Y1, C.WHT, 2.2); U.line(g, 40, Y1 + th, 880, Y1 + th, C.WHT, 2.2);
+      U.txt(g, 'glass of index n = ' + fn2(n3), 56, Y1 + th - 12, 13, C.WHT, 'left', 700); U.txt(g, 'air', 56, 60, 13, C.WHT, 'left', 700);
+      var d0 = [Math.sin(i), Math.cos(i)];
+      U.line(g, P1[0] - d0[0] * 150, P1[1] - d0[1] * 150, P1[0], P1[1], C.YEL, 2.6); U.line(g, P1[0], P1[1], P2[0], P2[1], C.GRN, 2.6);
+      U.line(g, P2[0], P2[1], P2[0] + d0[0] * 150, P2[1] + d0[1] * 150, C.YEL, 2.6);
+      U.arrow(g, P1[0] - d0[0] * 90, P1[1] - d0[1] * 90, P1[0] - d0[0] * 70, P1[1] - d0[1] * 70, C.YEL, 2.6); U.arrow(g, P2[0] + d0[0] * 70, P2[1] + d0[1] * 70, P2[0] + d0[0] * 90, P2[1] + d0[1] * 90, C.YEL, 2.6);
+      U.line(g, P1[0], P1[1], P3[0], P3[1], 'rgba(255,210,63,0.5)', 1.4, [6, 5]); U.line(g, P3[0], P3[1], P3[0] + d0[0] * 150, P3[1] + d0[1] * 150, 'rgba(255,210,63,0.35)', 1.4, [6, 5]);
+      var nx = Math.cos(i), ny = -Math.sin(i), dd = (P2[0] - P1[0]) * nx + (P2[1] - P1[1]) * ny, fx = P2[0] - dd * nx, fy = P2[1] - dd * ny;
+      if (Math.abs(dd) > 3) { U.line(g, P2[0], P2[1], fx, fy, C.ORG, 2.4); U.txt(g, 'shift ' + U.cm(r2.shift), P2[0] - 14, P2[1] + 24, 12.5, C.ORG, 'right', 700); }
+      U.line(g, P1[0], Y1 - 60, P1[0], Y1 + th + 60, TXT, 1, [5, 5]); U.line(g, P2[0], Y1 - 40, P2[0], Y1 + th + 60, TXT, 1, [5, 5]);
+      U.txt(g, 'The ray comes out parallel to the one that went in, but shifted sideways.', 40, 372, 11.5, TXT, 'left');
+    }
+  }
+  function info3() {
+    if (s.m3 === 'bound') {
+      var t2 = M.snell(s.n1, s.n2, s.i3), tc = M.crit(s.n1, s.n2);
+      U.three('k3big', [['Angle of refraction θ₂', t2 == null ? 'none' : f(t2, 1) + '°', t2 == null ? 'total internal reflection' : 'n₁ sin θ₁ = n₂ sin θ₂'], ['Critical angle', tc == null ? 'none' : f(tc, 1) + '°', tc == null ? 'light going into a denser or equal medium always enters' : 'sin θc = n₂ ÷ n₁'], ['n₁ sin θ₁', f(s.n1 * Math.sin(s.i3 * D), 3), t2 == null ? 'larger than n₂, so no refracted ray' : 'equals n₂ sin θ₂ = ' + f(s.n2 * Math.sin(t2 * D), 3)]]);
+      U.kv('kv3', [['Speed of light', 'v₁ = c ÷ n₁ = ' + U.sig(299792458 / s.n1 / 1e8, 4) + ' × 10⁸ m/s and v₂ = c ÷ n₂ = ' + U.sig(299792458 / s.n2 / 1e8, 4) + ' × 10⁸ m/s'], ['Bending', s.n2 > s.n1 ? 'into the denser medium the ray bends towards the normal' : s.n2 < s.n1 ? 'into the rarer medium the ray bends away from the normal' : 'the media are alike: the ray goes straight on']]);
+    } else if (s.m3 === 'depth') {
+      var ad = M.appDepth(s.nd, s.d3, s.iw), p0 = M.appDepth(s.nd, s.d3, 0);
+      U.three('k3big', [['Real depth d', U.cm(s.d3), 'of the object below the surface'], ['Apparent depth, looking straight down', U.cm(p0.dapp), 'd ÷ n'], ['Apparent depth, this ray', ad ? U.cm(ad.dapp) : 'none', ad ? 'seen at ' + f(ad.r, 1) + '° to the vertical: it varies with the angle' : 'total internal reflection']]);
+      U.kv('kv3', [['Why', 'a ray leaving the object at the angle i in the medium reaches the eye at the angle r, with n sin i = sin r; the lines drawn back from the eye cross at the depth d tan i ÷ tan r, which for small angles is d ÷ n'], ['Look', 'only for rays near the vertical do the dashed lines meet at one place: otherwise the image is blurred']]);
+    } else {
+      var r2 = M.slab(s.ns, s.t3, s.is);
+      U.three('k3big', [['Angle inside the glass', f(r2.r, 1) + '°', 'n sin r = sin i'], ['Sideways shift', U.cm(r2.shift), 't sin (i − r) ÷ cos r'], ['Emerging ray', f(s.is, 0) + '°', 'parallel to the incident ray']]);
+      U.kv('kv3', [['Slab', 'thickness t = ' + U.cm(s.t3) + ', index n = ' + fn2(s.ns)], ['Remember', 'a ray at normal incidence goes straight through with no shift; the shift grows with the angle, the thickness and the index']]);
+    }
+  }
+  U.panels.push(function () { draw3(); info3(); });
+  U.init3 = function () {
+    cv3 = U.cvs('cv3', 920, 400); var h = $('k3sl'), on = function (m) { return function () { return s.m3 === m; }; }, nf = function (v) { return U.f(v, 2); }, dg = U.fdeg;
+    U.slider(h, U.sp('k3n1', 'n1', 'Index of the upper medium n₁', 1, 2.5, 0.01, nf, { show: on('bound') })); U.slider(h, U.sp('k3n2', 'n2', 'Index of the lower medium n₂', 1, 2.5, 0.01, nf, { show: on('bound') }));
+    U.slider(h, U.sp('k3i', 'i3', 'Angle of incidence θ₁', 0, 89, 1, dg, { show: on('bound') }));
+    U.slider(h, U.sp('k3nd', 'nd', 'Index of the medium n', 1, 2.5, 0.01, nf, { show: on('depth') })); U.slider(h, U.sp('k3d', 'd3', 'Depth of the object d', 5, 40, 1, U.fcm, { show: on('depth') }));
+    U.slider(h, U.sp('k3w', 'iw', 'Angle of the ray in the medium', 0, 60, 1, dg, { show: on('depth') }));
+    U.slider(h, U.sp('k3ns', 'ns', 'Index of the glass n', 1, 2.5, 0.01, nf, { show: on('slab') })); U.slider(h, U.sp('k3t', 't3', 'Thickness of the slab t', 2, 10, 0.5, function (v) { return U.f(v, 1) + ' cm'; }, { show: on('slab') }));
+    U.slider(h, U.sp('k3s', 'is', 'Angle of incidence', 0, 85, 1, dg, { show: on('slab') }));
+    U.seg($('k3m'), MODES, s.m3, function (k) { s.m3 = k; U.draw(); });
+  };
+  U.sync3 = function () { U.segSet($('k3m'), MODES, s.m3); };
+})();
+
+/* ui4.js: panel 4, the prism (deviation, minimum deviation, dispersion) */
+(function () {
+  'use strict';
+  var U = window.ROU, s = U.s, $ = U.$, f = U.f, M = U.M, BG = U.BG, TXT = U.TXT, C = U.COL, PI = Math.PI, D = PI / 180, MINUS = '−';
+  var cv4, MODES = [['one', 'One colour'], ['white', 'White light']], GLS = [['crown', 'Crown glass'], ['flint', 'Dense flint glass']];
+  var AX = 290, AY = 52, LF = 250, SCR = 560;
+  var BANDS = [[400, 'violet'], [450, 'blue'], [500, 'cyan'], [550, 'green'], [600, 'yellow'], [650, 'orange'], [700, 'red']];
+  U.wl2rgb = function (w) {
+    var r = 0, g = 0, b = 0;
+    if (w >= 380 && w < 440) { r = -(w - 440) / 60; b = 1; } else if (w < 490) { g = (w - 440) / 50; b = 1; } else if (w < 510) { g = 1; b = -(w - 510) / 20; } else if (w < 580) { r = (w - 510) / 70; g = 1; } else if (w < 645) { r = 1; g = -(w - 645) / 65; } else if (w <= 750) { r = 1; }
+    var fct = w < 420 ? 0.45 + 0.55 * (w - 380) / 40 : w > 700 ? 0.45 + 0.55 * (750 - w) / 50 : 1;
+    return 'rgb(' + Math.round(255 * Math.pow(r * fct, 0.8)) + ',' + Math.round(255 * Math.pow(g * fct, 0.8)) + ',' + Math.round(255 * Math.pow(b * fct, 0.8)) + ')';
+  };
+  function X(x) { return AX + LF * x; } function Y(y) { return AY - LF * y; }
+  U.prism4 = function (lam) { var n = M.cauchy(lam, s.gl), a = M.prism(s.A4, n, s.i4), tr = M.prismTrace(s.A4, n, s.i4, 0.5), md = M.minDev(s.A4, n); return { n: n, a: a, tr: tr, md: md, lam: lam }; };
+  function dev(n, i) { var a = M.prism(s.A4, n, i); return a.tir ? NaN : a.dev; }
+  function ray(g, q, col, wd) {
+    var tr = q.tr, P1 = tr.P1, d0 = tr.d0;
+    U.line(g, X(P1[0] - 0.95 * d0[0]), Y(P1[1] - 0.95 * d0[1]), X(P1[0]), Y(P1[1]), col === 'w' ? C.WHT : col, wd);
+    if (!tr.hit) { U.line(g, X(P1[0]), Y(P1[1]), X(P1[0] + 0.6 * tr.d1[0]), Y(P1[1] + 0.6 * tr.d1[1]), col === 'w' ? C.WHT : col, wd); return null; }
+    U.line(g, X(P1[0]), Y(P1[1]), X(tr.P2[0]), Y(tr.P2[1]), col === 'w' ? C.WHT : col, wd);
+    if (tr.tir) return null;
+    var P2 = tr.P2, d2 = tr.d2, px = X(P2[0]), py = Y(P2[1]), dx = d2[0], dy = -d2[1], tt = (SCR - px) / dx;
+    if (dx <= 0.01) return null; U.line(g, px, py, SCR, py + dy * tt, col, wd); return py + dy * tt;
+  }
+  function draw4() {
+    var g = cv4.g, W = cv4.w, H = cv4.h; g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    var a = s.A4 * D / 2, pc = [[X(0), Y(0)], [X(-Math.sin(a)), Y(-Math.cos(a))], [X(Math.sin(a)), Y(-Math.cos(a))]];
+    g.fillStyle = 'rgba(95,176,255,0.10)'; g.strokeStyle = C.WHT; g.lineWidth = 2.4; g.beginPath(); g.moveTo(pc[0][0], pc[0][1]); g.lineTo(pc[1][0], pc[1][1]); g.lineTo(pc[2][0], pc[2][1]); g.closePath(); g.fill(); g.stroke();
+    U.txt(g, 'A = ' + f(s.A4, 0) + '°', X(0), Y(0) - 12, 13, C.WHT, 'center', 700);
+    U.line(g, SCR, 60, SCR, 380, 'rgba(160,190,205,0.55)', 3); U.txt(g, 'screen', SCR + 8, 72, 11.5, TXT, 'left');
+    if (s.m4 === 'one') {
+      var q = U.prism4(s.lam), col = U.wl2rgb(s.lam), yS = ray(g, q, col, 2.8);
+      if (yS != null) U.dot(g, SCR, yS, col, 6);
+      var tr = q.tr; if (tr.hit && !tr.tir) { U.txt(g, 'deviation δ = ' + f(tr.dev, 1) + '°', 30, 40, 15, C.ORG, 'left', 700); }
+      if (tr.tir) U.txt(g, 'total internal reflection at the second face: no ray comes out', 30, 372, 12.5, C.GRN, 'left', 700);
+      else if (!tr.hit) U.txt(g, 'this ray misses the second face', 30, 372, 12.5, C.GRN, 'left', 700);
+      /* the undeviated direction, dotted */
+      if (tr.hit && !tr.tir) { var P1 = tr.P1; U.line(g, X(P1[0]), Y(P1[1]), X(P1[0] + 1.9 * tr.d0[0]), Y(P1[1] + 1.9 * tr.d0[1]), 'rgba(255,255,255,0.22)', 1.2, [5, 5]); }
+    } else {
+      var qs = BANDS.map(function (b) { return U.prism4(b[0]); }), w0 = qs[3], ys = [];
+      qs.forEach(function (q, k) { var y = ray(g, q, U.wl2rgb(BANDS[k][0]), 2.2); ys.push(y); if (y != null) U.dot(g, SCR, y, U.wl2rgb(BANDS[k][0]), 5); });
+      /* the white ray in front of the prism */
+      U.line(g, X(w0.tr.P1[0] - 0.95 * w0.tr.d0[0]), Y(w0.tr.P1[1] - 0.95 * w0.tr.d0[1]), X(w0.tr.P1[0]), Y(w0.tr.P1[1]), C.WHT, 3);
+      var okv = qs[0].tr.hit && !qs[0].tr.tir && qs[6].tr.hit && !qs[6].tr.tir; if (!okv) U.txt(g, 'some colours do not leave the prism at this angle', 30, 372, 12.5, C.GRN, 'left', 700);
+    }
+    /* graph of the deviation against the angle of incidence */
+    var gx = 640, gy = 70, gw = 250, gh = 250, ns = s.m4 === 'one' ? [M.cauchy(s.lam, s.gl)] : [M.cauchy(700, s.gl), M.cauchy(400, s.gl)], lo = 1e9, hi = -1e9;
+    ns.forEach(function (n) { for (var i = 0; i <= 89; i++) { var d = dev(n, i); if (isFinite(d)) { lo = Math.min(lo, d); hi = Math.max(hi, d); } } });
+    if (!isFinite(lo)) { lo = 0; hi = 60; } var ylo = Math.max(0, Math.floor((lo - 5) / 5) * 5), yhi = Math.ceil((hi + 3) / 5) * 5;
+    U.frame(g, gx, gy, gw, gh, ylo, yhi, 'angle of incidence i (°)', 'deviation δ (°)', 0, 90, 4, 5, function (v) { return f(v, 0); }, function (v) { return f(v, 0); });
+    var m = U.map(gx, gy, gw, gh, 0, 90, ylo, yhi);
+    ns.forEach(function (n, k) { U.curve(g, m, function (i) { return dev(n, i); }, 0, 89, 178, s.m4 === 'one' ? U.wl2rgb(s.lam) : (k === 0 ? C.RED : C.BLU), 2.2); });
+    var cur = U.prism4(s.lam); if (s.m4 === 'one') {
+      if (cur.md) { U.dot(g, m.X(cur.md.i), m.Y(cur.md.dev), C.ORG, 5); U.txt(g, 'minimum', m.X(cur.md.i), m.Y(cur.md.dev) + 18, 11.5, C.ORG, 'center', 600); }
+      if (!cur.a.tir && isFinite(cur.a.dev)) U.dot(g, m.X(s.i4), m.Y(cur.a.dev), C.YEL, 6.5);
+    } else { U.txt(g, 'red', gx + gw - 4, gy + 14, 12, C.RED, 'right', 700); U.txt(g, 'violet', gx + gw - 4, gy + 30, 12, C.BLU, 'right', 700); var dv = dev(ns[1], s.i4); if (isFinite(dv)) U.dot(g, m.X(s.i4), m.Y(dv), C.YEL, 5); }
+    U.txt(g, 'the dot marks the angle you chose', gx, 384, 11.5, TXT, 'left');
+  }
+  function info4() {
+    var q = U.prism4(s.lam), gn = U.GL[s.gl][2];
+    if (s.m4 === 'one') {
+      var tr = q.tr, a = q.a;
+      U.three('k4big', [['Refractive index n', f(q.n, 4), gn + ' at ' + f(s.lam, 0) + ' nm (a fitted formula, chosen)'], ['Deviation δ', a.tir ? 'none' : f(a.dev, 2) + '°', a.tir ? 'total internal reflection inside' : 'δ = i + e − A'], ['Minimum deviation δm', q.md ? f(q.md.dev, 2) + '°' : 'none', q.md ? 'when i = ' + f(q.md.i, 1) + '° (the ray inside is parallel to the base)' : 'n sin (A ÷ 2) > 1']]);
+      U.kv('kv4', [['Angles', 'refracted in at r₁ = ' + f(a.r1, 2) + '°, meeting the second face at r₂ = A − r₁ = ' + f(a.r2, 2) + '°' + (a.tir ? '; here sin r₂ is too big for the ray to get out' : ', leaving at e = ' + f(a.e, 2) + '°')], ['Prism formula', 'n = sin ((A + δm) ÷ 2) ÷ sin (A ÷ 2) = ' + (q.md ? f(Math.sin((s.A4 + q.md.dev) * D / 2) / Math.sin(s.A4 * D / 2), 4) : '—')]]);
+    } else {
+      var nr = M.cauchy(700, s.gl), nv = M.cauchy(400, s.gl), ar = M.prism(s.A4, nr, s.i4), av = M.prism(s.A4, nv, s.i4), ok = !ar.tir && !av.tir;
+      U.three('k4big', [['n for red (700 nm)', f(nr, 4), gn], ['n for violet (400 nm)', f(nv, 4), 'violet light is bent more'], ['Angle between red and violet', ok ? f(av.dev - ar.dev, 2) + '°' : 'none', ok ? 'the dispersion of the prism at this angle' : 'one of the two does not come out']]);
+      U.kv('kv4', [['Why a spectrum', 'the refractive index of glass is larger for short wavelengths, so each colour is deviated by a different angle and the white beam is spread out'], ['Order', 'violet is deviated most and red least']]);
+    }
+  }
+  U.panels.push(function () { draw4(); info4(); });
+  U.init4 = function () {
+    cv4 = U.cvs('cv4', 920, 400); var h = $('k4sl');
+    U.slider(h, U.sp('k4A', 'A4', 'Angle of the prism A', 20, 80, 1, U.fdeg));
+    U.slider(h, U.sp('k4i', 'i4', 'Angle of incidence i', 0, 89, 1, U.fdeg));
+    U.slider(h, U.sp('k4l', 'lam', 'Wavelength', 400, 700, 5, function (v) { return U.f(v, 0) + ' nm'; }, { show: function () { return s.m4 === 'one'; } }));
+    U.seg($('k4m'), MODES, s.m4, function (k) { s.m4 = k; U.draw(); }); U.seg($('k4g'), GLS, s.gl, function (k) { s.gl = k; U.draw(); });
+  };
+  U.sync4 = function () { U.segSet($('k4m'), MODES, s.m4); U.segSet($('k4g'), GLS, s.gl); };
+})();
+
+/* ui5.js: panel 5, thin lenses (principal rays, the lens equation, the lens-maker's formula); also the ray tracer used by panel 6 */
+(function () {
+  'use strict';
+  var U = window.ROU, s = U.s, $ = U.$, f = U.f, M = U.M, BG = U.BG, TXT = U.TXT, C = U.COL, PI = Math.PI, D = PI / 180, MINUS = '−';
+  var cv5, MODES = [['conv', 'Convex lens'], ['conc', 'Concave lens'], ['maker', 'Lens-maker’s formula']];
+  /* one ray through a row of thin lenses: [{x, f}]; returns the points (x, y in cm) and the final slope */
+  M.trace = function (lenses, x0, y0, m0, xend) {
+    var pts = [[x0, y0]], x = x0, y = y0, m = m0;
+    for (var k = 0; k < lenses.length; k++) { var L = lenses[k]; y += m * (L.x - x); x = L.x; pts.push([x, y]); m -= y / L.f; }
+    pts.push([xend, y + m * (xend - x)]); return { pts: pts, m: m };
+  };
+  /* the three principal rays from the tip of an object (xo, h), through the lenses */
+  M.principal = function (lenses, xo, h, xend) {
+    var L1 = lenses[0], out = [];
+    out.push(M.trace(lenses, xo, h, 0, xend));
+    out.push(M.trace(lenses, xo, h, -h / (L1.x - xo), xend));
+    var den = (L1.x - L1.f) - xo; if (Math.abs(den) > 1e-9) out.push(M.trace(lenses, xo, h, -h / den, xend));
+    return out;
+  };
+  /* draw a lens system. o: { lenses, xo, h, kx, ky, x0 (pixel of x = 0), ya, Hs (half height of a lens, px), marks (draw the foci of the first lens), xend } */
+  U.diagram = function (g, o) {
+    var X = function (x) { return o.x0 + o.kx * x; }, Y = function (y) { return o.ya - o.ky * y; };
+    U.axisLine(g, 14, 906, o.ya);
+    o.lenses.forEach(function (L, k) { U.lensSym(g, X(L.x), o.ya, o.Hs, L.f > 0, C.BLU); U.txt(g, o.names ? o.names[k] : 'lens', X(L.x), o.ya + o.Hs + 16, 11.5, C.BLU, 'center', 600);
+      [-1, 1].forEach(function (sg) { var px = X(L.x + sg * Math.abs(L.f)); if (o.marks !== false && px > 10 && px < 910 && Math.abs(L.f) * o.kx > 5) { U.line(g, px, o.ya - 5, px, o.ya + 5, TXT, 1.5); U.txt(g, 'F', px, o.ya + 18, 11, TXT, 'center', 600); } }); });
+    var ch = M.chain(o.lenses, o.xo), cols = [C.YEL, C.BLU, C.RED], rays = M.principal(o.lenses, o.xo, o.h, o.xend), last = o.lenses[o.lenses.length - 1];
+    U.obj(g, X(o.xo), o.ya, o.h * o.ky, C.ORG); U.txt(g, 'object', X(o.xo), o.ya + (o.objDy || 30), 11.5, C.ORG, 'center', 600);
+    var virt = isFinite(ch.x) && ch.x < last.x + 1e-9, yi = ch.m * o.h;
+    rays.forEach(function (r, j) {
+      r.pts.forEach(function (p, k) { if (k === 0) return; var q = r.pts[k - 1]; U.line(g, X(q[0]), Y(q[1]), X(p[0]), Y(p[1]), cols[j], 2.1); });
+      if (virt && isFinite(ch.x)) { var pl = r.pts[r.pts.length - 2]; U.line(g, X(pl[0]), Y(pl[1]), X(ch.x), Y(yi), cols[j], 1.5, [5, 5]); }
+    });
+    /* the images in between */
+    for (var k = 0, mm = 1; k < ch.steps.length - 1; k++) { mm *= ch.steps[k].m; if (isFinite(ch.steps[k].x)) U.obj(g, X(ch.steps[k].x), o.ya, mm * o.h * o.ky, 'rgba(95,211,168,0.55)', true); }
+    if (isFinite(ch.x)) { U.obj(g, X(ch.x), o.ya, yi * o.ky, C.GRN, virt); if (X(ch.x) > 6 && X(ch.x) < 914) U.txt(g, 'image', X(ch.x), o.ya + (yi > 0 ? 30 : -16), 11.5, C.GRN, 'center', 600); }
+    return ch;
+  };
+  U.fl5 = function () { return s.m5 === 'conv' ? s.f5 : s.m5 === 'conc' ? -s.f5 : M.lensMaker(s.nl, s.R1, s.R2); };
+  U.len5 = function () { var fl = U.fl5(), u = -s.u5, r = M.lens(fl, u); return { f: fl, u: u, v: r.v, m: r.m, hi: r.m * s.h5 }; };
+  function drawShape(g, xc, ya) {
+    var R1 = s.R1 * 3.2, R2 = s.R2 * 3.2, Hs = Math.min(100, 0.95 * Math.min(Math.abs(R1), Math.abs(R2))), t = 4, c1, c2, v1, v2;
+    function pos(y) { return [c1 - Math.sign(R1) * Math.sqrt(Math.max(0, R1 * R1 - y * y)), c2 - Math.sign(R2) * Math.sqrt(Math.max(0, R2 * R2 - y * y))]; }
+    for (var it = 0; it < 30; it++) {
+      v1 = xc - t / 2; v2 = xc + t / 2; c1 = v1 + R1; c2 = v2 + R2;
+      var e = pos(Hs), edge = e[1] - e[0], need = 4 - (edge - t);   /* the centre thickness that leaves an edge of 4 px */
+      t = Math.max(4, need); if (t > 36) Hs *= 0.9; else break;
+    }
+    v1 = xc - t / 2; v2 = xc + t / 2; c1 = v1 + R1; c2 = v2 + R2;
+    g.fillStyle = 'rgba(95,176,255,0.14)'; g.strokeStyle = 'rgba(95,176,255,0.9)'; g.lineWidth = 2; g.beginPath();
+    for (var y = -Hs; y <= Hs; y += 3) { var p = pos(y); if (y === -Hs) g.moveTo(p[0], ya + y); else g.lineTo(p[0], ya + y); }
+    for (var y2 = Hs; y2 >= -Hs; y2 -= 3) g.lineTo(pos(y2)[1], ya + y2); g.closePath(); g.fill(); g.stroke();
+    U.txt(g, 'R₁ = ' + U.f(s.R1, 0) + ' cm', xc - 22, ya - 128, 11.5, C.WHT, 'right', 600); U.txt(g, 'R₂ = ' + U.f(s.R2, 0) + ' cm', xc + 22, ya - 128, 11.5, C.WHT, 'left', 600);
+  }
+  function draw5() {
+    var g = cv5.g, W = cv5.w, H = cv5.h; g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    var r = U.len5(), xc = 460;
+    if (!isFinite(r.f) || Math.abs(r.f) > 1e4) r.f = 1e4;
+    U.diagram(g, { lenses: [{ x: 0, f: r.f }], xo: r.u, h: s.h5, kx: 4.2, ky: 14, x0: xc, ya: 190, Hs: 120, xend: (906 - xc) / 4.2 });
+    if (s.m5 === 'maker') drawShape(g, xc, 190);
+    U.txt(g, 'solid: real rays · dashed: where the rays seem to come from', 30, 372, 11.5, TXT, 'left');
+  }
+  function info5() {
+    var r = U.len5(), maker = s.m5 === 'maker';
+    U.three('k5big', [[maker ? 'Focal length f' : 'Image distance v', maker ? (Math.abs(r.f) > 1e3 ? '∞' : U.f(r.f, 1) + ' cm') : (isFinite(r.v) ? U.f(r.v, 1) + ' cm' : '∞'), maker ? 'f = 1 ÷ [(n − 1)(1 ÷ R₁ − 1 ÷ R₂)]' : (r.v > 0 ? 'on the far side of the lens' : isFinite(r.v) ? 'on the same side as the object' : 'object at the focus')], ['Magnification m', isFinite(r.m) ? U.f(r.m, 2) : '∞', 'm = v ÷ u'], [maker ? 'Power' : 'Image', maker ? U.f(100 / r.f, 2) + ' D' : (isFinite(r.v) ? U.f(Math.abs(r.hi), 1) + ' cm tall' : '—'), maker ? 'P = 1 ÷ f in metres: dioptres' : U.nature({ v: -r.v, m: r.m })]]);
+    U.kv('kv5', [['Signs', 'distances from the centre of the lens; the object is at u = ' + U.f(r.u, 1) + ' cm (left, negative); f = ' + U.f(r.f, 1) + ' cm (' + (r.f > 0 ? 'convex: positive' : 'concave: negative') + ')'],
+      ['Lens equation', '1 ÷ v − 1 ÷ u = ' + (isFinite(r.v) ? U.f(1 / r.v - 1 / r.u, 4) : U.f(-1 / r.u, 4)) + ' per cm, and 1 ÷ f = ' + U.f(1 / r.f, 4) + ' per cm'], ['Image', isFinite(r.v) ? U.nature({ v: -r.v, m: r.m }) : 'at infinity']]);
+  }
+  U.panels.push(function () { draw5(); info5(); });
+  U.init5 = function () {
+    cv5 = U.cvs('cv5', 920, 380); var h = $('k5sl'), on = function (m) { return function () { return s.m5 === m; }; }, snap0 = function (v) { return Math.abs(v) < 5 ? (v < 0 ? -5 : 5) : v; };
+    U.slider(h, U.sp('k5f', 'f5', 'Focal length |f|', 5, 40, 1, U.fcm, { show: function () { return s.m5 !== 'maker'; } }));
+    U.slider(h, U.sp('k5n', 'nl', 'Refractive index of the glass n', 1.3, 2, 0.01, function (v) { return U.f(v, 2); }, { show: on('maker') }));
+    U.slider(h, U.sp('k5r1', 'R1', 'Radius of the first surface R₁', -60, 60, 5, U.fcm, { snap: snap0, show: on('maker') })); U.slider(h, U.sp('k5r2', 'R2', 'Radius of the second surface R₂', -60, 60, 5, U.fcm, { snap: snap0, show: on('maker') }));
+    U.slider(h, U.sp('k5u', 'u5', 'Object distance |u|', 2, 100, 1, U.fcm)); U.slider(h, U.sp('k5h', 'h5', 'Object height', 1, 6, 0.5, function (v) { return U.f(v, 1) + ' cm'; }));
+    U.seg($('k5m'), MODES, s.m5, function (k) { s.m5 = k; U.draw(); });
+  };
+  U.sync5 = function () { U.segSet($('k5m'), MODES, s.m5); };
+})();
+
+/* ui6.js: panel 6, systems of lenses (two lenses, the astronomical telescope, the compound microscope) */
+(function () {
+  'use strict';
+  var U = window.ROU, s = U.s, $ = U.$, f = U.f, M = U.M, BG = U.BG, TXT = U.TXT, C = U.COL, PI = Math.PI, D = PI / 180, MINUS = '−';
+  var cv6, MODES = [['two', 'Two lenses'], ['tele', 'Telescope'], ['micro', 'Microscope']];
+  var DN = U.DCLEAR;
+  U.sys6 = function () {
+    var o = {};
+    if (s.m6 === 'two') { o.lenses = [{ x: 0, f: s.fa }, { x: s.d6, f: s.fb }]; o.xo = -s.u6; o.h = s.h6; }
+    else if (s.m6 === 'tele') { o.lenses = [{ x: 0, f: s.fo }, { x: s.dt, f: s.fe }]; }
+    else { o.lenses = [{ x: 0, f: s.fmo }, { x: s.dm, f: s.fme }]; o.xo = -s.fmo * s.ru; o.h = 0.15; }
+    return o;
+  };
+  /* the telescope: parallel rays at the angle th (degrees) to the axis; chief ray goes through the centre of the objective */
+  U.tele = function () {
+    var th = Math.tan(s.thd * D), L = U.sys6().lenses, chief = M.trace(L, -100, th * 100, -th, 400), ch = M.chain(L, -1e9);
+    var inter = -th * L[0].f, u2 = L[0].f - L[1].x, v2 = M.lens(L[1].f, u2).v;
+    return { th: th, chiefSlope: chief.m, M: chief.m / -th, vfinal: v2, interH: inter, normal: s.dt === s.fo + s.fe, ch: ch };
+  };
+  U.micro = function () {
+    var L = U.sys6().lenses, ch = M.chain(L, -s.fmo * s.ru), v = ch.steps[1] ? ch.steps[1].v : Infinity, m = ch.m, big = isFinite(v) ? Math.abs(m) * DN / Math.abs(v) : Infinity;
+    return { ch: ch, v1: ch.steps[0].v, m1: ch.steps[0].m, v2: v, m2: ch.steps[1] ? ch.steps[1].m : NaN, m: m, M: big, tube: s.dm - s.fmo - s.fme, approx: (s.dm - s.fmo - s.fme) / s.fmo * DN / s.fme, virt: v < 0 };
+  };
+  function draw6() {
+    var g = cv6.g, W = cv6.w, H = cv6.h; g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    var o = U.sys6();
+    if (s.m6 === 'two') {
+      var k = Math.min(6, 780 / (s.u6 + s.d6 + 70)); o.kx = k; o.ky = Math.min(14, 3 * k); o.x0 = 40 + s.u6 * k; o.ya = 190; o.Hs = 110; o.xend = (906 - o.x0) / k; o.names = ['lens 1', 'lens 2'];
+      var ch = U.diagram(g, o), st = ch.steps; U.txt(g, 'The green arrow drawn lightly is the image made by lens 1; it is the object for lens 2.', 30, 372, 11.5, TXT, 'left');
+    } else if (s.m6 === 'tele') {
+      var kk = Math.min(11, 760 / (s.dt + 40)), th = Math.tan(s.thd * D), a = 3, X = function (x) { return 70 + kk * (x + 40); }, Yv = function (y) { return 190 - kk * 1.6 * y; }, L = o.lenses, rays = [];
+      U.axisLine(g, 14, 906, 190);
+      L.forEach(function (l, i) { var x = X(l.x); U.lensSym(g, x, 190, 110, l.f > 0, C.BLU); U.txt(g, i ? 'eyepiece' : 'objective', x, 190 + 126, 11.5, C.BLU, 'center', 600); });
+      [-a, 0, a].forEach(function (y0, j) { var r = M.trace(L, -40, y0 + th * 40, -th, 360 / 1); var cols = [C.YEL, C.RED, C.BLU]; r.pts.forEach(function (p, q) { if (!q) return; var pp = r.pts[q - 1]; U.line(g, X(pp[0]), Yv(pp[1]), X(p[0]), Yv(p[1]), cols[j], 2.1); }); });
+      var inter = -th * L[0].f; U.arrow(g, X(L[0].f), 190, X(L[0].f), Yv(inter), 'rgba(95,211,168,0.9)', 2.4); U.txt(g, 'image in the focal plane', X(L[0].f), Yv(inter) + (inter < 0 ? 18 : -10), 11.5, C.GRN, 'center', 600);
+      U.txt(g, 'light from a distant object arrives as parallel rays at ' + f(s.thd, 0) + '°', 30, 40, 12, TXT, 'left'); var T = U.tele();
+      U.txt(g, T.normal ? 'normal adjustment: the rays leave the eyepiece parallel' : 'not in normal adjustment: the rays leave converging or diverging', 30, 360, 12, T.normal ? C.GRN : C.ORG, 'left', 600);
+    } else {
+      var k3 = Math.min(30, 780 / (s.fmo * s.ru + s.dm + 20)); o.kx = k3; o.ky = k3 * 1.6; o.x0 = 40 + s.fmo * s.ru * k3; o.ya = 190; o.Hs = 120; o.xend = (906 - o.x0) / k3; o.names = ['objective', 'eyepiece']; o.marks = true; o.objDy = 46;
+      U.diagram(g, o); U.txt(g, 'the object is drawn much taller than it is; the heights are not to scale', 30, 386, 11.5, TXT, 'left');
+    }
+  }
+  function info6() {
+    if (s.m6 === 'two') {
+      var o = U.sys6(), ch = M.chain(o.lenses, o.xo), a = ch.steps[0], b = ch.steps[1], fe = M.efl(s.fa, s.fb, s.d6);
+      U.three('k6big', [['Image from lens 1', isFinite(a.v) ? 'v₁ = ' + U.f(a.v, 1) + ' cm' : '∞', isFinite(a.m) ? 'm₁ = ' + U.f(a.m, 2) + '; it is the object for lens 2' : '—'], ['Final image', isFinite(b.v) ? 'v₂ = ' + U.f(b.v, 1) + ' cm' : '∞', isFinite(b.v) ? (b.v > 0 ? 'real, beyond lens 2' : 'virtual, in front of lens 2') : 'at infinity'], ['Total magnification', isFinite(ch.m) ? U.f(ch.m, 2) : '∞', 'm = m₁ × m₂ = ' + (isFinite(a.m) ? U.f(a.m, 2) : '—') + ' × ' + (isFinite(b.m) ? U.f(b.m, 2) : '—')]]);
+      U.kv('kv6', [['Object of lens 2', 'at ' + U.f(a.x - s.d6, 1) + ' cm from lens 2' + (a.x > s.d6 ? ' (beyond lens 2: a virtual object)' : '')], ['Combined focal length', 'for thin lenses a distance d apart, 1 ÷ f = 1 ÷ f₁ + 1 ÷ f₂ − d ÷ (f₁ f₂), so f = ' + (isFinite(fe) ? U.f(fe, 1) + ' cm' : '∞') + (s.d6 === 0 ? '; in contact the powers add' : '')]]);
+    } else if (s.m6 === 'tele') {
+      var T = U.tele();
+      U.three('k6big', [['Angular magnification', U.f(T.M, 2), 'angle out ÷ angle in, for the ray through the centre of the objective'], ['Normal adjustment', U.f(-s.fo / s.fe, 2), 'M = −fo ÷ fe, with the lenses fo + fe = ' + U.f(s.fo + s.fe, 0) + ' cm apart'], ['Final image', T.normal ? 'at infinity' : (isFinite(T.vfinal) ? U.f(T.vfinal, 1) + ' cm' : '∞'), T.normal ? 'comfortable for a relaxed eye' : 'the lens separation is not fo + fe']]);
+      U.kv('kv6', [['Image in the focal plane', 'the objective makes an image of height ' + U.f(Math.abs(T.interH), 2) + ' cm at its focus; the eyepiece, a magnifier, views it'], ['Negative M', 'the final image is inverted, as in an astronomical telescope'], ['Length', 'fo + fe = ' + U.f(s.fo + s.fe, 0) + ' cm; a larger fo gives a larger magnification']]);
+    } else {
+      var m = U.micro();
+      U.three('k6big', [['Image from the objective', 'v₁ = ' + U.f(m.v1, 1) + ' cm', 'm₁ = ' + U.f(m.m1, 1)], ['Final image', isFinite(m.v2) ? U.f(m.v2, 1) + ' cm' : '∞', m.virt ? 'virtual, in front of the eyepiece' : 'real: move the object or the eyepiece'], ['Angular magnification', isFinite(m.M) && m.virt ? U.f(m.M, 0) : '—', m.virt ? 'M = |m| × 25 cm ÷ |v|' : 'defined for a virtual final image']]);
+      U.kv('kv6', [['Magnifying power', 'the same image seen with the unaided eye at the least distance of distinct vision D = ' + DN + ' cm (a convention) subtends h ÷ D; the image subtends h′ ÷ |v|, so M = |m| D ÷ |v|'], ['Textbook formula', 'for a final image at infinity and an intermediate image at the focus of the eyepiece, M = (L ÷ fo)(D ÷ fe) with L = ' + U.f(m.tube, 1) + ' cm between the foci: ' + U.f(m.approx, 0) + ' here']]);
+    }
+  }
+  U.panels.push(function () { draw6(); info6(); });
+  U.init6 = function () {
+    cv6 = U.cvs('cv6', 920, 400); var h = $('k6sl'), on = function (m) { return function () { return s.m6 === m; }; }, snap0 = function (v) { return Math.abs(v) < 5 ? (v < 0 ? -5 : 5) : v; };
+    U.slider(h, U.sp('k6a', 'fa', 'Focal length of lens 1', -40, 40, 1, U.fcm, { snap: snap0, show: on('two') })); U.slider(h, U.sp('k6b', 'fb', 'Focal length of lens 2', -40, 40, 1, U.fcm, { snap: snap0, show: on('two') }));
+    U.slider(h, U.sp('k6d', 'd6', 'Distance between the lenses d', 0, 100, 1, U.fcm, { show: on('two') })); U.slider(h, U.sp('k6u', 'u6', 'Object distance from lens 1', 5, 100, 1, U.fcm, { show: on('two') }));
+    U.slider(h, U.sp('k6o', 'fo', 'Focal length of the objective fo', 30, 100, 1, U.fcm, { show: on('tele') })); U.slider(h, U.sp('k6e', 'fe', 'Focal length of the eyepiece fe', 3, 20, 1, U.fcm, { show: on('tele') }));
+    U.slider(h, U.sp('k6t', 'dt', 'Distance between the lenses', 40, 120, 1, U.fcm, { show: on('tele') })); U.slider(h, U.sp('k6th', 'thd', 'Angle of the distant object', 1, 6, 0.5, function (v) { return U.f(v, 1) + '°'; }, { show: on('tele') }));
+    U.slider(h, U.sp('k6mo', 'fmo', 'Focal length of the objective fo', 0.5, 2, 0.1, function (v) { return U.f(v, 1) + ' cm'; }, { show: on('micro') })); U.slider(h, U.sp('k6me', 'fme', 'Focal length of the eyepiece fe', 2, 8, 0.5, function (v) { return U.f(v, 1) + ' cm'; }, { show: on('micro') }));
+    U.slider(h, U.sp('k6md', 'dm', 'Distance between the lenses', 8, 24, 0.5, function (v) { return U.f(v, 1) + ' cm'; }, { show: on('micro') })); U.slider(h, U.sp('k6ru', 'ru', 'Object distance ÷ fo', 1.05, 1.6, 0.01, function (v) { return U.f(v, 2); }, { show: on('micro') }));
+    U.seg($('k6m'), MODES, s.m6, function (k) { s.m6 = k; U.draw(); });
+  };
+  U.sync6 = function () { U.segSet($('k6m'), MODES, s.m6); };
+})();
+
+/* ui7.js: start-up, and the handle used by the problems */
+(function () {
+  'use strict';
+  var U = window.ROU, s = U.s, M = U.M;
+  U.init1(); U.init2(); U.init3(); U.init4(); U.init5(); U.init6();
+  U.draw = function () { U.syncSliders(); U.sync1(); U.sync2(); U.sync3(); U.sync4(); U.sync5(); U.sync6(); U.panels.forEach(function (fn) { fn(); }); };
+  U.draw();
+  function copy(o) { return JSON.parse(JSON.stringify(o)); }
+  var START = copy(s);
+  window.RO = {
+    /* merge values into the state: set({ m2: 'conv', f2: 20, u2: 30 }) */
+    set: function (o) { Object.keys(o).forEach(function (k) { s[k] = o[k]; }); U.draw(); },
+    reset: function () { var c = copy(START); Object.keys(c).forEach(function (k) { s[k] = c[k]; }); U.draw(); },
+    snap: function () { return copy(s); },
+    U: U, M: M
+  };
+})();
+
+
+</script>
+
+<script>
+(function () {
+  'use strict';
+  function m(id, group, q, options, explain) { return { id: id, group: group, kind: 'mcq', q: q, options: options, answer: 0, explain: explain }; }
+  var P = [
+    /* ---------- Plane mirrors ---------- */
+    m('a1', 'Theory', "A ray falls on a plane mirror at an angle of incidence of 30°. The angle between the incident and the reflected ray is:", ["60°", "30°", "120°", "90°"], "The angle of incidence and the angle of reflection are both 30°, measured from the normal, so the angle between the two rays is 30° + 30° = 60°. The angle between the incident ray and the mirror itself is 60°, which is a different thing."),
+    m('a2', 'Theory', "The mirror turns through 10° and the incident ray stays where it is. The reflected ray turns through:", ["20°", "10°", "5°", "40°"], "The normal turns by 10°, so the angle of incidence changes by 10° and the reflected ray moves by 10° from this change plus 10° from the turn of the normal: 2θ = 20°."),
+    m('a3', 'Theory', "The image formed by a plane mirror is:", ["Virtual, erect, the same size, and as far behind the mirror as the object is in front", "Real, inverted and the same size", "Virtual, erect and magnified", "Real, erect and at the mirror"], "The rays leaving the mirror only appear to come from the image behind it, so it is virtual; it cannot be caught on a screen. It is the same size and erect (but left and right are reversed)."),
+    m('a4', 'Theory', "Two plane mirrors are set at 60° to each other and a small object is placed on their bisector. The number of images is:", ["5", "6", "3", "7"], "360° ÷ 60° = 6 is a whole (even) number, so the number of images is 6 − 1 = 5 whatever the position of the object."),
+    m('a5', 'Theory', "Two plane mirrors are at 72° to each other and the object is <b>not</b> on the bisector. The number of images is:", ["5", "4", "6", "3"], "360° ÷ 72° = 5 is odd, and off the bisector the number of images is 5 (on the bisector it would be 4, because two images coincide)."),
+    /* ---------- Spherical mirrors ---------- */
+    m('a6', 'Theory', "The focal length of a spherical mirror of radius of curvature R is:", ["R ÷ 2", "R", "2R", "R ÷ 4"], "A ray parallel to the axis, close to it, is reflected through a point half way between the pole and the centre of curvature: f = R ÷ 2."),
+    m('a7', 'Theory', "In the sign convention of this page the focal length of a concave mirror is:", ["Negative", "Positive", "Zero", "Negative for real and positive for virtual objects"], "The focus of a concave mirror is on the same side as the object, which is the negative direction, so f &lt; 0. A convex mirror has f &gt; 0."),
+    m('a8', 'Theory', "An object is placed at the centre of curvature of a concave mirror. The image is:", ["At the centre of curvature, real, inverted, the same size", "At the focus, real, inverted and small", "Behind the mirror, virtual and erect", "At infinity"], "With u = −R and f = −R ÷ 2: 1 ÷ v = −2 ÷ R + 1 ÷ R = −1 ÷ R, so v = −R and m = −v ÷ u = −1."),
+    m('a9', 'Theory', "An object is closer to a concave mirror than its focus. The image is:", ["Virtual, erect and magnified", "Real, inverted and magnified", "Real, inverted and diminished", "Virtual, erect and diminished"], "Inside F the rays leave the mirror diverging, so they only appear to meet behind it: the image is virtual, erect and larger. This is a shaving mirror."),
+    m('a10', 'Theory', "A convex mirror gives, for every position of a real object:", ["A virtual, erect, diminished image", "A real, inverted image", "A virtual, erect, magnified image", "No image"], "With f &gt; 0 and u &lt; 0, 1 ÷ v = 1 ÷ f − 1 ÷ u is positive and larger than 1 ÷ f in size, so v is positive and smaller than f, and m = −v ÷ u is between 0 and 1."),
+    m('a11', 'Theory', "A ray aimed at the focus of a concave mirror is reflected:", ["Parallel to the axis", "Through the centre of curvature", "Back along itself", "Through the pole"], "By the reversibility of light: a ray parallel to the axis passes through F after reflection, so a ray going through F comes out parallel to the axis."),
+    m('a12', 'Theory', "A magnification m = −2 for a mirror means that the image is:", ["Twice as tall as the object and inverted", "Twice as tall as the object and erect", "Half as tall and inverted", "Half as tall and erect"], "The size is the absolute value, 2; the minus sign means that the image is on the opposite side of the axis, which is inverted."),
+    /* ---------- Refraction ---------- */
+    m('a13', 'Theory', "Light goes from air into glass of refractive index 1.5. The refracted ray, compared with the incident ray, is:", ["Bent towards the normal", "Bent away from the normal", "Not bent, only slowed", "Bent towards the surface"], "n₁ sin θ₁ = n₂ sin θ₂ with n₂ &gt; n₁ gives sin θ₂ &lt; sin θ₁, so θ₂ &lt; θ₁: towards the normal."),
+    m('a14', 'Theory', "The refractive index n = 1.5 of a glass means that the speed of light in it is:", ["2 × 10⁸ m/s (c ÷ 1.5)", "4.5 × 10⁸ m/s (1.5 c)", "3 × 10⁸ m/s, the same as in a vacuum", "1.5 × 10⁸ m/s"], "n = c ÷ v, so v = c ÷ n = 3 × 10⁸ ÷ 1.5 = 2 × 10⁸ m/s."),
+    m('a15', 'Theory', "Total internal reflection can happen when light:", ["Goes from a denser to a rarer medium at an angle beyond the critical angle", "Goes from a rarer to a denser medium at a large angle", "Falls normally on a boundary", "Goes from a denser to a rarer medium at any angle"], "Only when n₁ &gt; n₂ can n₁ sin θ₁ ÷ n₂ be larger than 1; the refracted ray then does not exist."),
+    m('a16', 'Theory', "The critical angle for light going from a medium of index n into air is:", ["sin⁻¹ (1 ÷ n)", "sin⁻¹ n", "tan⁻¹ n", "cos⁻¹ (1 ÷ n)"], "At θc the refracted ray grazes the surface (θ₂ = 90°): n sin θc = 1 × sin 90°, so sin θc = 1 ÷ n."),
+    m('a17', 'Theory', "A fish is seen from straight above in water of index 1.33 at a true depth of 40 cm. It appears at a depth of about:", ["30 cm", "53 cm", "40 cm", "20 cm"], "Apparent depth = d ÷ n = 40 ÷ 1.33 = 30 cm; objects under water look nearer the surface."),
+    m('a18', 'Theory', "A ray passes through a parallel-sided glass slab. On emerging it is:", ["Parallel to its original direction but shifted sideways", "Bent towards the base of the slab", "In the same line as before", "Parallel to the faces of the slab"], "The two refractions are equal and opposite, so the direction is restored; the ray is displaced, and the displacement is zero only for normal incidence."),
+    m('a19', 'Theory', "A ray goes from air into water (n = 1.33) at 40°. Which is closest to the angle of refraction?", ["28.9°", "40°", "53.6°", "30.0°"], "sin θ₂ = sin 40° ÷ 1.33 = 0.6428 ÷ 1.33 = 0.4833, so θ₂ = 28.9°."),
+    m('a20', 'Theory', "A diver under water looks up at the surface. Compared with a ray from a fish at the same depth, the apparent depth of the fish for a ray at a wide angle is:", ["Different from the apparent depth for rays near the vertical, so the image is blurred", "Exactly the same, d ÷ n, at all angles", "Greater than the true depth", "Zero"], "The apparent depth d tan i ÷ tan r depends on the angle, and the formula d ÷ n holds only for rays near the vertical."),
+    /* ---------- Prism ---------- */
+    m('a21', 'Theory', "The angle of deviation of a ray in a prism is given by:", ["δ = i + e − A", "δ = i − e + A", "δ = A − i − e", "δ = (i + e) ÷ A"], "The ray is turned by (i − r₁) at the first face and by (e − r₂) at the second, and r₁ + r₂ = A, so δ = i + e − A."),
+    m('a22', 'Theory', "At the angle of minimum deviation of a prism:", ["The ray inside the prism is parallel to the base and i = e", "The ray is perpendicular to the first face", "The angle of incidence is zero", "The deviation is zero"], "The deviation is smallest when the path is symmetric: i = e, r₁ = r₂ = A ÷ 2, and the ray in the prism is parallel to the base."),
+    m('a23', 'Theory', "A prism of angle A has minimum deviation δm. Its refractive index is:", ["sin ((A + δm) ÷ 2) ÷ sin (A ÷ 2)", "sin (A + δm) ÷ sin A", "sin (A ÷ 2) ÷ sin ((A + δm) ÷ 2)", "(A + δm) ÷ A"], "At minimum deviation i = (A + δm) ÷ 2 and r₁ = A ÷ 2, so n = sin i ÷ sin r₁."),
+    m('a24', 'Theory', "A thin prism of angle 4° and index 1.5 deviates a ray by about:", ["2°", "4°", "6°", "1.5°"], "For a thin prism δ ≈ (n − 1) A = 0.5 × 4° = 2°."),
+    m('a25', 'Theory', "In white light passing through a glass prism, the colour deviated <b>most</b> is:", ["Violet", "Red", "Green", "Yellow"], "The refractive index of glass is larger for shorter wavelengths, so violet is bent more than red."),
+    m('a26', 'Theory', "In Cauchy’s formula n = B + C ÷ λ², the index of a glass:", ["Falls as the wavelength increases", "Rises as the wavelength increases", "Does not depend on the wavelength", "Is zero at long wavelengths"], "The C ÷ λ² term gets smaller as λ gets larger, so n tends to B for long wavelengths and is larger for blue than for red."),
+    m('a27', 'Theory', "In the page the dense flint glass spreads white light into a longer spectrum than the crown glass because:", ["Its constant C (the dependence on wavelength) is larger", "Its constant B is smaller", "It is thinner", "Its index does not depend on the wavelength"], "The difference between the indices for violet and red is C (1 ÷ λv² − 1 ÷ λr²), which is more than twice as large for C = 0.0100 as for C = 0.0042."),
+    /* ---------- Lenses ---------- */
+    m('a28', 'Theory', "A convex lens forms a real, inverted image of the same size as the object. The object is at:", ["2f from the lens", "f from the lens", "Between f and 2f", "Infinity"], "With u = −2f: 1 ÷ v = 1 ÷ f − 1 ÷ (2f) = 1 ÷ (2f), so v = 2f and m = v ÷ u = −1."),
+    m('a29', 'Theory', "A convex lens is used as a magnifying glass. The object is:", ["Inside the focal length", "At the focal length", "At 2f", "At infinity"], "For u between 0 and f the image is virtual, erect and larger, on the same side as the object."),
+    m('a30', 'Theory', "A concave (diverging) lens forms, for a real object:", ["A virtual, erect, diminished image", "A real, inverted image", "A virtual, erect, magnified image", "No image"], "With f &lt; 0 and u &lt; 0, 1 ÷ v = 1 ÷ f + 1 ÷ u is negative and larger in size than 1 ÷ |f|, so |v| &lt; |f| and m = v ÷ u is between 0 and 1."),
+    m('a31', 'Theory', "The lens-maker’s formula is:", ["1 ÷ f = (n − 1)(1 ÷ R₁ − 1 ÷ R₂)", "1 ÷ f = (n − 1)(R₁ − R₂)", "f = (n − 1)(R₁ + R₂)", "1 ÷ f = n (1 ÷ R₁ + 1 ÷ R₂)"], "It is the standard thin-lens result, with R positive if the centre of curvature is on the far side of the surface from the light."),
+    m('a32', 'Theory', "A symmetric biconvex lens of n = 1.5 has faces of radius R. Its focal length is:", ["R", "R ÷ 2", "2R", "R ÷ 3"], "1 ÷ f = 0.5 (1 ÷ R + 1 ÷ R) = 1 ÷ R, so f = R."),
+    m('a33', 'Theory', "A lens has f = 25 cm. Its power is:", ["+4 D", "+25 D", "+0.04 D", "−4 D"], "P = 1 ÷ f with f in metres: 1 ÷ 0.25 = 4 dioptres, positive for a convex lens."),
+    m('a34', 'Theory', "A ray through the centre of a thin lens:", ["Passes straight on, undeviated", "Is bent towards the axis", "Is bent away from the axis", "Is reflected"], "At the centre the two faces are parallel, like a thin slab, so the shift is negligible and the ray is not deviated."),
+    m('a35', 'Theory', "A magnification m = +0.5 given by a lens means the image is:", ["Erect and half the size", "Inverted and half the size", "Erect and twice the size", "Inverted and twice the size"], "For a lens m = v ÷ u, and a positive value means v and u have the same sign (same side of the lens): a virtual, erect image; its size is 0.5."),
+    /* ---------- Systems ---------- */
+    m('a36', 'Theory', "Two thin lenses are in contact. Their combined focal length is given by:", ["1 ÷ f = 1 ÷ f₁ + 1 ÷ f₂", "f = f₁ + f₂", "f = f₁ f₂", "1 ÷ f = 1 ÷ f₁ − 1 ÷ f₂ for two convex lenses"], "The d ÷ (f₁ f₂) term vanishes for d = 0, so the powers add."),
+    m('a37', 'Theory', "In normal adjustment of an astronomical telescope, the distance between the objective and the eyepiece is:", ["fo + fe", "fo − fe", "fo × fe", "fo ÷ fe"], "The image of the objective is at its focus, and for parallel final rays it must also be at the focus of the eyepiece, so the lenses are fo + fe apart."),
+    m('a38', 'Theory', "A telescope has fo = 80 cm and fe = 5 cm. In normal adjustment the angular magnification is:", ["16 (the image inverted)", "85", "75", "0.0625"], "M = −fo ÷ fe = −16: a magnification of 16 with an inverted image."),
+    m('a39', 'Theory', "To increase the angular magnification of a telescope in normal adjustment you would:", ["Use an objective of longer focal length", "Use an eyepiece of longer focal length", "Move the lenses closer together", "Use a wider objective of the same focal length"], "M = −fo ÷ fe grows with fo and with a smaller fe. A wider objective gathers more light but does not change M."),
+    m('a40', 'Theory', "In a compound microscope the objective makes an image that is:", ["Real, inverted and magnified, which the eyepiece magnifies again", "Virtual and erect, which the eyepiece makes smaller", "At infinity", "The same size as the object"], "The object is just outside the focus of the short-focus objective, so its image is real, inverted and enlarged; the eyepiece acts as a magnifier on this image."),
+  ];
+  window.ROP = P;
+})();
+(function () {
+  'use strict';
+  var D = Math.PI / 180;
+  function asin(x) { return Math.asin(x) / D; }
+  function N(id, group, unit, answer, rel, q, hint, explain) { return { id: id, group: group, kind: 'num', unit: unit, answer: answer, rel: rel, abs: 0, q: q, hint: hint, explain: explain }; }
+  function r1(x) { return (Math.round(x * 10) / 10).toString(); }
+  var th8 = asin(Math.sin(35 * D) / 1.52), c9 = asin(1 / 1.6), c10 = asin(1.33 / 1.5), n11 = Math.sin(60 * D) / Math.sin(35 * D);
+  var r14 = asin(Math.sin(45 * D) / 1.5), sh14 = 8 * Math.sin((45 - r14) * D) / Math.cos(r14 * D);
+  var dm15 = 2 * asin(1.6 * Math.sin(30 * D)) - 60, n16 = Math.sin(50 * D) / Math.sin(30 * D);
+  var r18 = asin(Math.sin(50 * D) / 1.5), r2_18 = 60 - r18, e18 = asin(1.5 * Math.sin(r2_18 * D)), d18 = 50 + e18 - 60;
+  var n19 = 1.5046 + 0.0042 / (0.45 * 0.45);
+  var Pn = [
+    /* ---------- Mirrors ---------- */
+    N('n1', 'Theory', 'cm', 30, 0.01, "An object is 60 cm in front of a concave mirror of focal length 20 cm. How far from the mirror is the image?", "Use 1 ÷ v + 1 ÷ u = 1 ÷ f with u = −60 cm and f = −20 cm.", "1 ÷ v = −1 ÷ 20 + 1 ÷ 60 = −1 ÷ 30, so v = −30 cm: the image is 30 cm in front of the mirror, real and inverted (m = −0.5)."),
+    N('n2', 'Theory', 'cm', 2, 0.01, "The object of the last kind (60 cm from a concave mirror of f = 20 cm) is 4 cm tall. How tall is the image?", "m = −v ÷ u; first find v.", "v = −30 cm, m = −(−30) ÷ (−60) = −0.5, so the image is 0.5 × 4 = 2 cm tall (and inverted)."),
+    N('n3', 'Theory', 'cm', 30, 0.01, "A concave mirror has a focal length of 15 cm. An object is 10 cm from it. How far behind the mirror is the image?", "u = −10 cm, f = −15 cm.", "1 ÷ v = −1 ÷ 15 + 1 ÷ 10 = 1 ÷ 30, so v = +30 cm: 30 cm behind the mirror, virtual, erect and magnified three times."),
+    N('n4', 'Theory', 'cm', 8, 0.01, "A convex mirror has a focal length of 12 cm. An object is 24 cm from it. How far behind the mirror is the image?", "For a convex mirror f is positive: f = +12 cm, u = −24 cm.", "1 ÷ v = 1 ÷ 12 + 1 ÷ 24 = 1 ÷ 8, so v = 8 cm behind the mirror (virtual, erect, one third of the size)."),
+    N('n5', 'Theory', 'cm', 20, 0.01, "An object 40 cm from a concave mirror has its real image at the same place, 40 cm from the mirror. What is the focal length, as a positive number?", "Both u and v are −40 cm.", "1 ÷ f = 1 ÷ v + 1 ÷ u = −1 ÷ 40 − 1 ÷ 40 = −1 ÷ 20; |f| = 20 cm. The object is at the centre of curvature, R = 40 cm = 2f."),
+    N('n6', 'Theory', '°', 15, 0.01, "A mirror turns through 7.5° while the incident ray is fixed. Through what angle does the reflected ray turn?", "The reflected ray turns twice as much as the mirror.", "2 × 7.5° = 15°."),
+    N('n7', 'Theory', '', 8, 0.01, "Two plane mirrors are at an angle of 40° to each other and the object is exactly on the bisector. How many images are formed?", "360° ÷ 40° is a whole number; is it even or odd?", "360° ÷ 40° = 9 is odd. Off the bisector there would be 9 images; on the bisector two of them coincide, so there are 9 − 1 = 8."),
+    /* ---------- Refraction ---------- */
+    N('n8', 'Theory', '°', th8, 0.01, "A ray goes from air into glass of index 1.52 with an angle of incidence of 35°. Find the angle of refraction.", "sin θ₂ = sin 35° ÷ 1.52.", "sin θ₂ = 0.5736 ÷ 1.52 = 0.3774, so θ₂ = " + r1(th8) + "°."),
+    N('n9', 'Theory', '°', c9, 0.01, "Find the critical angle for light going from a glass of index 1.6 into air.", "sin θc = 1 ÷ n.", "sin θc = 1 ÷ 1.6 = 0.625, so θc = " + r1(c9) + "°."),
+    N('n10', 'Theory', '°', c10, 0.01, "Find the critical angle for light going from glass of index 1.5 into water of index 1.33.", "sin θc = n₂ ÷ n₁ with n₁ the larger index.", "sin θc = 1.33 ÷ 1.5 = 0.8867, so θc = " + r1(c10) + "°. It is larger than for glass into air (41.8°), since the two indices are closer."),
+    N('n11', 'Theory', '', n11, 0.01, "A ray in air strikes a transparent block at 60° and is refracted at 35°. Find the refractive index of the block.", "n = sin i ÷ sin r.", "n = sin 60° ÷ sin 35° = 0.8660 ÷ 0.5736 = " + (Math.round(n11 * 100) / 100) + "."),
+    N('n12', 'Theory', '10⁸ m/s', 3 / 2.42, 0.01, "The refractive index of diamond is 2.42. Take c = 3.00 × 10⁸ m/s. What is the speed of light in diamond, in units of 10⁸ m/s?", "v = c ÷ n.", "v = 3.00 × 10⁸ ÷ 2.42 = 1.24 × 10⁸ m/s."),
+    N('n13', 'Theory', 'm', 1.8 / 1.33, 0.01, "The bottom of a swimming pool 1.8 m deep, filled with water of index 1.33, is looked at from straight above. At what depth does the bottom appear to be?", "Apparent depth = real depth ÷ n.", "1.8 ÷ 1.33 = 1.35 m."),
+    N('n14', 'Theory', 'cm', sh14, 0.01, "A ray goes through a glass slab of index 1.5 and thickness 8 cm at an angle of incidence of 45°. Find the sideways shift of the emerging ray.", "First find r from sin 45° = 1.5 sin r, then use shift = t sin (i − r) ÷ cos r.", "sin r = 0.7071 ÷ 1.5 = 0.4714, r = " + r1(r14) + "°; shift = 8 sin (" + r1(45 - r14) + "°) ÷ cos " + r1(r14) + "° = " + (Math.round(sh14 * 100) / 100) + " cm."),
+    /* ---------- Prism ---------- */
+    N('n15', 'Theory', '°', dm15, 0.01, "A prism of angle 60° and refractive index 1.6. Find the angle of minimum deviation.", "At minimum deviation sin ((A + δm) ÷ 2) = n sin (A ÷ 2).", "sin ((60° + δm) ÷ 2) = 1.6 × 0.5 = 0.8, so (60° + δm) ÷ 2 = 53.13° and δm = " + r1(dm15) + "°."),
+    N('n16', 'Theory', '', n16, 0.01, "In an experiment with a prism of angle 60° the angle of minimum deviation was 40°. Find the refractive index.", "n = sin ((A + δm) ÷ 2) ÷ sin (A ÷ 2).", "n = sin 50° ÷ sin 30° = 0.7660 ÷ 0.5 = " + (Math.round(n16 * 1000) / 1000) + "."),
+    N('n17', 'Theory', '°', 0.62 * 5, 0.01, "A thin prism of angle 5° is made of glass of index 1.62. What is its deviation for rays near the normal?", "δ ≈ (n − 1) A.", "δ ≈ 0.62 × 5° = 3.1°."),
+    N('n18', 'Theory', '°', d18, 0.01, "A ray falls on a prism of angle 60° and index 1.5 at an angle of incidence of 50°. Find the angle of deviation.", "sin r₁ = sin 50° ÷ 1.5; r₂ = A − r₁; sin e = 1.5 sin r₂; δ = i + e − A.", "r₁ = " + r1(r18) + "°, r₂ = " + r1(r2_18) + "°, sin e = 1.5 sin r₂ gives e = " + r1(e18) + "°, and δ = 50° + " + r1(e18) + "° − 60° = " + r1(d18) + "°."),
+    N('n19', 'Theory', '', n19, 0.002, "The crown glass of the page has B = 1.5046 and C = 0.0042 (λ in micrometres). Find its index for blue light of wavelength 450 nm.", "Use n = B + C ÷ λ² with λ = 0.45 μm.", "n = 1.5046 + 0.0042 ÷ 0.2025 = " + (Math.round(n19 * 10000) / 10000) + ". These constants are the page’s own choice."),
+    /* ---------- Lenses ---------- */
+    N('n20', 'Theory', 'cm', 100 / 3, 0.01, "A convex lens of focal length 20 cm has an object 50 cm from it. How far from the lens is the image?", "1 ÷ v = 1 ÷ f + 1 ÷ u with u = −50 cm.", "1 ÷ v = 1 ÷ 20 − 1 ÷ 50 = 3 ÷ 100, so v = 33.3 cm, on the other side: real, inverted, m = −0.67."),
+    N('n21', 'Theory', '', 2.5, 0.01, "A convex lens of focal length 10 cm is used as a magnifier with the object 6 cm from the lens. What is the magnification (give its size)?", "Find v first: v = −15 cm. Then m = v ÷ u.", "1 ÷ v = 1 ÷ 10 − 1 ÷ 6 = −1 ÷ 15, so v = −15 cm and m = v ÷ u = (−15) ÷ (−6) = 2.5, erect and virtual."),
+    N('n22', 'Theory', 'cm', 50 / 3, 0.01, "A concave lens has a focal length of 25 cm (f = −25 cm) and an object is 50 cm from it. How far from the lens is the image?", "1 ÷ v = 1 ÷ f + 1 ÷ u with f = −25 and u = −50.", "1 ÷ v = −1 ÷ 25 − 1 ÷ 50 = −3 ÷ 50, so v = −16.7 cm: virtual, on the same side as the object, with m = 0.33."),
+    N('n23', 'Theory', 'cm', 30, 0.01, "A biconvex lens of glass of index 1.5 has both faces of radius 30 cm. Find its focal length.", "R₁ = +30 cm, R₂ = −30 cm in the lens-maker’s formula.", "1 ÷ f = 0.5 (1 ÷ 30 + 1 ÷ 30) = 1 ÷ 30, f = 30 cm."),
+    N('n24', 'Theory', 'cm', 40, 0.01, "A plano-convex lens of index 1.6 has a curved face of radius 24 cm (the other face is flat). Find its focal length.", "One radius is infinite, so 1 ÷ f = (n − 1) ÷ R.", "1 ÷ f = 0.6 ÷ 24 = 1 ÷ 40, so f = 40 cm."),
+    N('n25', 'Theory', 'D', -2, 0.01, "A concave lens has a focal length of −50 cm. What is its power in dioptres (give it with its sign)?", "Convert to metres first.", "P = 1 ÷ (−0.5 m) = −2 D."),
+    N('n26', 'Theory', 'cm', 12, 0.01, "A convex lens of f = 20 cm is in contact with a convex lens of f = 30 cm. What is the focal length of the combination?", "The powers add.", "1 ÷ f = 1 ÷ 20 + 1 ÷ 30 = 1 ÷ 12, so f = 12 cm."),
+    N('n27', 'Theory', 'cm', 15, 0.01, "Two convex lenses of focal lengths 30 cm and 20 cm are 10 cm apart. What is the focal length of the pair?", "1 ÷ f = 1 ÷ f₁ + 1 ÷ f₂ − d ÷ (f₁ f₂).", "1 ÷ f = 1 ÷ 30 + 1 ÷ 20 − 10 ÷ 600 = 0.0333 + 0.05 − 0.0167 = 1 ÷ 15, so f = 15 cm."),
+    N('n28', 'Theory', '', 15, 0.01, "An astronomical telescope has an objective of focal length 90 cm and an eyepiece of focal length 6 cm. Find the size of its angular magnification in normal adjustment.", "M = fo ÷ fe in size.", "90 ÷ 6 = 15; the image is inverted, so M = −15. The lenses are 96 cm apart."),
+    N('n29', 'Theory', '', 25 * 40 / 12, 0.02, "A compound microscope has fo = 1.0 cm, fe = 4.0 cm and the lenses 14 cm apart; the object is 1.1 cm from the objective. With D = 25 cm, find M = |m| D ÷ |v| (v the distance of the final image).", "v₁ = 11 cm, m₁ = −10; then the object for the eyepiece is 3 cm from it: find v₂ and m₂.", "v₁ = 11 cm, m₁ = −10; u₂ = 11 − 14 = −3 cm, v₂ = −12 cm, m₂ = +4, so |m| = 40 and M = 40 × 25 ÷ 12 = 83."),
+    N('n30', 'Theory', 'cm', 20, 0.01, "Two lenses, f₁ = +10 cm and f₂ = +20 cm, are 40 cm apart, and an object is 15 cm in front of the first. How far from the second lens is the final image (give the distance, whether virtual or real)?", "Lens 1 makes an image at v₁; the object distance for lens 2 is v₁ − 40.", "v₁ = 30 cm (m₁ = −2); u₂ = 30 − 40 = −10 cm; 1 ÷ v₂ = 1 ÷ 20 − 1 ÷ 10 = −1 ÷ 20, v₂ = −20 cm: virtual, 20 cm in front of lens 2 (m₂ = 2, m = −4)."),
+  ];
+  window.ROP = window.ROP.concat(Pn);
+})();
+(function () {
+  'use strict';
+  var RO = window.RO, U = RO.U, M = RO.M;
+  function no(m) { return { ok: false, msg: m }; }
+  function yes(m) { return { ok: true, msg: m }; }
+  function ld(o) { return function () { RO.reset(); if (o) RO.set(o); }; }
+  function S() { return RO.snap(); }
+  function T(id, group, q, setup, hint, check) { return { id: id, group: group, kind: 'task', q: q, setupLabel: 'Set up the panels', setup: setup, hint: hint, check: check }; }
+  function f1(v) { return (Math.round(v * 10) / 10).toString(); }
+  function f2(v) { return (Math.round(v * 100) / 100).toString(); }
+  /* keep: check that the listed values are unchanged */
+  function kept(s, spec, lab) {
+    for (var n in spec) if (Math.abs(s[n] - spec[n]) > 1e-6 * Math.max(1, Math.abs(spec[n]))) return 'Keep ' + (lab[n] || n) + ' = ' + spec[n] + '.';
+    return null;
+  }
+  var LB = { f2: 'the focal length', f5: 'the focal length', nl: 'the index n', n1: 'n₁', n2: 'n₂', i3: 'the angle of incidence', ns: 'the index of the glass', t3: 'the thickness', nd: 'the index', d3: 'the depth', A4: 'the prism angle A', lam: 'the wavelength', fa: 'f of lens 1', fb: 'f of lens 2', u6: 'the object distance', fo: 'fo', fe: 'fe', ru: 'the object distance ÷ fo', fmo: 'fo', fme: 'fe' };
+  function chk(spec, fn) { return function () { var s = S(), k = spec ? kept(s, spec, LB) : null; if (k) return no(k); return fn(s); }; }
+  var P = [
+    /* ---------- Panel 1: plane mirrors ---------- */
+    T('t1', 'Practical', "In panel 1 choose <b>Law of reflection</b> and set the angle of incidence so that the angle <b>between the incident ray and the reflected ray is 50°</b> (within 1°).", ld(),
+      "The two angles are equal, so the angle between the rays is 2 i.",
+      function () { var s = S(); if (s.m1 !== 'refl') return no('Choose Law of reflection in panel 1.'); var a = 2 * s.i1; return Math.abs(a - 50) <= 1 ? yes('The rays make 2 × ' + s.i1 + '° = ' + a + '°.') : no('With i = ' + s.i1 + '° the angle between the rays is ' + a + '°, not 70°.'); }),
+    T('t2', 'Practical', "In panel 1 choose <b>Law of reflection</b> and set the angle of incidence so that the incident ray makes an angle of <b>25° with the surface of the mirror</b> (within 1°).", ld(),
+      "The angle of incidence is measured from the normal, not from the mirror: i = 90° − 25°.",
+      function () { var s = S(); if (s.m1 !== 'refl') return no('Choose Law of reflection in panel 1.'); var a = 90 - s.i1; return Math.abs(a - 25) <= 1 ? yes('i = ' + s.i1 + '°, so the ray is ' + a + '° from the surface.') : no('With i = ' + s.i1 + '° the ray is ' + a + '° from the mirror, not 25°.'); }),
+    T('t3', 'Practical', "In panel 1 choose <b>Turning the mirror</b> and turn the mirror so that the reflected ray turns through <b>40°</b> (within 1°).", ld(),
+      "The reflected ray turns by 2θ.",
+      function () { var s = S(); if (s.m1 !== 'rot') return no('Choose Turning the mirror in panel 1.'); var t = U.rot1(s.th).turn; return Math.abs(t - 40) <= 1 ? yes('θ = ' + s.th + '° turns the reflected ray through ' + f1(t) + '°.') : no('θ = ' + s.th + '° turns the reflected ray through ' + f1(t) + '°, not 40°.'); }),
+    T('t4', 'Practical', "In panel 1 choose <b>Turning the mirror</b> and turn it to a <b>negative</b> value of θ so that the reflected ray turns through <b>24°</b> (within 1°).", ld({ m1: 'rot' }),
+      "Half of 24° is the turn of the mirror; the sign tells which way it turns.",
+      function () { var s = S(); if (s.m1 !== 'rot') return no('Choose Turning the mirror in panel 1.'); if (s.th >= 0) return no('θ must be negative.'); var t = U.rot1(s.th).turn; return Math.abs(t - 24) <= 1 ? yes('θ = ' + s.th + '° turns the reflected ray through ' + f1(t) + '°.') : no('θ = ' + s.th + '° turns the reflected ray through ' + f1(t) + '°, not 24°.'); }),
+    T('t5', 'Practical', "In panel 1 choose <b>Two mirrors</b> and set the angle and the position so that there are <b>exactly 4 images</b>.", ld({ m1: 'two' }),
+      "360° ÷ α must be a whole number. For an odd value of it, the object on the bisector gives one image fewer than off it.",
+      function () { var s = S(); if (s.m1 !== 'two') return no('Choose Two mirrors in panel 1.'); var n = M.images(s.al, (s.ph - 0.5) * s.al).length; return n === 4 ? yes('α = ' + s.al + '°, ' + (Math.abs(s.ph - 0.5) < 1e-9 ? 'on the bisector' : 'off the bisector') + ': 4 images.') : no('That setting gives ' + n + ' images, not 4.'); }),
+    T('t6', 'Practical', "In panel 1 choose <b>Two mirrors</b> and set them so that there are <b>exactly 8 images</b>.", ld({ m1: 'two' }),
+      "360° ÷ α = 9 is odd, so there are 8 images with the object on the bisector and 9 with it off.",
+      function () { var s = S(); if (s.m1 !== 'two') return no('Choose Two mirrors in panel 1.'); var n = M.images(s.al, (s.ph - 0.5) * s.al).length; return n === 8 ? yes('α = ' + s.al + '° with the object on the bisector: 8 images.') : no('That setting gives ' + n + ' images, not 8.'); }),
+    /* ---------- Panel 2: spherical mirrors ---------- */
+    T('t7', 'Practical', "In panel 2 choose a <b>concave</b> mirror with |f| = 20 cm and set the object distance so that the image is <b>real, inverted and the same size</b> as the object.", ld(),
+      "m = −1, so v = u: the object is at the centre of curvature, 2f.",
+      chk({ f2: 20 }, function (s) { if (s.m2 !== 'conc') return no('Choose the concave mirror.'); var m = U.mir2(); return Math.abs(m.m + 1) <= 0.03 ? yes('u = ' + s.u2 + ' cm gives v = ' + f1(m.v) + ' cm and m = ' + f2(m.m) + '.') : no('At |u| = ' + s.u2 + ' cm the magnification is ' + f2(m.m) + ', not −1.'); })),
+    T('t8', 'Practical', "In panel 2 choose a <b>concave</b> mirror with |f| = 15 cm and move the object so that the image is <b>erect and three times as tall</b> (m = +3, within 0.1).", ld(),
+      "Inside F the image is virtual and magnified. m = −v ÷ u = 3 with v = −3u gives 1 ÷ v + 1 ÷ u = −2 ÷ (3u).",
+      chk({ f2: 15 }, function (s) { if (s.m2 !== 'conc') return no('Choose the concave mirror.'); var m = U.mir2(); return Math.abs(m.m - 3) <= 0.1 ? yes('u = ' + s.u2 + ' cm gives m = ' + f2(m.m) + ' (virtual, behind the mirror).') : no('At |u| = ' + s.u2 + ' cm the magnification is ' + f2(m.m) + ', not +3.'); })),
+    T('t9', 'Practical', "In panel 2 choose a <b>convex</b> mirror with |f| = 12 cm and set the object distance so that the image is <b>one third</b> of the height of the object (within 0.03).", ld({ m2: 'conc' }),
+      "For a convex mirror m = f ÷ (f − u) in the page’s signs: m = 1 ÷ 3 needs |u| = 2 f.",
+      chk({ f2: 12 }, function (s) { if (s.m2 !== 'conv') return no('Choose the convex mirror.'); var m = U.mir2(); return Math.abs(m.m - 1 / 3) <= 0.03 ? yes('|u| = ' + s.u2 + ' cm gives m = ' + f2(m.m) + ' and an image ' + f1(m.v) + ' cm behind the mirror.') : no('At |u| = ' + s.u2 + ' cm m is ' + f2(m.m) + ', not 0.33.'); })),
+    T('t10', 'Practical', "In panel 2 choose a <b>concave</b> mirror with |f| = 20 cm and set the object distance so that the image is a <b>real image 60 cm in front of the mirror</b> (within 2 cm).", ld(),
+      "1 ÷ u = 1 ÷ f − 1 ÷ v with f = −20 cm and v = −60 cm.",
+      chk({ f2: 20 }, function (s) { if (s.m2 !== 'conc') return no('Choose the concave mirror.'); var m = U.mir2(); return Math.abs(m.v + 60) <= 2 ? yes('|u| = ' + s.u2 + ' cm gives v = ' + f1(m.v) + ' cm.') : no('At |u| = ' + s.u2 + ' cm the image is at v = ' + f1(m.v) + ' cm, not −60 cm.'); })),
+    /* ---------- Panel 3: refraction ---------- */
+    T('t11', 'Practical', "In panel 3 choose <b>Snell’s law</b>, keep n₁ = 1.00 and n₂ = 1.50 and set the angle of incidence so that the angle of refraction is <b>20°</b> (within 0.7°).", ld({ m3: 'bound', n1: 1, n2: 1.5, i3: 40 }),
+      "sin θ₁ = 1.5 sin 20°.",
+      chk({ n1: 1, n2: 1.5 }, function (s) { if (s.m3 !== 'bound') return no('Choose Snell’s law in panel 3.'); var t = M.snell(s.n1, s.n2, s.i3); return t != null && Math.abs(t - 20) <= 0.7 ? yes('θ₁ = ' + s.i3 + '° gives θ₂ = ' + f1(t) + '°.') : no('θ₁ = ' + s.i3 + '° gives θ₂ = ' + (t == null ? 'no refracted ray' : f1(t) + '°') + ', not 20°.'); })),
+    T('t12', 'Practical', "In panel 3 choose <b>Snell’s law</b>, keep n₁ = 1.50 and n₂ = 1.00 and set the angle of incidence just beyond the critical angle, so that there is <b>total internal reflection</b> but θ₁ is no more than 3° above θc.", ld({ m3: 'bound', n1: 1.5, n2: 1, i3: 30 }),
+      "θc = sin⁻¹ (1 ÷ 1.5) = 41.8°.",
+      chk({ n1: 1.5, n2: 1 }, function (s) { if (s.m3 !== 'bound') return no('Choose Snell’s law in panel 3.'); var c = M.crit(s.n1, s.n2); if (M.snell(s.n1, s.n2, s.i3) != null) return no('θ₁ = ' + s.i3 + '° is below the critical angle (' + f1(c) + '°); the ray is still refracted.'); return s.i3 - c <= 3 ? yes('θ₁ = ' + s.i3 + '° is ' + f1(s.i3 - c) + '° beyond θc = ' + f1(c) + '°: total internal reflection.') : no('θ₁ is ' + f1(s.i3 - c) + '° above the critical angle; keep it within 3°.'); })),
+    T('t13', 'Practical', "In panel 3 choose <b>Snell’s law</b>, keep n₂ = 1.00 and θ₁ = 40° and raise n₁ so that total internal reflection <b>just</b> begins (n₁ between 1.56 and 1.66).", ld({ m3: 'bound', n1: 1.2, n2: 1, i3: 40 }),
+      "The critical angle must fall below 40°: sin θc = 1 ÷ n₁ &lt; sin 40°.",
+      chk({ n2: 1, i3: 40 }, function (s) { if (s.m3 !== 'bound') return no('Choose Snell’s law in panel 3.'); if (M.snell(s.n1, s.n2, s.i3) != null) return no('n₁ = ' + f2(s.n1) + ' still gives a refracted ray (θc = ' + f1(M.crit(s.n1, s.n2) || 90) + '°).'); return s.n1 <= 1.66 ? yes('n₁ = ' + f2(s.n1) + ' makes θc = ' + f1(M.crit(s.n1, s.n2)) + '°, below 40°.') : no('n₁ = ' + f2(s.n1) + ' is more than needed; lower it until total reflection just begins.'); })),
+    T('t14', 'Practical', "In panel 3 choose <b>Snell’s law</b> and choose n₁, n₂ and θ₁ so that the refracted ray is bent <b>away from the normal by at least 10°</b> (θ₂ − θ₁ ≥ 10°) and there is still a refracted ray.", ld({ m3: 'bound', n1: 1, n2: 1.5, i3: 40 }),
+      "Go into a rarer medium (n₂ &lt; n₁) at an angle below the critical angle.",
+      function () { var s = S(); if (s.m3 !== 'bound') return no('Choose Snell’s law in panel 3.'); var t = M.snell(s.n1, s.n2, s.i3); if (t == null) return no('That is total internal reflection: there is no refracted ray.'); return t - s.i3 >= 10 ? yes('θ₂ − θ₁ = ' + f1(t - s.i3) + '°.') : no('θ₂ − θ₁ = ' + f1(t - s.i3) + '°; it must be at least 10°.'); }),
+    T('t15', 'Practical', "In panel 3 choose <b>Apparent depth</b>, keep n = 1.33 and the ray vertical (angle 0°), and set the depth of the object so that it <b>appears 15 cm</b> below the surface (within 0.5 cm).", ld({ m3: 'depth', nd: 1.33, iw: 20, d3: 30 }),
+      "Apparent depth = d ÷ n, so d = 15 × 1.33.",
+      chk({ nd: 1.33 }, function (s) { if (s.m3 !== 'depth') return no('Choose Apparent depth in panel 3.'); if (s.iw > 2) return no('Make the ray in the medium nearly vertical (angle 0°).'); var a = M.appDepth(s.nd, s.d3, s.iw).dapp; return Math.abs(a - 15) <= 0.5 ? yes('d = ' + s.d3 + ' cm appears at ' + f1(a) + ' cm.') : no('d = ' + s.d3 + ' cm appears at ' + f1(a) + ' cm, not 15 cm.'); })),
+    T('t16', 'Practical', "In panel 3 choose <b>Glass slab</b>, keep n = 1.50 and t = 8 cm, and set the angle of incidence so that the ray is <b>shifted sideways by 4 cm</b> (within 0.2 cm).", ld({ m3: 'slab', ns: 1.5, t3: 8, is: 20 }),
+      "shift = t sin (i − r) ÷ cos r; it grows with the angle. Try a large angle.",
+      chk({ ns: 1.5, t3: 8 }, function (s) { if (s.m3 !== 'slab') return no('Choose Glass slab in panel 3.'); var h = M.slab(s.ns, s.t3, s.is).shift; return Math.abs(h - 4) <= 0.2 ? yes('i = ' + s.is + '° gives a shift of ' + f2(h) + ' cm.') : no('i = ' + s.is + '° gives a shift of ' + f2(h) + ' cm, not 4 cm.'); })),
+    T('t17', 'Practical', "In panel 3 choose <b>Glass slab</b>, keep t = 6 cm and the angle of incidence 50°, and change the index of the glass so that the shift is <b>1.5 cm</b> (within 0.1 cm).", ld({ m3: 'slab', ns: 1.5, t3: 6, is: 50 }),
+      "A glass of lower index bends the ray less, so the shift is smaller than for n = 1.5 (2.3 cm).",
+      chk({ t3: 6, is: 50 }, function (s) { if (s.m3 !== 'slab') return no('Choose Glass slab in panel 3.'); var h = M.slab(s.ns, s.t3, s.is).shift; return Math.abs(h - 1.5) <= 0.1 ? yes('n = ' + f2(s.ns) + ' gives a shift of ' + f2(h) + ' cm.') : no('n = ' + f2(s.ns) + ' gives a shift of ' + f2(h) + ' cm, not 1.5 cm.'); })),
+    /* ---------- Panel 4: prism ---------- */
+    T('t18', 'Practical', "In panel 4 choose <b>One colour</b>, crown glass, A = 60° and 589 nm, and set the angle of incidence for <b>minimum deviation</b> (within 1°).", ld({ m4: 'one', gl: 'crown', A4: 60, lam: 589, i4: 30 }),
+      "At minimum deviation the ray inside is parallel to the base; i = (A + δm) ÷ 2, or look for the lowest point of the deviation graph.",
+      chk({ A4: 60, lam: 589 }, function (s) { if (s.m4 !== 'one' || s.gl !== 'crown') return no('Choose One colour and crown glass.'); var p = U.prism4(s.lam), mn = p.md; return Math.abs(s.i4 - mn.i) <= 1 ? yes('i = ' + s.i4 + '° is within 1° of the minimum-deviation angle ' + f1(mn.i) + '° (δm = ' + f1(mn.dev) + '°).') : no('i = ' + s.i4 + '°; the deviation is smallest at about ' + f1(mn.i) + '°.'); })),
+    T('t19', 'Practical', "In panel 4 choose <b>One colour</b>, crown glass and 589 nm, make the prism angle <b>A = 70°</b>, and lower the angle of incidence until the ray <b>can no longer leave</b> the prism (total internal reflection at the second face).", ld({ m4: 'one', gl: 'crown', A4: 70, lam: 589, i4: 60 }),
+      "r₂ = A − r₁ must be larger than the critical angle of the glass (about 41°). Smaller i gives smaller r₁.",
+      chk({ A4: 70, lam: 589 }, function (s) { if (s.m4 !== 'one' || s.gl !== 'crown') return no('Choose One colour and crown glass.'); var p = U.prism4(s.lam); return p.a.tir ? yes('At i = ' + s.i4 + '° the ray reaches the second face at ' + f1(p.a.r2) + '°, beyond the critical angle: it cannot leave.') : no('The ray still leaves at i = ' + s.i4 + '°.'); })),
+    T('t20', 'Practical', "In panel 4 choose <b>White light</b> and the <b>dense flint</b> glass and set the prism angle and the angle of incidence so that both the violet (400 nm) and the red (700 nm) leave the prism and the violet is deviated by <b>at least 6° more</b> than the red.", ld({ m4: 'white', gl: 'crown', A4: 60, i4: 50 }),
+      "The flint glass has the larger C, so it spreads more. Try A = 60° and an angle of incidence a little below 50°.",
+      function () { var s = S(); if (s.m4 !== 'white' || s.gl !== 'flint') return no('Choose White light and the dense flint glass.'); var v = M.prism(s.A4, M.cauchy(400, 'flint'), s.i4), r = M.prism(s.A4, M.cauchy(700, 'flint'), s.i4); if (v.tir || r.tir) return no('One of the colours does not leave the prism (total internal reflection).'); var d = v.dev - r.dev; return d >= 6 ? yes('Violet minus red = ' + f1(d) + '°.') : no('Violet minus red = ' + f1(d) + '°; you need at least 6°.'); }),
+    T('t21', 'Practical', "In panel 4 choose <b>One colour</b> and the <b>dense flint</b> glass with A = 60° and i = 50°, and choose a wavelength so that the deviation is <b>at least 52°</b>.", ld({ m4: 'one', gl: 'flint', A4: 60, i4: 50, lam: 589 }),
+      "Short wavelengths have a larger index and are bent more.",
+      chk({ A4: 60, i4: 50 }, function (s) { if (s.m4 !== 'one' || s.gl !== 'flint') return no('Choose One colour and dense flint glass.'); var a = M.prism(s.A4, M.cauchy(s.lam, 'flint'), s.i4); if (a.tir) return no('That ray cannot leave the prism.'); return a.dev >= 52 ? yes('At ' + s.lam + ' nm the deviation is ' + f1(a.dev) + '°.') : no('At ' + s.lam + ' nm the deviation is only ' + f1(a.dev) + '°.'); })),
+    /* ---------- Panel 5: thin lenses ---------- */
+    T('t22', 'Practical', "In panel 5 choose a <b>convex</b> lens with f = 20 cm and set the object distance so that the image is <b>real, inverted and the same size</b>.", ld(),
+      "u = −2f.",
+      chk({ f5: 20 }, function (s) { if (s.m5 !== 'conv') return no('Choose the convex lens.'); var l = U.len5(); return Math.abs(l.m + 1) <= 0.03 ? yes('|u| = ' + s.u5 + ' cm gives v = ' + f1(l.v) + ' cm and m = ' + f2(l.m) + '.') : no('At |u| = ' + s.u5 + ' cm m = ' + f2(l.m) + ', not −1.'); })),
+    T('t23', 'Practical', "In panel 5 choose a <b>convex</b> lens with f = 15 cm and use it as a magnifier: set the object distance so that the image is <b>virtual, erect and three times as tall</b> (m = +3, within 0.1).", ld(),
+      "m = v ÷ u = 3 with v = 3u: 1 ÷ f = 1 ÷ (3u) − 1 ÷ u = −2 ÷ (3u), so u = −2f ÷ 3.",
+      chk({ f5: 15 }, function (s) { if (s.m5 !== 'conv') return no('Choose the convex lens.'); var l = U.len5(); return Math.abs(l.m - 3) <= 0.1 ? yes('|u| = ' + s.u5 + ' cm gives m = ' + f2(l.m) + ' and a virtual image at ' + f1(l.v) + ' cm.') : no('At |u| = ' + s.u5 + ' cm m = ' + f2(l.m) + ', not +3.'); })),
+    T('t24', 'Practical', "In panel 5 choose a <b>concave</b> lens with |f| = 20 cm and set the object distance so that the image is <b>one third</b> as tall as the object (within 0.03).", ld({ m5: 'conv' }),
+      "For a concave lens m = |f| ÷ (|f| + |u|); one third needs |u| = 2 |f|.",
+      chk({ f5: 20 }, function (s) { if (s.m5 !== 'conc') return no('Choose the concave lens.'); var l = U.len5(); return Math.abs(l.m - 1 / 3) <= 0.03 ? yes('|u| = ' + s.u5 + ' cm gives m = ' + f2(l.m) + '.') : no('At |u| = ' + s.u5 + ' cm m = ' + f2(l.m) + ', not 0.33.'); })),
+    T('t25', 'Practical', "In panel 5 choose <b>Lens-maker’s formula</b>, keep n = 1.50, and make a symmetric biconvex lens (R₁ positive, R₂ = −R₁) with a focal length of <b>25 cm</b> (within 1 cm).", ld({ m5: 'maker', nl: 1.5, R1: 20, R2: -20 }),
+      "For a symmetric lens 1 ÷ f = 2 (n − 1) ÷ R; with n = 1.5, f = R.",
+      chk({ nl: 1.5 }, function (s) { if (s.m5 !== 'maker') return no('Choose Lens-maker’s formula.'); if (!(s.R1 > 0 && s.R2 < 0 && Math.abs(s.R1 + s.R2) < 1e-9)) return no('Make R₁ positive and R₂ = −R₁.'); var f = M.lensMaker(s.nl, s.R1, s.R2); return Math.abs(f - 25) <= 1 ? yes('R = ' + s.R1 + ' cm gives f = ' + f1(f) + ' cm.') : no('R = ' + s.R1 + ' cm gives f = ' + f1(f) + ' cm, not 25 cm.'); })),
+    /* ---------- Panel 6: systems ---------- */
+    T('t26', 'Practical', "In panel 6 choose <b>Two lenses</b>, keep f₁ = 30 cm and f₂ = 20 cm, and set the distance between the lenses so that the <b>combined focal length is 15 cm</b> (within 0.5 cm). The page shows the combined focal length.", ld({ m6: 'two', fa: 30, fb: 20, d6: 50, u6: 40 }),
+      "1 ÷ 15 = 1 ÷ 30 + 1 ÷ 20 − d ÷ 600.",
+      chk({ fa: 30, fb: 20 }, function (s) { if (s.m6 !== 'two') return no('Choose Two lenses in panel 6.'); var f = M.efl(s.fa, s.fb, s.d6); return Math.abs(f - 15) <= 0.5 ? yes('d = ' + s.d6 + ' cm gives f = ' + f1(f) + ' cm.') : no('d = ' + s.d6 + ' cm gives f = ' + f1(f) + ' cm, not 15 cm.'); })),
+    T('t27', 'Practical', "In panel 6 choose <b>Two lenses</b>, keep f₁ = 20 cm, f₂ = 15 cm and the object 30 cm from lens 1 (so lens 1 makes its image 60 cm behind it), and set the distance d so that this image is a <b>virtual object</b> for lens 2.", ld({ m6: 'two', fa: 20, fb: 15, u6: 30, d6: 80 }),
+      "The first image must lie beyond lens 2: d &lt; 60 cm.",
+      chk({ fa: 20, fb: 15, u6: 30 }, function (s) { if (s.m6 !== 'two') return no('Choose Two lenses in panel 6.'); var c = M.chain([{ x: 0, f: s.fa }, { x: s.d6, f: s.fb }], -s.u6); return c.steps[1].u > 0 ? yes('d = ' + s.d6 + ' cm: the first image is at 60 cm, beyond lens 2, so it is a virtual object (u₂ = +' + f1(c.steps[1].u) + ' cm).') : no('d = ' + s.d6 + ' cm puts lens 2 beyond the first image, so it is a real object.'); })),
+    T('t28', 'Practical', "In panel 6 choose <b>Telescope</b>, keep fo = 60 cm and fe = 10 cm, and set the distance between the lenses for <b>normal adjustment</b> (the final rays parallel).", ld({ m6: 'tele', fo: 60, fe: 10, dt: 85 }),
+      "The lenses are fo + fe apart.",
+      chk({ fo: 60, fe: 10 }, function (s) { if (s.m6 !== 'tele') return no('Choose Telescope in panel 6.'); var T = U.tele(); return T.normal ? yes('The lenses are ' + s.dt + ' cm apart: the final rays are parallel and M = ' + f1(T.M) + '.') : no('The final rays are not parallel at ' + s.dt + ' cm; the lenses should be fo + fe apart.'); })),
+    T('t29', 'Practical', "In panel 6 choose <b>Telescope</b> and set fo, fe and the distance so that the telescope is in normal adjustment with an angular magnification of <b>−8</b> (within 0.2).", ld({ m6: 'tele', fo: 60, fe: 10, dt: 70 }),
+      "M = −fo ÷ fe = −8, and the lenses fo + fe apart.",
+      function () { var s = S(); if (s.m6 !== 'tele') return no('Choose Telescope in panel 6.'); var T = U.tele(); if (!T.normal) return no('The telescope is not in normal adjustment (the lenses must be fo + fe apart).'); return Math.abs(T.M + 8) <= 0.2 ? yes('fo = ' + s.fo + ' cm, fe = ' + s.fe + ' cm: M = ' + f1(T.M) + '.') : no('In normal adjustment M = ' + f1(T.M) + ', not −8.'); }),
+    T('t30', 'Practical', "In panel 6 choose <b>Microscope</b>, keep fo = 1.0 cm, fe = 4.0 cm and the object at 1.10 fo, and change the distance between the lenses so that the angular magnification is <b>at least 120</b> with the final image still <b>virtual</b>.", ld({ m6: 'micro', fmo: 1, fme: 4, ru: 1.1, dm: 14 }),
+      "The objective’s image is 11 cm behind it. The eyepiece makes a virtual image when that image is inside its focal length (the lenses less than 15 cm apart), and the nearer the image is to the eyepiece’s focus the smaller the |v| and the larger M: try 12 to 13 cm.",
+      chk({ fmo: 1, fme: 4, ru: 1.1 }, function (s) { if (s.m6 !== 'micro') return no('Choose Microscope in panel 6.'); var m = U.micro(); if (!m.virt) return no('The final image is real; make it virtual (the lenses must be less than 15 cm apart).'); return m.M >= 120 ? yes('d = ' + s.dm + ' cm gives M = ' + f1(m.M) + ' with a virtual final image.') : no('d = ' + s.dm + ' cm gives M = ' + f1(m.M) + '; it must be at least 120.'); })),
+  ];
+  window.ROP = window.ROP.concat(P);
+})();
+
+</script>
+<script>
+(function () {
+  'use strict';
+  var A = window.Atlas;
+  A.top('ro1', [['simulate', 'Simulate'], ['theory', 'Theory'], ['formulae', 'Formulae'], ['practice', 'Practice']]);
+  A.quiz(document.getElementById('quiz'), { module: 'ro1', problems: window.ROP });
+})();
+</script>
+</body></html>

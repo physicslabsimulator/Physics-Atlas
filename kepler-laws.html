@@ -1,0 +1,1364 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kepler's Laws</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="atlas.css">
+<style>
+.top { margin: 22px 0 18px; }
+.kicker { margin: 0 0 4px; font: 600 12px/1.4 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--disc); }
+h1 { margin: 0; font-family: var(--font-display); font-stretch: 85%; font-weight: 700; font-size: clamp(30px, 4.6vw, 46px); line-height: 1.05; letter-spacing: -0.01em; text-wrap: balance; }
+.lede { margin: 8px 0 0; max-width: 66ch; color: var(--ink-2); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 980px) {
+  .layout { grid-template-columns: 330px minmax(0, 1fr); align-items: start; }
+  .controls { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto; }
+}
+.stack { display: grid; gap: 16px; min-width: 0; }
+.duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.duo > * { min-width: 0; }
+.field { display: grid; gap: 6px; margin-bottom: 18px; }
+.field > label, .field > .lab { font-weight: 500; font-size: 14px; }
+.field .seg { width: 100%; }
+.field .seg button { flex: 1 1 0; }
+.hint { font-size: 12.5px; color: var(--ink-2); margin: 0; }
+select { width: 100%; font: 500 14px/1.3 var(--font-body); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.vrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; }
+.num { display: inline-flex; align-items: baseline; gap: 6px; }
+.num input { width: 70px; text-align: right; font: 500 14px/1.2 var(--font-mono); padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.slider { -webkit-appearance: none; appearance: none; grid-column: 1 / -1; width: 100%; height: 26px; background: transparent; margin: 0; cursor: pointer; display: block; }
+.slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; border-radius: 4px; }
+.vpre { display: flex; flex-wrap: wrap; gap: 6px; }
+.pb { flex: 1 1 52px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 4px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px/1.2 var(--font-body); }
+.pb small { font: 500 11px var(--font-mono); color: var(--ink-2); }
+.pb[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pb:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.togs { display: flex; flex-wrap: wrap; gap: 6px; }
+.togs .btn { flex: 1 1 130px; }
+.playrow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; }
+
+.stage { background: #070C10; border-radius: 10px; border: 1px solid #1c2a33; overflow: hidden; }
+.stage svg, .plot svg { display: block; }
+.stage text, .plot text { font-family: var(--font-mono); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0 0 10px; }
+.chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; font: 500 12.5px/1.6 var(--font-mono); background: var(--panel-2); white-space: nowrap; }
+.chip b { font-weight: 600; color: var(--disc); }
+.kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 0 24px; margin: 10px 0 0; }
+.kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.kv dt { color: var(--ink-2); }
+.kv dd { margin: 0; font: 500 14px var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.sub-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 10px; }
+.sub-tools .field { margin: 0; flex: 1 1 200px; }
+.sub-tools .field.sm { flex: 0 1 120px; }
+.exp { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.exp li { padding-top: 14px; border-top: 1px solid var(--line); }
+.exp li:first-child { padding-top: 0; border-top: 0; }
+.exp p { margin: 0 0 4px; }
+.tablewrap table { min-width: 520px; }
+.tablewrap table.fsheet { min-width: 0; }
+tr.pick td { cursor: default; }
+tr.hl td { background: var(--accent-soft); }
+.theory .eq { overflow-x: auto; }
+.theory h3 small { font: 400 13px var(--font-body); color: var(--ink-2); }
+.warn { color: var(--vr); }
+.trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; }
+.trio > * { min-width: 0; }
+.cv { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: pan-y; }
+.cvwrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.cvwrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; font-size: 13px; color: var(--ink-2); align-items: center; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.legend .wheel { width: 90px; height: 12px; border-radius: 6px; display: inline-block; vertical-align: -2px; margin: 0 6px; background: linear-gradient(90deg, hsl(0,80%,60%), hsl(60,80%,55%), hsl(120,70%,50%), hsl(180,75%,50%), hsl(240,80%,65%), hsl(300,75%,60%), hsl(360,80%,60%)); }
+.eqline { margin: 12px 0 0; padding: 10px 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; font: 500 14px/1.6 var(--font-mono); text-align: center; overflow-x: auto; }
+.eqline b { color: var(--disc); }
+.mini { font-size: 12.5px; color: var(--ink-2); margin: 6px 0 0; text-align: center; }
+.mseg { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; width: 100%; }
+.mseg button { flex: 1 1 34px; font: 500 12px/1.2 var(--font-body); padding: 8px 4px; min-height: 36px; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; margin: 0 -1px -1px 0; }
+.mseg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.mseg button:focus-visible { outline: 2px solid var(--disc); outline-offset: -2px; }
+.tabrow { margin-bottom: 12px; }
+.trans td, .trans th { white-space: nowrap; }
+@media (max-width: 640px) { .fsheet td:last-child { white-space: normal; overflow-wrap: anywhere; } .fsheet td:first-child { width: 38%; } }
+
+.scene { width: 100%; display: block; border-radius: 10px; touch-action: pan-y; cursor: grab; }
+.scenewrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.scenewrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.ebar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); margin: 10px 0 4px; font: 600 12px/26px var(--font-mono); color: #07121a; }
+.ebar > div { white-space: nowrap; overflow: hidden; text-align: center; transition: none; }
+.lisgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start; }
+.lisgrid > * { min-width: 0; }
+.pillrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.pillrow .btn { padding: 6px 10px; min-height: 34px; font-size: 12.5px; }
+.state { margin: 6px 0 0; padding: 6px 10px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--line); font-size: 13px; }
+.medgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.medgrid .pb { flex: none; min-height: 52px; }
+.medgrid .pb[disabled] { opacity: 0.4; cursor: not-allowed; }
+.seg button[disabled] { opacity: 0.4; cursor: not-allowed; }
+.explain { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid var(--disc); background: var(--panel-2); border-radius: 0 8px 8px 0; font-size: 14px; }
+.sptab tr.sel td { background: var(--accent-soft); font-weight: 600; }
+.sptab { min-width: 640px; }
+.sptab td, .sptab th { text-align: left; vertical-align: top; }
+.sptab td:nth-child(3) { font-family: var(--font-mono); white-space: nowrap; }
+.sptab td:nth-child(1) { white-space: nowrap; }
+.sptab td:nth-child(2), .sptab td:nth-child(4) { white-space: normal; }
+
+.chk { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); color: var(--ink); }
+.phbox { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; margin: 0 0 10px; font: 500 13px/1.3 var(--font-mono); }
+.phbox > div { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); }
+.phbox > span { align-self: center; color: var(--ink-2); font-weight: 600; }
+.phbox b { display: block; font-size: 15px; }
+.phbox small { display: block; font: 500 11px var(--font-body); color: var(--ink-2); }
+.pb1 { border-left: 4px solid #FFB347 !important; } .pb2 { border-left: 4px solid #4FD1E0 !important; } .pb3 { border-left: 4px solid #FF86B4 !important; } .pb4 { border-left: 4px solid var(--disc) !important; }
+.phgrid { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 700px) { .phgrid { grid-template-columns: minmax(0, 1fr); } }
+.d3 { touch-action: pan-y; cursor: grab; }
+.togs .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pre { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.pre .btn { padding: 5px 10px; min-height: 32px; font-size: 12.5px; }
+
+.wsel { display: flex; flex-wrap: wrap; gap: 6px; }
+.wsel button { flex: 1 1 60px; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px var(--font-body); }
+.wsel button i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.wsel button.off i { opacity: 0.25; }
+.wsel button.off { color: var(--ink-2); font-weight: 500; }
+.wsel button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.wsel button:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.swrow { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.swrow input { width: 18px; height: 18px; accent-color: var(--disc); }
+.wlist { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font: 500 13px/1.5 var(--font-mono); }
+.wlist li { display: flex; gap: 8px; align-items: baseline; }
+.wlist i { flex: none; width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.wlist li.off { opacity: 0.4; }
+.cohgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px 18px; margin: 12px 0 0; }
+.cohgrid .field { margin: 0; }
+.bar2 { display: grid; gap: 6px; margin: 12px 0 0; font: 500 12.5px var(--font-mono); }
+.bar2 > div { display: grid; grid-template-columns: 150px minmax(0, 1fr) 70px; gap: 8px; align-items: center; }
+.bar2 .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.bar2 .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.bar2 .tr u { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ink); }
+@media (max-width: 520px) { .bar2 > div { grid-template-columns: 110px minmax(0, 1fr) 56px; } }
+
+details.grp { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 10px; }
+details.grp > summary { cursor: pointer; font: 600 12px var(--font-display); font-stretch: 90%; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); list-style: none; display: flex; justify-content: space-between; padding: 4px 0 10px; }
+details.grp > summary::after { content: '+'; font-weight: 700; }
+details.grp[open] > summary::after { content: '−'; }
+details.grp > summary::-webkit-details-marker { display: none; }
+.swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1px solid #0003; }
+.vb { display: grid; gap: 8px; margin: 6px 0 0; font: 500 13px var(--font-mono); }
+.vb > div { display: grid; grid-template-columns: 190px minmax(0, 1fr) 62px; gap: 8px; align-items: center; }
+.vb .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.vb .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.vb > div.tot { padding-top: 8px; border-top: 1px solid var(--line); font-weight: 600; }
+@media (max-width: 560px) { .vb > div { grid-template-columns: 120px minmax(0, 1fr) 54px; font-size: 12px; } }
+.mdl { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 0 0 10px; }
+.mdl .field { margin: 0; flex: 1 1 220px; }
+.phgrid.pg2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 700px) { .phgrid.pg2 { grid-template-columns: minmax(0, 1fr); } }
+
+.stages { margin: 0 0 16px; }
+.dsteps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.dstep { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: start; }
+.dn { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--disc); color: #fff; font: 700 13px var(--font-body); margin-top: 2px; }
+.dstep p { margin: 0 0 4px; }
+.dstep .eqline { text-align: left; margin: 6px 0 0; font-size: 13.5px; }
+.live { color: var(--disc); font-weight: 600; }
+.ok { color: var(--ok); font-weight: 600; }
+.predict { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.predict input { width: 110px; font: 500 14px/1.2 var(--font-mono); padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.sgn { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 8px 0 0; font-size: 13px; color: var(--ink-2); }
+.sgn b { color: var(--ink); }
+
+.brow { display: grid; grid-template-columns: 22px 1fr; gap: 6px 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.brow:first-child { border-top: 0; }
+.dotb { width: 18px; height: 18px; border-radius: 50%; display: inline-block; box-shadow: 0 0 8px currentColor; }
+.brow .num { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.brow .num input[type=text] { width: 86px; }
+.brow .rm { margin-left: auto; min-width: 32px; padding: 2px 8px; }
+.brow .slider { grid-column: 1 / -1; }
+.cvwrap canvas { touch-action: none; cursor: grab; }
+table.mini { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.mini th, table.mini td { padding: 6px 8px; border-top: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.mini th:first-child, table.mini td:first-child { text-align: left; }
+table.mini th { font: 600 11.5px var(--font-body); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); border-top: 0; }
+table.mini.lc th { text-transform: none; letter-spacing: 0; font-size: 12px; }
+table.mini td.mono { font-family: var(--font-mono); }
+.tw { overflow-x: auto; }
+.subh { margin: 14px 0 6px; font: 600 12px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.subh:first-child { margin-top: 0; }
+.gtools { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 10px; }
+.gtools .mseg { width: auto; flex: 1 1 260px; }
+.gtools select { width: auto; min-width: 110px; }
+.tmrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin: 6px 0 0; font-size: 14px; }
+.tmrow input { width: 80px; font: 500 14px var(--font-mono); padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.pre { margin: 0 0 14px; }
+@media (max-width: 560px) { table.mini { font-size: 11.5px; } table.mini th, table.mini td { padding: 5px 4px; white-space: normal; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="simulate" class="at-sec" style="margin-top:0">
+  <header class="top">
+    <p class="kicker">Classical Physics · Gravitation</p>
+    <h1>Kepler’s Laws, from Planets to Galaxies</h1>
+    <p class="lede">Johannes Kepler found three rules that every planet obeys. Newton showed that they follow from gravity, and that they hold for the moons of Jupiter and for every satellite of the Earth, with only one thing changed: the mass of whatever is in the middle. Choose a system, watch it move, then climb up to the scale of the Milky Way, where the third law fails, and learn why that is a clue to dark matter.</p>
+  </header>
+
+  <div class="pre" id="sys" role="group" aria-label="Systems to visit"></div>
+
+  <div class="layout">
+    <aside class="panel controls" aria-label="Controls">
+      <p class="eyebrow">Time</p>
+      <div class="playrow" style="margin:8px 0 12px">
+        <button type="button" class="btn primary" id="play" aria-label="Play or pause" style="min-width:84px">Pause</button>
+        <div class="field" style="margin:0">
+          <label for="sl-sp">Speed: <b id="sp-out"></b></label>
+          <input id="sl-sp" class="slider" type="range" min="-2" max="2" step="0.05" value="0" style="grid-column:auto">
+        </div>
+      </div>
+      <div class="field" style="margin-bottom:6px">
+        <label for="sl-ph">Where the chosen body is on its orbit: <b id="ph-out"></b></label>
+        <input id="sl-ph" class="slider" type="range" min="0" max="1" step="0.001" value="0" style="grid-column:auto">
+        <p class="hint">0 = nearest to the centre (perihelion), 0.5 = farthest (aphelion). Drag it to place the body.</p>
+      </div>
+      <div class="tools" style="margin:0 0 16px"><button type="button" class="btn" id="reset">Back to the start</button></div>
+
+      <p class="eyebrow">The chosen body</p>
+      <div class="vpre" id="bsel" style="margin:8px 0 6px"></div>
+      <p class="hint" style="margin:0 0 16px">You can also click a body in the picture.</p>
+
+      <div id="sbox" hidden>
+        <p class="eyebrow">Design your own system</p>
+        <div class="field" style="margin-top:8px"><label for="sl-M">Mass of the star: <b id="M-out"></b></label><input id="sl-M" class="slider" type="range" min="-1" max="1.3" step="0.005" value="0" style="grid-column:auto"></div>
+        <div class="field"><label for="sl-a">Semi-major axis a: <b id="a-out"></b></label><input id="sl-a" class="slider" type="range" min="0.3" max="10" step="0.01" value="1.5" style="grid-column:auto"></div>
+        <div class="field"><label for="sl-e">Eccentricity e: <b id="e-out"></b></label><input id="sl-e" class="slider" type="range" min="0" max="0.95" step="0.005" value="0.5" style="grid-column:auto"></div>
+      </div>
+
+      <p class="eyebrow">What to draw</p>
+      <div class="togs" id="togs" style="margin:8px 0 12px"></div>
+      <div class="field" style="margin-bottom:0">
+        <span class="lab">Number of equal-time sectors (law 2)</span>
+        <div class="mseg" id="nw" role="group" aria-label="Number of sectors"><button type="button" data-n="6">6</button><button type="button" data-n="12">12</button><button type="button" data-n="24">24</button></div>
+      </div>
+    </aside>
+
+    <div class="stack">
+      <section class="panel" aria-labelledby="h-1">
+        <div class="ph"><h2 id="h-1" class="eyebrow">1 · The orbits, seen from above</h2></div>
+        <div class="cvwrap"><canvas class="cv" id="c1" aria-label="Top view of the orbits of the bodies in the chosen system"></canvas><span class="tag" id="t1"></span></div>
+        <p class="legend"><span><i style="background:#FFB347"></i>central body</span><span><i style="background:#ffffff;border:1px solid #888"></i>chosen body</span><span><i style="background:#6EE29A"></i>velocity</span><span>Sizes of the bodies are not to scale (except the central planet in the Earth views).</span></p>
+        <p class="explain" id="ex1"></p>
+      </section>
+
+      <section class="panel" aria-labelledby="h-2">
+        <div class="ph"><h2 id="h-2" class="eyebrow">2 · The chosen body in numbers</h2></div>
+        <div class="tw" id="tab"></div>
+        <p class="explain" id="ex2"></p>
+      </section>
+
+      <section class="panel" aria-labelledby="h-3">
+        <div class="ph"><h2 id="h-3" class="eyebrow">3 · Law 2: distance, speed and the area rate through one orbit</h2></div>
+        <div class="cvwrap"><canvas class="cv" id="c2" aria-label="Distance, speed and area swept per second against the fraction of the orbit"></canvas></div>
+        <p class="explain" id="ex3"></p>
+      </section>
+
+      <section class="panel" aria-labelledby="h-4">
+        <div class="ph"><h2 id="h-4" class="eyebrow">4 · Law 3: the period against the size of the orbit</h2></div>
+        <div class="gtools"><div class="mseg" id="l3mode" role="group" aria-label="Which bodies"></div></div>
+        <div class="cvwrap"><canvas class="cv" id="c3" aria-label="Log-log graph of orbital period against semi-major axis"></canvas></div>
+        <div class="tw" id="tab3" style="margin-top:10px"></div>
+        <p class="explain" id="ex4"></p>
+      </section>
+
+      <section class="panel" aria-labelledby="h-5">
+        <div class="ph"><h2 id="h-5" class="eyebrow">5 · The Milky Way: where Kepler’s third law fails</h2></div>
+        <div class="gtools">
+          <button type="button" class="btn primary" id="gplay" style="min-width:84px">Pause</button>
+          <div class="field" style="margin:0;flex:1 1 220px"><label for="sl-gw">Time warp: <b id="gw-out"></b></label><input id="sl-gw" class="slider" type="range" min="0" max="2.6" step="0.02" value="1.5" style="grid-column:auto"></div>
+          <div class="field" style="margin:0;flex:1 1 220px"><label for="sl-kick">Push the Sun inwards: <b id="kick-out"></b></label><input id="sl-kick" class="slider" type="range" min="0" max="150" step="1" value="0" style="grid-column:auto"></div>
+          <button type="button" class="btn" id="greset">Restart</button>
+        </div>
+        <div class="togs" id="gtogs" style="margin:0 0 10px"></div>
+        <div class="cvwrap"><canvas class="cv" id="c4" aria-label="Top view of a spiral galaxy with the Sun orbiting the centre"></canvas><span class="tag" id="t4"></span></div>
+        <p class="legend"><span><i style="background:#FFB347"></i>Sun, with the observed rotation (flat curve)</span><span><i style="background:#4FD1E0"></i>Sun, if all the mass were in the centre (Kepler)</span><span><i style="background:#B79CFF"></i>dark halo (schematic)</span></p>
+        <p class="explain" id="ex5"></p>
+        <div class="gtools" style="margin-top:14px"><div class="mseg" id="gmode" role="group" aria-label="Graph"></div></div>
+        <div class="cvwrap"><canvas class="cv" id="c5" aria-label="Galaxy graph against distance from the centre"></canvas></div>
+        <p class="explain" id="ex6"></p>
+      </section>
+
+      <section class="panel" aria-labelledby="h-exp">
+        <div class="ph"><h2 id="h-exp" class="eyebrow">Things to try</h2></div>
+        <ol class="exp">
+          <li><p><b>Halley’s comet.</b> Choose “Halley’s comet” with the sectors on. All the wedges have the same area, but near the Sun they are short and fat, far away long and thin. Watch the speed row in the table while the comet swings round the Sun.</p></li>
+          <li><p><b>Empty focus.</b> Switch on “law 1: the two foci”. The Sun is at one focus of every ellipse; the other is empty. Check that r + r′ is always 2a.</p></li>
+          <li><p><b>Same law, different centre.</b> In panel 4 press “Compare central bodies”: the Sun’s planets, Jupiter’s moons and the Earth’s satellites lie on three parallel lines of slope 3/2. The lines are separated by the masses in the middle.</p></li>
+          <li><p><b>Weigh a star.</b> In “Design your own system” make a planet at 1 AU with a year of 6 months. How heavy is the star?</p></li>
+          <li><p><b>The skimmer.</b> In “Earth satellites” the skimmer just above the surface has a period of 84 minutes: the same number as the weightless day and the tunnel through the Earth in the earlier modules.</p></li>
+          <li><p><b>A galaxy that does not follow Kepler.</b> In panel 5 switch on the Keplerian comparison and the star law “Kepler”. Without dark matter the outer stars would lag behind; watch the flat curve keep them together. In the graph, find the radius where the two rotation curves differ most.</p></li>
+        </ol>
+      </section>
+    </div>
+  </div>
+</section>
+<script>
+(function () {
+  'use strict';
+  var MINUS = '−', PI = Math.PI, TAU = 2 * PI;
+  var BG = '#070C10', GRID = '#16232b', AXC = '#3b5160', TXT = '#c6d6dd', DIM = '#7f95a1', AMB = '#FFB347', CY = '#4FD1E0', PK = '#FF86B4', GR = '#6EE29A', VI = '#B79CFF', RED = '#FF5C5C';
+  var MONO = '500 11px "IBM Plex Mono", ui-monospace, monospace', MONOB = '600 12px "IBM Plex Mono", ui-monospace, monospace';
+  function $(sel, root) { return (root || document).querySelector(sel); }
+  function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+  function clamp(x, a, b) { return Math.min(b, Math.max(a, x)); }
+  function fx(x, d) { return (Math.abs(x) < 0.5 * Math.pow(10, -d) ? 0 : x).toFixed(d).replace('-', MINUS); }
+  function g3(x) { return String(Number(x.toPrecision(3))).replace('-', MINUS); }
+  var SUP = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻' };
+  function sci(x, d) {
+    d = d || 3;
+    if (!isFinite(x)) return '…';
+    if (x === 0) return '0';
+    var neg = x < 0, a = Math.abs(x), e = Math.floor(Math.log10(a)), m = a / Math.pow(10, e);
+    if (Number(m.toPrecision(d)) >= 10) { m /= 10; e += 1; }
+    var out;
+    if (e >= -2 && e <= 4) out = String(Number(a.toPrecision(d)));
+    else out = m.toFixed(d - 1) + ' × 10' + String(e).split('').map(function (ch) { return SUP[ch]; }).join('');
+    return (neg ? MINUS : '') + out;
+  }
+
+/* ---------- canvas helpers ---------- */
+  function fit(cv, H) {
+    var W = Math.max(240, Math.floor(cv.parentNode.clientWidth)), dpr = Math.min(2, window.devicePixelRatio || 1), bw = Math.round(W * dpr), bh = Math.round(H * dpr);
+    if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh; }
+    cv.style.height = H + 'px';
+    var c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = BG; c.fillRect(0, 0, W, H);
+    return { c: c, W: W, H: H, dpr: dpr };
+  }
+  function line(c, x0, y0, x1, y1, col, w, dash) { c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.strokeStyle = col; c.lineWidth = w || 1; if (c.setLineDash) c.setLineDash(dash || []); c.stroke(); if (c.setLineDash) c.setLineDash([]); }
+  function text(c, str, x, y, col, align, font) { c.font = font || MONO; c.fillStyle = col || TXT; c.textAlign = align || 'left'; c.textBaseline = 'alphabetic'; c.fillText(str, x, y); }
+  function label(c, str, x, y, col, align, font, W) {
+    c.font = font || MONO; var w = c.measureText(str).width, al = align || 'left', x0 = al === 'center' ? x - w / 2 : al === 'right' ? x - w : x;
+    if (W) x0 = Math.max(4, Math.min(W - 4 - w, x0));
+    c.fillStyle = 'rgba(7,12,16,0.8)'; c.fillRect(x0 - 3, y - 11, w + 6, 16); text(c, str, x0, y, col, 'left', font);
+  }
+  function arrow(c, x0, y0, x1, y1, col, w) {
+    line(c, x0, y0, x1, y1, col, w || 2);
+    var a = Math.atan2(y1 - y0, x1 - x0), L = 7;
+    c.beginPath(); c.moveTo(x1, y1); c.lineTo(x1 - L * Math.cos(a - 0.4), y1 - L * Math.sin(a - 0.4)); c.lineTo(x1 - L * Math.cos(a + 0.4), y1 - L * Math.sin(a + 0.4)); c.closePath(); c.fillStyle = col; c.fill();
+  }
+  function disc(c, x, y, r, col, glow) {
+    if (col.length === 4) col = '#' + col[1] + col[1] + col[2] + col[2] + col[3] + col[3];
+    if (glow) { var g = c.createRadialGradient(x, y, 0, x, y, r * 3); g.addColorStop(0, col + 'cc'); g.addColorStop(1, col + '00'); c.fillStyle = g; c.beginPath(); c.arc(x, y, r * 3, 0, TAU); c.fill(); }
+    c.beginPath(); c.arc(x, y, r, 0, TAU); c.fillStyle = col; c.fill();
+  }
+
+/* ---------- a small plotting engine ---------- */
+  function niceTicks(lo, hi, n) {
+    var span = hi - lo, step = Math.pow(10, Math.floor(Math.log10(span / n))), err = span / n / step;
+    if (err >= 5) step *= 5; else if (err >= 2) step *= 2;
+    var t = [], v = Math.ceil(lo / step) * step; while (v <= hi + step * 1e-6) { t.push(Math.abs(v) < step * 1e-6 ? 0 : v); v += step; } return t;
+  }
+  function plotXY(cv, sp) {
+    var W0 = Math.floor(cv.parentNode.clientWidth), f = fit(cv, sp.H || (W0 < 560 ? 300 : 350)), c = f.c, W = f.W, H = f.H, ml = W < 560 ? 52 : 60, mr = 14, mb = 40, cols = W < 560 ? 1 : 2, rows = Math.ceil(sp.series.length / cols), mt = 40 + 15 * rows;
+    var pw = W - ml - mr, ph = H - mt - mb, base = H - mb, xlo = sp.xlo, xhi = sp.xhi, ylo = sp.ylo, yhi = sp.yhi;
+    function mx_(v) { return ml + (v - xlo) / (xhi - xlo) * pw; }
+    function my_(v) { return base - (v - ylo) / (yhi - ylo) * ph; }
+    function expOf(a, b) { var e = Math.floor(Math.log10(Math.max(Math.abs(a), Math.abs(b), 1e-300))); return (e >= -2 && e <= 4) ? 0 : e; }
+    function supS(e) { return String(e).split('').map(function (ch) { return SUP[ch]; }).join(''); }
+    function tl(v) { return String(Number(v.toPrecision(3))).replace('-', MINUS); }
+    var ex = expOf(xlo, xhi), ey = expOf(ylo, yhi), sx = Math.pow(10, ex), sy = Math.pow(10, ey);
+    var xt = niceTicks(xlo / sx, xhi / sx, W < 560 ? 4 : 7), yt = niceTicks(ylo / sy, yhi / sy, 5);
+    xt.forEach(function (v) { line(c, mx_(v * sx), mt, mx_(v * sx), base, GRID, 1); text(c, tl(v), mx_(v * sx), base + 15, DIM, 'center', MONO); });
+    yt.forEach(function (v) { line(c, ml, my_(v * sy), W - mr, my_(v * sy), GRID, 1); text(c, tl(v), ml - 5, my_(v * sy) + 4, DIM, 'right', MONO); });
+    (sp.hlines || []).forEach(function (h) { if (h[0] >= ylo && h[0] <= yhi) { line(c, ml, my_(h[0]), W - mr, my_(h[0]), AXC, 1.3, [5, 4]); text(c, h[1], W - mr - 4, my_(h[0]) - 5, DIM, 'right', MONO); } });
+    (sp.vlines || []).forEach(function (v, vi) { if (v[0] >= xlo && v[0] <= xhi) { line(c, mx_(v[0]), mt, mx_(v[0]), base, AXC, 1.3, [5, 4]); text(c, v[1], mx_(v[0]) + 4, mt + 12 + (vi % 2) * 13, DIM, 'left', MONO); } });
+    text(c, sp.xtit + (ex ? '  [× 10' + supS(ex) + ']' : ''), ml + pw / 2, H - 6, DIM, 'center', MONO); text(c, sp.ytit + (ey ? '  [× 10' + supS(ey) + ']' : ''), 6, mt - 8, DIM, 'left', MONO);
+    c.save(); c.beginPath(); c.rect(ml, mt - 4, pw, ph + 8); c.clip();
+    sp.series.forEach(function (sr) {
+      if (sr.fill) {
+        var y0 = my_(0), n = sr.pts.length, bw = Math.max(1, pw / n + 0.6);
+        sr.pts.forEach(function (p) { var yy = my_(p[1]); c.fillStyle = p[1] >= 0 ? 'rgba(110,226,154,0.55)' : 'rgba(255,134,180,0.55)'; c.fillRect(mx_(p[0]) - bw / 2, Math.min(yy, y0), bw, Math.abs(yy - y0)); });
+      }
+      c.beginPath(); sr.pts.forEach(function (p, idx) { var xx = mx_(p[0]), yy = my_(p[1]); if (idx) c.lineTo(xx, yy); else c.moveTo(xx, yy); });
+      c.strokeStyle = sr.col; c.lineWidth = sr.w || 2; if (sr.dash) c.setLineDash(sr.dash); c.stroke(); c.setLineDash([]);
+    });
+    (sp.marks || []).forEach(function (m) { var xx = clamp(mx_(m.x), ml, W - mr); if (!m.noline) line(c, xx, mt, xx, base, m.col + '66', 1, [3, 3]); disc(c, xx, my_(m.y), 5, m.col, true); });
+    c.restore();
+    (sp.marks || []).forEach(function (m) { if (m.lab) label(c, m.lab, clamp(mx_(m.x) + 9, ml, W - 130), clamp(my_(m.y) - 10 + (m.dy || 0), mt + 10, base - 6), m.col, 'left', MONO, W); });
+    var idx2 = 0; sp.series.forEach(function (sr) { var lx = ml + 8 + (cols === 2 ? (idx2 % 2) * (pw / 2) : 0), lyy = 34 + (cols === 2 ? Math.floor(idx2 / 2) : idx2) * 15; line(c, lx, lyy - 4, lx + 22, lyy - 4, sr.col, 2.5, sr.dash); text(c, sr.name, lx + 28, lyy, TXT, 'left', MONO); idx2++; });
+  }
+
+
+/* ====================== Kepler's laws module ====================== */
+  var DEG = PI / 180, Gc = 6.674e-11, AU = 1.495978707e11, DAY = 86400, YR = 365.25 * DAY, KPC = 3.0856776e19, MYR = 3.15576e13;
+  var GM_SUN = 1.32712440018e20, GM_EARTH = 3.986004418e14, GM_JUP = 1.26686534e17;
+  var KG_SUN = GM_SUN / Gc, KG_EARTH = GM_EARTH / Gc, KG_JUP = GM_JUP / Gc, MSUN_KG = 1.98847e30;
+
+  /* ---------- data: JPL approximate elements (a, e, L, varpi at J2000), NASA/Wikipedia periods ---------- */
+  function mk(name, a, e, T, M0, peri, col, dir) { return { name: name, a: a, e: e, T: T, M0: M0, peri: peri, col: col, dir: dir || 1, b: a * Math.sqrt(1 - e * e) }; }
+  function pl(name, aAU, e, Td, L, w, col) { return mk(name, aAU * AU, e, Td * DAY, L - w, w, col); }
+  function mo(name, akm, e, T, M0, col) { return mk(name, akm * 1e3, e, T, M0, 0, col); }
+  var MER = pl('Mercury', 0.38709927, 0.20563593, 87.9691, 252.25032, 77.45780, '#B9B9B9'),
+      VEN = pl('Venus', 0.72333566, 0.00677672, 224.701, 181.97910, 131.60247, '#F2D29B'),
+      EAR = pl('Earth', 1.00000261, 0.01671123, 365.256, 100.46457, 102.93768, '#4F9DE0'),
+      MAR = pl('Mars', 1.52371034, 0.09339410, 686.980, -4.55343, -23.94363, '#E2674A'),
+      JUP = pl('Jupiter', 5.202887, 0.04838624, 4332.589, 34.39644, 14.72848, '#E3B78B'),
+      SAT = pl('Saturn', 9.53667594, 0.05386179, 10759.22, 49.95424, 92.59888, '#E8D191'),
+      URA = pl('Uranus', 19.18916464, 0.04725744, 30688.5, 313.23810, 170.95428, '#8FE0E0'),
+      NEP = pl('Neptune', 30.06992276, 0.00859048, 60182, -55.12003, 44.96476, '#6C8BFF'),
+      HAL = mk('Halley’s comet', 17.737 * AU, 0.96658, 74.7 * YR, 66.95, 165, '#FFFFFF', -1);
+  var IO = mo('Io', 421800, 0.0041, 1.769 * DAY, 0, '#F2D95C'), EUR = mo('Europa', 671100, 0.0094, 3.551 * DAY, 60, '#E9E2D2'), GAN = mo('Ganymede', 1070400, 0.0011, 7.155 * DAY, 150, '#C9B49E'), CAL = mo('Callisto', 1882700, 0.0074, 16.689 * DAY, 250, '#8FA3B8');
+  var SKI = mo('Skimmer (imaginary)', 6371, 0, 5061, 0, '#FF86B4'), ISS = mo('ISS', 6791, 0.0005, 92.8 * 60, 140, '#6EE29A'), GPS = mo('GPS satellite', 26560, 0.005, 43080, 220, '#B79CFF'), GEO = mo('Geostationary', 42164, 0, 86164, 300, '#FFB347'), MOO = mo('Moon', 384400, 0.0549, 27.3217 * DAY, 40, '#D9D9D9');
+
+  var FAMS = {
+    sun: { id: 'sun', name: 'the Sun', gm: GM_SUN, kg: KG_SUN, ua: AU, ual: 'AU', ut: YR, utl: 'years', col: AMB, bodies: [MER, VEN, EAR, MAR, JUP, SAT, URA, NEP, HAL], unitK: 'M☉', unitKg: MSUN_KG },
+    jup: { id: 'jup', name: 'Jupiter', gm: GM_JUP, kg: KG_JUP, ua: 1e9, ual: '10⁶ km', ut: DAY, utl: 'days', col: CY, bodies: [IO, EUR, GAN, CAL], unitK: 'M_J', unitKg: KG_JUP },
+    earth: { id: 'earth', name: 'the Earth', gm: GM_EARTH, kg: KG_EARTH, ua: 1e6, ual: '10³ km', ut: 3600, utl: 'hours', col: VI, bodies: [SKI, ISS, GPS, GEO, MOO], unitK: 'M_E', unitKg: KG_EARTH }
+  };
+  var SYSTEMS = [
+    { id: 'inner', name: 'Inner planets', fam: 'sun', central: 'sun', view: 1.8 * AU, clock: 'date', bodies: [MER, VEN, EAR, MAR], sel: 2,
+      fact: 'Mercury, Venus, Earth and Mars with their real orbits. Their eccentricities are small (Mercury 0.21 is the largest); the Sun sits at a focus of each ellipse, slightly off the centre. Positions start from the real ones on 1 January 2000.' },
+    { id: 'outer', name: 'Outer planets', fam: 'sun', central: 'sun', view: 33 * AU, clock: 'date', bodies: [JUP, SAT, URA, NEP], sel: 0,
+      fact: 'Jupiter, Saturn, Uranus and Neptune. Neptune takes 165 years for one orbit, so a year of real time lasts 1/165 of its orbit: the further out, the slower the planet moves, as the third law demands.' },
+    { id: 'comet', name: 'Halley’s comet', fam: 'sun', central: 'sun', view: 38 * AU, clock: 'date', bodies: [EAR, JUP, NEP, HAL], sel: 3,
+      fact: 'Halley’s comet has e = 0.967: it comes within 0.59 AU of the Sun (inside the orbit of Venus) and goes out to 35 AU, beyond Neptune. It goes round the other way (retrograde). Its place on the third-law graph is on the same line as the planets. The tilt of its orbit is not shown.' },
+    { id: 'jup', name: 'Jupiter’s moons', fam: 'jup', central: 'jup', view: 2.1e9, clock: 'elapsed', bodies: [IO, EUR, GAN, CAL], sel: 0,
+      fact: 'The four moons Galileo saw in 1610. Io goes round Jupiter in 1.77 days and Callisto in 16.7 days. Their periods and distances follow the same law as the planets, but with Jupiter’s mass in the middle in place of the Sun’s.' },
+    { id: 'sat', name: 'Earth satellites', fam: 'earth', central: 'earth', view: 4.6e7, clock: 'elapsed', bodies: [SKI, ISS, GPS, GEO], sel: 3,
+      fact: 'The Earth drawn to scale. An imaginary satellite skimming the surface takes 84 minutes. The ISS takes 93 minutes. A GPS satellite 12 hours. A geostationary satellite takes exactly one sidereal day, so it stays above the same point.' },
+    { id: 'moon', name: 'The Moon', fam: 'earth', central: 'earth', view: 4.3e8, clock: 'elapsed', bodies: [MOO, GEO], sel: 0,
+      fact: 'The Moon at 384 400 km with its period of 27.3 days; the small circle is the geostationary orbit at 42 164 km. Newton compared the fall of the Moon with the fall of an apple (module G1).' },
+    { id: 'sand', name: 'Design your own', fam: 'sand', central: 'star', view: 3 * AU, clock: 'elapsed', bodies: [], sel: 0,
+      fact: 'One planet round a star of any mass. Change the mass of the star, a and e, and read off the period. For one solar mass, T² = a³ with T in years and a in AU.' }
+  ];
+  var s = { sys: 'comet', sel: 3, t: 0, play: true, spLog: 0, l1: false, l2: true, vel: true, trail: true, names: true, nw: 12, l3: 'fam', sbM: 1, sba: 1.5, sbe: 0.5,
+            gt: 0, gplay: true, gwLog: 1.5, kick: 0, stars: true, gkep: true, halo: true, slaw: 'flat', gmode: 'v' };
+
+  function sysById(id) { return SYSTEMS.filter(function (q) { return q.id === id; })[0]; }
+  function sbGM() { return s.sbM * GM_SUN; }
+  function sbBody() { var a = s.sba * AU, T = TAU * Math.sqrt(a * a * a / sbGM()); return mk('Your planet', a, s.sbe, T, 0, 30, '#6EE29A'); }
+  function curSys() { return sysById(s.sys); }
+  function bodiesOf(sy) { return sy.id === 'sand' ? [sbBody()] : sy.bodies; }
+  function famOf(sy) {
+    if (sy.fam === 'sand') return { id: 'sand', name: 'your star', gm: sbGM(), kg: s.sbM * MSUN_KG, ua: AU, ual: 'AU', ut: YR, utl: 'years', col: GR, bodies: [sbBody()], unitK: 'M☉', unitKg: MSUN_KG };
+    return FAMS[sy.fam];
+  }
+  function curBody() { var bs = bodiesOf(curSys()); return bs[Math.min(s.sel, bs.length - 1)]; }
+  function wrap2(x) { x = x - TAU * Math.floor(x / TAU); return x; }
+
+  /* ---------- Kepler's equation and the state of a body ---------- */
+  function solveE(M, e) {
+    M = wrap2(M); var E = e < 0.8 ? M + e * Math.sin(M) : PI, i, d;
+    for (i = 0; i < 40; i++) { d = (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E)); E -= d; if (Math.abs(d) < 1e-13) break; }
+    return E;
+  }
+  function stateAt(b, t) {
+    var n = TAU / b.T, M = b.M0 * DEG + n * t, E = solveE(M, b.e), cE = Math.cos(E), sE = Math.sin(E), den = 1 - b.e * cE, a = b.a, bb = b.b, d = b.dir;
+    var xo = a * (cE - b.e), yo = d * bb * sE, vxo = -a * n * sE / den, vyo = d * bb * n * cE / den, cp = Math.cos(b.peri * DEG), sp = Math.sin(b.peri * DEG);
+    return { E: E, M: wrap2(M), r: a * den, x: xo * cp - yo * sp, y: xo * sp + yo * cp, vx: vxo * cp - vyo * sp, vy: vxo * sp + vyo * cp, v: Math.hypot(vxo, vyo), xo: xo, yo: yo,
+             area: 0.5 * Math.abs(xo * vyo - yo * vxo), h: Math.abs(xo * vyo - yo * vxo) };
+  }
+  function orbPt(b, E) { var xo = b.a * (Math.cos(E) - b.e), yo = b.dir * b.b * Math.sin(E), cp = Math.cos(b.peri * DEG), sp = Math.sin(b.peri * DEG); return [xo * cp - yo * sp, xo * sp + yo * cp]; }
+  function focus2(b) { var xo = -2 * b.a * b.e, cp = Math.cos(b.peri * DEG), sp = Math.sin(b.peri * DEG); return [xo * cp, xo * sp]; }
+
+  /* ---------- formatting ---------- */
+  function sg(x, n) { return String(Number(x.toPrecision(n))).replace('-', MINUS); }
+  function thou(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
+  function fmtT(sec) { var a = Math.abs(sec); if (a < 3 * 3600) return sg(sec / 60, 3) + ' min'; if (a < 3 * DAY) return sg(sec / 3600, 4) + ' h'; if (a < 2 * YR) return sg(sec / DAY, 4) + ' d'; return sg(sec / YR, 3) + ' yr'; }
+  function fmtD(m) { if (m >= 1.5e10) return sg(m / AU, 4) + ' AU'; return thou(m / 1e3) + ' km'; }
+  function fmtV(v) { return sg(v / 1e3, 3) + ' km/s'; }
+  function fmtA(areaM2, fam) { return sg(areaM2 / (fam.ua * fam.ua), 3) + ' ' + fam.ual + '²'; }
+
+  /* ---------- canvas sizes and the central body ---------- */
+  function orbitGeom(W, H) {
+    var sy = curSys(), view = sy.id === 'sand' ? Math.max(0.5 * AU, 1.2 * s.sba * AU * (1 + s.sbe)) : sy.view;
+    return { cx: W / 2, cy: H / 2, k: 0.5 * Math.min(W, H) * 0.96 / view };
+  }
+  function drawCentral(c, cx, cy, sy, k) {
+    var r, g;
+    if (sy.central === 'sun') { disc(c, cx, cy, 7, '#FFB347', true); c.beginPath(); c.arc(cx, cy, 7, 0, TAU); c.fillStyle = '#FFD27A'; c.fill(); }
+    else if (sy.central === 'jup') {
+      r = Math.max(8, 7.1492e7 * k); c.save(); c.beginPath(); c.arc(cx, cy, r, 0, TAU); c.clip(); c.fillStyle = '#C99A6B'; c.fillRect(cx - r, cy - r, 2 * r, 2 * r);
+      [['#E8CFA6', -0.55, 0.16], ['#A9764F', -0.22, 0.13], ['#E8CFA6', 0.08, 0.18], ['#B4825A', 0.42, 0.14]].forEach(function (bd) { c.fillStyle = bd[0]; c.fillRect(cx - r, cy + bd[1] * r, 2 * r, bd[2] * r); });
+      c.restore(); c.beginPath(); c.arc(cx, cy, r, 0, TAU); c.strokeStyle = 'rgba(255,255,255,0.25)'; c.stroke();
+    } else if (sy.central === 'earth') {
+      r = Math.max(5, 6.371e6 * k); g = c.createRadialGradient(cx - r * 0.35, cy - r * 0.35, r * 0.1, cx, cy, r * 1.05); g.addColorStop(0, '#6FB6FF'); g.addColorStop(0.7, '#1F5FA8'); g.addColorStop(1, '#0B2A52');
+      c.beginPath(); c.arc(cx, cy, r, 0, TAU); c.fillStyle = g; c.fill();
+      c.save(); c.beginPath(); c.arc(cx, cy, r, 0, TAU); c.clip(); c.fillStyle = 'rgba(100,190,110,0.85)';
+      [[-0.25, -0.2, 0.34, 0.22], [0.3, 0.12, 0.25, 0.3], [-0.05, 0.55, 0.3, 0.12], [0.1, -0.62, 0.22, 0.1]].forEach(function (b2) { c.beginPath(); c.ellipse(cx + b2[0] * r, cy + b2[1] * r, b2[2] * r, b2[3] * r, 0.5, 0, TAU); c.fill(); });
+      c.restore(); c.beginPath(); c.arc(cx, cy, r + 1.2, 0, TAU); c.strokeStyle = 'rgba(140,200,255,0.5)'; c.lineWidth = 1.6; c.stroke(); c.lineWidth = 1;
+    } else {
+      var m = s.sbM, col = m < 0.45 ? '#FF8A50' : m < 0.9 ? '#FFC46B' : m < 1.6 ? '#FFE9A8' : m < 4 ? '#FFFFFF' : '#BFD8FF';
+      r = 6 + 3 * Math.log10(Math.max(0.1, m) * 10) / 1.5; disc(c, cx, cy, r, col, true);
+    }
+  }
+
+  /* ---------- panel 1: the orrery ---------- */
+  var cv1 = $('#c1'), cv2 = $('#c2'), cv3 = $('#c3'), cv4 = $('#c4'), cv5 = $('#c5'), pick1 = [];
+  function draw1() {
+    var sy = curSys(), bs = bodiesOf(sy), f = fit(cv1, cv1.parentNode.clientWidth < 560 ? 360 : 500), c = f.c, W = f.W, H = f.H, g = orbitGeom(W, H), cx = g.cx, cy = g.cy, k = g.k, fam = famOf(sy);
+    var sel = curBody(), i, j, st, p, ss, pr = [];
+    function P(X, Y) { return [cx + X * k, cy - Y * k]; }
+    /* orbits */
+    bs.forEach(function (b) {
+      var isS = b === sel; c.beginPath();
+      for (j = 0; j <= 180; j++) { p = P.apply(null, orbPt(b, TAU * j / 180)); if (j) c.lineTo(p[0], p[1]); else c.moveTo(p[0], p[1]); }
+      c.strokeStyle = isS ? b.col : b.col + '66'; c.lineWidth = isS ? 1.8 : 1; c.stroke(); c.lineWidth = 1;
+    });
+    if (sy.id === 'sand') { c.beginPath(); c.arc(cx, cy, AU * k, 0, TAU); c.strokeStyle = '#ffffff22'; c.setLineDash([3, 4]); c.stroke(); c.setLineDash([]); text(c, '1 AU', cx + AU * k * 0.7071 + 4, cy - AU * k * 0.7071, '#ffffff55', 'left', MONO); }
+    /* law 2: equal-time sectors */
+    if (s.l2) {
+      var N = s.nw, cur = Math.floor(stateAt(sel, s.t).M / (TAU / N)), Ek, Ek1, steps, pts;
+      for (i = 0; i < N; i++) {
+        Ek = solveE(TAU * i / N, sel.e); Ek1 = i === N - 1 ? TAU : solveE(TAU * (i + 1) / N, sel.e); if (Ek1 < Ek) Ek1 += TAU; steps = 14;
+        c.beginPath(); c.moveTo(cx, cy);
+        for (j = 0; j <= steps; j++) { p = P.apply(null, orbPt(sel, Ek + (Ek1 - Ek) * j / steps)); c.lineTo(p[0], p[1]); }
+        c.closePath(); c.fillStyle = sel.col + (i === cur ? '99' : (i % 2 ? '22' : '40')); c.fill();
+        p = P.apply(null, orbPt(sel, Ek)); line(c, cx, cy, p[0], p[1], sel.col + '77', 1);
+      }
+    }
+    /* trails */
+    if (s.trail) bs.forEach(function (b) {
+      var dtT = b.T * 0.0035, prev = null, q, a2;
+      for (j = 0; j <= 34; j++) { ss = stateAt(b, s.t - j * dtT); q = P(ss.x, ss.y); if (prev) { a2 = (1 - j / 35) * 0.55; line(c, prev[0], prev[1], q[0], q[1], b.col + ('0' + Math.round(a2 * 255).toString(16)).slice(-2), 2.2); } prev = q; }
+    });
+    drawCentral(c, cx, cy, sy, k);
+    /* law 1 construction */
+    var sst = stateAt(sel, s.t);
+    if (s.l1) {
+      var f2 = focus2(sel), F2 = P(f2[0], f2[1]), B = P(sst.x, sst.y), Cn = P(f2[0] / 2, f2[1] / 2), per = P.apply(null, orbPt(sel, 0)), apo = P.apply(null, orbPt(sel, PI));
+      line(c, per[0], per[1], apo[0], apo[1], '#ffffff44', 1, [5, 4]);
+      line(c, cx, cy, B[0], B[1], AMB, 1.6); line(c, F2[0], F2[1], B[0], B[1], VI, 1.6);
+      [[F2, 'F₂ (empty)'], [Cn, 'C']].forEach(function (q) { line(c, q[0][0] - 5, q[0][1], q[0][0] + 5, q[0][1], '#fff', 1.4); line(c, q[0][0], q[0][1] - 5, q[0][0], q[0][1] + 5, '#fff', 1.4); text(c, q[1], q[0][0] + 7, q[0][1] - 7, '#ffffffbb', 'left', MONO); });
+      var r2 = Math.hypot(sst.x - f2[0], sst.y - f2[1]);
+      label(c, 'r = ' + fmtD(sst.r), (cx + B[0]) / 2, (cy + B[1]) / 2 - 6, AMB, 'center', MONO, W);
+      label(c, 'r′ = ' + fmtD(r2), (F2[0] + B[0]) / 2, (F2[1] + B[1]) / 2 + 14, VI, 'center', MONO, W);
+      label(c, 'r + r′ = ' + fmtD(sst.r + r2) + ' = 2a', W / 2, 20, '#fff', 'center', MONOB, W);
+    }
+    /* bodies */
+    bs.forEach(function (b) {
+      ss = stateAt(b, s.t); p = P(ss.x, ss.y); var isS = b === sel; pr.push({ x: p[0], y: p[1], b: b });
+      disc(c, p[0], p[1], isS ? 5 : 3.6, b.col, isS);
+      if (isS) { c.beginPath(); c.arc(p[0], p[1], 9, 0, TAU); c.strokeStyle = '#fff'; c.lineWidth = 1.4; c.stroke(); c.lineWidth = 1; }
+      if (s.names) label(c, b.name, p[0] + 9, p[1] - 9, isS ? '#fff' : b.col, 'left', MONO, W);
+    });
+    pick1 = pr;
+    /* velocity arrow */
+    if (s.vel) { var vp = sel.a * (TAU / sel.T) * Math.sqrt((1 + sel.e) / (1 - sel.e)), L = 18 + 60 * sst.v / vp, bp = P(sst.x, sst.y); arrow(c, bp[0], bp[1], bp[0] + sst.vx / sst.v * L, bp[1] - sst.vy / sst.v * L, GR, 2.2); label(c, 'v = ' + fmtV(sst.v), bp[0] + sst.vx / sst.v * L, bp[1] - sst.vy / sst.v * L - 8, GR, 'left', MONO, W); }
+    /* clock */
+    $('#t1').textContent = sy.clock === 'date' ? 'year ' + (2000 + s.t / YR).toFixed(2) : 'elapsed ' + fmtT(s.t) + ' · ' + sg(s.t / sel.T, 3) + ' orbits of ' + sel.name;
+    $('#ex1').innerHTML = law2Text(sel, sy, fam);
+  }
+  function law2Text(sel, sy, fam) {
+    var N = s.nw, A = Math.PI * sel.a * sel.b, o = '';
+    o = '<b>' + sel.name + '</b> (centre: ' + famOf(sy).name + '). a = ' + (fam.ua === AU ? sg(sel.a / AU, 5) + ' AU' : thou(sel.a / 1e3) + ' km') + ', e = ' + sg(sel.e, 3) + ', T = ' + fmtT(sel.T) + '. ';
+    if (s.l2) o += 'Each of the ' + N + ' sectors is swept in T/' + N + ' = ' + fmtT(sel.T / N) + ' and has the same area, πab/' + N + ' = ' + fmtA(A / N, fam) + '. ';
+    if (s.l1) o += 'The ellipse is the set of points whose distances from the two foci add up to 2a. ';
+    if (!s.l1 && !s.l2) o += 'Switch on the construction lines to see the first and second laws.';
+    return o;
+  }
+
+  /* ---------- panel 2: numbers of the chosen body ---------- */
+  function updateTable() {
+    var sy = curSys(), fam = famOf(sy), b = curBody(), st = stateAt(b, s.t), n = TAU / b.T, vp = b.a * n * Math.sqrt((1 + b.e) / (1 - b.e)), va = b.a * n * Math.sqrt((1 - b.e) / (1 + b.e));
+    var rp = b.a * (1 - b.e), ra = b.a * (1 + b.e), vperp = st.h / st.r;
+    function row(a, v, extra) { return '<tr><td>' + a + '</td><td class="mono">' + v + '</td><td>' + (extra || '') + '</td></tr>'; }
+    var o = '<table class="mini"><thead><tr><th>Quantity</th><th>Value</th><th>Note</th></tr></thead><tbody>' +
+      row('Semi-major axis, a', fmtD(b.a), 'half the long axis') +
+      row('Eccentricity, e', sg(b.e, 4), 'b = a√(1 − e²) = ' + fmtD(b.b)) +
+      row('Period, T', fmtT(b.T), 'measured') +
+      row('Nearest, r<sub>min</sub> = a(1 − e)', fmtD(rp), 'perihelion / perigee') +
+      row('Farthest, r<sub>max</sub> = a(1 + e)', fmtD(ra), 'aphelion / apogee') +
+      row('Distance now, r', fmtD(st.r), 'varies between the two') +
+      row('Speed now, v', fmtV(st.v), 'from the ellipse and the period') +
+      row('Speed at nearest point', fmtV(vp), '') +
+      row('Speed at farthest point', fmtV(va), 'v<sub>near</sub>/v<sub>far</sub> = ' + sg(vp / va, 4) + ' = r<sub>far</sub>/r<sub>near</sub> = ' + sg(ra / rp, 4)) +
+      row('Angular momentum per kg, h = r v<sub>⊥</sub>', sci(st.h, 4) + ' m²/s', 'r × (speed across the line to the centre) = ' + sci(vperp * st.r, 4)) +
+      row('Area swept per second, dA/dt = h/2', sci(st.area, 4) + ' m²/s', '= πab/T = ' + sci(Math.PI * b.a * b.b / b.T, 4)) + '</tbody></table>';
+    var tab = $('#tab'); if (tab.getAttribute('data-h') !== o) { tab.innerHTML = o; tab.setAttribute('data-h', o); }
+    var ex = b.e < 0.05 ? 'The orbit is nearly a circle, so the speed hardly changes. Choose Halley’s comet, or design a planet with a large e, to see the second law at work.' :
+      'At the nearest point the body is moving ' + sg(vp / va, 3) + ' times as fast as at the farthest, exactly the ratio of the distances: r v is the same at both ends. That is conservation of angular momentum.';
+    var e2 = $('#ex2'); if (e2.innerHTML !== ex) e2.innerHTML = ex;
+  }
+
+  /* ---------- panel 3: area rate, speed and distance through one orbit ---------- */
+  function draw2() {
+    var b = curBody(), N = 241, i, ser = [[], [], []], f, st, vmean = TAU * b.a / b.T, amean = Math.PI * b.a * b.b / b.T, lo = 1e9, hi = -1e9, ph, now;
+    for (i = 0; i < N; i++) { f = i / (N - 1); st = stateAt(Object.assign({}, b, { M0: 0 }), f * b.T); ser[0].push([f, st.r / b.a]); ser[1].push([f, st.v / vmean]); ser[2].push([f, st.area / amean]); }
+    ser.forEach(function (a) { a.forEach(function (q) { lo = Math.min(lo, q[1]); hi = Math.max(hi, q[1]); }); });
+    var pad = Math.max(0.03, (hi - lo) * 0.1); now = stateAt(b, s.t); ph = now.M / TAU;
+    plotXY(cv2, { series: [{ pts: ser[0], col: CY, name: 'distance, r / a' }, { pts: ser[1], col: AMB, name: 'speed, v / (2πa/T)' }, { pts: ser[2], col: PK, name: 'area rate, (dA/dt) / (πab/T)', w: 3 }],
+      marks: [{ x: ph, y: now.r / b.a, col: CY, lab: '' }, { x: ph, y: now.v / vmean, col: AMB, lab: '' }, { x: ph, y: now.area / amean, col: PK, lab: '' }],
+      vlines: [[0, 'nearest'], [0.5, 'farthest']], xlo: 0, xhi: 1, ylo: lo - pad, yhi: hi + pad, xtit: 'fraction of the orbit (time since the nearest point ÷ T)', ytit: 'ratio to the average value' });
+    var e3 = $('#ex3'), t3 = 'For ' + b.name + ' (e = ' + sg(b.e, 3) + '): r varies between ' + sg(1 - b.e, 3) + ' a and ' + sg(1 + b.e, 3) + ' a, the speed between ' + sg(Math.sqrt((1 - b.e) / (1 + b.e)), 3) + ' and ' + sg(Math.sqrt((1 + b.e) / (1 - b.e)), 3) + ' times the average 2πa/T. The pink line is ½ r² dθ/dt measured step by step from the positions: it is flat at 1.000. A larger r is always compensated by a smaller speed across the line to the centre.';
+    if (e3.innerHTML !== t3) e3.innerHTML = t3;
+  }
+
+  /* ---------- panel 4: log-log plot, T against a ---------- */
+  function pw10(k) { return k === 0 ? '1' : k === 1 ? '10' : '10' + String(k).split('').map(function (ch) { return SUP[ch]; }).join(''); }
+  function logPlot(cv, sp) {
+    var W0 = Math.floor(cv.parentNode.clientWidth), f = fit(cv, sp.H || (W0 < 560 ? 340 : 420)), c = f.c, W = f.W, H = f.H, ml = W < 560 ? 54 : 66, mr = 14, mb = 42, rows = Math.ceil(sp.legend.length / (W < 560 ? 1 : 2)), mt = 24 + 15 * rows, pw = W - ml - mr, ph = H - mt - mb, base = H - mb, k, m, v, i;
+    function mx(v) { return ml + (Math.log10(v) - sp.xlo) / (sp.xhi - sp.xlo) * pw; }
+    function my(v) { return base - (Math.log10(v) - sp.ylo) / (sp.yhi - sp.ylo) * ph; }
+    for (k = Math.ceil(sp.xlo); k <= Math.floor(sp.xhi); k++) { line(c, mx(Math.pow(10, k)), mt, mx(Math.pow(10, k)), base, GRID, 1.2); text(c, pw10(k), mx(Math.pow(10, k)), base + 15, DIM, 'center', MONO); for (m = 2; m < 10; m++) { v = m * Math.pow(10, k); if (Math.log10(v) <= sp.xhi) line(c, mx(v), mt, mx(v), base, '#0d161c', 1); } }
+    for (k = Math.ceil(sp.ylo); k <= Math.floor(sp.yhi); k++) { line(c, ml, my(Math.pow(10, k)), W - mr, my(Math.pow(10, k)), GRID, 1.2); text(c, pw10(k), ml - 6, my(Math.pow(10, k)) + 4, DIM, 'right', MONO); for (m = 2; m < 10; m++) { v = m * Math.pow(10, k); if (Math.log10(v) <= sp.yhi) line(c, ml, my(v), W - mr, my(v), '#0d161c', 1); } }
+    text(c, sp.xtit, ml + pw / 2, H - 6, DIM, 'center', MONO); text(c, sp.ytit, 6, mt - 8, DIM, 'left', MONO);
+    c.save(); c.beginPath(); c.rect(ml, mt - 4, pw, ph + 8); c.clip();
+    (sp.lines || []).forEach(function (ln) { c.beginPath(); ln.pts.forEach(function (p, idx) { if (idx) c.lineTo(mx(p[0]), my(p[1])); else c.moveTo(mx(p[0]), my(p[1])); }); c.strokeStyle = ln.col; c.lineWidth = ln.w || 1.6; if (ln.dash) c.setLineDash(ln.dash); c.stroke(); c.setLineDash([]); });
+    (sp.points || []).forEach(function (p) { disc(c, mx(p.x), my(p.y), p.sel ? 6 : 4.2, p.col, p.sel); if (p.sel) { c.beginPath(); c.arc(mx(p.x), my(p.y), 10, 0, TAU); c.strokeStyle = '#fff'; c.lineWidth = 1.4; c.stroke(); c.lineWidth = 1; } });
+    c.restore();
+    (sp.points || []).forEach(function (p) { if (p.lab) label(c, p.lab, mx(p.x) + 8, my(p.y) + (p.dy || 14), p.col, 'left', MONO, W); });
+    var cols = W < 560 ? 1 : 2; sp.legend.forEach(function (lg, idx) { var lx = ml + 8 + (cols === 2 ? (idx % 2) * (pw / 2) : 0), ly = 20 + (cols === 2 ? Math.floor(idx / 2) : idx) * 15; if (lg.dot) disc(c, lx + 10, ly - 4, 3.6, lg.col, false); else line(c, lx, ly - 4, lx + 22, ly - 4, lg.col, 2.2, lg.dash); text(c, lg.name, lx + 28, ly, TXT, 'left', MONO); });
+  }
+  function fitSlope(bodies) {
+    var n = bodies.length, sx = 0, sy = 0, sxx = 0, sxy = 0, i, x, y;
+    if (n < 2) return null;
+    for (i = 0; i < n; i++) { x = Math.log(bodies[i].a); y = Math.log(bodies[i].T); sx += x; sy += y; sxx += x * x; sxy += x * y; }
+    return (n * sxy - sx * sy) / (n * sxx - sx * sx);
+  }
+  function kepRatio(b) { return b.T * b.T / (b.a * b.a * b.a); }
+  function massFrom(b) { return 4 * PI * PI / (Gc * kepRatio(b)); }
+  function draw3() {
+    var sy = curSys(), fam = famOf(sy), sel = curBody(), bs = fam.bodies, pts = [], lines = [], legend = [], i, xs, ys, xlo, xhi, ylo, yhi, tab = '', ex = '', mode = s.l3;
+    function theoryT(a, gm) { return TAU * Math.sqrt(a * a * a / gm); }
+    if (mode === 'fam' || fam.id === 'sand') {
+      bs.forEach(function (b) { pts.push({ x: b.a / fam.ua, y: b.T / fam.ut, col: b.col, sel: b.name === sel.name, lab: (b.name === sel.name || bs.length <= 5) ? b.name : '' }); });
+      var amin = Math.min.apply(null, bs.map(function (b) { return b.a / fam.ua; })), amax = Math.max.apply(null, bs.map(function (b) { return b.a / fam.ua; }));
+      if (fam.id === 'sand') { amin = Math.min(amin, 0.5); amax = Math.max(amax, 5); }
+      xlo = Math.floor(Math.log10(amin) - 0.15); xhi = Math.ceil(Math.log10(amax) + 0.15); var ln = [], q; for (i = 0; i <= 60; i++) { q = Math.pow(10, xlo + (xhi - xlo) * i / 60); ln.push([q, theoryT(q * fam.ua, fam.gm) / fam.ut]); }
+      lines.push({ pts: ln, col: '#ffffff88', dash: [6, 4], w: 1.4 });
+      var tmin = Math.min.apply(null, bs.map(function (b) { return b.T / fam.ut; })), tmax = Math.max.apply(null, bs.map(function (b) { return b.T / fam.ut; })); ylo = Math.floor(Math.log10(tmin) - 0.15); yhi = Math.ceil(Math.log10(tmax) + 0.15); if (fam.id === 'sand') { ylo = Math.min(ylo, -1); yhi = Math.max(yhi, 1); }
+      if (fam.id === 'sand') { var ref = []; for (i = 0; i <= 60; i++) { q = Math.pow(10, xlo + (xhi - xlo) * i / 60); ref.push([q, theoryT(q * AU, GM_SUN) / YR]); } lines.push({ pts: ref, col: AMB + '99', dash: [2, 4], w: 1.4 }); legend.push({ col: AMB + 'cc', name: 'a star of 1 solar mass', dash: [2, 4] }); }
+      legend.push({ col: '#ffffffaa', name: 'T = 2π√(a³/GM) for ' + fam.name, dash: [6, 4] }); legend.push({ col: sel.col, name: 'measured', dot: true });
+      logPlot(cv3, { points: pts, lines: lines, legend: legend, xlo: xlo, xhi: xhi, ylo: ylo, yhi: yhi, xtit: 'semi-major axis a (' + fam.ual + ', log scale)', ytit: 'period T (' + fam.utl + ', log scale)' });
+    } else {
+      [FAMS.sun, FAMS.jup, FAMS.earth].forEach(function (fm) {
+        var amin = Math.min.apply(null, fm.bodies.map(function (b) { return b.a; })), amax = Math.max.apply(null, fm.bodies.map(function (b) { return b.a; })), ln = [], q, la = Math.log10(amin) - 0.25, lb = Math.log10(amax) + 0.25;
+        for (i = 0; i <= 40; i++) { q = Math.pow(10, la + (lb - la) * i / 40); ln.push([q, theoryT(q, fm.gm)]); }
+        lines.push({ pts: ln, col: fm.col + 'aa', dash: [6, 4], w: 1.5 }); legend.push({ col: fm.col, name: 'centre: ' + fm.name });
+        fm.bodies.forEach(function (b) { pts.push({ x: b.a, y: b.T, col: fm.col, sel: b.name === sel.name, lab: (b.name === sel.name || fm.bodies.length < 6) && b.name === sel.name ? b.name : '' }); });
+      });
+      logPlot(cv3, { points: pts, lines: lines, legend: legend, xlo: 6, xhi: 13, ylo: 3, yhi: 10, xtit: 'semi-major axis a (m, log scale)', ytit: 'period T (s, log scale)' });
+    }
+    /* table */
+    function srow(b, fm) { return '<tr' + (b.name === sel.name ? ' class="hl"' : '') + '><td>' + b.name + '</td><td class="mono">' + sg(b.a / fm.ua, 5) + '</td><td class="mono">' + sg(b.T / fm.ut, 5) + '</td><td class="mono">' + sci(kepRatio(b), 4) + '</td><td class="mono">' + sci(massFrom(b), 4) + '</td></tr>'; }
+    if (mode === 'fam' || fam.id === 'sand') {
+      tab = '<table class="mini lc"><thead><tr><th>Body</th><th>a (' + fam.ual + ')</th><th>T (' + fam.utl + ')</th><th>T²/a³ (s²/m³)</th><th>M = 4π²a³/(GT²) (kg)</th></tr></thead><tbody>' + bs.map(function (b) { return srow(b, fam); }).join('') + '</tbody></table>';
+      var sl = fitSlope(bs), mean = 0; bs.forEach(function (b) { mean += massFrom(b); }); mean /= bs.length;
+      ex = (sl !== null ? 'The best straight line through these points on the log–log graph has slope <b>' + sg(sl, 4) + '</b> (the third law says exactly 3/2 = 1.5000). ' : '') +
+        'T²/a³ is the same for every body that goes round ' + fam.name + ': ' + sci(kepRatio(bs[0]), 3) + ' s²/m³, which is 4π²/(GM). From it, the central mass is M = ' + sci(mean, 4) + ' kg = ' + sg(mean / fam.unitKg, 4) + ' ' + fam.unitK + '.';
+      if (fam.id === 'sun') ex += ' In units of years and AU, T²/a³ = 1 for every one of them, even Halley’s comet.';
+    } else {
+      tab = '<table class="mini lc"><thead><tr><th>Centre</th><th>T²/a³ (s²/m³)</th><th>M from the data (kg)</th><th>M ÷ M of the Earth</th></tr></thead><tbody>' +
+        [FAMS.sun, FAMS.jup, FAMS.earth].map(function (fm) { var mean = 0, r = 0; fm.bodies.forEach(function (b) { mean += massFrom(b); r += kepRatio(b); }); mean /= fm.bodies.length; r /= fm.bodies.length; return '<tr><td>' + fm.name + '</td><td class="mono">' + sci(r, 4) + '</td><td class="mono">' + sci(mean, 4) + '</td><td class="mono">' + sci(mean / KG_EARTH, 4) + '</td></tr>'; }).join('') + '</tbody></table>';
+      ex = 'Three families, three parallel lines of slope 3/2. The lines are in the same order as the masses: the Sun is 1047 times heavier than Jupiter and 333 000 times heavier than the Earth. Nothing about the law changes except the constant 4π²/GM.';
+    }
+    var t4 = $('#tab3'); if (t4.getAttribute('data-h') !== tab) { t4.innerHTML = tab; t4.setAttribute('data-h', tab); }
+    var e4 = $('#ex4'); if (e4.innerHTML !== ex) e4.innerHTML = ex;
+  }
+
+  /* ====================== the galaxy ====================== */
+  var R0 = 8.2, V0 = 230, RT = 2, VF = V0 * Math.sqrt(R0 * R0 + RT * RT) / R0, GMK = V0 * V0 * R0, TAUMYR = KPC / 1e3 / MYR;
+  function vflat(r) { return VF * r / Math.sqrt(r * r + RT * RT); }
+  function vkep(r) { return Math.sqrt(GMK / r); }
+  var MCONV = 1e6 * KPC / (Gc * MSUN_KG);
+  var TGAL = TAU * R0 / V0 * TAUMYR;
+  var orb = null, stars = null, back = null, backKey = '';
+  function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function resetGalaxy() {
+    s.gt = 0; orb = { m: { x: 0, y: -R0, vx: -V0, vy: s.kick, path: [] }, k: { x: 0, y: -R0, vx: -V0, vy: s.kick, path: [] }, tlast: 0 };
+    orb.m.path.push([0, -R0]); orb.k.path.push([0, -R0]);
+    var R = rng(11), i; stars = [];
+    for (i = 0; i < 380; i++) { var r = Math.min(15, 0.7 - 3.2 * Math.log(1 - R() * 0.985)); stars.push({ r: r, a0: R() * TAU, sh: R() }); }
+  }
+  function accG(o, kind) { var r2 = o.x * o.x + o.y * o.y, f, v; if (kind === 'm') { v = vflat(Math.sqrt(r2)); f = -v * v / r2; } else f = -GMK / (r2 * Math.sqrt(r2)); return [f * o.x, f * o.y]; }
+  function stepGal(o, dt, kind) { // leapfrog; kpc, km/s, tau = kpc/(km/s)
+    var a = accG(o, kind); o.vx += 0.5 * dt * a[0]; o.vy += 0.5 * dt * a[1]; o.x += dt * o.vx; o.y += dt * o.vy; a = accG(o, kind); o.vx += 0.5 * dt * a[0]; o.vy += 0.5 * dt * a[1];
+  }
+  function advanceGalaxy(dMyr) {
+    var target = s.gt + dMyr, n = Math.max(1, Math.ceil(dMyr / 0.5)), dt = dMyr / n / TAUMYR, i;
+    for (i = 0; i < n; i++) { stepGal(orb.m, dt, 'm'); stepGal(orb.k, dt, 'k'); orb.m.path.push([orb.m.x, orb.m.y]); orb.k.path.push([orb.k.x, orb.k.y]); }
+    if (orb.m.path.length > 1800) { orb.m.path.splice(0, orb.m.path.length - 1800); orb.k.path.splice(0, orb.k.path.length - 1800); }
+    s.gt = target;
+  }
+  function buildBack(W, H, dpr, k) {
+    var o = document.createElement('canvas'); o.width = Math.round(W * dpr); o.height = Math.round(H * dpr); var c = o.getContext('2d'); c.scale(dpr, dpr); c.fillStyle = BG; c.fillRect(0, 0, W, H);
+    var cx = W / 2, cy = H / 2, R = rng(5), i, arm, gg, r, th, x, y, sg_, a, kp = Math.tan(13 * DEG);
+    function gauss() { return Math.sqrt(-2 * Math.log(1 - R())) * Math.cos(TAU * R()); }
+    gg = c.createRadialGradient(cx, cy, 0, cx, cy, 11 * k); gg.addColorStop(0, 'rgba(255,220,170,0.30)'); gg.addColorStop(0.3, 'rgba(170,160,160,0.13)'); gg.addColorStop(1, 'rgba(60,70,100,0)'); c.fillStyle = gg; c.beginPath(); c.arc(cx, cy, 11 * k, 0, TAU); c.fill();
+    for (arm = 0; arm < 2; arm++) for (i = 0; i < 5200; i++) {
+      r = 2.6 + 12.6 * Math.pow(R(), 0.8); th = arm * PI + 0.5 + Math.log(r / 2.6) / kp; sg_ = (0.22 + 0.03 * r) * k;
+      x = cx + r * k * Math.cos(th) + gauss() * sg_; y = cy - r * k * Math.sin(th) + gauss() * sg_; a = 0.16 + 0.5 * R();
+      c.fillStyle = R() < 0.07 ? 'rgba(255,140,175,' + a + ')' : 'rgba(' + (165 + Math.round(60 * R())) + ',' + (195 + Math.round(40 * R())) + ',255,' + a + ')'; c.fillRect(x, y, 1.7, 1.7);
+    }
+    for (i = 0; i < 700; i++) { r = 0.4 + 14 * Math.pow(R(), 1.6); th = R() * TAU; x = cx + r * k * Math.cos(th); y = cy - r * k * Math.sin(th); c.fillStyle = 'rgba(255,225,185,' + (0.04 + 0.12 * R()) + ')'; c.fillRect(x, y, 1.2, 1.2); }
+    for (i = 0; i < 700; i++) { var bx = gauss() * 1.35, by = gauss() * 0.35, ca = Math.cos(0.5), sa = Math.sin(0.5); x = cx + (bx * ca - by * sa) * k; y = cy - (bx * sa + by * ca) * k; c.fillStyle = 'rgba(255,215,160,' + (0.2 + 0.35 * R()) + ')'; c.fillRect(x, y, 1.5, 1.5); }
+    gg = c.createRadialGradient(cx, cy, 0, cx, cy, 2.2 * k); gg.addColorStop(0, 'rgba(255,235,200,0.75)'); gg.addColorStop(1, 'rgba(255,200,140,0)'); c.fillStyle = gg; c.beginPath(); c.arc(cx, cy, 2.2 * k, 0, TAU); c.fill();
+    [5, 10, 15].forEach(function (rr) { c.beginPath(); c.arc(cx, cy, rr * k, 0, TAU); c.strokeStyle = 'rgba(160,190,210,0.28)'; c.setLineDash([2, 5]); c.stroke(); c.setLineDash([]); text(c, rr + ' kpc', cx + rr * k * 0.7071 + 3, cy - rr * k * 0.7071 - 3, 'rgba(180,200,215,0.6)', 'left', MONO); });
+    return o;
+  }
+  function draw4() {
+    var W0 = cv4.parentNode.clientWidth, f = fit(cv4, W0 < 560 ? Math.max(320, W0) : Math.min(560, Math.round(W0 * 0.68))), c = f.c, W = f.W, H = f.H, k = 0.5 * Math.min(W, H) * 0.97 / 16.4, cx = W / 2, cy = H / 2, i, p;
+    var key = W + 'x' + H + 'x' + f.dpr; if (key !== backKey || !back) { back = buildBack(W, H, f.dpr, k); backKey = key; }
+    c.drawImage(back, 0, 0, W, H);
+    if (s.halo) { var hg = c.createRadialGradient(cx, cy, 0, cx, cy, 16.4 * k); hg.addColorStop(0, 'rgba(183,156,255,0.16)'); hg.addColorStop(0.6, 'rgba(183,156,255,0.10)'); hg.addColorStop(1, 'rgba(183,156,255,0.03)'); c.fillStyle = hg; c.beginPath(); c.arc(cx, cy, 16.4 * k, 0, TAU); c.fill(); label(c, 'dark halo: extends far beyond the picture', cx, H - 10, VI, 'center', MONO, W); }
+    function P(x, y) { return [cx + x * k, cy - y * k]; }
+    if (s.stars) {
+      var tt = s.gt / TAUMYR; c.fillStyle = 'rgba(255,255,255,0.8)';
+      stars.forEach(function (st) { var om = s.slaw === 'flat' ? vflat(st.r) / st.r : Math.sqrt(GMK / (st.r * st.r * st.r)), an = st.a0 - om * tt, q = P(st.r * Math.cos(an), st.r * Math.sin(an)); c.fillStyle = st.sh < 0.5 ? 'rgba(255,235,205,0.9)' : 'rgba(190,215,255,0.9)'; c.fillRect(q[0] - 1.3, q[1] - 1.3, 2.6, 2.6); });
+    }
+    [['k', CY], ['m', AMB]].forEach(function (pr) {
+      if (pr[0] === 'k' && !s.gkep) return; var pa = orb[pr[0]].path; if (pa.length < 2) return;
+      c.beginPath(); pa.forEach(function (q, idx) { var z = P(q[0], q[1]); if (idx) c.lineTo(z[0], z[1]); else c.moveTo(z[0], z[1]); }); c.strokeStyle = pr[1] + 'cc'; c.lineWidth = 1.5; c.stroke(); c.lineWidth = 1;
+    });
+    if (s.gkep) { p = P(orb.k.x, orb.k.y); c.beginPath(); c.arc(p[0], p[1], 6, 0, TAU); c.strokeStyle = CY; c.lineWidth = 2; c.stroke(); c.lineWidth = 1; }
+    p = P(orb.m.x, orb.m.y); disc(c, p[0], p[1], 4.5, AMB, true); label(c, 'Sun', p[0] + 9, p[1] - 8, AMB, 'left', MONO, W);
+    label(c, 'Galactic centre', cx, cy + 22, '#ffffffaa', 'center', MONO, W);
+    var rm = Math.hypot(orb.m.x, orb.m.y), vm = Math.hypot(orb.m.vx, orb.m.vy);
+    $('#t4').textContent = 'time ' + sg(s.gt, 4) + ' Myr · ' + sg(s.gt / TGAL, 3) + ' galactic years';
+    var ex = 'One circuit at the Sun’s radius (8.2 kpc) at 230 km/s takes 2πR/v = ' + sg(TGAL, 4) + ' Myr here (literature values range from about 220 to 250 Myr). Since the dinosaurs died, 66 Myr ago, the Sun has gone round ' + sg(66 / TGAL, 2) + ' of the way. The Sun is now ' + sg(rm, 3) + ' kpc from the centre, moving at ' + sg(vm, 3) + ' km/s. ';
+    if (s.kick > 0) ex += 'Pushed inwards, the Sun’s orbit swings in and out: the amber orbit is a rosette, never closing, the cyan Keplerian orbit is a closed ellipse.';
+    else ex += 'With no push both orbits are circles of the same radius and period. Push the Sun inwards with the slider to see the difference.';
+    var e5 = $('#ex5'); if (e5.innerHTML !== ex) e5.innerHTML = ex;
+  }
+  function drawG5() {
+    var m = s.gmode, N = 120, i, r, series = [], marks = [], sp, e6 = '', vl = [[R0, 'Sun']], v0;
+    var A = [], B = [];
+    for (i = 0; i < N; i++) { r = 0.4 + 19.6 * i / (N - 1);
+      if (m === 'v') { A.push([r, vflat(r)]); B.push([r, vkep(r)]); }
+      else if (m === 'm') { A.push([r, vflat(r) * vflat(r) * r * MCONV / 1e10]); B.push([r, GMK * MCONV / 1e10]); }
+      else if (m === 't') { A.push([r, TAU * r / vflat(r) * TAUMYR]); B.push([r, TAU * r / vkep(r) * TAUMYR]); }
+      else { A.push([r, (V0 * V0 * R0) / (vflat(r) * vflat(r) * r)]); B.push([r, 1]); }
+    }
+    if (m === 'v') {
+      sp = { series: [{ pts: B, col: CY, name: 'Kepler: all the mass in the centre, v ∝ r^−1/2', dash: [5, 3] }, { pts: A, col: AMB, name: 'observed shape: flat curve (illustrative model)', w: 2.4 }], marks: [{ x: R0, y: 230, col: AMB, lab: 'Sun 230 km/s' }], vlines: [], xlo: 0, xhi: 20, ylo: 0, yhi: 300, xtit: 'distance from the galactic centre (kpc)', ytit: 'orbital speed (km/s)' };
+      e6 = 'Both curves pass through the Sun (230 km/s at 8.2 kpc). If the mass we see were all there is, in the middle, the speed would fall as 1/√r like the planets: at 16 kpc only ' + sg(vkep(16), 3) + ' km/s. Measured speeds of gas and stars stay near 220–240 km/s out to 20 kpc and beyond. The orange curve here is an illustrative shape chosen to give 230 km/s at the Sun, not a fit to data.';
+    } else if (m === 'm') {
+      sp = { series: [{ pts: B, col: CY, name: 'Kepler: mass fixed (inside the Sun’s orbit)', dash: [5, 3] }, { pts: A, col: AMB, name: 'needed for a flat curve: M(<r) = v²r/G', w: 2.4 }], marks: [{ x: R0, y: 230 * 230 * R0 * MCONV / 1e10, col: AMB, lab: sg(230 * 230 * R0 * MCONV / 1e10, 3) + ' × 10¹⁰ M☉' }], vlines: [], xlo: 0, xhi: 20, ylo: 0, yhi: 50, xtit: 'distance from the galactic centre (kpc)', ytit: 'mass inside radius r (10¹⁰ solar masses)' };
+      e6 = 'For a circular orbit, v²/r = G M(<r)/r², so M(<r) = v²r/G (Newton, with the shell theorem of module G3). Inside the Sun’s orbit that gives about 1.0 × 10¹¹ solar masses. A flat curve means the enclosed mass keeps growing in proportion to r, even where there is almost no starlight: the extra mass is dark matter.';
+    } else if (m === 't') {
+      sp = { series: [{ pts: B, col: CY, name: 'Kepler: T ∝ r^3/2', dash: [5, 3] }, { pts: A, col: AMB, name: 'flat curve: T = 2πr/v ∝ r', w: 2.4 }], marks: [{ x: R0, y: TGAL, col: AMB, lab: sg(TGAL, 3) + ' Myr' }], vlines: [], xlo: 0, xhi: 20, ylo: 0, yhi: 900, xtit: 'distance from the galactic centre (kpc)', ytit: 'time for one orbit (Myr)' };
+      e6 = 'With a flat curve the period grows only in proportion to the radius, not as r^3/2: at twice the Sun’s radius a star takes ' + sg(TAU * 2 * R0 / vflat(2 * R0) * TAUMYR, 3) + ' Myr, whereas Kepler’s law would give ' + sg(TGAL * Math.pow(2, 1.5), 3) + ' Myr. The Sun’s own orbit needs about ' + sg(TGAL, 3) + ' Myr.';
+    } else {
+      sp = { series: [{ pts: B, col: CY, name: 'Kepler: T²/r³ is constant', dash: [5, 3] }, { pts: A, col: AMB, name: 'flat curve: T²/r³ ∝ 1/r', w: 2.4 }], marks: [{ x: R0, y: 1, col: AMB, lab: '' }], vlines: [], xlo: 0, xhi: 20, ylo: 0, yhi: 5, xtit: 'distance from the galactic centre (kpc)', ytit: 'T²/r³, relative to its value at the Sun' };
+      e6 = 'Kepler’s third law says that T²/r³ is the same for everything that orbits one central mass. In a galaxy with a flat curve it is not constant: T²/r³ = 4π²/(v²r) falls as 1/r. That failure is how the law “weighs” the mass: it tells us that the mass is spread out, not all at the centre.';
+    }
+    plotXY(cv5, sp); var e = $('#ex6'); if (e.innerHTML !== e6) e.innerHTML = e6;
+  }
+
+  /* ====================== controls ====================== */
+  var TOGS = [['l1', 'Law 1: the two foci'], ['l2', 'Law 2: equal-time sectors'], ['vel', 'Velocity arrow'], ['trail', 'Trails'], ['names', 'Names']];
+  var GTOGS = [['stars', 'Stars'], ['gkep', 'Kepler comparison'], ['halo', 'Dark halo'], ['slaw', 'Stars move: flat curve']];
+  var L3M = [['fam', 'Bodies of this system'], ['all', 'Compare central bodies']], GM_ = [['v', 'Rotation curve'], ['m', 'Mass inside r'], ['t', 'Period'], ['k', 'T²/r³']];
+  SYSTEMS.forEach(function (sy) { var b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.setAttribute('data-s', sy.id); b.textContent = sy.name; $('#sys').appendChild(b); });
+  TOGS.forEach(function (t) { var b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.setAttribute('data-k', t[0]); b.textContent = t[1]; $('#togs').appendChild(b); });
+  GTOGS.forEach(function (t) { var b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.setAttribute('data-k', t[0]); b.textContent = t[1]; $('#gtogs').appendChild(b); });
+  L3M.forEach(function (t) { var b = document.createElement('button'); b.type = 'button'; b.setAttribute('data-m', t[0]); b.textContent = t[1]; $('#l3mode').appendChild(b); });
+  GM_.forEach(function (t) { var b = document.createElement('button'); b.type = 'button'; b.setAttribute('data-m', t[0]); b.textContent = t[1]; $('#gmode').appendChild(b); });
+  function buildBsel() {
+    var host = $('#bsel'), bs = bodiesOf(curSys()); host.innerHTML = '';
+    bs.forEach(function (b, i) { var e = document.createElement('button'); e.type = 'button'; e.className = 'pb'; e.setAttribute('data-i', i); e.innerHTML = '<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:' + b.col + '"></span>' + b.name; host.appendChild(e); });
+  }
+  function rate() { var b = curBody(); return b.T / 12 * Math.pow(10, s.spLog); }
+  function syncControls() {
+    var sy = curSys(), b = curBody(), st = stateAt(b, s.t);
+    $$('#sys button').forEach(function (e) { e.setAttribute('aria-pressed', String(e.getAttribute('data-s') === s.sys)); });
+    $$('#bsel .pb').forEach(function (e) { e.setAttribute('aria-pressed', String(+e.getAttribute('data-i') === s.sel)); });
+    $$('#togs button').forEach(function (e) { e.setAttribute('aria-pressed', String(!!s[e.getAttribute('data-k')])); });
+    $$('#gtogs button').forEach(function (e) { var k_ = e.getAttribute('data-k'); e.setAttribute('aria-pressed', String(k_ === 'slaw' ? s.slaw === 'flat' : !!s[k_])); if (k_ === 'slaw') e.textContent = 'Stars move: ' + (s.slaw === 'flat' ? 'flat curve' : 'Kepler'); });
+    $$('#nw button').forEach(function (e) { e.setAttribute('aria-pressed', String(+e.getAttribute('data-n') === s.nw)); });
+    $$('#l3mode button').forEach(function (e) { e.setAttribute('aria-pressed', String(e.getAttribute('data-m') === s.l3)); });
+    $$('#gmode button').forEach(function (e) { e.setAttribute('aria-pressed', String(e.getAttribute('data-m') === s.gmode)); });
+    $('#play').textContent = s.play ? 'Pause' : 'Play'; $('#gplay').textContent = s.gplay ? 'Pause' : 'Play';
+    $('#sl-sp').value = String(s.spLog); $('#sp-out').textContent = '× ' + sg(Math.pow(10, s.spLog), 2);
+    $('#sbox').hidden = sy.id !== 'sand';
+    $('#sl-M').value = String(Math.log10(s.sbM)); $('#M-out').textContent = sg(s.sbM, 3) + ' solar masses'; $('#sl-a').value = String(s.sba); $('#a-out').textContent = sg(s.sba, 3) + ' AU'; $('#sl-e').value = String(s.sbe); $('#e-out').textContent = sg(s.sbe, 3);
+    $('#sl-gw').value = String(s.gwLog); $('#gw-out').textContent = sg(Math.pow(10, s.gwLog), 3) + ' Myr per second'; $('#sl-kick').value = String(s.kick); $('#kick-out').textContent = s.kick + ' km/s';
+    if (document.activeElement !== $('#sl-ph')) $('#sl-ph').value = String(st.M / TAU); $('#ph-out').textContent = sg(st.M / TAU, 3) + ' of an orbit';
+  }
+  function setSystem(id) { var sy = sysById(id); if (!sy) return; s.sys = id; s.sel = Math.min(sy.sel, Math.max(0, bodiesOf(sy).length - 1)); s.t = 0; buildBsel(); if (id === 'comet') { s.l2 = true; } if (id === 'sand') { s.l1 = true; s.l2 = true; } syncControls(); dirtyAll(); }
+  var dirty = { a: true, b: true, c: true, d: true, e: true };
+  function dirtyAll() { dirty.a = dirty.b = dirty.c = dirty.d = dirty.e = true; schedule(); }
+  $('#sys').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) setSystem(b.getAttribute('data-s')); });
+  $('#bsel').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { s.sel = +b.getAttribute('data-i'); syncControls(); dirtyAll(); } });
+  $('#togs').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { var k_ = b.getAttribute('data-k'); s[k_] = !s[k_]; syncControls(); dirty.a = true; schedule(); } });
+  $('#gtogs').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { var k_ = b.getAttribute('data-k'); if (k_ === 'slaw') s.slaw = s.slaw === 'flat' ? 'kep' : 'flat'; else s[k_] = !s[k_]; syncControls(); dirty.d = true; schedule(); } });
+  $('#nw').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { s.nw = +b.getAttribute('data-n'); syncControls(); dirty.a = true; schedule(); } });
+  $('#l3mode').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { s.l3 = b.getAttribute('data-m'); syncControls(); dirty.c = true; schedule(); } });
+  $('#gmode').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { s.gmode = b.getAttribute('data-m'); syncControls(); dirty.e = true; schedule(); } });
+  $('#play').addEventListener('click', function () { s.play = !s.play; syncControls(); schedule(); });
+  $('#gplay').addEventListener('click', function () { s.gplay = !s.gplay; syncControls(); schedule(); });
+  $('#reset').addEventListener('click', function () { s.t = 0; syncControls(); dirtyAll(); });
+  $('#greset').addEventListener('click', function () { resetGalaxy(); syncControls(); dirty.d = true; schedule(); });
+  $('#sl-sp').addEventListener('input', function () { s.spLog = +this.value; syncControls(); });
+  $('#sl-ph').addEventListener('input', function () { setPhase(+this.value); syncControls(); dirtyAll(); });
+  $('#sl-M').addEventListener('input', function () { s.sbM = Math.pow(10, +this.value); syncControls(); dirtyAll(); });
+  $('#sl-a').addEventListener('input', function () { s.sba = +this.value; syncControls(); dirtyAll(); });
+  $('#sl-e').addEventListener('input', function () { s.sbe = +this.value; syncControls(); dirtyAll(); });
+  $('#sl-gw').addEventListener('input', function () { s.gwLog = +this.value; syncControls(); });
+  $('#sl-kick').addEventListener('input', function () { s.kick = +this.value; resetGalaxy(); syncControls(); dirty.d = true; schedule(); });
+  function setPhase(ph) { var b = curBody(), st = stateAt(b, s.t), d = ph * TAU - st.M; d = d - TAU * Math.round(d / TAU); s.t += d / (TAU / b.T); }
+  cv1.addEventListener('pointerdown', function (e) {
+    var r = cv1.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, best = -1, bd = 22;
+    pick1.forEach(function (q, i) { var d = Math.hypot(q.x - x, q.y - y); if (d < bd) { bd = d; best = i; } });
+    if (best >= 0) { s.sel = best; syncControls(); dirtyAll(); }
+  });
+
+  /* ---------- loop ---------- */
+  var raf = 0, last = 0, lastTab = '';
+  function frame(ts) {
+    raf = 0; var dt = last ? Math.min(0.1, (ts - last) / 1000) : 0; last = ts; var moving = false;
+    if (s.play) { s.t += dt * rate(); dirty.a = true; dirty.b = true; moving = true; }
+    if (s.gplay) { advanceGalaxy(dt * Math.pow(10, s.gwLog)); dirty.d = true; moving = true; }
+    if (dirty.a) { draw1(); updateTable(); syncPhase(); dirty.a = false; }
+    if (dirty.b) { draw2(); dirty.b = false; }
+    if (dirty.c) { draw3(); dirty.c = false; }
+    if (dirty.d) { draw4(); dirty.d = false; }
+    if (dirty.e) { drawG5(); dirty.e = false; }
+    if (moving) schedule(); else last = 0;
+  }
+  function syncPhase() { var st = stateAt(curBody(), s.t); if (document.activeElement !== $('#sl-ph')) $('#sl-ph').value = String(st.M / TAU); $('#ph-out').textContent = sg(st.M / TAU, 3) + ' of an orbit'; }
+  function schedule() { if (!raf) raf = requestAnimationFrame(frame); }
+  window.addEventListener('resize', function () { backKey = ''; dirtyAll(); });
+  document.addEventListener('visibilitychange', function () { last = 0; });
+
+  function snapshot() {
+    var b = curBody(), st = stateAt(b, s.t), n = TAU / b.T, fam = famOf(curSys()), sl = fitSlope(fam.bodies);
+    return { sys: s.sys, sel: s.sel, name: b.name, t: s.t, a: b.a, e: b.e, T: b.T, bb: b.b, r: st.r, v: st.v, h: st.h, area: st.area, areaMean: Math.PI * b.a * b.b / b.T, M: st.M, phase: st.M / TAU,
+      vp: b.a * n * Math.sqrt((1 + b.e) / (1 - b.e)), va: b.a * n * Math.sqrt((1 - b.e) / (1 + b.e)), slope: sl, ratios: fam.bodies.map(function (q) { return { name: q.name, a: q.a, T: q.T, r: kepRatio(q), M: massFrom(q) }; }),
+      sbM: s.sbM, sba: s.sba, sbe: s.sbe, l1: s.l1, l2: s.l2, nw: s.nw, play: s.play,
+      gal: { t: s.gt, x: orb.m.x, y: orb.m.y, r: Math.hypot(orb.m.x, orb.m.y), v: Math.hypot(orb.m.vx, orb.m.vy), kx: orb.k.x, ky: orb.k.y, kick: s.kick, TGAL: TGAL, years: s.gt / TGAL, play: s.gplay }, ms: 0 };
+  }
+  window.Kep = {
+    snapshot: snapshot,
+    set: function (o) {
+      o = o || {}; if (o.sys) setSystem(o.sys); if (o.sel !== undefined) s.sel = o.sel; if (o.t !== undefined) s.t = o.t; if (o.play !== undefined) s.play = o.play; if (o.speed !== undefined) s.spLog = Math.log10(o.speed);
+      ['l1', 'l2', 'vel', 'trail', 'names', 'nw', 'l3', 'sbM', 'sba', 'sbe', 'gplay', 'stars', 'gkep', 'halo', 'slaw', 'gmode'].forEach(function (k_) { if (o[k_] !== undefined) s[k_] = o[k_]; });
+      if (o.phase !== undefined) setPhase(o.phase); if (o.gwarp !== undefined) s.gwLog = Math.log10(o.gwarp); if (o.kick !== undefined) { s.kick = o.kick; resetGalaxy(); }
+      syncControls(); dirtyAll();
+    },
+    galaxyAdvance: function (myr) { var left = myr; while (left > 0) { var d = Math.min(left, 20); advanceGalaxy(d); left -= d; } dirty.d = true; schedule(); },
+    galaxyReset: function () { resetGalaxy(); dirty.d = true; schedule(); },
+    stateAt: stateAt, bodies: function () { return bodiesOf(curSys()); }, flat: vflat, kep: vkep
+  };
+  resetGalaxy(); buildBsel(); syncControls(); dirtyAll();
+})();
+</script>
+
+<section id="theory" class="at-sec">
+  <div class="at-sec-h"><h2>Theory</h2><span>Kepler’s three laws, derived from Newton’s law of gravitation, and what happens when they fail</span></div>
+  <div class="panel theory"><div class="col">
+    <div class="callout" style="margin-top:0"><b>How to read this section.</b> Kepler found the three laws by fitting the observations of Mars made by Tycho Brahe (published 1609 and 1619). He did not know why they were true. Newton (1687) showed that all three follow from one force: an attraction of size GMm/r<sup>2</sup>. We derive each law, in the order in which it is easiest: first the third law for a circle, then the second law for any central force, then the first law for the real shape of the orbit, and finally the third law for ellipses. Then we use the third law as a balance, to weigh the Sun, Jupiter and the Earth, and see where it breaks down.</div>
+
+    <h3>1. The three laws</h3>
+    <p><b>Law 1.</b> Each planet moves on an ellipse with the Sun at one focus.<br><b>Law 2.</b> The line from the Sun to the planet sweeps out equal areas in equal times.<br><b>Law 3.</b> The square of the period is proportional to the cube of the semi-major axis of the orbit: T<sup>2</sup> ∝ a<sup>3</sup>.</p>
+    <p>All three hold for any body going round any other under gravity, not only for planets round the Sun: moons round a planet, satellites round the Earth, binary stars, with the constant of law 3 depending on the central mass.</p>
+
+    <h3>2. The ellipse</h3>
+    <p>An ellipse is the set of points P for which the sum of the distances to two fixed points, the foci F<sub>1</sub> and F<sub>2</sub>, is a constant, which we write 2a:</p>
+    <div class="eq">r + r′ = 2a, &nbsp; r = F<sub>1</sub>P, &nbsp; r′ = F<sub>2</sub>P</div>
+    <p>(Drive two pins into a board, tie a loop of string and draw with a pencil that keeps the string taut: the string is the constant sum.) The semi-major axis is a. If the foci are at distance c from the centre, the semi-minor axis b follows from the point at the end of the short axis, where r = r′ = a, so a<sup>2</sup> = b<sup>2</sup> + c<sup>2</sup>. The <b>eccentricity</b> is e = c/a, between 0 (circle) and 1 (very elongated), so</p>
+    <div class="eq">c = ae, &nbsp; b = a√(1 − e<sup>2</sup>), &nbsp; r<sub>min</sub> = a − c = a(1 − e), &nbsp; r<sub>max</sub> = a + c = a(1 + e)</div>
+    <p><b>The equation of the orbit.</b> Put F<sub>1</sub> (the Sun) at the origin and F<sub>2</sub> at (−2c, 0), and let the angle θ be measured from the direction of the nearest point (the perihelion). A point at distance r from F<sub>1</sub> is at (r cos θ, r sin θ), so its distance from F<sub>2</sub> satisfies</p>
+    <div class="eq">r′<sup>2</sup> = (r cos θ + 2c)<sup>2</sup> + r<sup>2</sup> sin<sup>2</sup>θ = r<sup>2</sup> + 4rc cos θ + 4c<sup>2</sup></div>
+    <p>Insert r′ = 2a − r, so r′<sup>2</sup> = 4a<sup>2</sup> − 4ar + r<sup>2</sup>. The r<sup>2</sup> cancel, and 4a<sup>2</sup> − 4ar = 4rc cos θ + 4c<sup>2</sup>. Collect the terms in r: a<sup>2</sup> − c<sup>2</sup> = r (a + c cos θ), hence</p>
+    <div class="eq">r = <span class="fr"><span>a<sup>2</sup> − c<sup>2</sup></span><span>a + c cos θ</span></span> = <span class="fr"><span>a(1 − e<sup>2</sup>)</span><span>1 + e cos θ</span></span> = <span class="fr"><span>ℓ</span><span>1 + e cos θ</span></span>, &nbsp; ℓ = a(1 − e<sup>2</sup>) = <span class="fr"><span>b<sup>2</sup></span><span>a</span></span></div>
+    <p>ℓ is the “semi-latus rectum” (the distance r at θ = 90°). At θ = 0 this gives a(1 − e), at θ = 180° a(1 + e), as it should. The area of the ellipse is πab. Check with the simulation: for Halley’s comet e = 0.967, so the comet is 58.8 times closer to the Sun at perihelion than at aphelion: (1 + e)/(1 − e).</p>
+
+    <h3>3. Law 3 for a circular orbit</h3>
+    <p>A planet of mass m goes round the Sun (mass M ≫ m) in a circle of radius r with period T. The only force on it is gravity, and it supplies the centripetal force. With v = 2πr/T,</p>
+    <div class="eq"><span class="fr"><span>GMm</span><span>r<sup>2</sup></span></span> = m <span class="fr"><span>v<sup>2</sup></span><span>r</span></span> = m <span class="fr"><span>4π<sup>2</sup>r</span><span>T<sup>2</sup></span></span> &nbsp;⇒&nbsp; T<sup>2</sup> = <span class="fr"><span>4π<sup>2</sup></span><span>GM</span></span> r<sup>3</sup></div>
+    <p>The mass m of the planet has cancelled: <b>a heavy body and a light body at the same distance have the same period</b>. That is why a satellite and the astronaut inside it orbit together. (This is the same fact as the independence of free fall from mass, module G1.)</p>
+    <p><b>Newton’s argument in reverse.</b> Suppose we only know Kepler’s third law, T<sup>2</sup> = kr<sup>3</sup> for circles. Then the acceleration needed is a<sub>c</sub> = 4π<sup>2</sup>r/T<sup>2</sup> = 4π<sup>2</sup>/(k r<sup>2</sup>): it falls as 1/r<sup>2</sup>. This is how the inverse-square law was found.</p>
+
+    <h3>4. Law 2 from angular momentum</h3>
+    <p>Gravity pulls the planet exactly towards the Sun, so its torque about the Sun is zero (the force is along the line from the Sun, r × F = 0). Therefore the angular momentum is constant: L = m r v<sub>⊥</sub> = m r<sup>2</sup> θ̇ = constant, where v<sub>⊥</sub> = r θ̇ is the part of the velocity across the line to the Sun. Write h = L/m = r<sup>2</sup>θ̇ for the angular momentum per kilogram.</p>
+    <p>In a short time dt the radius sweeps a thin triangle of base r dθ = v<sub>⊥</sub> dt and height r, so</p>
+    <div class="eq">dA = <span class="fr"><span>1</span><span>2</span></span> r (r dθ) = <span class="fr"><span>1</span><span>2</span></span> r<sup>2</sup> θ̇ dt &nbsp;⇒&nbsp; <span class="fr"><span>dA</span><span>dt</span></span> = <span class="fr"><span>h</span><span>2</span></span> = constant</div>
+    <p>This is Kepler’s second law. Notice that it needs only that the force is <i>central</i>; it would hold for any law of attraction, not only for 1/r<sup>2</sup>. Over one whole orbit the area πab is swept in time T, so</p>
+    <div class="eq"><span class="fr"><span>h</span><span>2</span></span> = <span class="fr"><span>πab</span><span>T</span></span> &nbsp;⇒&nbsp; h = <span class="fr"><span>2πab</span><span>T</span></span></div>
+    <p><b>Consequence.</b> At the nearest and farthest points the velocity is perpendicular to the line to the Sun, so h = r<sub>min</sub> v<sub>max</sub> = r<sub>max</sub> v<sub>min</sub>, and</p>
+    <div class="eq"><span class="fr"><span>v<sub>max</sub></span><span>v<sub>min</sub></span></span> = <span class="fr"><span>r<sub>max</sub></span><span>r<sub>min</sub></span></span> = <span class="fr"><span>1 + e</span><span>1 − e</span></span></div>
+    <p>For Halley’s comet 54.3 km/s at the nearest point against 0.92 km/s at the farthest: ratio 58.8. The simulation’s table shows both. The pink line in the graph of panel 3 is ½ r<sup>2</sup>θ̇ computed from the positions: it stays at 1.000 while r and v change by a factor of 59.</p>
+
+    <h3>5. Law 1: the shape of the orbit (Binet’s method)</h3>
+    <p>Now use the force law. In polar coordinates the radial acceleration is r̈ − rθ̇<sup>2</sup>; setting it equal to the gravitational acceleration −GM/r<sup>2</sup> (towards the Sun) gives the equation of motion</p>
+    <div class="eq">r̈ − r θ̇<sup>2</sup> = − <span class="fr"><span>GM</span><span>r<sup>2</sup></span></span></div>
+    <p>It is much easier to look for the shape r(θ) than the motion r(t). Put u = 1/r and eliminate time with θ̇ = h u<sup>2</sup> (from h = r<sup>2</sup>θ̇). Then</p>
+    <div class="eq">ṙ = <span class="fr"><span>d(1/u)</span><span>dθ</span></span> θ̇ = − <span class="fr"><span>u′</span><span>u<sup>2</sup></span></span> (h u<sup>2</sup>) = − h u′, &nbsp;&nbsp; r̈ = − h u″ θ̇ = − h<sup>2</sup>u<sup>2</sup> u″</div>
+    <p>where u′ = du/dθ. Substitute into the equation of motion, with rθ̇<sup>2</sup> = h<sup>2</sup>u<sup>3</sup>:</p>
+    <div class="eq">− h<sup>2</sup>u<sup>2</sup>u″ − h<sup>2</sup>u<sup>3</sup> = − GM u<sup>2</sup> &nbsp;⇒&nbsp; u″ + u = <span class="fr"><span>GM</span><span>h<sup>2</sup></span></span></div>
+    <p>This is the equation of a harmonic oscillator with a constant on the right. Its general solution is the constant plus a cosine,</p>
+    <div class="eq">u = <span class="fr"><span>GM</span><span>h<sup>2</sup></span></span> (1 + e cos θ) &nbsp;⇒&nbsp; r = <span class="fr"><span>h<sup>2</sup>/GM</span><span>1 + e cos θ</span></span></div>
+    <p>where e is a constant of integration (θ is measured from the nearest point). Compare with section 2: this is the equation of an ellipse with the Sun at a focus and semi-latus rectum</p>
+    <div class="eq">ℓ = <span class="fr"><span>h<sup>2</sup></span><span>GM</span></span></div>
+    <p>This is Kepler’s first law, derived. The same equation also allows e = 1 (a parabola) and e &gt; 1 (a hyperbola): a comet that arrives from far away with enough speed passes the Sun once and never returns. The shape is an ellipse <i>because</i> the force is proportional to 1/r<sup>2</sup>: for another power of r the orbits are not closed curves (compare the Sun’s orbit in the galaxy, section 9).</p>
+
+    <h3>6. Law 3 for any ellipse</h3>
+    <p>We have two expressions for ℓ: ℓ = b<sup>2</sup>/a from the geometry of the ellipse (section 2), and ℓ = h<sup>2</sup>/GM from the dynamics (section 5). From law 2, h = 2πab/T. So</p>
+    <div class="eq"><span class="fr"><span>b<sup>2</sup></span><span>a</span></span> = <span class="fr"><span>1</span><span>GM</span></span> <span class="fr"><span>4π<sup>2</sup>a<sup>2</sup>b<sup>2</sup></span><span>T<sup>2</sup></span></span></div>
+    <p>and b<sup>2</sup> cancels (so does one a):</p>
+    <div class="eq">T<sup>2</sup> = <span class="fr"><span>4π<sup>2</sup></span><span>GM</span></span> a<sup>3</sup></div>
+    <p>This is Kepler’s third law for ellipses: the semi-major axis a takes the place of the radius of the circle, and the eccentricity has dropped out. Halley’s comet, with e = 0.967, lies on the same line as Earth. In the simulation, panel 4, T<sup>2</sup>/a<sup>3</sup> is 2.97 × 10<sup>−19</sup> s<sup>2</sup>/m<sup>3</sup> for all nine bodies, and 1 yr<sup>2</sup>/AU<sup>3</sup> in those units.</p>
+
+    <h3>7. Energy and the speed anywhere on the orbit</h3>
+    <p>The energy per kilogram, E = ½v<sup>2</sup> − GM/r, is constant. Evaluate it at the nearest point, where v = h/r<sub>min</sub> with h<sup>2</sup> = GMℓ = GMa(1 − e<sup>2</sup>) and r<sub>min</sub> = a(1 − e):</p>
+    <div class="eq">v<sub>near</sub><sup>2</sup> = <span class="fr"><span>GM a(1 − e<sup>2</sup>)</span><span>a<sup>2</sup>(1 − e)<sup>2</sup></span></span> = <span class="fr"><span>GM</span><span>a</span></span> <span class="fr"><span>1 + e</span><span>1 − e</span></span> &nbsp;⇒&nbsp; E = <span class="fr"><span>GM(1 + e)</span><span>2a(1 − e)</span></span> − <span class="fr"><span>GM</span><span>a(1 − e)</span></span> = − <span class="fr"><span>GM</span><span>2a</span></span></div>
+    <p>So the energy depends only on a. Putting this back for any r gives the <b>vis-viva equation</b></p>
+    <div class="eq">v<sup>2</sup> = GM <span class="fr"><span>2</span><span>r</span></span> − <span class="fr"><span>GM</span><span>a</span></span> = GM ( <span class="fr"><span>2</span><span>r</span></span> − <span class="fr"><span>1</span><span>a</span></span> )</div>
+    <p>For a circle (r = a) it reduces to v<sup>2</sup> = GM/r. For Earth at perihelion (e = 0.0167) it gives v = 30.29 km/s, against 29.79 km/s for the mean speed 2πa/T.</p>
+
+    <h3>8. Using the third law as a balance</h3>
+    <p>Solve the law for the mass in the middle:</p>
+    <div class="eq">M = <span class="fr"><span>4π<sup>2</sup>a<sup>3</sup></span><span>G T<sup>2</sup></span></span></div>
+    <p>Only the size of the orbit and its period are needed, not the mass of the orbiting body. Examples from the tables in the simulation: Earth round the Sun (a = 1.496 × 10<sup>11</sup> m, T = 3.156 × 10<sup>7</sup> s) gives M = 1.99 × 10<sup>30</sup> kg. Ganymede (a = 1.0704 × 10<sup>9</sup> m, T = 7.155 days) gives Jupiter = 1.90 × 10<sup>27</sup> kg, the Moon (3.844 × 10<sup>8</sup> m, 27.32 days) gives the Earth = 6.0 × 10<sup>24</sup> kg. Thus the Sun is 1047 times heavier than Jupiter and 333 000 times heavier than the Earth, found by watching things go round.</p>
+    <p><b>Satellites.</b> Choose the period and the law gives the radius: r = (GMT<sup>2</sup>/4π<sup>2</sup>)<sup>1/3</sup>. A satellite whose period is one sidereal day, 86 164 s, has r = (3.986 × 10<sup>14</sup> × 86 164<sup>2</sup>/4π<sup>2</sup>)<sup>1/3</sup> = 42 164 km, an altitude of 35 786 km: the geostationary orbit. A GPS satellite, with half that period, has r = 42 164 × (1/2)<sup>2/3</sup> = 26 560 km. The imaginary satellite skimming the surface has T = 2π√(R<sup>3</sup>/GM) = 2π√(R/g<sub>0</sub>) = 84.4 minutes: the same number as the tunnel through the Earth (module G3) and the day of the weightless equator (module G4).</p>
+    <p><b>A small correction.</b> The exact law for two bodies, M and m, both going round their common centre of mass, is T<sup>2</sup> = 4π<sup>2</sup>a<sup>3</sup>/(G(M + m)), where a is the distance between them. For Jupiter, m/M = 1/1047, so T<sup>2</sup>/a<sup>3</sup> for Jupiter should be 0.095 % smaller than for the Earth; in the table of the simulation it is 2.972 × 10<sup>−19</sup> against 2.975 × 10<sup>−19</sup> (a difference of 0.10 %). For Uranus and Neptune the two-body effect is only about 0.005 %, so their offsets of 0.1 to 0.2 % in the table come from the fitted “mean” orbital elements and the rounded periods, not from physics, and I do not read anything into them. The same two-body motion makes the Sun swing round the centre of mass of the Sun and Jupiter with speed (m/M)v<sub>J</sub> = 13.06 km/s ÷ 1047 = 12.5 m/s: this tiny wobble is how most exoplanets are found.</p>
+
+    <h3>9. A galaxy does not obey Kepler</h3>
+    <p><b>The Sun’s orbit.</b> The Sun moves round the centre of the Milky Way at about v = 230 km/s, at R = 8.2 kpc = 2.53 × 10<sup>20</sup> m (1 kpc = 3.086 × 10<sup>19</sup> m). The time for one circuit is</p>
+    <div class="eq">T = <span class="fr"><span>2πR</span><span>v</span></span> = <span class="fr"><span>2π × 2.53 × 10<sup>20</sup> m</span><span>2.30 × 10<sup>5</sup> m/s</span></span> = 6.9 × 10<sup>15</sup> s = 219 Myr</div>
+    <p>(the literature quotes about 225 to 250 million years, depending on the adopted R and v; one galactic year is about 1/20 of the age of the Earth and about three times the time since the dinosaurs).</p>
+    <p><b>The mass inside the Sun’s orbit.</b> If the matter is spread out with spherical symmetry (a rough assumption for a disc galaxy; the correct values for a disc differ by factors of order one), the shell theorem (module G3) says only the mass M(&lt;r) inside the Sun’s orbit pulls, as if at the centre. For a circular orbit</p>
+    <div class="eq"><span class="fr"><span>v<sup>2</sup></span><span>r</span></span> = <span class="fr"><span>G M(&lt;r)</span><span>r<sup>2</sup></span></span> &nbsp;⇒&nbsp; M(&lt;r) = <span class="fr"><span>v<sup>2</sup> r</span><span>G</span></span> = 2.0 × 10<sup>41</sup> kg = 1.0 × 10<sup>11</sup> M<sub>☉</sub></div>
+    <p>That is the mass of about a hundred billion Suns.</p>
+    <p><b>The rotation curve.</b> If almost all the mass were at the centre, as in the solar system, then v = √(GM/r) would fall with distance, T<sup>2</sup>/r<sup>3</sup> would be constant, and a star at twice the Sun’s distance would move at 163 km/s and take 2<sup>3/2</sup> = 2.83 times as long to go round. What is measured, from the speeds of stars and of hydrogen gas, is a <b>flat curve</b>: v stays at about 200 to 250 km/s out to 20 kpc and beyond. With v constant, the enclosed mass M(&lt;r) = v<sup>2</sup>r/G grows in proportion to r, the period T = 2πr/v grows only as r (not r<sup>3/2</sup>), and T<sup>2</sup>/r<sup>3</sup> = 4π<sup>2</sup>/(v<sup>2</sup>r) falls as 1/r. Kepler’s third law does not hold. The reason is not that gravity is different: it is that the assumption behind Kepler’s law, <i>all the mass is in the middle</i>, is false for a galaxy. The mass keeps increasing outwards, long after the light of the stars has faded.</p>
+    <p>That invisible mass is called <b>dark matter</b>. The measurements of flat rotation curves in many galaxies (Vera Rubin and Kent Ford, 1970s; earlier hints from the motions of galaxies in clusters, by Zwicky in 1933 — dates from memory) are one of several lines of evidence for it. A different explanation, a change in the law of gravity at very small accelerations (MOND), is also discussed in the literature; most physicists take dark matter to be the better supported idea, but it has not been directly detected, and this is an open research question. In the simulation the dark halo is drawn schematically, a purple glow; its shape is not known to this precision.</p>
+    <p><b>The orbit of the Sun is not an ellipse.</b> With a mass distribution that is spread out, the force is no longer proportional to 1/r<sup>2</sup> and the orbit of a star that is not exactly circular does not close: it is a <i>rosette</i>. For small departures from a circle the star oscillates in radius with the epicyclic frequency κ, given by κ<sup>2</sup> = (1/r<sup>3</sup>) d(r<sup>4</sup>Ω<sup>2</sup>)/dr, where Ω = v/r (a standard result, quoted not derived here). For a point mass Ω<sup>2</sup> ∝ r<sup>−3</sup>, so κ = Ω: one radial oscillation per revolution, the closed ellipse. For a flat curve r<sup>4</sup>Ω<sup>2</sup> = v<sup>2</sup>r<sup>2</sup>, so κ<sup>2</sup> = 2v<sup>2</sup>/r<sup>2</sup> and κ = √2 Ω: the radius oscillates with period T/√2 = 155 Myr, so the orbit does not close after a turn. The amber and cyan paths in panel 5 show this difference once the Sun is pushed inwards. The galaxy model is a spherical, flat-curve approximation; the real Sun also moves up and down through the disc, which this simulation ignores.</p>
+
+    <h3>10. About the numbers and the sources</h3>
+    <p>The orbital elements of the planets (a, e, the longitude of perihelion and the position on 1 January 2000) are the approximate Keplerian elements of NASA’s Jet Propulsion Laboratory (valid 1800–2050), which I read from the page in this session. Periods (87.97 d, 224.70 d, 365.256 d, 686.98 d, 4332.59 d, 10 759.22 d, 30 688.5 d, 60 182 d) are from my memory of the NASA and Wikipedia tables; I checked them against T<sup>2</sup> = 4π<sup>2</sup>a<sup>3</sup>/GM_☉ (all agree within 0.2 %, which is also how the table in the simulation is built). Halley’s comet (a = 17.737 AU, e = 0.96658, T = 74.7 yr, perihelion on 8 February 1986) and the Galilean moons (421 800, 671 100, 1 070 400, 1 882 700 km; 1.769, 3.551, 7.155, 16.689 days) were read from Wikipedia; the Moon (384 400 km, 27.3217 d, e = 0.0549) from NASA’s fact sheet. The ISS (about 420 km altitude, 92.8 min), the GPS orbit (26 560 km, 11 h 58 min) and the geostationary radius (42 164 km) are typical values; the geostationary radius was also read from Wikipedia. The solar GM, Earth GM and Jupiter GM values are standard constants entered from memory. For the Milky Way the Sun’s speed of 230 km/s and a galactic year of about 225 Myr are quoted on the Wikipedia “Galactic year” page; R = 8.2 kpc is from my memory (published values lie between about 8.0 and 8.3 kpc). Positions of the planets in the simulation are exact solutions of Kepler’s equation, not numerical integrations: planets disturb each other, so the real positions drift from these by small amounts. The orientation of the orbit of Halley’s comet (which in reality is tilted by about 162° to the plane of the planets, from my memory) and of the moons’ phases are schematic.</p>
+
+    <div class="callout"><b>Common mistakes.</b> (1) Using a “radius” in T<sup>2</sup> ∝ a<sup>3</sup> for an eccentric orbit: it is the <i>semi-major axis</i>, the average of r<sub>min</sub> and r<sub>max</sub>, and not the present distance. (2) Believing the Sun is at the centre of the ellipse: it is at a focus; the other focus is empty. (3) Thinking the planet is nearer to the Sun in summer: for the Earth the distance changes by only ±1.7 %, and the Earth is closest to the Sun in early January. (4) Thinking that the second law means a constant <i>speed</i>: it is the <i>area rate</i> that is constant; the speed is greatest at the nearest point. (5) Using one constant for T<sup>2</sup>/a<sup>3</sup> for every system: it is 4π<sup>2</sup>/GM and depends on the central mass, so it differs for the Sun, Jupiter and the Earth. (6) Writing the mass of the satellite in the law: it cancels (apart from the small M + m correction). (7) Saying that a flat galactic rotation curve “violates Kepler’s law, so gravity is wrong”: Kepler’s law assumed a single central mass.</div>
+  </div></div>
+</section>
+
+<section id="formulae" class="at-sec">
+  <div class="at-sec-h"><h2>Formula sheet</h2><span>SI units unless stated. M = mass at the centre, a = semi-major axis, b = semi-minor axis, e = eccentricity, T = period. G = 6.674 × 10<sup>−11</sup> N m<sup>2</sup>/kg<sup>2</sup>.</span></div>
+  <div class="panel" style="padding:0">
+    <div class="tablewrap" style="margin:0;border:0">
+      <table class="fsheet">
+        <thead><tr><th>Physical quantity</th><th>Formula</th></tr></thead>
+        <tbody>
+          <tr class="grp"><td colspan="2">The ellipse</td></tr>
+          <tr><td>Definition (foci F<sub>1</sub>, F<sub>2</sub>)</td><td>r + r′ = 2a</td></tr>
+          <tr><td>Focus distance, semi-minor axis</td><td>c = ae; &nbsp; b = a√(1 − e<sup>2</sup>); &nbsp; a<sup>2</sup> = b<sup>2</sup> + c<sup>2</sup></td></tr>
+          <tr><td>Nearest and farthest distance</td><td>r<sub>min</sub> = a(1 − e); &nbsp; r<sub>max</sub> = a(1 + e)</td></tr>
+          <tr><td>Equation of the orbit (focus at the origin, θ from the nearest point)</td><td>r = ℓ/(1 + e cos θ), &nbsp; ℓ = a(1 − e<sup>2</sup>) = b<sup>2</sup>/a</td></tr>
+          <tr><td>Area of the ellipse</td><td>A = πab</td></tr>
+          <tr class="grp"><td colspan="2">Law 2 and angular momentum</td></tr>
+          <tr><td>Angular momentum per unit mass</td><td>h = r v<sub>⊥</sub> = r<sup>2</sup> θ̇ = constant (central force)</td></tr>
+          <tr><td>Area swept per second</td><td>dA/dt = h/2 = πab/T</td></tr>
+          <tr><td>Speeds at the ends of the orbit</td><td>r<sub>min</sub> v<sub>max</sub> = r<sub>max</sub> v<sub>min</sub>; &nbsp; v<sub>max</sub>/v<sub>min</sub> = (1 + e)/(1 − e)</td></tr>
+          <tr><td>Time to sweep one sector of N</td><td>T/N, with area πab/N</td></tr>
+          <tr class="grp"><td colspan="2">Law 1 from Newton</td></tr>
+          <tr><td>Orbit equation (u = 1/r)</td><td>u″ + u = GM/h<sup>2</sup>; &nbsp; ℓ = h<sup>2</sup>/GM</td></tr>
+          <tr><td>Type of orbit</td><td>e &lt; 1 ellipse; e = 1 parabola; e &gt; 1 hyperbola</td></tr>
+          <tr class="grp"><td colspan="2">Law 3 and its uses</td></tr>
+          <tr><td>Circular orbit</td><td>GMm/r<sup>2</sup> = mv<sup>2</sup>/r; &nbsp; v = √(GM/r); &nbsp; T<sup>2</sup> = 4π<sup>2</sup>r<sup>3</sup>/GM</td></tr>
+          <tr><td>Any ellipse</td><td>T<sup>2</sup> = 4π<sup>2</sup>a<sup>3</sup>/GM</td></tr>
+          <tr><td>Two bodies (correction)</td><td>T<sup>2</sup> = 4π<sup>2</sup>a<sup>3</sup>/[G(M + m)]</td></tr>
+          <tr><td>Same body or family</td><td>T<sub>1</sub><sup>2</sup>/T<sub>2</sub><sup>2</sup> = a<sub>1</sub><sup>3</sup>/a<sub>2</sub><sup>3</sup>; &nbsp; T ∝ a<sup>3/2</sup> (slope 3/2 on a log–log graph)</td></tr>
+          <tr><td>Weighing the central mass</td><td>M = 4π<sup>2</sup>a<sup>3</sup>/(G T<sup>2</sup>)</td></tr>
+          <tr><td>Radius for a given period</td><td>a = (GMT<sup>2</sup>/4π<sup>2</sup>)<sup>1/3</sup></td></tr>
+          <tr><td>Solar system units (T in years, a in AU, M in M<sub>☉</sub>)</td><td>T<sup>2</sup> = a<sup>3</sup>/M</td></tr>
+          <tr class="grp"><td colspan="2">Energy and speed</td></tr>
+          <tr><td>Energy per unit mass</td><td>E = ½v<sup>2</sup> − GM/r = −GM/(2a)</td></tr>
+          <tr><td>Vis-viva equation</td><td>v<sup>2</sup> = GM(2/r − 1/a)</td></tr>
+          <tr><td>Mean orbital speed</td><td>2πa/T</td></tr>
+          <tr class="grp"><td colspan="2">Constants</td></tr>
+          <tr><td>GM of the Sun, Earth, Jupiter</td><td>1.3271 × 10<sup>20</sup>, 3.9860 × 10<sup>14</sup>, 1.2669 × 10<sup>17</sup> m<sup>3</sup>/s<sup>2</sup></td></tr>
+          <tr><td>Masses</td><td>M<sub>☉</sub> = 1.989 × 10<sup>30</sup> kg; M<sub>J</sub> = 1.898 × 10<sup>27</sup> kg (M<sub>☉</sub>/M<sub>J</sub> = 1047); M<sub>E</sub> = 5.972 × 10<sup>24</sup> kg</td></tr>
+          <tr><td>Units</td><td>1 AU = 1.496 × 10<sup>11</sup> m; &nbsp; 1 kpc = 3.086 × 10<sup>19</sup> m; &nbsp; 1 yr = 3.156 × 10<sup>7</sup> s; &nbsp; 1 Myr = 3.156 × 10<sup>13</sup> s</td></tr>
+          <tr class="grp"><td colspan="2">Galaxies</td></tr>
+          <tr><td>Time for one circuit at radius R and speed v</td><td>T = 2πR/v (the Sun: 219 Myr for 8.2 kpc and 230 km/s)</td></tr>
+          <tr><td>Mass inside radius r (circular orbit, spherical)</td><td>M(&lt;r) = v<sup>2</sup>r/G (the Sun: 1.0 × 10<sup>11</sup> M<sub>☉</sub>)</td></tr>
+          <tr><td>Kepler’s case (all mass at the centre)</td><td>v ∝ r<sup>−1/2</sup>; &nbsp; T ∝ r<sup>3/2</sup>; &nbsp; T<sup>2</sup>/r<sup>3</sup> = constant</td></tr>
+          <tr><td>Flat rotation curve (v constant)</td><td>M(&lt;r) ∝ r; &nbsp; T ∝ r; &nbsp; T<sup>2</sup>/r<sup>3</sup> ∝ 1/r</td></tr>
+          <tr><td>Radial oscillation frequency, κ<sup>2</sup> = (1/r<sup>3</sup>) d(r<sup>4</sup>Ω<sup>2</sup>)/dr</td><td>point mass: κ = Ω (closed ellipse); flat curve: κ = √2 Ω (rosette)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="practice" class="at-sec">
+  <div class="at-sec-h"><h2>Practice</h2><span>Work them out, click the answer, or set the simulation above</span></div>
+  <div class="panel"><div id="quiz"></div></div>
+</section>
+
+</div>
+
+<script src="atlas.js"></script>
+
+<script>
+(function () {
+  'use strict';
+  var A = window.Atlas, S = window.Kep, MINUS = '−';
+  A.top('grav5', [['simulate', 'Simulate'], ['theory', 'Theory'], ['formulae', 'Formulae'], ['practice', 'Practice']]);
+  function g3(x) { return String(Number(x.toPrecision(3))).replace('-', MINUS); }
+  function go(o) { S.set(Object.assign({ play: false, l1: false, l2: false }, o)); }
+
+  var problems = [
+    /* ---------- theory: click ---------- */
+    { id: 't1', group: 'Theory', kind: 'mcq',
+      q: 'Kepler\'s first law says that the orbit of a planet is:',
+      options: ['An ellipse with the Sun at one focus', 'An ellipse with the Sun at the centre', 'A circle with the Sun at the centre', 'An ellipse with the Sun at the second focus and the first focus at the planet'],
+      answer: 0,
+      explain: 'The Sun is at one focus; the other focus is empty. The centre of the ellipse is half way between the two foci. For nearly circular orbits (Earth: e = 0.017) the difference from a circle is tiny.' },
+
+    { id: 't2', group: 'Theory', kind: 'mcq',
+      q: 'Kepler\'s second law implies that a planet moves:',
+      options: ['Fastest when it is nearest to the Sun', 'At a constant speed along its orbit', 'Fastest when it is farthest from the Sun', 'Faster in summer than in winter, for every planet'],
+      answer: 0,
+      explain: 'The area swept per second, ½ r v<sub>⊥</sub>, is constant, so when r is small v<sub>⊥</sub> must be large. At the nearest and farthest points r v is the same.' },
+
+    { id: 't3', group: 'Theory', kind: 'mcq',
+      q: 'In T<sup>2</sup> ∝ a<sup>3</sup> for an eccentric orbit, a is:',
+      options: ['The semi-major axis (half the long axis of the ellipse)', 'The present distance of the planet from the Sun', 'The distance at the nearest point', 'The semi-minor axis'],
+      answer: 0,
+      explain: 'The period depends on the size of the whole ellipse, which a describes: a = (r<sub>min</sub> + r<sub>max</sub>)/2. The eccentricity does not appear.' },
+
+    { id: 't4', group: 'Theory', kind: 'mcq',
+      q: 'Kepler\'s second law (equal areas in equal times) is a direct consequence of:',
+      options: ['Conservation of angular momentum, because gravity is a central force', 'Conservation of energy', 'The force being proportional to 1/r<sup>2</sup>', 'The planet\'s mass being much smaller than the Sun\'s'],
+      answer: 0,
+      explain: 'The force on the planet points along the line to the Sun, so its torque about the Sun is zero and r<sup>2</sup>θ̇ is constant. Any central force gives the second law; the exact 1/r<sup>2</sup> dependence is needed for the first and the third.' },
+
+    { id: 't5', group: 'Theory', kind: 'mcq',
+      q: 'If gravity followed an inverse <i>cube</i> law instead of an inverse square law, which of Kepler\'s laws would still hold?',
+      options: ['Only the second law (equal areas)', 'All three', 'Only the first law', 'None of them'],
+      answer: 0,
+      explain: 'The second law needs only that the force is central. The closed ellipse and T<sup>2</sup> ∝ a<sup>3</sup> depend on the 1/r<sup>2</sup> dependence (orbits in other force laws are generally not closed).' },
+
+    { id: 't6', group: 'Theory', kind: 'mcq',
+      q: 'For any point P on an ellipse with foci F<sub>1</sub> and F<sub>2</sub> and semi-major axis a:',
+      options: ['F<sub>1</sub>P + F<sub>2</sub>P = 2a', 'F<sub>1</sub>P × F<sub>2</sub>P = a<sup>2</sup>', 'F<sub>1</sub>P − F<sub>2</sub>P = 2a', 'F<sub>1</sub>P = F<sub>2</sub>P = a'],
+      answer: 0,
+      explain: 'This is the definition of the ellipse (the string of the gardener\'s construction). It holds at every point, for instance at the end of the minor axis, where each distance is a.' },
+
+    { id: 't7', group: 'Theory', kind: 'mcq',
+      q: 'A comet has e = 0.8. Its speed at the nearest point divided by its speed at the farthest point is:',
+      options: ['9', '1.8', '0.2', '4'],
+      answer: 0,
+      explain: 'v<sub>max</sub>/v<sub>min</sub> = r<sub>max</sub>/r<sub>min</sub> = (1 + e)/(1 − e) = 1.8/0.2 = 9.' },
+
+    { id: 't8', group: 'Theory', kind: 'mcq',
+      q: 'If the Earth were moved to an orbit four times as large (a = 4 AU) round the Sun, the year would last:',
+      options: ['8 years', '4 years', '16 years', '64 years'],
+      answer: 0,
+      explain: 'T ∝ a<sup>3/2</sup> = 4<sup>3/2</sup> = 8, so T = 8 years.' },
+
+    { id: 't9', group: 'Theory', kind: 'mcq',
+      q: 'Two satellites, one of mass 100 kg and one of mass 1000 kg, orbit the Earth at the same height. Their periods:',
+      options: ['Are equal: the mass of the satellite cancels', 'Are in the ratio 1 : 10', 'Are in the ratio 10 : 1', 'Are equal only if their orbits are circular'],
+      answer: 0,
+      explain: 'GMm/r<sup>2</sup> = m·4π<sup>2</sup>r/T<sup>2</sup>: m cancels. The same holds for an ellipse; only the semi-major axis matters.' },
+
+    { id: 't10', group: 'Theory', kind: 'mcq',
+      q: 'T<sup>2</sup>/a<sup>3</sup> for the moons of Jupiter is different from the value for the planets going round the Sun because:',
+      options: ['The constant is 4π<sup>2</sup>/GM and the mass at the centre is different (Jupiter, not the Sun)', 'The law only applies to planets', 'The moons are smaller than the planets', 'Jupiter\'s moons have more circular orbits'],
+      answer: 0,
+      explain: 'T<sup>2</sup>/a<sup>3</sup> = 4π<sup>2</sup>/GM. Jupiter is 1047 times lighter than the Sun, so the constant is 1047 times larger (3.1 × 10<sup>−16</sup> against 3.0 × 10<sup>−19</sup> s<sup>2</sup>/m<sup>3</sup>).' },
+
+    { id: 't11', group: 'Theory', kind: 'mcq',
+      q: 'A geostationary satellite must:',
+      options: ['Orbit in the plane of the equator with a period equal to one sidereal day, at r = 42 164 km from the Earth\'s centre', 'Orbit at any height above the equator', 'Orbit above the poles with a period of 24 h exactly', 'Orbit at the height of the ISS, 400 km'],
+      answer: 0,
+      explain: 'A period of 86 164 s fixes the radius through T<sup>2</sup> = 4π<sup>2</sup>r<sup>3</sup>/GM: r = 42 164 km, altitude 35 786 km. It must be in the equatorial plane, otherwise it would drift north and south during the day.' },
+
+    { id: 't12', group: 'Theory', kind: 'mcq',
+      q: 'The measured orbital speeds of stars and gas in spiral galaxies stay nearly constant out to large distances from the centre. Compared with the case in which all the mass is at the centre, this shows that:',
+      options: ['There is mass that we cannot see, and the mass inside radius r keeps growing roughly in proportion to r', 'Gravity is repulsive at large distances', 'Kepler\'s second law is wrong', 'The stars at large distances are heavier'],
+      answer: 0,
+      explain: 'For circular orbits v<sup>2</sup> = GM(&lt;r)/r. A constant v needs M(&lt;r) ∝ r. Starlight falls off much faster, so the extra mass is “dark matter” (or, in alternative theories, gravity itself behaves differently: an open research question).' },
+
+    { id: 't13', group: 'Theory', kind: 'mcq',
+      q: 'Compare a star at four times the Sun\'s distance from the galactic centre with the Sun. If all the mass were in the centre (Kepler), its period would be ____ times the Sun\'s; with a flat rotation curve it is ____ times.',
+      options: ['8; 4', '4; 8', '16; 4', '4; 4'],
+      answer: 0,
+      explain: 'Kepler: T ∝ r<sup>3/2</sup>, so 4<sup>3/2</sup> = 8. Flat curve: T = 2πr/v ∝ r, so 4.' },
+
+    { id: 't14', group: 'Theory', kind: 'mcq',
+      q: 'To find the mass of Jupiter from the motion of one of its moons you need:',
+      options: ['The radius (semi-major axis) and period of the moon\'s orbit, and G', 'The mass of the moon and its period', 'The radius of the moon only', 'The speed of Jupiter round the Sun'],
+      answer: 0,
+      explain: 'M = 4π<sup>2</sup>a<sup>3</sup>/(GT<sup>2</sup>). The mass of the moon cancels.' },
+
+    { id: 't15', group: 'Theory', kind: 'mcq',
+      q: 'The ratio T<sup>2</sup>/a<sup>3</sup> for Jupiter in the table is about 0.1 % smaller than for the Earth. The physical reason is:',
+      options: ['The exact law is T<sup>2</sup> = 4π<sup>2</sup>a<sup>3</sup>/[G(M + m)]: Jupiter\'s mass is about 1/1047 of the Sun\'s', 'Jupiter\'s orbit is more eccentric', 'Jupiter is a gas planet', 'The law is only approximate for large planets because of friction'],
+      answer: 0,
+      explain: 'Both bodies orbit their common centre of mass. M + m = M(1 + 1/1047), so T<sup>2</sup>/a<sup>3</sup> is smaller by a factor 1 + 0.00095.' },
+
+    /* ---------- theory: order ---------- */
+    { id: 't16', group: 'Theory', kind: 'order',
+      q: 'Put the steps that give Kepler\'s third law for a circular orbit in order.',
+      steps: [
+        'Gravity supplies the centripetal force: GMm/r<sup>2</sup> = m v<sup>2</sup>/r',
+        'The speed is v = 2πr/T',
+        'Substitute: GM/r<sup>2</sup> = 4π<sup>2</sup>r/T<sup>2</sup>',
+        'The mass m of the planet has cancelled',
+        'Rearrange: T<sup>2</sup> = 4π<sup>2</sup>r<sup>3</sup>/GM'
+      ] },
+
+    { id: 't17', group: 'Theory', kind: 'order',
+      q: 'Put the steps that derive Kepler\'s second law in order.',
+      steps: [
+        'Gravity acts along the line from the Sun to the planet',
+        'So its torque about the Sun is zero, and the angular momentum is constant',
+        'Therefore h = r<sup>2</sup>θ̇ = r v<sub>⊥</sub> is constant',
+        'In a time dt the radius sweeps the area dA = ½ r<sup>2</sup> dθ',
+        'So dA/dt = ½ r<sup>2</sup>θ̇ = h/2 is constant'
+      ] },
+
+    { id: 't18', group: 'Theory', kind: 'order',
+      q: 'Put the steps that give T<sup>2</sup> = 4π<sup>2</sup>a<sup>3</sup>/GM for an ellipse in order.',
+      steps: [
+        'The equation of motion in u = 1/r gives u″ + u = GM/h<sup>2</sup>, an ellipse with ℓ = h<sup>2</sup>/GM',
+        'The geometry of the ellipse gives ℓ = b<sup>2</sup>/a',
+        'The second law over a whole orbit gives h = 2πab/T',
+        'Combine: b<sup>2</sup>/a = 4π<sup>2</sup>a<sup>2</sup>b<sup>2</sup>/(GM T<sup>2</sup>)',
+        'Cancel b<sup>2</sup>: T<sup>2</sup> = 4π<sup>2</sup>a<sup>3</sup>/GM'
+      ] },
+
+    /* ---------- practical: read the simulation ---------- */
+    { id: 'p1', group: 'Practical', kind: 'num', unit: 'km/s', answer: 54.3, rel: 0.005, abs: 0.3,
+      q: 'Choose “Halley’s comet”. What is its speed at the nearest point to the Sun (table in panel 2), in km/s?',
+      setupLabel: 'Choose “Halley’s comet”',
+      setup: function () { go({ sys: 'comet', sel: 3 }); },
+      hint: 'Row “Speed at nearest point”.',
+      explain: 'v = a n √((1 + e)/(1 − e)) = <b>54.3 km/s</b> (about 195 000 km/h).' },
+
+    { id: 'p2', group: 'Practical', kind: 'num', unit: 'km/s', answer: 0.922, rel: 0.01, abs: 0.01,
+      q: 'What is Halley\'s speed at the farthest point, in km/s?',
+      setupLabel: 'Choose “Halley’s comet”',
+      setup: function () { go({ sys: 'comet', sel: 3 }); },
+      hint: 'Row “Speed at farthest point”.',
+      explain: 'v<sub>far</sub> = <b>0.922 km/s</b> (about 3300 km/h), nearly sixty times slower than at its nearest point, where it flies at 54.3 km/s.' },
+
+    { id: 'p3', group: 'Practical', kind: 'num', unit: '', answer: 58.8, rel: 0.01, abs: 0.5,
+      q: 'By what factor is Halley\'s comet closer to the Sun at its nearest than at its farthest? (The ratio is also in the table.)',
+      setupLabel: 'Choose “Halley’s comet”',
+      setup: function () { go({ sys: 'comet', sel: 3 }); },
+      hint: '(1 + e)/(1 − e).',
+      explain: '1.96658/0.03342 = <b>58.8</b>. The speeds are in the same ratio, since r v is the same at both ends.' },
+
+    { id: 'p4', group: 'Practical', kind: 'num', unit: 'AU²', answer: 21.1, rel: 0.01, abs: 0.2,
+      q: 'Switch on the 12 equal-time sectors for Halley\'s comet. What is the area of each sector, in AU<sup>2</sup>? (It is in the text under the picture.)',
+      setupLabel: 'Halley, 12 sectors',
+      setup: function () { go({ sys: 'comet', sel: 3, l2: true, nw: 12 }); },
+      hint: 'πab/12 with a = 17.737 AU and b = a√(1 − e<sup>2</sup>) = 4.547 AU.',
+      explain: 'π × 17.737 × 4.547/12 = <b>21.1 AU²</b>, the same for every one of the sectors.' },
+
+    { id: 'p5', group: 'Practical', kind: 'num', unit: 'years', answer: 6.22, rel: 0.01, abs: 0.05,
+      q: 'How long does Halley\'s comet take to sweep one of the 12 sectors, in years?',
+      setupLabel: 'Halley, 12 sectors',
+      setup: function () { go({ sys: 'comet', sel: 3, l2: true, nw: 12 }); },
+      hint: 'T/12 with T = 74.7 years.',
+      explain: '74.7/12 = <b>6.22 years</b>. Near the Sun it sweeps a short, fat sector in that time; far away a long thin one.' },
+
+    { id: 'p6', group: 'Practical', kind: 'num', unit: 'km/s', answer: 30.3, rel: 0.005, abs: 0.2,
+      q: 'Choose “Inner planets” with the Earth selected. What is the Earth\'s speed at its nearest point to the Sun, in km/s?',
+      setupLabel: 'Inner planets, Earth',
+      setup: function () { go({ sys: 'inner', sel: 2 }); },
+      hint: 'Row “Speed at nearest point”.',
+      explain: 'v = <b>30.3 km/s</b> at perihelion (3 January), against 29.3 km/s at aphelion: a change of 3.4 %, which is (1 + e)/(1 − e) = 1.034.' },
+
+    { id: 'p7', group: 'Practical', kind: 'num', unit: '', answer: 1.5, rel: 0.01, abs: 0.02,
+      q: 'In panel 4 for the Sun\'s family (Mercury to Halley\'s comet), what is the slope of the best straight line on the log–log graph of T against a?',
+      setupLabel: 'Inner planets',
+      setup: function () { go({ sys: 'inner', sel: 2, l3: 'fam' }); },
+      hint: 'It is quoted under the graph.',
+      explain: 'The slope is <b>1.5</b>, i.e. T ∝ a<sup>3/2</sup>, or T<sup>2</sup> ∝ a<sup>3</sup>.' },
+
+    { id: 'p8', group: 'Practical', kind: 'num', unit: '10⁻¹⁹ s²/m³', answer: 2.97, rel: 0.01, abs: 0.03,
+      q: 'What is T<sup>2</sup>/a<sup>3</sup> for the Earth, from the table in panel 4, in units of 10<sup>−19</sup> s<sup>2</sup>/m<sup>3</sup>?',
+      setupLabel: 'Inner planets',
+      setup: function () { go({ sys: 'inner', sel: 2, l3: 'fam' }); },
+      hint: 'Or calculate 4π<sup>2</sup>/GM with GM = 1.327 × 10<sup>20</sup>.',
+      explain: '4π<sup>2</sup>/(1.327 × 10<sup>20</sup>) = <b>2.97 × 10⁻¹⁹ s²/m³</b>.' },
+
+    { id: 'p9', group: 'Practical', kind: 'num', unit: '10³⁰ kg', answer: 1.99, rel: 0.01, abs: 0.02,
+      q: 'What mass of the Sun does the motion of the Earth give (table in panel 4), in units of 10<sup>30</sup> kg?',
+      setupLabel: 'Inner planets',
+      setup: function () { go({ sys: 'inner', sel: 2, l3: 'fam' }); },
+      hint: 'M = 4π<sup>2</sup>a<sup>3</sup>/(GT<sup>2</sup>).',
+      explain: 'M = 4π<sup>2</sup>(1.496 × 10<sup>11</sup>)<sup>3</sup>/(6.674 × 10<sup>−11</sup> × (3.156 × 10<sup>7</sup>)<sup>2</sup>) = <b>1.99 × 10³⁰ kg</b>.' },
+
+    { id: 'p10', group: 'Practical', kind: 'num', unit: '10²⁷ kg', answer: 1.90, rel: 0.01, abs: 0.02,
+      q: 'Choose “Jupiter\'s moons”. What mass of Jupiter does Ganymede\'s orbit give (table in panel 4), in units of 10<sup>27</sup> kg?',
+      setupLabel: 'Jupiter’s moons, Ganymede',
+      setup: function () { go({ sys: 'jup', sel: 2, l3: 'fam' }); },
+      hint: 'a = 1.0704 × 10<sup>9</sup> m, T = 7.155 days.',
+      explain: 'M = 4π<sup>2</sup>a<sup>3</sup>/(GT<sup>2</sup>) = <b>1.90 × 10²⁷ kg</b>. All four moons give the same answer to better than 0.1 %.' },
+
+    { id: 'p11', group: 'Practical', kind: 'num', unit: '10²⁴ kg', answer: 5.97, rel: 0.01, abs: 0.05,
+      q: 'Choose “Earth satellites”. What mass of the Earth do the satellites give (the first four rows of the table agree)? Give it in units of 10<sup>24</sup> kg.',
+      setupLabel: 'Earth satellites',
+      setup: function () { go({ sys: 'sat', sel: 3, l3: 'fam' }); },
+      hint: 'M = 4π<sup>2</sup>a<sup>3</sup>/(GT<sup>2</sup>); the table shows it for each body.',
+      explain: 'The skimmer, ISS, GPS and geostationary satellites give <b>5.97 × 10²⁴ kg</b> (the Moon gives 6.03, because it is itself 1.2 % of the Earth\'s mass, section 8).' },
+
+    { id: 'p12', group: 'Practical', kind: 'num', unit: '', answer: 1047, rel: 0.01, abs: 10,
+      q: 'The masses from the tables are 1.989 × 10<sup>30</sup> kg for the Sun and 1.899 × 10<sup>27</sup> kg for Jupiter. How many times heavier is the Sun than Jupiter?',
+      hint: 'Divide.',
+      explain: '1.989 × 10<sup>30</sup>/1.899 × 10<sup>27</sup> = <b>1047</b>.' },
+
+    { id: 'p13', group: 'Practical', kind: 'num', unit: 'hours', answer: 11.97, rel: 0.003, abs: 0.05,
+      q: 'Choose “Earth satellites” and select the GPS satellite. What is its period in hours (panel 2)?',
+      setupLabel: 'Earth satellites, GPS',
+      setup: function () { go({ sys: 'sat', sel: 2 }); },
+      hint: 'Row “Period”.',
+      explain: 'T = <b>11.97 h</b>: 11 h 58 min, exactly half a sidereal day, so each satellite passes over the same places twice a day.' },
+
+    { id: 'p14', group: 'Practical', kind: 'num', unit: 'million km', answer: 5218, rel: 0.01, abs: 30,
+      q: 'What is the greatest distance of Halley\'s comet from the Sun, in millions of km? (Find it in AU in the table and convert; 1 AU = 149.6 million km.)',
+      hint: 'a(1 + e) = 17.737 × 1.96658 = 34.88 AU.',
+      explain: '34.88 AU × 149.6 million km = <b>5218 million km</b>, beyond the orbit of Neptune (4495 million km).' },
+
+    { id: 'p15', group: 'Practical', kind: 'num', unit: 'km/s', answer: 7.91, rel: 0.005, abs: 0.05,
+      q: 'Choose “Earth satellites” and select the imaginary skimmer, which just clears the surface. What is its speed, in km/s?',
+      setupLabel: 'Earth satellites, skimmer',
+      setup: function () { go({ sys: 'sat', sel: 0 }); },
+      hint: 'Row “Speed now”; or 2πR/T with T = 84.4 min.',
+      explain: 'v = 2π × 6.371 × 10<sup>6</sup>/5061 = <b>7.91 km/s</b> = √(g<sub>0</sub>R), the same as the speed at the centre of the tunnel through the Earth (module G3).' },
+
+    /* ---------- practical: set the simulation ---------- */
+    { id: 'p16', group: 'Practical', kind: 'task',
+      q: 'In “Design your own system” make a planet at a = 1 AU with a year of <b>6 months</b>. (Set a to 1 AU within 0.03 AU and the mass of the star to the right value within 5 %.)',
+      setupLabel: 'Open “Design your own system”',
+      setup: function () { go({ sys: 'sand', sbM: 1, sba: 1.5, sbe: 0.3 }); },
+      hint: 'T<sup>2</sup> = a<sup>3</sup>/M with T in years: 0.25 = 1/M.',
+      check: function () {
+        var s = S.snapshot();
+        if (s.sys !== 'sand') return { ok: false, msg: 'Open “Design your own system” first.' };
+        if (Math.abs(s.sba - 1) > 0.03) return { ok: false, msg: 'a is ' + g3(s.sba) + ' AU; it must be 1 AU.' };
+        if (Math.abs(s.sbM - 4) > 0.2) return { ok: false, msg: 'With M = ' + g3(s.sbM) + ' solar masses the period is ' + g3(s.T / 31557600) + ' yr; you need 0.5 yr.' };
+        return { ok: true, msg: 'M = ' + g3(s.sbM) + ' M☉ gives T = ' + g3(s.T / 31557600) + ' yr. Exactly: M = a<sup>3</sup>/T<sup>2</sup> = 1/0.25 = 4 solar masses.' };
+      } },
+
+    { id: 'p17', group: 'Practical', kind: 'task',
+      q: 'Design a planet that goes round a Sun-like star (1 solar mass, within 4 %) with a period of <b>8 years</b>.',
+      setupLabel: 'Open “Design your own system”',
+      setup: function () { go({ sys: 'sand', sbM: 1, sba: 1.5, sbe: 0.3 }); },
+      hint: 'a<sup>3</sup> = T<sup>2</sup> for one solar mass: a = 64<sup>1/3</sup>.',
+      check: function () {
+        var s = S.snapshot();
+        if (s.sys !== 'sand') return { ok: false, msg: 'Open “Design your own system” first.' };
+        if (Math.abs(s.sbM - 1) > 0.04) return { ok: false, msg: 'Set the mass of the star to 1 solar mass.' };
+        if (Math.abs(s.sba - 4) > 0.1) return { ok: false, msg: 'With a = ' + g3(s.sba) + ' AU the period is ' + g3(s.T / 31557600) + ' yr; you need 8 yr.' };
+        return { ok: true, msg: 'a = ' + g3(s.sba) + ' AU gives T = ' + g3(s.T / 31557600) + ' yr. Exactly: a = 64<sup>1/3</sup> = 4 AU.' };
+      } },
+
+    { id: 'p18', group: 'Practical', kind: 'task',
+      q: 'Make an orbit in which the speed at the nearest point is <b>5 times</b> the speed at the farthest point (set e within 0.02 of the right value).',
+      setupLabel: 'Open “Design your own system”',
+      setup: function () { go({ sys: 'sand', sbM: 1, sba: 1.5, sbe: 0.3 }); },
+      hint: 'v<sub>max</sub>/v<sub>min</sub> = (1 + e)/(1 − e).',
+      check: function () {
+        var s = S.snapshot();
+        if (s.sys !== 'sand') return { ok: false, msg: 'Open “Design your own system” first.' };
+        var ratio = s.vp / s.va;
+        if (Math.abs(s.sbe - 2 / 3) > 0.02) return { ok: false, msg: 'The speed ratio is ' + g3(ratio) + '; you need 5.' };
+        return { ok: true, msg: 'e = ' + g3(s.sbe) + ' gives a ratio of ' + g3(ratio) + '. Exactly: (1 + e)/(1 − e) = 5 gives e = 2/3.' };
+      } },
+
+    { id: 'p19', group: 'Practical', kind: 'task',
+      q: 'Place Halley\'s comet at its <b>farthest</b> point from the Sun (use the “Where the chosen body is” slider, to within 0.01 of an orbit).',
+      setupLabel: 'Choose “Halley’s comet”',
+      setup: function () { go({ sys: 'comet', sel: 3, phase: 0.2 }); },
+      hint: 'Phase 0 is the nearest point; 0.5 is the farthest.',
+      check: function () {
+        var s = S.snapshot();
+        if (s.sys !== 'comet' || s.sel !== 3) return { ok: false, msg: 'Choose “Halley’s comet” and select the comet.' };
+        if (Math.abs(s.phase - 0.5) > 0.01) return { ok: false, msg: 'The comet is at phase ' + g3(s.phase) + ', at distance ' + g3(s.r / 1.495978707e11) + ' AU.' };
+        return { ok: true, msg: 'Phase ' + g3(s.phase) + ': r = ' + g3(s.r / 1.495978707e11) + ' AU and the speed is only ' + g3(s.v / 1000) + ' km/s.' };
+      } },
+
+    { id: 'p20', group: 'Practical', kind: 'task',
+      q: 'Choose “Inner planets” and select the planet with the <b>shortest year</b>.',
+      setupLabel: 'Inner planets, Earth selected',
+      setup: function () { go({ sys: 'inner', sel: 2 }); },
+      hint: 'The planet nearest the Sun has the smallest orbit, and T ∝ a<sup>3/2</sup>.',
+      check: function () {
+        var s = S.snapshot();
+        if (s.sys !== 'inner') return { ok: false, msg: 'Choose “Inner planets”.' };
+        if (s.name !== 'Mercury') return { ok: false, msg: s.name + ' takes ' + g3(s.T / 86400) + ' days; look for the shortest.' };
+        return { ok: true, msg: 'Mercury: a = 0.387 AU, T = 88 days. (0.387<sup>3/2</sup> = 0.241 years.)' };
+      } },
+
+    { id: 'p21', group: 'Practical', kind: 'task',
+      q: 'In panel 5, push the Sun inwards by at least 40 km/s and run the galaxy until at least 400 Myr have passed.',
+      hint: 'Use the “Push the Sun inwards” slider and the Play button; the time is at the top of the picture.',
+      check: function () {
+        var g = S.snapshot().gal;
+        if (g.kick < 40) return { ok: false, msg: 'The push is only ' + g3(g.kick) + ' km/s; it must be at least 40.' };
+        if (g.t < 400) return { ok: false, msg: 'Time is ' + g3(g.t) + ' Myr; run it to at least 400 Myr.' };
+        return { ok: true, msg: 'After ' + g3(g.t) + ' Myr (' + g3(g.years) + ' galactic years) the amber orbit has not closed: it is a rosette. The Keplerian orbit is a closed ellipse.' };
+      } },
+
+    /* ---------- practical: calculations ---------- */
+    { id: 'p22', group: 'Practical', kind: 'num', unit: 'km', answer: 42164, rel: 0.002, abs: 20,
+      q: 'Calculate the radius of the geostationary orbit from the centre of the Earth, in km (GM = 3.986 × 10<sup>14</sup> m<sup>3</sup>/s<sup>2</sup>; period 86 164 s).',
+      hint: 'r = (GMT<sup>2</sup>/4π<sup>2</sup>)<sup>1/3</sup>.',
+      explain: 'r<sup>3</sup> = 3.986 × 10<sup>14</sup> × 86 164<sup>2</sup>/39.478 = 7.496 × 10<sup>22</sup> m<sup>3</sup>, so r = <b>42164 km</b>. The altitude is 42 164 − 6371 = 35 793 km.' },
+
+    { id: 'p23', group: 'Practical', kind: 'num', unit: 'km', answer: 282, rel: 0.02, abs: 6,
+      q: 'A satellite in a circular orbit takes 90 minutes for one turn. At what height above the surface is it? (GM = 3.986 × 10<sup>14</sup> m<sup>3</sup>/s<sup>2</sup>, R = 6371 km.) Give the height in km.',
+      hint: 'First find r from T = 5400 s, then subtract R.',
+      explain: 'r<sup>3</sup> = 3.986 × 10<sup>14</sup> × 5400<sup>2</sup>/39.478 = 2.944 × 10<sup>20</sup> m<sup>3</sup>, r = 6653 km, height = <b>282 km</b> (about that of a low-Earth-orbit satellite).' },
+
+    { id: 'p24', group: 'Practical', kind: 'num', unit: 'AU', answer: 17.74, rel: 0.003, abs: 0.05,
+      q: 'Halley\'s comet has a period of 74.7 years. Find the semi-major axis of its orbit in AU, from T<sup>2</sup> = a<sup>3</sup> (years, AU).',
+      hint: 'a = T<sup>2/3</sup>.',
+      explain: 'a = 74.7<sup>2/3</sup> = <b>17.74 AU</b>.' },
+
+    { id: 'p25', group: 'Practical', kind: 'num', unit: 'm/s', answer: 12.5, rel: 0.02, abs: 0.3,
+      q: 'Jupiter moves at 13.06 km/s. The Sun is 1047 times heavier. At what speed does the Sun swing round the centre of mass of the Sun and Jupiter, in m/s? (Momenta are equal and opposite.)',
+      hint: 'M v<sub>Sun</sub> = m v<sub>J</sub>.',
+      explain: 'v<sub>Sun</sub> = 13 060/1047 = <b>12.5 m/s</b>. This tiny speed is what astronomers measure to detect planets round other stars.' },
+
+    { id: 'p26', group: 'Practical', kind: 'num', unit: 'Myr', answer: 219, rel: 0.01, abs: 3,
+      q: 'Calculate the time the Sun takes to go once round the Milky Way: radius 8.2 kpc (1 kpc = 3.086 × 10<sup>19</sup> m), speed 230 km/s. Give the answer in million years (1 Myr = 3.156 × 10<sup>13</sup> s).',
+      hint: 'T = 2πR/v.',
+      explain: 'T = 2π × 2.530 × 10<sup>20</sup>/2.30 × 10<sup>5</sup> = 6.91 × 10<sup>15</sup> s = <b>219 Myr</b>.' },
+
+    { id: 'p27', group: 'Practical', kind: 'num', unit: '10¹¹ M☉', answer: 1.01, rel: 0.02, abs: 0.03,
+      q: 'Find the mass inside the Sun\'s orbit from M = v<sup>2</sup>R/G (v = 230 km/s, R = 2.530 × 10<sup>20</sup> m, M<sub>☉</sub> = 1.989 × 10<sup>30</sup> kg). Give it in units of 10<sup>11</sup> solar masses.',
+      hint: 'v<sup>2</sup>R/G = (2.30 × 10<sup>5</sup>)<sup>2</sup> × 2.530 × 10<sup>20</sup>/6.674 × 10<sup>−11</sup>.',
+      explain: 'M = 2.005 × 10<sup>41</sup> kg = <b>1.01 × 10¹¹ M☉</b>.' },
+
+    { id: 'p28', group: 'Practical', kind: 'num', unit: 'km/s', answer: 163, rel: 0.01, abs: 2,
+      q: 'If all the mass inside the Sun\'s orbit were at the centre, how fast would a star at twice the Sun\'s distance (16.4 kpc) move on a circular orbit, in km/s? (The Sun moves at 230 km/s at 8.2 kpc.)',
+      hint: 'v ∝ r<sup>−1/2</sup>.',
+      explain: 'v = 230/√2 = <b>163 km/s</b>. What is observed in other galaxies is almost no fall at all.' },
+
+    { id: 'p29', group: 'Practical', kind: 'num', unit: '', answer: 0.5, rel: 0.02, abs: 0.01,
+      q: 'In a galaxy with a flat rotation curve, by what factor is T<sup>2</sup>/r<sup>3</sup> at twice the Sun\'s distance different from its value at the Sun (give the ratio, value at 2R divided by value at R)?',
+      hint: 'T = 2πr/v with v constant, so T<sup>2</sup>/r<sup>3</sup> = 4π<sup>2</sup>/(v<sup>2</sup>r).',
+      explain: 'T<sup>2</sup>/r<sup>3</sup> ∝ 1/r, so the ratio is <b>0.5</b>. For a point mass (Kepler) it would be 1.' },
+
+    { id: 'p30', group: 'Practical', kind: 'num', unit: '', answer: 0.30, rel: 0.03, abs: 0.01,
+      q: 'The dinosaurs died out 66 million years ago. What fraction of a galactic year (219 Myr) is that?',
+      hint: '66/219.',
+      explain: '66/219 = <b>0.30</b> of the way round the galaxy.' },
+
+    { id: 'p31', group: 'Practical', kind: 'num', unit: '10²⁴ kg', answer: 6.03, rel: 0.01, abs: 0.05,
+      q: 'Find the mass of the Earth (plus Moon) from the Moon\'s orbit: a = 3.844 × 10<sup>8</sup> m, T = 27.32 days = 2.360 × 10<sup>6</sup> s. Give it in units of 10<sup>24</sup> kg.',
+      hint: 'M = 4π<sup>2</sup>a<sup>3</sup>/(GT<sup>2</sup>).',
+      explain: 'M = 39.478 × 5.680 × 10<sup>25</sup>/(6.674 × 10<sup>−11</sup> × 5.570 × 10<sup>12</sup>) = <b>6.03 × 10²⁴ kg</b>, 1 % more than the Earth alone, because M + m appears in the exact law.' }
+  ];
+  window.Kep_problems = problems;
+
+  A.quiz(document.getElementById('quiz'), { module: 'grav5', problems: problems });
+})();
+</script>
+</body></html>

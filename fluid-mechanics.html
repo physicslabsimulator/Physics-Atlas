@@ -1,0 +1,1204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fluid mechanics</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="atlas.css">
+<style>
+.top { margin: 22px 0 18px; }
+.kicker { margin: 0 0 4px; font: 600 12px/1.4 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--disc); }
+h1 { margin: 0; font-family: var(--font-display); font-stretch: 85%; font-weight: 700; font-size: clamp(30px, 4.6vw, 46px); line-height: 1.05; letter-spacing: -0.01em; text-wrap: balance; }
+.lede { margin: 8px 0 0; max-width: 66ch; color: var(--ink-2); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 980px) {
+  .layout { grid-template-columns: 330px minmax(0, 1fr); align-items: start; }
+  .controls { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto; }
+}
+.stack { display: grid; gap: 16px; min-width: 0; }
+.duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.duo > * { min-width: 0; }
+.field { display: grid; gap: 6px; margin-bottom: 18px; }
+.field > label, .field > .lab { font-weight: 500; font-size: 14px; }
+.field .seg { width: 100%; }
+.field .seg button { flex: 1 1 0; }
+.hint { font-size: 12.5px; color: var(--ink-2); margin: 0; }
+select { width: 100%; font: 500 14px/1.3 var(--font-body); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.vrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; }
+.num { display: inline-flex; align-items: baseline; gap: 6px; }
+.num input { width: 70px; text-align: right; font: 500 14px/1.2 var(--font-mono); padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.slider { -webkit-appearance: none; appearance: none; grid-column: 1 / -1; width: 100%; height: 26px; background: transparent; margin: 0; cursor: pointer; display: block; }
+.slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; border-radius: 4px; }
+.vpre { display: flex; flex-wrap: wrap; gap: 6px; }
+.pb { flex: 1 1 52px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 4px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px/1.2 var(--font-body); }
+.pb small { font: 500 11px var(--font-mono); color: var(--ink-2); }
+.pb[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pb:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.togs { display: flex; flex-wrap: wrap; gap: 6px; }
+.togs .btn { flex: 1 1 130px; }
+.playrow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; }
+
+.stage { background: radial-gradient(ellipse 70% 95% at 50% 42%, #1c2d38 0, #070C10 100%); border-radius: 10px; border: 1px solid #1c2a33; overflow: hidden; }
+.stage svg, .plot svg { display: block; }
+.stage text, .plot text { font-family: var(--font-mono); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0 0 10px; }
+.chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; font: 500 12.5px/1.6 var(--font-mono); background: var(--panel-2); white-space: nowrap; }
+.chip b { font-weight: 600; color: var(--disc); }
+.kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 0 24px; margin: 10px 0 0; }
+.kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.kv dt { color: var(--ink-2); }
+.kv dd { margin: 0; font: 500 14px var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.sub-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 10px; }
+.sub-tools .field { margin: 0; flex: 1 1 200px; }
+.sub-tools .field.sm { flex: 0 1 120px; }
+.exp { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.exp li { padding-top: 14px; border-top: 1px solid var(--line); }
+.exp li:first-child { padding-top: 0; border-top: 0; }
+.exp p { margin: 0 0 4px; }
+.tablewrap table { min-width: 520px; }
+.tablewrap table.fsheet { min-width: 0; }
+tr.pick td { cursor: default; }
+tr.hl td { background: var(--accent-soft); }
+.theory .eq { overflow-x: auto; }
+.theory h3 small { font: 400 13px var(--font-body); color: var(--ink-2); }
+.warn { color: var(--vr); }
+.trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; }
+.trio > * { min-width: 0; }
+.cv { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: pan-y; }
+.cvwrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.cvwrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; font-size: 13px; color: var(--ink-2); align-items: center; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.legend .wheel { width: 90px; height: 12px; border-radius: 6px; display: inline-block; vertical-align: -2px; margin: 0 6px; background: linear-gradient(90deg, hsl(0,80%,60%), hsl(60,80%,55%), hsl(120,70%,50%), hsl(180,75%,50%), hsl(240,80%,65%), hsl(300,75%,60%), hsl(360,80%,60%)); }
+.eqline { margin: 12px 0 0; padding: 10px 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; font: 500 14px/1.6 var(--font-mono); text-align: center; overflow-x: auto; }
+.eqline b { color: var(--disc); }
+.mini { font-size: 12.5px; color: var(--ink-2); margin: 6px 0 0; text-align: center; }
+.mseg { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; width: 100%; }
+.mseg button { flex: 1 1 34px; font: 500 12px/1.2 var(--font-body); padding: 8px 4px; min-height: 36px; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; margin: 0 -1px -1px 0; }
+.mseg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.mseg button:focus-visible { outline: 2px solid var(--disc); outline-offset: -2px; }
+.tabrow { margin-bottom: 12px; }
+.trans td, .trans th { white-space: nowrap; }
+@media (max-width: 640px) { .fsheet td:last-child { white-space: normal; overflow-wrap: anywhere; } .fsheet td:first-child { width: 38%; } }
+
+.scene { width: 100%; display: block; border-radius: 10px; touch-action: pan-y; cursor: grab; }
+.scenewrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.scenewrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.ebar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); margin: 10px 0 4px; font: 600 12px/26px var(--font-mono); color: #07121a; }
+.ebar > div { white-space: nowrap; overflow: hidden; text-align: center; transition: none; }
+.lisgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start; }
+.lisgrid > * { min-width: 0; }
+.pillrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.pillrow .btn { padding: 6px 10px; min-height: 34px; font-size: 12.5px; }
+.state { margin: 6px 0 0; padding: 6px 10px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--line); font-size: 13px; }
+.medgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.medgrid .pb { flex: none; min-height: 52px; }
+.medgrid .pb[disabled] { opacity: 0.4; cursor: not-allowed; }
+.seg button[disabled] { opacity: 0.4; cursor: not-allowed; }
+.explain { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid var(--disc); background: var(--panel-2); border-radius: 0 8px 8px 0; font-size: 14px; }
+.sptab tr.sel td { background: var(--accent-soft); font-weight: 600; }
+.sptab { min-width: 640px; }
+.sptab td, .sptab th { text-align: left; vertical-align: top; }
+.sptab td:nth-child(3) { font-family: var(--font-mono); white-space: nowrap; }
+.sptab td:nth-child(1) { white-space: nowrap; }
+.sptab td:nth-child(2), .sptab td:nth-child(4) { white-space: normal; }
+
+.chk { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); color: var(--ink); }
+.phbox { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; margin: 0 0 10px; font: 500 13px/1.3 var(--font-mono); }
+.phbox > div { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); }
+.phbox > span { align-self: center; color: var(--ink-2); font-weight: 600; }
+.phbox b { display: block; font-size: 15px; }
+.phbox small { display: block; font: 500 11px var(--font-body); color: var(--ink-2); }
+.pb1 { border-left: 4px solid #FFB347 !important; } .pb2 { border-left: 4px solid #4FD1E0 !important; } .pb3 { border-left: 4px solid #FF86B4 !important; } .pb4 { border-left: 4px solid var(--disc) !important; }
+.phgrid { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 700px) { .phgrid { grid-template-columns: minmax(0, 1fr); } }
+.d3 { touch-action: pan-y; cursor: grab; }
+.togs .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pre { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.pre .btn { padding: 5px 10px; min-height: 32px; font-size: 12.5px; }
+
+.wsel { display: flex; flex-wrap: wrap; gap: 6px; }
+.wsel button { flex: 1 1 60px; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px var(--font-body); }
+.wsel button i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.wsel button.off i { opacity: 0.25; }
+.wsel button.off { color: var(--ink-2); font-weight: 500; }
+.wsel button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.wsel button:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.swrow { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.swrow input { width: 18px; height: 18px; accent-color: var(--disc); }
+.wlist { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font: 500 13px/1.5 var(--font-mono); }
+.wlist li { display: flex; gap: 8px; align-items: baseline; }
+.wlist i { flex: none; width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.wlist li.off { opacity: 0.4; }
+.cohgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px 18px; margin: 12px 0 0; }
+.cohgrid .field { margin: 0; }
+.bar2 { display: grid; gap: 6px; margin: 12px 0 0; font: 500 12.5px var(--font-mono); }
+.bar2 > div { display: grid; grid-template-columns: 150px minmax(0, 1fr) 70px; gap: 8px; align-items: center; }
+.bar2 .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.bar2 .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.bar2 .tr u { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ink); }
+@media (max-width: 520px) { .bar2 > div { grid-template-columns: 110px minmax(0, 1fr) 56px; } }
+
+details.grp { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 10px; }
+details.grp > summary { cursor: pointer; font: 600 12px var(--font-display); font-stretch: 90%; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); list-style: none; display: flex; justify-content: space-between; padding: 4px 0 10px; }
+details.grp > summary::after { content: '+'; font-weight: 700; }
+details.grp[open] > summary::after { content: '−'; }
+details.grp > summary::-webkit-details-marker { display: none; }
+.swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1px solid #0003; }
+.vb { display: grid; gap: 8px; margin: 6px 0 0; font: 500 13px var(--font-mono); }
+.vb > div { display: grid; grid-template-columns: 190px minmax(0, 1fr) 62px; gap: 8px; align-items: center; }
+.vb .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.vb .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.vb > div.tot { padding-top: 8px; border-top: 1px solid var(--line); font-weight: 600; }
+@media (max-width: 560px) { .vb > div { grid-template-columns: 120px minmax(0, 1fr) 54px; font-size: 12px; } }
+.mdl { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 0 0 10px; }
+.mdl .field { margin: 0; flex: 1 1 220px; }
+.phgrid.pg2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 700px) { .phgrid.pg2 { grid-template-columns: minmax(0, 1fr); } }
+
+.stages { margin: 0 0 16px; }
+.dsteps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.dstep { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: start; }
+.dn { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--disc); color: #fff; font: 700 13px var(--font-body); margin-top: 2px; }
+.dstep p { margin: 0 0 4px; }
+.dstep .eqline { text-align: left; margin: 6px 0 0; font-size: 13.5px; }
+.live { color: var(--disc); font-weight: 600; }
+.ok { color: var(--ok); font-weight: 600; }
+.predict { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.predict input { width: 110px; font: 500 14px/1.2 var(--font-mono); padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.sgn { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 8px 0 0; font-size: 13px; color: var(--ink-2); }
+.sgn b { color: var(--ink); }
+
+.brow { display: grid; grid-template-columns: 22px 1fr; gap: 6px 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.brow:first-child { border-top: 0; }
+.dotb { width: 18px; height: 18px; border-radius: 50%; display: inline-block; box-shadow: 0 0 8px currentColor; }
+.brow .num { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.brow .num input[type=text] { width: 86px; }
+.brow .rm { margin-left: auto; min-width: 32px; padding: 2px 8px; }
+.brow .slider { grid-column: 1 / -1; }
+.cvwrap canvas { touch-action: none; cursor: grab; }
+table.mini { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.mini th, table.mini td { padding: 6px 8px; border-top: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.mini th:first-child, table.mini td:first-child { text-align: left; }
+table.mini th { font: 600 11.5px var(--font-body); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); border-top: 0; }
+table.mini.lc th { text-transform: none; letter-spacing: 0; font-size: 12px; }
+table.mini td.mono { font-family: var(--font-mono); }
+.tw { overflow-x: auto; }
+.subh { margin: 14px 0 6px; font: 600 12px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.subh:first-child { margin-top: 0; }
+.gtools { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 10px; }
+.gtools .mseg { width: auto; flex: 1 1 260px; }
+.gtools select { width: auto; min-width: 110px; }
+.tmrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin: 6px 0 0; font-size: 14px; }
+.tmrow input { width: 80px; font: 500 14px var(--font-mono); padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.pre { margin: 0 0 14px; }
+@media (max-width: 560px) { table.mini { font-size: 11.5px; } table.mini th, table.mini td { padding: 5px 4px; white-space: normal; } }
+
+.cs { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line); padding: 0; cursor: pointer; position: relative; box-shadow: inset 0 -4px 6px rgba(0,0,0,.28), inset 0 3px 4px rgba(255,255,255,.35); }
+.cs[aria-pressed="true"] { border-color: var(--ink); outline: 2px solid var(--disc); outline-offset: 1px; }
+.cs:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.cs.nonec { background: repeating-linear-gradient(45deg, transparent 0 4px, var(--line) 4px 5px); box-shadow: none; }
+.bandrow { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 6px 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.bandrow:first-child { border-top: 0; }
+.bandrow > b { font-size: 13px; font-weight: 600; }
+.bandrow > b small { display: block; font: 500 11.5px var(--font-mono); color: var(--ink-2); }
+.swlist { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 560px) { .bandrow { grid-template-columns: minmax(0, 1fr); } }
+.inrow { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; margin: 0 0 12px; }
+.inrow .field { margin: 0; flex: 1 1 150px; }
+.inrow input[type=text] { width: 100%; font: 500 15px/1.2 var(--font-mono); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.bigval { font: 700 clamp(26px, 5vw, 38px)/1.1 var(--font-display); font-stretch: 85%; letter-spacing: -0.01em; }
+.bigval small { font: 500 clamp(14px, 2.4vw, 18px) var(--font-mono); color: var(--ink-2); margin-left: 8px; }
+.resrow { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: baseline; margin: 12px 0 4px; }
+.good { color: var(--ok); font-weight: 600; } .bad { color: var(--vr); font-weight: 600; }
+.stage svg text { font-family: var(--font-mono); }
+.stage > svg { max-width: 900px; margin: 0 auto; }
+.stage .key { color: #c6d6dd; }
+.explain:empty { display: none; }
+.kv.txt { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+.kv.txt > div { flex-direction: column; align-items: flex-start; gap: 2px; }
+.kv.txt dd { text-align: left; font: 400 14px/1.4 var(--font-body); }
+#btab th:nth-child(2), #btab td:nth-child(2), #btab th:nth-child(3), #btab td:nth-child(3) { text-align: left; }
+.key { margin: 10px 14px 12px; padding-left: 22px; font-size: 13.5px; color: var(--ink-2); } .key li { margin: 2px 0; } .key li::marker { color: var(--disc); font-weight: 700; }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); }
+
+.ctls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 10px 22px; margin: 0 0 10px; }
+.three { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 10px; margin: 10px 0; }
+.three > div { padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }
+.three small { display: block; font: 600 11px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.three b { display: block; font: 600 17px var(--font-display); font-stretch: 90%; margin-top: 2px; }
+.three i { display: block; font-style: normal; font-size: 12.5px; color: var(--ink-2); margin-top: 2px; }
+.sky { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: manipulation; }
+.tgl { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.cvwrap.scrollx { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.stage + .stage { margin-top: 10px; }
+.scrollnote { display: none; margin: 6px 0 0; }
+.tw { overflow-x: auto; }
+@media (max-width: 760px) {
+  #cv1, #cv2, #cv3, #cv4, #cv5, #cv6, #cv7 { width: 760px; max-width: none; }
+  .scrollnote { display: block; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="simulate" class="at-sec" style="margin-top:0">
+  <header class="top">
+    <p class="kicker">Classical Physics · Fluid mechanics</p>
+    <h1>Fluid mechanics</h1>
+    <p class="lede">A fluid is a substance that flows, and the physics of it comes down to a few ideas: the pressure at a depth, the pressure passed on through a confined liquid, the push of a liquid on a body in it, the conservation of mass and energy in a flow, the drag of viscosity, and the pull of a surface. Here you can compare pressure in vessels of different shape, lift a load with a hydraulic jack, float and sink a block, watch pressure fall in a narrow pipe, shoot a jet from a tank, drop a ball in glycerine, push liquid through a pipe and raise water in a narrow tube. The drawings are to scale where they can be and the formula for each is in the boxes and in the Theory section.</p>
+  </header>
+
+  <div class="stack" style="margin-top:16px">
+
+    <section class="panel" aria-labelledby="h-1">
+      <div class="ph"><h2 id="h-1" class="eyebrow">1 · Pressure at a depth</h2></div>
+      <div class="gtools"><div class="mseg" id="k1fl" role="group" aria-label="Choose the liquid" style="flex:1 1 420px"></div></div>
+      <div class="ctls" id="k1sl"></div>
+      <div class="three" id="k1big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv1" aria-label="Four vessels of different shapes filled to the same depth, with a graph of the absolute pressure against the depth for several liquids"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv1"></dl>
+      <p class="explain">A liquid at rest presses on everything it touches, and the pressure at a point is the same in every direction. At a depth h the liquid above, per unit area, weighs ρ g h, so the pressure there is <b>P = P₀ + ρ g h</b>, where P₀ is the pressure on the surface (the atmosphere, in an open vessel). Only the <b>depth</b> and the density matter: the four vessels are different in width and shape, but at the same depth the pressure is the same, which is the <b>hydrostatic paradox</b>: a thin tube can raise the pressure as much as a huge tank can. This is why dam walls are thicker at the bottom, and why the water pressure in a house depends on the height of the tank above the tap. The force on a window of area A is F = P A, but if there is air at P₀ on the other side only the part ρ g h A is the net force. The graph shows the straight lines whose slopes are ρ g: mercury, being 13.6 times denser than water, has the greater slope, and a mercury column of only 0.76 m balances the whole atmosphere in a barometer, where water would need about 10.3 m. The densities of the liquids are values at about 20 °C that I give from memory.</p>
+    </section>
+    <section class="panel" aria-labelledby="h-2">
+      <div class="ph"><h2 id="h-2" class="eyebrow">2 · The hydraulic lift and Pascal’s law</h2></div>
+      <div class="ctls" id="k2sl"></div>
+      <div class="three" id="k2big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv2" aria-label="Two pistons of different areas joined through a liquid, with a load on the large one, and a graph of the output force against the input force"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv2"></dl>
+      <p class="explain"><b>Pascal’s law</b>: a pressure applied to a confined liquid is passed on undiminished to every part of it and to the walls. A force F on the small piston of area a creates a pressure p = F ÷ a. The same p acts on the large piston of area A and gives it a force <b>F_out = p A = F × A ÷ a</b>, which is larger by the ratio of the areas. The liquid cannot be compressed, so the volumes must match: the large piston moves up only by <b>d × a ÷ A</b>, and the work F d put in is the same as the work F_out d_out got out. A hydraulic lift multiplies the <b>force</b> but not the <b>energy</b>; what it gives up is the distance, which is why a jack needs many strokes. The page treats the liquid as incompressible and the pistons as light and frictionless, and it ignores the small difference of level between them. Car brakes, jacks and excavator arms use the same idea.</p>
+    </section>
+    <section class="panel" aria-labelledby="h-3">
+      <div class="ph"><h2 id="h-3" class="eyebrow">3 · Buoyancy and Archimedes’ principle</h2></div>
+      <div class="gtools"><div class="mseg" id="k3fl" role="group" aria-label="Choose the liquid" style="flex:1 1 420px"></div></div>
+      <div class="ctls" id="k3sl"></div>
+      <div class="three" id="k3big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv3" aria-label="A block in a tank of liquid, floating or sunk, with its weight and the buoyant force, and a graph of the fraction submerged against the density of the block"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv3"></dl>
+      <p class="explain"><b>Archimedes’ principle</b>: a body wholly or partly immersed in a liquid feels an upward force, the <b>buoyant force</b>, equal to the weight of the liquid it displaces: B = ρ_liquid V_submerged g. The reason is that the pressure on the lower face is greater than on the upper, by ρ g × (the depth between them); when you add the forces on all faces the difference left over is just ρ g V. A block floats when B can equal its weight with part of it still out, which needs ρ_block &lt; ρ_liquid, and then <b>ρ_liquid V_sub g = ρ_block V g</b>, so the fraction below the surface is ρ_block ÷ ρ_liquid, whatever the size. If the block is denser it sinks, and a spring balance would show the <b>apparent weight</b> W − B. That is why the same object seems lighter in water, why a steel ship floats (its average density, with the air inside, is below the water’s) and why it floats higher in sea water than in a river. The graph is a straight line up to ρ_liquid and then flat at 1. The page assumes a uniform block and a tank so wide that the level does not change, and it does not look at whether the floating block is stable.</p>
+    </section>
+    <section class="panel" aria-labelledby="h-4">
+      <div class="ph"><h2 id="h-4" class="eyebrow">4 · Continuity and Bernoulli’s equation</h2></div>
+      <div class="ctls" id="k4sl"></div>
+      <div class="gtools"><button type="button" class="btn primary" id="k4play">Flow</button></div>
+      <div class="three" id="k4big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv4" aria-label="A pipe with a narrow, raised part, with columns of liquid in vertical tubes showing the pressure at three places, and graphs of the speed and pressure along the pipe"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv4"></dl>
+      <p class="explain">For a liquid that cannot be compressed, the same volume must pass every section each second, so <b>A₁ v₁ = A₂ v₂</b> (the equation of continuity): the liquid speeds up in the narrow part. <b>Bernoulli’s equation</b> is the energy law for such a flow. Along a streamline, for a steady, non-viscous, incompressible flow, <b>P + ½ ρ v² + ρ g z = constant</b>: the work done by the pressure goes into kinetic energy and potential energy. So where the speed is higher the pressure is lower, and a rise in height also lowers the pressure. This is the Venturi effect: in the narrow part of the pipe the columns in the vertical tubes are lower, and after it the pressure recovers (it does so completely here because the page has no viscosity; in a real pipe some energy is lost). The dashed line is the <b>total head</b>, P ÷ ρ g + v² ÷ 2g + z, which stays the same. If you make the narrow part very narrow or very high, the pressure there can fall to zero or below, and the liquid would start to boil or release bubbles (cavitation); the page warns when its own formula gives a negative absolute pressure. The liquid is taken to be water, ρ = 1000 kg/m³.</p>
+    </section>
+    <section class="panel" aria-labelledby="h-5">
+      <div class="ph"><h2 id="h-5" class="eyebrow">5 · Torricelli’s law: a jet from a tank</h2></div>
+      <div class="ctls" id="k5sl"></div>
+      <div class="gtools"><button type="button" class="btn primary" id="k5play">Drain</button></div>
+      <div class="three" id="k5big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv5" aria-label="A tank with a hole in its side and the jet that comes from it falling to the ground, with graphs of the range against the height of the hole and of the depth against time"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv5"></dl>
+      <p class="explain">If the hole is small compared with the tank, the surface falls slowly, and Bernoulli’s equation between the surface (at the pressure of the air, almost at rest) and the jet gives <b>v = √(2 g h)</b>, where h is the depth of the hole below the surface: the speed is the same as that of a body that falls freely through h. The jet leaves horizontally, and it takes t = √(2 y ÷ g) to fall the height y of the hole above the ground, so the <b>range</b> is R = v t = <b>2 √(h y)</b>. For a hole at height z above the floor of a tank of depth H on a table of height T, h = H − z and y = z + T. R is greatest when h = y, that is for z = (H − T) ÷ 2, and then R = H + T: two holes equally far above and below that point give the same range. As the tank empties, h falls, and with the ratio A ÷ a of the tank’s area to the hole’s it takes t = (A ÷ a) √(2 h₀ ÷ g) to empty to the level of the hole; the depth follows a parabola in time. A real jet has a narrower cross-section than the hole (the coefficient of discharge is about 0.6) and viscosity takes a little of the energy, so the real flow is somewhat smaller than the page’s; the speed and range are close to the ideal.</p>
+    </section>
+    <section class="panel" aria-labelledby="h-6">
+      <div class="ph"><h2 id="h-6" class="eyebrow">6 · Viscosity and Stokes’ law</h2></div>
+      <div class="gtools"><div class="mseg" id="k6fl" role="group" aria-label="Choose the liquid" style="flex:1 1 420px"></div></div>
+      <div class="gtools"><div class="mseg" id="k6mat" role="group" aria-label="Choose the material of the ball" style="flex:1 1 420px"></div></div>
+      <div class="ctls" id="k6sl"></div>
+      <div class="gtools"><button type="button" class="btn primary" id="k6play">Drop</button></div>
+      <div class="three" id="k6big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv6" aria-label="A ball falling through a liquid with the weight, the drag, and graphs of the speed against time and of the depth fallen against time"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv6"></dl>
+      <p class="explain">A ball falling through a liquid is acted on by its weight, by the buoyant force and by a drag that increases with speed. For a small sphere moving slowly, the drag is <b>6 π η r v</b> (Stokes’ law), which depends on the <b>viscosity η</b> of the liquid. The speed rises until the drag balances weight minus buoyancy: <b>v_t = 2 r² (ρ_ball − ρ_liquid) g ÷ (9 η)</b>, the terminal speed. The approach is exponential, v = v_t (1 − e^(−t/τ)) with τ = 2 r² ρ_ball ÷ (9 η) (the page leaves out the extra inertia of the liquid that moves with the ball). The law holds only when the flow around the ball is smooth, which is when the <b>Reynolds number</b> Re = ρ_liquid v d ÷ η is below about 1. Try a steel ball in water: the page’s v_t is then absurdly large, Re is in the thousands, and the warning says so. The line “with a better drag law” uses an empirical formula (Schiller–Naumann, which I give from memory) and gives a more realistic speed in that case. In glycerine, with its high viscosity, small balls obey Stokes’ law well, which is how viscosity is measured with a falling-ball viscometer. The viscosities and densities are values near 20 °C that I give from memory.</p>
+    </section>
+    <section class="panel" aria-labelledby="h-7">
+      <div class="ph"><h2 id="h-7" class="eyebrow">7 · Poiseuille’s law and the Reynolds number</h2></div>
+      <div class="gtools"><div class="mseg" id="k7fl" role="group" aria-label="Choose the liquid" style="flex:1 1 420px"></div></div>
+      <div class="ctls" id="k7sl"></div>
+      <div class="three" id="k7big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv7" aria-label="Liquid flowing through a pipe, with the speed profile across it, and graphs of the flow rate against the radius and against the pressure difference"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv7"></dl>
+      <p class="explain">Viscous liquid in a narrow pipe sticks to the wall and flows fastest at the axis, with a <b>parabolic profile</b>: v = ΔP (r² − y²) ÷ (4 η L). It comes from a balance of forces on a cylinder of liquid of radius y: the pressure difference pushes it along, π y² ΔP, and the viscous drag of the liquid outside pulls it back, η 2π y L (−dv/dy). Adding up the flow through the whole cross-section gives <b>Poiseuille’s law</b>: <b>Q = π r⁴ ΔP ÷ (8 η L)</b>. Two things follow. The flow is <b>proportional to the pressure difference</b> (as with Ohm’s law, with a resistance R = 8 η L ÷ π r⁴), and it depends on the <b>fourth power of the radius</b>: doubling the radius gives 16 times the flow, so a small narrowing of a blood vessel or an air passage has a large effect. The mean speed is half the speed at the axis. All this holds only for smooth (laminar) flow, which breaks down when the <b>Reynolds number Re = ρ v d ÷ η</b> exceeds roughly 2000 (the exact value depends on the pipe and its roughness, and I give 2000 as a common textbook figure from memory). Then the flow becomes turbulent, the formula overestimates Q, and the page marks the part of the graph where this happens. Large pipes with large pressure differences are turbulent; narrow tubes with viscous liquids such as glycerine stay smooth.</p>
+    </section>
+    <section class="panel" aria-labelledby="h-8">
+      <div class="ph"><h2 id="h-8" class="eyebrow">8 · Surface tension and capillary rise</h2></div>
+      <div class="gtools"><div class="mseg" id="k8fl" role="group" aria-label="Choose the liquid" style="flex:1 1 420px"></div></div>
+      <div class="ctls" id="k8sl"></div>
+      <div class="three" id="k8big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv8" aria-label="A narrow tube dipped in a liquid with the meniscus, and graphs of the rise against the reciprocal of the radius and of the excess pressure in drops and bubbles"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv8"></dl>
+      <p class="explain">A molecule at the surface of a liquid has neighbours on one side only, so the surface acts like a stretched skin: it has a <b>surface tension T</b>, the force per unit length along a line in the surface (or the energy per unit area). Where a liquid meets a solid it makes a <b>contact angle θ</b> with it: below 90° it wets (water on clean glass, θ about 0°), above 90° it does not (mercury on glass, about 140°). In a narrow tube, the meniscus pulls the liquid up with a force 2π r T cos θ, and the column of height h weighs ρ g h π r², so <b>h = 2 T cos θ ÷ (ρ g r)</b>: a narrower tube lifts the liquid higher (h is proportional to 1 ÷ r, a straight line in the graph), and mercury is <b>pushed down</b> since cos θ is negative. The curved surface also makes a pressure difference: <b>2T ÷ r</b> inside a drop, and <b>4T ÷ r</b> inside a bubble that has two surfaces, so small bubbles have a higher internal pressure than large ones. The values of T, θ and the densities are typical ones at about 20 °C that I give from memory; T falls with temperature and is changed a great deal by soap or dirt. The page treats the meniscus as a small cap and ignores the liquid in it.</p>
+    </section>
+
+  </div>
+</section>
+
+
+<section id="theory" class="at-sec">
+  <div class="at-sec-h"><h2>Theory</h2><span>Pressure; Pascal’s law; Archimedes’ principle; continuity and Bernoulli; Torricelli; viscosity; Poiseuille; surface tension</span></div>
+  <div class="panel theory"><div class="col">
+    <div class="callout" style="margin-top:0"><b>How to read this section.</b> Section 1 sets out what a fluid is and what pressure means. Sections 2 to 9 take the eight simulations in turn. <b>Sources.</b> The densities, viscosities, surface tensions and contact angles of the liquids on the page (water, sea water, mercury, cooking oil, glycerine, ethanol) are typical values near 20 °C that <b>I give from memory</b>; they vary with temperature and purity, and the oil and sea water especially vary from sample to sample. The Reynolds-number limit of about 2000 and the “better drag law” in panel 6 are also from memory. All the equations are derived here, and the answers to the numerical problems were recomputed independently. The value g = 9.80 m/s² and an atmospheric pressure of 101.3 kPa are used throughout.</div>
+
+    <h3>1. Fluids and pressure</h3>
+    <p>A fluid (a liquid or a gas) cannot keep a fixed shape: it flows when a sideways force is applied. A fluid at rest therefore exerts forces only <b>at right angles</b> to any surface in it. The <b>pressure</b> is the size of the normal force per unit area, P = F ÷ A; its SI unit is the pascal (1 Pa = 1 N/m²). At a point in a fluid at rest the pressure is the same in every direction (Pascal). Other units: 1 atm = 101.325 kPa = 760 mm of mercury, 1 bar = 100 kPa. The pressure measured above the atmosphere is the <b>gauge pressure</b>; the total is the <b>absolute pressure</b>. Liquids are almost incompressible, so the density ρ = m ÷ V is taken as constant.</p>
+
+    <h3>2. Pressure with depth (panel 1)</h3>
+    <p>Take a small vertical column of liquid of area A, from the surface to a depth h. It is in equilibrium, so the net vertical force is zero: P A − P₀ A − ρ A h g = 0, so <b>P = P₀ + ρ g h</b>. The pressure at a point depends on its depth only, not on the shape of the vessel, nor on how much liquid there is: the pressure at the bottom of the thin tube, the wide tank and the funnels of the page is the same when the depth is the same (the <b>hydrostatic paradox</b>); the walls of the slanted vessels supply the extra vertical push that balances the weight difference. Two points at the same level in one connected liquid are at the same pressure: this is how a U-tube manometer works, and the barometer, where P₀ = ρ g h gives h = 0.76 m of mercury (about 10.3 m of water). The force on a vertical or horizontal window is F = P A with P taken at its centre for a small window; for a large vertical wall the pressure changes with depth, so one integrates (the average pressure ½ ρ g H for a wall of depth H).</p>
+
+    <h3>3. Pascal’s law and the hydraulic lift (panel 2)</h3>
+    <p>If the pressure at one point of a confined liquid at rest is raised by ΔP, the pressure everywhere is raised by the same ΔP, since the pressure differences between points are fixed by ρ g Δh. A force F on a piston of area a raises the pressure by F ÷ a; on a piston of area A that pressure gives <b>F_out = F A ÷ a</b>. The liquid is incompressible, so the volumes swept must be equal, a d = A d_out, and <b>d_out = d a ÷ A</b>. The work is conserved: F d = F_out d_out. The device is a force multiplier, not an energy multiplier; in practice friction and leaks make the output smaller.</p>
+
+    <h3>4. Archimedes’ principle (panel 3)</h3>
+    <p>Imagine the part of the liquid that is replaced by the body. That portion of liquid was at rest, so the rest of the liquid pushed on it with an upward force equal to its weight. The surrounding liquid pushes in the same way on the body that now fills the space, so the <b>buoyant force</b> is <b>B = ρ_liquid V_sub g</b>, the weight of the liquid displaced, acting through the centre of mass of that displaced liquid. A body floats in equilibrium when B = W: ρ_liquid V_sub = ρ_body V, so the <b>submerged fraction is ρ_body ÷ ρ_liquid</b>. If ρ_body is not less than ρ_liquid, the body sinks and a spring balance reads the apparent weight W − B = (ρ_body − ρ_liquid) V g. The extra load that would just submerge a floating body is (ρ_liquid − ρ_body) V. A hydrometer uses the same idea to measure density; a ship floats because its hull encloses air, so that the average density is low. Whether a floating body is <i>stable</i> depends on the relation between its centre of mass and the centre of buoyancy; the page does not treat it.</p>
+
+    <h3>5. Continuity and Bernoulli (panel 4)</h3>
+    <p>For a steady flow of an incompressible liquid in a pipe, the mass that enters a section equals the mass that leaves: <b>A₁ v₁ = A₂ v₂</b> = Q, the volume flow rate. For the energy, take a small mass Δm = ρ ΔV that moves from section 1 to section 2 along a streamline: the work done by the pressures is (P₁ − P₂) ΔV and it equals the change in kinetic and potential energy, ½ Δm (v₂² − v₁²) + Δm g (z₂ − z₁). Dividing by ΔV: <b>P₁ + ½ ρ v₁² + ρ g z₁ = P₂ + ½ ρ v₂² + ρ g z₂</b>, Bernoulli’s equation. It assumes a steady, non-viscous, incompressible flow, followed along a streamline. In the narrow part v is greater, so P is lower (the Venturi effect, used in flow meters, carburettors and spray guns). In heads, P ÷ ρ g + v² ÷ 2g + z is constant. If the formula gives an absolute pressure below zero, it has broken down: the liquid cavitates. Bernoulli’s equation with viscosity loses an amount of head, which a real pipe shows as a slow fall of pressure along it.</p>
+
+    <h3>6. Torricelli’s law (panel 5)</h3>
+    <p>Apply Bernoulli between the surface of the liquid in an open tank (pressure P₀, speed v_s) and the jet from a hole at a depth h (pressure also P₀): P₀ + ½ ρ v_s² + ρ g h = P₀ + ½ ρ v². With a hole much smaller than the tank, v_s is nearly zero, and <b>v = √(2 g h)</b>. Continuity gives the exact relation v_s = v (a ÷ A). The jet leaves horizontally and falls through the height y in the time t = √(2 y ÷ g), so the range is <b>R = v t = 2 √(h y)</b>. For a hole at the height z above the floor in a tank filled to H, with the floor at the height T above the ground, h = H − z, y = z + T. R is largest when h = y, that is z = (H − T) ÷ 2, and then R = H + T. As the tank drains, A (dh/dt) = −a √(2 g h), which integrates to √h = √h₀ − (a ÷ A) √(g ÷ 2) t, so the tank empties (to the level of the hole) in t = (A ÷ a) √(2 h₀ ÷ g). In a real jet the narrowest part of the stream is about 0.6 of the hole’s area, which reduces the discharge; the speed is close to √(2 g h).</p>
+
+    <h3>7. Viscosity and Stokes’ law (panel 6)</h3>
+    <p>The sliding of one layer of fluid over the next is resisted by an internal friction. For a layer of area A in a velocity gradient dv/dy, the viscous force is <b>F = η A dv/dy</b>, where η is the <b>coefficient of viscosity</b> (unit Pa s; water about 1 mPa s, glycerine about 1.4 Pa s). For a small sphere of radius r moving slowly (v) through a fluid, Stokes found the drag <b>F = 6 π η r v</b>. For a falling ball, weight − buoyancy = (4/3) π r³ (ρ − ρ_f) g, so at the terminal speed 6 π η r v_t = (4/3) π r³ (ρ − ρ_f) g, which gives <b>v_t = 2 r² (ρ − ρ_f) g ÷ (9 η)</b>. The equation of motion m dv/dt = W′ − 6 π η r v gives v = v_t (1 − e^(−t/τ)) with τ = m ÷ 6 π η r = 2 r² ρ ÷ (9 η) (the liquid that moves with the ball is neglected). The law holds when the <b>Reynolds number</b> Re = ρ_f v (2r) ÷ η is below about 1; at higher Re the drag grows faster than v and the real terminal speed is lower than the formula gives. The page shows the Stokes curve with a warning in that case, and, for comparison, a speed from the empirical drag law C_d = 24 ÷ Re × (1 + 0.15 Re^0.687) (given from memory, used for Re up to about 800).</p>
+
+    <h3>8. Poiseuille’s law and the Reynolds number (panel 7)</h3>
+    <p>In a horizontal pipe of radius R and length L with a pressure difference ΔP, consider the liquid inside a cylinder of radius y. The pressure force ΔP π y² pushes it along, and the viscous force from the liquid outside acts on its curved area 2π y L: −η 2π y L dv/dy. In steady flow they are equal, so dv/dy = −ΔP y ÷ (2 η L), and, with v = 0 at the wall, <b>v(y) = ΔP (R² − y²) ÷ (4 η L)</b>: a parabola. The flow through a ring of width dy is v 2π y dy, and adding up gives <b>Q = π R⁴ ΔP ÷ (8 η L)</b>, Poiseuille’s law. The mean speed is Q ÷ π R² = ΔP R² ÷ (8 η L), half of the speed on the axis. The flow resistance 8 η L ÷ π R⁴ plays the part of the resistance in Ohm’s law (ΔP ↔ V, Q ↔ I). The result holds for smooth, laminar flow. The <b>Reynolds number Re = ρ v d ÷ η</b> (d the diameter, v the mean speed) is the ratio of inertial to viscous effects; for flow in a pipe, smooth flow is found below about 2000 and the flow is usually turbulent above about 4000, with a range between (these are rough figures that I give from memory). In turbulent flow the pressure needed rises faster than the flow, and Poiseuille’s law overestimates Q.</p>
+
+    <h3>9. Surface tension and capillary rise (panel 8)</h3>
+    <p>The surface of a liquid behaves as if it were under a tension: <b>T = F ÷ l</b>, the force per unit length perpendicular to a line in the surface, which is the same as the energy per unit area, T = W ÷ ΔA (a film that is stretched by ΔA needs the work T ΔA). The <b>angle of contact</b> θ is measured through the liquid between the surface of the liquid and the solid wall. In a vertical capillary tube of inner radius r, the surface tension acts around the circle of length 2π r, at the angle θ to the wall, and its upward component 2π r T cos θ supports the column of weight ρ g h π r²: <b>h = 2 T cos θ ÷ (ρ g r)</b>. For θ below 90° the liquid rises; above 90° (mercury in glass, about 140°) it is pushed down. The curved surface also gives a jump of pressure: for a spherical surface of radius R, <b>ΔP = 2T ÷ R</b> (a drop or an air bubble in a liquid); a soap bubble has two surfaces and ΔP = <b>4T ÷ R</b>. The pressure of the capillary rise is the same idea: the meniscus has radius r ÷ cos θ, and the pressure difference 2T cos θ ÷ r is what the column ρ g h balances.</p>
+  </div></div>
+</section>
+
+
+<section id="formulae" class="at-sec">
+  <div class="at-sec-h"><h2>Formulae</h2><span>Everything from the theory, ready for use</span></div>
+  <div class="panel"><div class="col">
+    <div class="tw">
+      <table class="fsheet">
+        <thead><tr><th>Quantity</th><th>Formula</th></tr></thead>
+        <tbody>
+          <tr class="grp"><td colspan="2">Pressure</td></tr>
+          <tr><td>Definition; units</td><td>P = F ÷ A; &nbsp; 1 Pa = 1 N/m²; &nbsp; 1 atm = 101.325 kPa = 760 mm Hg</td></tr>
+          <tr><td>With depth</td><td>P = P₀ + ρ g h; &nbsp; gauge pressure = ρ g h</td></tr>
+          <tr><td>Barometer</td><td>P₀ = ρ g h (0.76 m of mercury; about 10.3 m of water)</td></tr>
+          <tr class="grp"><td colspan="2">Pascal’s law, hydraulic lift</td></tr>
+          <tr><td>Force and distance</td><td>F_out = F A ÷ a; &nbsp; d_out = d a ÷ A; &nbsp; F d = F_out d_out</td></tr>
+          <tr class="grp"><td colspan="2">Buoyancy</td></tr>
+          <tr><td>Buoyant force</td><td>B = ρ_liquid V_submerged g</td></tr>
+          <tr><td>Floating</td><td>V_sub ÷ V = ρ_body ÷ ρ_liquid (needs ρ_body &lt; ρ_liquid)</td></tr>
+          <tr><td>Apparent weight (sunk)</td><td>W − B = (ρ_body − ρ_liquid) V g</td></tr>
+          <tr class="grp"><td colspan="2">Flow of an ideal liquid</td></tr>
+          <tr><td>Continuity</td><td>A₁ v₁ = A₂ v₂ = Q</td></tr>
+          <tr><td>Bernoulli</td><td>P + ½ ρ v² + ρ g z = constant along a streamline</td></tr>
+          <tr><td>Torricelli</td><td>v = √(2 g h); &nbsp; range R = 2 √(h y); &nbsp; best hole z = (H − T) ÷ 2, R_max = H + T</td></tr>
+          <tr><td>Draining</td><td>√h = √h₀ − (a ÷ A) √(g ÷ 2) t; &nbsp; t_empty = (A ÷ a) √(2 h₀ ÷ g)</td></tr>
+          <tr class="grp"><td colspan="2">Viscosity</td></tr>
+          <tr><td>Viscous force</td><td>F = η A dv/dy</td></tr>
+          <tr><td>Stokes’ law</td><td>F = 6 π η r v (Re &lt; 1)</td></tr>
+          <tr><td>Terminal speed, time constant</td><td>v_t = 2 r² (ρ − ρ_f) g ÷ (9 η); &nbsp; τ = 2 r² ρ ÷ (9 η); &nbsp; v = v_t (1 − e<sup>−t/τ</sup>)</td></tr>
+          <tr><td>Reynolds number</td><td>Re = ρ v d ÷ η (smooth flow in a pipe below about 2000)</td></tr>
+          <tr class="grp"><td colspan="2">Flow through a pipe</td></tr>
+          <tr><td>Poiseuille</td><td>Q = π r⁴ ΔP ÷ (8 η L); &nbsp; v_mean = r² ΔP ÷ (8 η L); &nbsp; v_max = 2 v_mean</td></tr>
+          <tr><td>Resistance</td><td>R_flow = 8 η L ÷ (π r⁴); &nbsp; ΔP = Q R_flow</td></tr>
+          <tr class="grp"><td colspan="2">Surface tension</td></tr>
+          <tr><td>Definition</td><td>T = F ÷ l = W ÷ ΔA</td></tr>
+          <tr><td>Capillary rise</td><td>h = 2 T cos θ ÷ (ρ g r)</td></tr>
+          <tr><td>Excess pressure</td><td>drop or bubble in a liquid: 2T ÷ R; &nbsp; soap bubble (two surfaces): 4T ÷ R</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div></div>
+</section>
+
+
+<section id="practice" class="at-sec">
+  <div class="at-sec-h"><h2>Practice</h2><span>Work them out, click the answer, or set the simulation above</span></div>
+  <div class="panel"><div id="quiz"></div></div>
+</section>
+
+<section id="credits" class="at-sec">
+  <div class="at-sec-h"><h2>Credits and sources</h2><span>What is used, where it comes from, and what is mine</span></div>
+  <div class="panel"><div class="col">
+    <ul>
+      <li><b>Properties of liquids.</b> The densities (water 1000, sea water 1025, mercury 13 600, cooking oil 920, glycerine 1260, ethanol 790 kg/m³), the viscosities (water 1.0 mPa s, sea water 1.1 mPa s, mercury 1.55 mPa s, oil 0.08 Pa s, glycerine 1.4 Pa s, ethanol 1.2 mPa s), the surface tensions (water 0.0728, sea water 0.073, mercury 0.465, oil 0.032, glycerine 0.063, ethanol 0.0223 N/m) and the contact angles (0° with glass, mercury about 140°) are typical values near 20 °C that I give <b>from memory</b>. I did not look them up in this session. They differ between sources and with temperature, purity and the cleanness of the glass.</li>
+      <li><b>Densities of the balls</b> (steel 7800, glass 2500, aluminium 2700, lead 11 340 kg/m³) are also from memory. The Reynolds-number limit of about 2000 for pipes, the limit of about 1 for Stokes’ law, and the drag law C<sub>d</sub> = 24 ÷ Re × (1 + 0.15 Re<sup>0.687</sup>) used for comparison are standard textbook figures that I give from memory, and the last is an empirical approximation.</li>
+      <li><b>Example values.</b> The sizes of the pistons, loads, tanks, pipes and tubes on the sliders are numbers I chose to give clear pictures; none of them is a measurement of a real device.</li>
+      <li><b>Models.</b> The liquids are incompressible; the hydraulic lift has no friction or leaks; the block in the tank is uniform and the level of the tank does not change; Bernoulli’s equation is used for steady flow without viscosity (and the liquid in panel 4 is water); the jet in panel 5 has no contraction or viscous loss; the falling ball in panel 6 has no “added mass” and starts from rest; Poiseuille flow is laminar, fully developed and in a straight pipe; the meniscus in panel 8 is taken as a small cap and the tube is clean. The speeds of the animations are chosen for viewing.</li>
+      <li><b>Equations.</b> Everything here is standard fluid mechanics. The equations as coded and all the practice problems were written for this atlas, and the numerical answers were recomputed independently, including by stepping the motions and flows forward in small time steps and by integrating the pressure over a surface.</li>
+    </ul>
+  </div></div>
+</section>
+
+</div>
+<script src="atlas.js"></script>
+<script>
+
+</script>
+<script>
+/* ui0.js: helpers for the Fluid mechanics page */
+(function () {
+  'use strict';
+  var MINUS = '−', PI = Math.PI, TAU = 2 * PI;
+  var $ = function (id) { return document.getElementById(id); };
+  var U = window.FMU = { panels: [], $: $ };
+  var FONT = '"IBM Plex Mono", ui-monospace, monospace';
+  var GRID = 'rgba(160,190,205,0.16)', TXT = 'rgba(160,190,205,0.85)', BG = '#070C10';
+  U.GRID = GRID; U.TXT = TXT; U.BG = BG;
+  function f(x, d) { var v = Math.abs(x) < 5e-13 ? 0 : x; return v.toFixed(d).replace('-', MINUS); }
+  U.f = f;
+  U.fh = function (x) { var a = Math.abs(x); return a >= 1e6 ? f(x / 1e6, a >= 1e7 ? 2 : 3) + ' MHz' : a >= 1e3 ? f(x / 1e3, a >= 1e4 ? 2 : 3) + ' kHz' : f(x, a >= 100 ? 1 : 2) + ' Hz'; };
+  U.si = function (x, unit) { var a = Math.abs(x), p = [[1e9, 'G'], [1e6, 'M'], [1e3, 'k'], [1, ''], [1e-3, 'm'], [1e-6, 'µ'], [1e-9, 'n'], [1e-12, 'p'], [1e-15, 'f']], i; for (i = 0; i < p.length; i++) if (a >= p[i][0] * 0.9995) return String(+(x / p[i][0]).toPrecision(3)).replace('-', MINUS) + ' ' + p[i][1] + unit; return String(+(x * 1e15).toPrecision(3)).replace('-', MINUS) + ' f' + unit; };
+  U.cvs = function (id, w, h) {
+    var c = $(id), dpr = Math.min(2, window.devicePixelRatio || 1);
+    c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); c.style.aspectRatio = w + ' / ' + h; c.style.maxWidth = w + 'px';
+    var g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { c: c, g: g, w: w, h: h };
+  };
+  U.txt = function (g, t, x, y, size, col, al, w) { g.font = (w || 500) + ' ' + size + 'px ' + FONT; g.fillStyle = col; g.textAlign = al || 'left'; g.textBaseline = 'middle'; g.fillText(t, x, y); };
+  U.three = function (id, rows) { $(id).innerHTML = rows.map(function (r) { return '<div><small>' + r[0] + '</small><b>' + r[1] + '</b><i>' + r[2] + '</i></div>'; }).join(''); };
+  U.kv = function (id, rows) { $(id).innerHTML = rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join(''); };
+  U.seg = function (host, items, cur, on) {
+    host.innerHTML = '';
+    items.forEach(function (it) { var b = document.createElement('button'); b.type = 'button'; b.textContent = it[1]; b.setAttribute('aria-pressed', it[0] === cur ? 'true' : 'false'); b.addEventListener('click', function () { on(it[0]); }); host.appendChild(b); });
+  };
+  U.segSet = function (host, items, cur) { Array.prototype.forEach.call(host.children, function (c, k) { c.setAttribute('aria-pressed', items[k][0] === cur ? 'true' : 'false'); }); };
+  U.ticks = function (lo, hi, n) {
+    var span = hi - lo, raw = span / n, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p, st = (m < 1.5 ? 1 : m < 3 ? 2 : m < 7 ? 5 : 10) * p, out = [];
+    for (var v = Math.ceil(lo / st - 1e-9) * st; v <= hi + 1e-9; v += st) out.push(+v.toPrecision(12));
+    return out;
+  };
+  /* the liquids (values at about 20 C, given from memory; see the credits) */
+  U.fl = {
+    water: { n: 'Water', rho: 1000, eta: 1.0e-3, T: 0.0728, th: 0 },
+    sea: { n: 'Sea water', rho: 1025, eta: 1.1e-3, T: 0.073, th: 0 },
+    hg: { n: 'Mercury', rho: 13600, eta: 1.55e-3, T: 0.465, th: 140 },
+    oil: { n: 'Cooking oil', rho: 920, eta: 0.08, T: 0.032, th: 0 },
+    gly: { n: 'Glycerine', rho: 1260, eta: 1.4, T: 0.063, th: 0 },
+    eth: { n: 'Ethanol', rho: 790, eta: 1.2e-3, T: 0.0223, th: 0 }
+  };
+  var s = U.s = {
+    fl1: 'water', h1: 5, P01: 101.3, A1: 0.5,                                             // panel 1: pressure with depth
+    a2: 10, A2: 500, F2: 100, d2: 0.2, m2: 400,                                           // panel 2: hydraulic lift (areas in cm2)
+    fl3: 'water', ro3: 600, V3: 20,                                                       // panel 3: buoyancy (V in litres)
+    v14: 1.5, A14: 40, A24: 10, z4: 0, P14: 40, play4: false, t4: 0,                      // panel 4: Bernoulli and continuity
+    H5: 1.5, z5: 0.6, T5: 0.5, ar5: 100, t5: 0, play5: false,                              // panel 5: Torricelli
+    fl6: 'gly', mat6: 'steel', r6: 2, t6: 0.5, play6: false,                               // panel 6: Stokes
+    fl7: 'water', r7: 1, L7: 1, dP7: 0.05,                                                    // panel 7: Poiseuille and Reynolds
+    fl8: 'water', r8: 0.5, th8: 0, rb8: 5                                                  // panel 8: surface tension
+  };
+  U.mat = { steel: { n: 'Steel', rho: 7800 }, glass: { n: 'Glass', rho: 2500 }, al: { n: 'Aluminium', rho: 2700 }, pb: { n: 'Lead', rho: 11340 } };
+  U.sm = [];
+  /* sliders made from a list of specs; each writes s[k] (or s[a][b]) and redraws */
+  U.slider = function (host, spec) {
+    var id = 'sl_' + spec.id, wrap = document.createElement('div'); wrap.className = 'field'; wrap.style.margin = '0';
+    var lab = document.createElement('label'); lab.setAttribute('for', id); wrap.appendChild(lab);
+    var inp = document.createElement('input'); inp.type = 'range'; inp.className = 'slider'; inp.id = id; inp.style.gridColumn = 'auto';
+    var lg = !!spec.log; inp.min = lg ? Math.log10(spec.min) : spec.min; inp.max = lg ? Math.log10(spec.max) : spec.max; inp.step = lg ? 0.005 : spec.step; wrap.appendChild(inp);
+    function get() { var o = s; if (spec.o) o = s[spec.o]; return o[spec.k]; }
+    function set(v) { var o = s; if (spec.o) o = s[spec.o]; o[spec.k] = v; }
+    inp.addEventListener('input', function () { var v = lg ? Math.pow(10, +inp.value) : +inp.value; if (spec.round) v = Math.round(v / spec.round) * spec.round; set(v); U.draw(); });
+    host.appendChild(wrap);
+    var rec = { spec: spec, sync: function () { if (spec.maxf) inp.max = lg ? Math.log10(spec.maxf()) : spec.maxf(); var v = get(); inp.value = lg ? Math.log10(v) : v; lab.innerHTML = spec.lab + ': <b>' + spec.fmt(v) + '</b>'; } };
+    U.sliders.push(rec); return rec;
+  };
+  U.sliders = [];
+  U.frame = function (g, x0, y0, w, h, lo, hi, xlab, ylab, xlo, xhi, ytk, xtk, fy) {
+    g.strokeStyle = GRID; g.lineWidth = 1; g.strokeRect(x0 + 0.5, y0 + 0.5, w, h);
+    U.ticks(lo, hi, ytk || 4).forEach(function (v) { var y = y0 + h - (v - lo) / (hi - lo) * h; g.beginPath(); g.moveTo(x0, y); g.lineTo(x0 + w, y); g.stroke(); U.txt(g, fy ? fy(v) : f(v, Math.abs(v) < 10 && Math.abs(v % 1) > 1e-9 ? 1 : 0), x0 - 5, y, 10.5, TXT, 'right'); });
+    U.ticks(xlo, xhi, xtk || 5).forEach(function (t) { var x = x0 + (t - xlo) / (xhi - xlo) * w; g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y0 + h); g.stroke(); U.txt(g, f(t, Math.abs(t % 1) > 1e-9 ? 1 : 0), x, y0 + h + 12, 10.5, TXT, 'center'); });
+    if (lo < 0 && hi > 0) { var yz = y0 + h - (0 - lo) / (hi - lo) * h; g.strokeStyle = 'rgba(223,233,238,0.5)'; g.beginPath(); g.moveTo(x0, yz); g.lineTo(x0 + w, yz); g.stroke(); }
+    U.txt(g, ylab, x0, y0 - 9, 11.5, '#dfe9ee', 'left', 600); U.txt(g, xlab, x0 + w, y0 + h + 26, 10.5, TXT, 'right');
+  };
+  U.arrow = function (g, x0, y0, x1, y1, col, wd) {
+    var dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy); if (L < 1.5) return; var ux = dx / L, uy = dy / L, hs = Math.min(9, L * 0.5);
+    g.strokeStyle = col; g.fillStyle = col; g.lineWidth = wd || 2.4; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1 - ux * hs * 0.6, y1 - uy * hs * 0.6); g.stroke();
+    g.beginPath(); g.moveTo(x1, y1); g.lineTo(x1 - ux * hs - uy * hs * 0.5, y1 - uy * hs + ux * hs * 0.5); g.lineTo(x1 - ux * hs + uy * hs * 0.5, y1 - uy * hs - ux * hs * 0.5); g.closePath(); g.fill();
+  };
+})();
+
+/* ui1.js: models and panels 1 to 3 (pressure with depth, hydraulic lift, buoyancy) */
+(function () {
+  'use strict';
+  var U = window.FMU, s = U.s, $ = U.$, f = U.f, TAU = 2 * Math.PI, BG = U.BG, GRID = U.GRID, TXT = U.TXT, G = 9.80, FL = U.fl;
+  var M = U.M = {};
+  var fmtP = function (pa) { var a = Math.abs(pa); return a >= 1e6 ? f(pa / 1e6, 3) + ' MPa' : f(pa / 1e3, a >= 1e5 ? 1 : 2) + ' kPa'; };
+  var flItems = function (keys) { return keys.map(function (k) { return [k, FL[k].n]; }); };
+  M.press = function (fl, h, P0, A) { var r = FL[fl].rho, pg = r * G * h, pa = P0 * 1000 + pg; return { rho: r, pg: pg, pa: pa, F: pa * A, Fg: pg * A, hdouble: P0 * 1000 / (r * G) }; };
+  M.lift = function (a, A, F, d, m) { var ac = a * 1e-4, Ac = A * 1e-4, p = F / ac, Fo = F * A / a, dout = d * a / A, W = m * G; return { p: p, Fo: Fo, dout: dout, Win: F * d, Wout: Fo * dout, load: W, lifts: Fo > W, Fneed: W * a / A, ma: A / a }; };
+  M.buoy = function (fl, ro, V) { var rf = FL[fl].rho, Vm = V / 1000, m = ro * Vm, W = m * G, floats = ro < rf, frac = Math.min(1, ro / rf), B = rf * Vm * frac * G, side = Math.cbrt(Vm); return { rf: rf, Vm: Vm, m: m, W: W, floats: floats, frac: frac, B: B, side: side, app: W - B, extra: Math.max(0, (rf - ro) * Vm) }; };
+
+  /* ---------- panel 1: pressure with depth ---------- */
+  var cv1;
+  function draw1() {
+    var g = cv1.g, W = cv1.w, H = cv1.h, q = M.press(s.fl1, s.h1, s.P01, s.A1), yb = 360, sc = 30, hp = s.h1 * sc, i;
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    var vs = [[40, function () { return 36; }], [140, function () { return 110; }], [270, function (y) { return 40 + 80 * y / 300; }], [420, function (y) { return 170 - 100 * y / 300; }]];
+    vs.forEach(function (v) {
+      var cx = v[0], w = v[1], top = 300;
+      g.strokeStyle = '#9fb3bd'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(cx - w(0) / 2, yb); g.lineTo(cx + w(0) / 2, yb); g.stroke();
+      g.beginPath(); for (i = 0; i <= 30; i++) { var y = top * i / 30; if (i === 0) g.moveTo(cx - w(y) / 2, yb - y); else g.lineTo(cx - w(y) / 2, yb - y); } g.stroke();
+      g.beginPath(); for (i = 0; i <= 30; i++) { var y2 = top * i / 30; if (i === 0) g.moveTo(cx + w(y2) / 2, yb - y2); else g.lineTo(cx + w(y2) / 2, yb - y2); } g.stroke();
+      g.fillStyle = 'rgba(95,176,255,0.28)'; g.beginPath(); g.moveTo(cx - w(0) / 2, yb); g.lineTo(cx + w(0) / 2, yb);
+      for (i = 0; i <= 30; i++) { var y3 = hp * i / 30; g.lineTo(cx + w(y3) / 2, yb - y3); } for (i = 30; i >= 0; i--) { var y4 = hp * i / 30; g.lineTo(cx - w(y4) / 2, yb - y4); } g.closePath(); g.fill();
+      var al = 18 + 40 * Math.min(1, q.pa / (q.pa + 1)); U.arrow(g, cx, yb + 6, cx, yb + 6 + 30, '#ff7a7a', 3);
+    });
+    g.setLineDash([5, 4]); g.strokeStyle = '#ffd23f'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(10, yb - hp); g.lineTo(520, yb - hp); g.stroke(); g.setLineDash([]);
+    U.txt(g, 'same depth h = ' + f(s.h1, 2) + ' m in every vessel', 515, yb - hp - 10, 11.5, '#ffd23f', 'right', 600);
+    U.txt(g, 'the pressure at the bottom is the same in all four: ' + fmtP(q.pa), 12, 18, 12, '#ff7a7a', 'left', 600);
+    U.txt(g, 'It depends on the depth only, not on the width or the shape of the vessel.', 12, 36, 11, TXT, 'left');
+    var gx = 590, gw = 300, pmax = (s.P01 * 1000 + FL.hg.rho * G * 10) / 1000 * 1.0;
+    pmax = Math.max(pmax, s.P01 * 2);
+    U.frame(g, gx, 60, gw, 270, 0, pmax, 'depth h, m', 'absolute pressure P, kPa', 0, 10, 4, 5);
+    [['water', '#5fb0ff'], ['hg', '#ff9f43']].concat(s.fl1 !== 'water' && s.fl1 !== 'hg' ? [[s.fl1, '#5fd3a8']] : []).forEach(function (c) { g.strokeStyle = c[1]; g.lineWidth = c[0] === s.fl1 ? 3 : 1.6; g.beginPath(); for (i = 0; i <= 100; i++) { var h = 10 * i / 100, P = (s.P01 * 1000 + FL[c[0]].rho * G * h) / 1000, x = gx + h / 10 * gw, y = 60 + 270 - P / pmax * 270; if (i === 0) g.moveTo(x, y); else g.lineTo(x, y); } g.stroke(); U.txt(g, FL[c[0]].n, gx + gw - 4, 60 + 270 - ((s.P01 * 1000 + FL[c[0]].rho * G * 10) / 1000) / pmax * 270 + (c[0] === 'water' ? -8 : 10), 10.5, c[1], 'right', 600); });
+    g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(gx + s.h1 / 10 * gw, 60 + 270 - q.pa / 1000 / pmax * 270, 5.5, 0, TAU); g.fill();
+  }
+  function info1() {
+    var q = M.press(s.fl1, s.h1, s.P01, s.A1);
+    U.three('k1big', [
+      ['Pressure from the liquid', fmtP(q.pg), 'P = ρ g h, with ρ = ' + f(q.rho, 0) + ' kg/m³ (' + FL[s.fl1].n.toLowerCase() + ')'],
+      ['Total (absolute) pressure', fmtP(q.pa), 'P = P₀ + ρ g h; the surface pressure P₀ adds directly'],
+      ['Force on the window', f(q.F, 0) + ' N', 'F = P × A on a window of ' + f(s.A1, 2) + ' m²; the part due to the liquid is ' + f(q.Fg, 0) + ' N']
+    ]);
+    U.kv('kv1', [['Gauge pressure at this depth', fmtP(q.pg)], ['Depth at which the liquid’s pressure equals P₀', f(q.hdouble, 2) + ' m (so the total is doubled there)'], ['In atmospheres (1 atm = 101.325 kPa)', f(q.pa / 101325, 3) + ' atm'], ['Height of a column of this liquid that P₀ can support', f(q.hdouble, 2) + ' m']]);
+  }
+  U.panels.push(function (light) {
+    if (!cv1) {
+      cv1 = U.cvs('cv1', 920, 410); var h = $('k1sl'), keys = ['water', 'sea', 'hg', 'oil', 'gly'];
+      U.seg($('k1fl'), flItems(keys), s.fl1, function (k) { s.fl1 = k; U.draw(); });
+      U.slider(h, { id: 'h1', k: 'h1', lab: 'Depth h below the surface', min: 0, max: 10, step: 0.05, fmt: function (v) { return f(v, 2) + ' m'; } });
+      U.slider(h, { id: 'P01', k: 'P01', lab: 'Pressure P₀ on the surface of the liquid', min: 0, max: 300, step: 0.1, fmt: function (v) { return f(v, 1) + ' kPa'; } });
+      U.slider(h, { id: 'A1', k: 'A1', lab: 'Area A of the window', min: 0.01, max: 2, step: 0.01, fmt: function (v) { return f(v, 2) + ' m²'; } });
+    }
+    U.segSet($('k1fl'), flItems(['water', 'sea', 'hg', 'oil', 'gly']), s.fl1); draw1(); if (!light) info1();
+  });
+
+  /* ---------- panel 2: hydraulic lift ---------- */
+  var cv2;
+  function draw2() {
+    var g = cv2.g, W = cv2.w, H = cv2.h, q = M.lift(s.a2, s.A2, s.F2, s.d2, s.m2), c = 6, w1 = c * Math.sqrt(s.a2), w2 = Math.min(c * Math.sqrt(s.A2), 200), x1 = 110, x2 = 440, ps = 200, yfl = 235, ph = 14;
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    var dinp = s.d2 * ps, doutp = q.dout * ps, y1 = 150 + dinp, y2 = 150 - doutp;
+    g.fillStyle = 'rgba(95,176,255,0.28)'; g.fillRect(x1 - w1 / 2, yfl - 30, 0, 0);
+    g.beginPath(); g.fillStyle = 'rgba(95,176,255,0.28)'; g.rect(x1 - w1 / 2, y1 + ph, w1, 330 - (y1 + ph)); g.rect(x1 - w1 / 2, 300, x2 + w2 / 2 - (x1 - w1 / 2), 40); g.rect(x2 - w2 / 2, y2 + ph, w2, 330 - (y2 + ph)); g.fill();
+    g.strokeStyle = '#9fb3bd'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(x1 - w1 / 2 - 4, 150 - 20); g.lineTo(x1 - w1 / 2 - 4, 340); g.lineTo(x2 + w2 / 2 + 4, 340); g.lineTo(x2 + w2 / 2 + 4, 150 - 20); g.moveTo(x1 + w1 / 2 + 4, 150 - 20); g.lineTo(x1 + w1 / 2 + 4, 300); g.lineTo(x2 - w2 / 2 - 4, 300); g.lineTo(x2 - w2 / 2 - 4, 150 - 20); g.stroke();
+    g.setLineDash([3, 3]); g.strokeStyle = GRID; g.strokeRect(x1 - w1 / 2, 150, w1, ph); g.strokeRect(x2 - w2 / 2, 150, w2, ph); g.setLineDash([]);
+    g.fillStyle = '#5fb0ff'; g.fillRect(x1 - w1 / 2, y1, w1, ph); g.fillRect(x2 - w2 / 2, y2, w2, ph);
+    var bw = Math.min(w2 - 20, 40 + Math.cbrt(s.m2) * 8), bh = 28 + Math.cbrt(s.m2) * 3; g.fillStyle = '#1d2a31'; g.strokeStyle = q.lifts ? '#5fd3a8' : '#ff9f43'; g.lineWidth = 2.4; g.fillRect(x2 - bw / 2, y2 - bh, bw, bh); g.strokeRect(x2 - bw / 2, y2 - bh, bw, bh); U.txt(g, f(s.m2, 0) + ' kg', x2, y2 - bh / 2, 11.5, g.strokeStyle, 'center', 600);
+    U.arrow(g, x1, y1 - 60, x1, y1 - 2, '#ff7a7a', 3); U.txt(g, 'F = ' + f(s.F2, 0) + ' N', x1 + w1 / 2 + 14, y1 - 40, 11.5, '#ff7a7a', 'left', 600);
+    U.txt(g, 'pushed down ' + f(s.d2, 2) + ' m', x1, 360, 11, TXT, 'center'); U.txt(g, 'area a = ' + f(s.a2, 0) + ' cm²', x1, 376, 11, TXT, 'center');
+    U.txt(g, 'rises ' + f(q.dout * 1000, 2) + ' mm', x2, 360, 11, q.lifts ? '#5fd3a8' : TXT, 'center', 600); U.txt(g, 'area A = ' + f(s.A2, 0) + ' cm²', x2, 376, 11, TXT, 'center');
+    U.txt(g, 'output force ' + f(q.Fo, 0) + ' N ' + (q.lifts ? 'beats' : 'is below') + ' the weight ' + f(q.load, 0) + ' N', 12, 18, 12, q.lifts ? '#5fd3a8' : '#ff9f43', 'left', 600);
+    U.txt(g, 'the same pressure p = F ÷ a = ' + fmtP(q.p) + ' acts on both pistons', 12, 36, 11.5, TXT, 'left');
+    var gx = 640, gw = 250, Fmax = 500, Fm = Math.max(q.Fo * (Fmax / Math.max(s.F2, 1)), 1), ymax = Math.max(Fmax * q.ma, q.load) * 1.05;
+    U.frame(g, gx, 60, gw, 270, 0, ymax, 'force F applied to the small piston, N', 'force F_out on the load, N', 0, Fmax, 4, 5);
+    g.strokeStyle = '#5fd3a8'; g.lineWidth = 2.6; g.beginPath(); g.moveTo(gx, 60 + 270); g.lineTo(gx + gw, 60 + 270 - Fmax * q.ma / ymax * 270); g.stroke();
+    g.setLineDash([5, 4]); g.strokeStyle = '#ff9f43'; g.lineWidth = 1.8; g.beginPath(); g.moveTo(gx, 60 + 270 - q.load / ymax * 270); g.lineTo(gx + gw, 60 + 270 - q.load / ymax * 270); g.stroke(); g.setLineDash([]);
+    U.txt(g, 'weight of the load', gx + gw - 4, 60 + 270 - q.load / ymax * 270 - 8, 10.5, '#ff9f43', 'right');
+    g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(gx + Math.min(s.F2, Fmax) / Fmax * gw, 60 + 270 - Math.min(q.Fo, ymax) / ymax * 270, 5.5, 0, TAU); g.fill();
+  }
+  function info2() {
+    var q = M.lift(s.a2, s.A2, s.F2, s.d2, s.m2);
+    U.three('k2big', [
+      ['Pressure in the liquid', fmtP(q.p), 'p = F ÷ a, passed on undiminished to every part (Pascal’s law)'],
+      ['Force on the load', f(q.Fo, 1) + ' N', 'F_out = p A = F × A ÷ a: a force gain of ' + f(q.ma, 1) + ' times'],
+      ['Rise of the load', f(q.dout * 1000, 2) + ' mm', 'd_out = d × a ÷ A: the load moves ' + f(q.ma, 1) + ' times less than the push']
+    ]);
+    U.kv('kv2', [['Work put in (F × d)', f(q.Win, 2) + ' J'], ['Work got out (F_out × d_out)', f(q.Wout, 2) + ' J (equal: no energy is gained, in the ideal lift)'], ['Weight of the load', f(q.load, 1) + ' N'], ['Least push that lifts it', f(q.Fneed, 2) + ' N'], ['Strokes needed to raise it 0.20 m', q.dout > 0 ? f(0.2 / q.dout, 0) : '—']]);
+  }
+  U.panels.push(function (light) {
+    if (!cv2) {
+      cv2 = U.cvs('cv2', 920, 400); var h = $('k2sl');
+      U.slider(h, { id: 'a2', k: 'a2', lab: 'Area a of the small piston', min: 2, max: 50, step: 1, fmt: function (v) { return f(v, 0) + ' cm²'; } });
+      U.slider(h, { id: 'A2', k: 'A2', lab: 'Area A of the large piston', min: 50, max: 1000, step: 10, fmt: function (v) { return f(v, 0) + ' cm²'; } });
+      U.slider(h, { id: 'F2', k: 'F2', lab: 'Force F on the small piston', min: 0, max: 500, step: 5, fmt: function (v) { return f(v, 0) + ' N'; } });
+      U.slider(h, { id: 'd2', k: 'd2', lab: 'Distance d the small piston is pushed down', min: 0.05, max: 0.5, step: 0.01, fmt: function (v) { return f(v, 2) + ' m'; } });
+      U.slider(h, { id: 'm2', k: 'm2', lab: 'Mass of the load', min: 0, max: 3000, step: 10, fmt: function (v) { return f(v, 0) + ' kg'; } });
+    }
+    draw2(); if (!light) info2();
+  });
+
+  /* ---------- panel 3: buoyancy ---------- */
+  var cv3;
+  function draw3() {
+    var g = cv3.g, W = cv3.w, H = cv3.h, q = M.buoy(s.fl3, s.ro3, s.V3), sc = 400, tx0 = 40, tx1 = 440, yw = 120, yb = 380, i;
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    g.fillStyle = 'rgba(95,176,255,0.22)'; g.fillRect(tx0, yw, tx1 - tx0, yb - yw);
+    g.strokeStyle = '#9fb3bd'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(tx0, 40); g.lineTo(tx0, yb); g.lineTo(tx1, yb); g.lineTo(tx1, 40); g.stroke();
+    var side = q.side * sc, bx = (tx0 + tx1) / 2 - side / 2, top, sub;
+    if (q.floats) { sub = q.frac * side; top = yw - (side - sub); } else { top = yb - side; sub = side; }
+    g.fillStyle = q.floats ? '#6b5a3a' : '#4a4f55'; g.strokeStyle = '#ffd23f'; g.lineWidth = 2.4; g.fillRect(bx, top, side, side); g.strokeRect(bx, top, side, side);
+    U.txt(g, f(s.ro3, 0) + ' kg/m³', bx + side / 2, top + 12, 11, '#ffd23f', 'center', 600);
+    var k = 100 / Math.max(q.W, q.B, 1), cx = bx + side / 2;
+    U.arrow(g, cx - 14, top + side / 2, cx - 14, top + side / 2 + q.W * k, '#ff7a7a', 3); U.txt(g, 'W', cx - 22, top + side / 2 + q.W * k * 0.5 + 6, 11.5, '#ff7a7a', 'right', 600);
+    U.arrow(g, cx + 14, top + side - 4, cx + 14, top + side - 4 - q.B * k, '#5fd3a8', 3); U.txt(g, 'B', cx + 22, top + side - q.B * k * 0.5, 11.5, '#5fd3a8', 'left', 600);
+    U.txt(g, q.floats ? 'floats: ' + f(q.frac * 100, 1) + ' % below the surface' : 'sinks to the bottom (' + f(100, 0) + ' % below)', 12, 18, 12, q.floats ? '#5fd3a8' : '#ff9f43', 'left', 600);
+    U.txt(g, 'assumes a tank wide enough that the level does not change', 12, 36, 10.5, TXT, 'left');
+    U.txt(g, FL[s.fl3].n + ' ' + f(q.rf, 0) + ' kg/m³', tx1 - 6, yb - 10, 11, '#5fb0ff', 'right', 600);
+    // graph: submerged fraction against block density
+    var gx = 530, gw = 350, xm = 2.2 * q.rf, gy = 60, gh = 150;
+    U.frame(g, gx, gy, gw, gh, 0, 1.05, 'density of the block, kg/m³', 'fraction submerged', 0, xm, 4, 5, function (v) { return f(v, 1); });
+    g.strokeStyle = '#5fd3a8'; g.lineWidth = 2.6; g.beginPath(); g.moveTo(gx, gy + gh); g.lineTo(gx + gw / 2.2, gy + gh - 1 / 1.05 * gh); g.lineTo(gx + gw, gy + gh - 1 / 1.05 * gh); g.stroke();
+    var xx = Math.min(s.ro3, xm); g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(gx + xx / xm * gw, gy + gh - q.frac / 1.05 * gh, 5.5, 0, TAU); g.fill();
+    g.setLineDash([4, 4]); g.strokeStyle = 'rgba(255,122,122,0.7)'; g.beginPath(); g.moveTo(gx + gw / 2.2, gy); g.lineTo(gx + gw / 2.2, gy + gh); g.stroke(); g.setLineDash([]); U.txt(g, 'liquid density', gx + gw / 2.2 - 4, gy + 10, 10.5, '#ff7a7a', 'right');
+    // bars W, B, apparent
+    var bx0 = 560, by = 280, mx = Math.max(q.W, q.B, 1) * 1.05;
+    U.txt(g, 'forces on the block, N', bx0, by - 22, 11.5, '#dfe9ee', 'left', 600);
+    [['weight W', q.W, '#ff7a7a'], ['buoyant force B', q.B, '#5fd3a8'], [q.floats ? 'net force on the block' : 'apparent weight W − B', q.floats ? q.B - q.W : q.app, '#ffd23f']].forEach(function (r, j) { var w = Math.abs(r[1]) / mx * 190, y = by + j * 28; g.fillStyle = r[2]; g.fillRect(bx0 + 110, y, w, 18); U.txt(g, r[0], bx0 + 104, y + 9, 10.5, TXT, 'right'); U.txt(g, f(r[1], 1), bx0 + 114 + w, y + 9, 10.5, '#dfe9ee', 'left', 600); });
+  }
+  function info3() {
+    var q = M.buoy(s.fl3, s.ro3, s.V3);
+    U.three('k3big', [
+      ['Buoyant force', f(q.B, 1) + ' N', 'B = ρ_liquid × V_submerged × g: the weight of the liquid pushed aside'],
+      ['Weight of the block', f(q.W, 1) + ' N', 'W = ρ_block V g, with mass ' + f(q.m, 2) + ' kg'],
+      [q.floats ? 'Fraction under the surface' : 'Apparent weight in the liquid', q.floats ? f(q.frac * 100, 1) + ' %' : f(q.app, 1) + ' N', q.floats ? 'ρ_block ÷ ρ_liquid, whatever the volume' : 'W − B, as a spring balance would show it']
+    ]);
+    U.kv('kv3', [['Floats?', q.floats ? 'yes: ρ_block is less than ρ_liquid' : 'no: ρ_block is not less than ρ_liquid'], ['Extra load that would just sink it', q.floats ? f(q.extra, 2) + ' kg' : '—'], ['Volume of the block', f(s.V3, 0) + ' litres (side ' + f(q.side * 100, 1) + ' cm)'], ['Relative density of the block', f(s.ro3 / 1000, 3) + ' (compared with water at 1000 kg/m³)']]);
+  }
+  U.panels.push(function (light) {
+    if (!cv3) {
+      cv3 = U.cvs('cv3', 920, 400); var h = $('k3sl'), keys = ['water', 'sea', 'hg', 'oil', 'gly'];
+      U.seg($('k3fl'), flItems(keys), s.fl3, function (k) { s.fl3 = k; U.draw(); });
+      U.slider(h, { id: 'ro3', k: 'ro3', lab: 'Density of the block', min: 100, max: 15000, log: true, fmt: function (v) { return f(v, 0) + ' kg/m³'; } });
+      U.slider(h, { id: 'V3', k: 'V3', lab: 'Volume of the block', min: 1, max: 100, step: 1, fmt: function (v) { return f(v, 0) + ' litres'; } });
+    }
+    U.segSet($('k3fl'), flItems(['water', 'sea', 'hg', 'oil', 'gly']), s.fl3); draw3(); if (!light) info3();
+  });
+})();
+
+/* ui2.js: models and panels 4 to 6 (continuity and Bernoulli, Torricelli, Stokes) */
+(function () {
+  'use strict';
+  var U = window.FMU, s = U.s, M = U.M, $ = U.$, f = U.f, TAU = 2 * Math.PI, BG = U.BG, GRID = U.GRID, TXT = U.TXT, G = 9.80, FL = U.fl, RHO = 1000;
+  var fmtP = function (pa) { var a = Math.abs(pa); return a >= 1e6 ? f(pa / 1e6, 3) + ' MPa' : f(pa / 1e3, a >= 1e5 ? 1 : 2) + ' kPa'; };
+  var matItems = function () { return Object.keys(U.mat).map(function (k) { return [k, U.mat[k].n]; }); };
+
+  /* ---------- models ---------- */
+  M.bern = function (v1, A1, A2, z, P1g) { var v2 = v1 * A1 / A2, P2 = P1g * 1000 + 0.5 * RHO * (v1 * v1 - v2 * v2) - RHO * G * z; return { v2: v2, P2: P2, P1: P1g * 1000, Q: v1 * A1 * 1e-4, head1: P1g * 1000 / (RHO * G), head2: P2 / (RHO * G), dyn1: v1 * v1 / (2 * G), dyn2: v2 * v2 / (2 * G), abs2: P2 + 101325 }; };
+  M.torr = function (H, z, T, ar, t) { var h0 = H - z, sq = Math.sqrt(h0) - Math.sqrt(G / 2) * t / ar, h = sq > 0 ? sq * sq : 0, v = Math.sqrt(2 * G * h), y = z + T; return { h0: h0, h: h, v: v, y: y, R: 2 * Math.sqrt(h * y), tEmpty: ar * Math.sqrt(2 * h0 / G), zbest: (H - T) / 2, Rmax: H + T, Q: 0 }; };
+  M.torrEnd = function () { return Math.sqrt(2 * (s.H5 - s.z5) / G) * s.ar5; };
+  M.stokes = function (fl, mat, rmm) {
+    var r = rmm * 1e-3, rs = U.mat[mat].rho, rf = FL[fl].rho, eta = FL[fl].eta, vt = 2 * r * r * (rs - rf) * G / (9 * eta), tau = 2 * r * r * rs / (9 * eta), Re = rf * vt * 2 * r / eta;
+    /* a better drag law for comparison: Cd = 24/Re (1 + 0.15 Re^0.687), found by bisection (given from memory) */
+    var lo = 0, hi = 1000, i, W = (4 / 3) * Math.PI * r * r * r * (rs - rf) * G;
+    for (i = 0; i < 200; i++) { var v = (lo + hi) / 2, R = rf * v * 2 * r / eta, Cd = R < 1e-9 ? 1e9 : 24 / R * (1 + 0.15 * Math.pow(R, 0.687)), Fd = 0.5 * rf * v * v * Math.PI * r * r * Cd; if (Fd < W) lo = v; else hi = v; }
+    return { r: r, rs: rs, rf: rf, eta: eta, vt: vt, tau: tau, Re: Re, valid: Re < 1, vbetter: lo, Reb: rf * lo * 2 * r / eta, W: W };
+  };
+  M.stokesV = function (q, t) { return q.vt * (1 - Math.exp(-t / q.tau)); };
+  M.stokesY = function (q, t) { return q.vt * (t - q.tau * (1 - Math.exp(-t / q.tau))); };
+  M.stokesH = 0.5;
+  M.stokesEnd = function () { var q = M.stokes(s.fl6, s.mat6, s.r6), D = M.stokesH, t = D / q.vt + q.tau; for (var i = 0; i < 60; i++) { t -= (M.stokesY(q, t) - D) / Math.max(M.stokesV(q, t), 1e-12); } return Math.max(t, 1e-9); };
+
+  /* ---------- panel 4: continuity and Bernoulli ---------- */
+  var cv4, last4 = 0, run4 = false, XS = 600, grid4 = null;
+  function prof4() {
+    var r1 = 8 * Math.sqrt(s.A14 / Math.PI), r2 = 8 * Math.sqrt(s.A24 / Math.PI), y0 = 300, yz = y0 - s.z4 * 30, out = [], x;
+    for (x = 0; x <= XS; x += 2) {
+      var r, yc, a;
+      if (x < 160) { r = r1; yc = y0; } else if (x < 220) { a = (x - 160) / 60; r = r1 + (r2 - r1) * a; yc = y0 + (yz - y0) * a; } else if (x < 380) { r = r2; yc = yz; } else if (x < 440) { a = (x - 380) / 60; r = r2 + (r1 - r2) * a; yc = yz + (y0 - yz) * a; } else { r = r1; yc = y0; }
+      out.push({ x: x, r: r, yc: yc, A: Math.PI * (r / 8) * (r / 8) });
+    }
+    return out;
+  }
+  function draw4() {
+    var g = cv4.g, W = cv4.w, H = cv4.h, q = M.bern(s.v14, s.A14, s.A24, s.z4, s.P14), pr = prof4(), x0 = 30, y0 = 300, i, hs = 18;
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    g.fillStyle = 'rgba(95,176,255,0.25)'; g.strokeStyle = '#9fb3bd'; g.lineWidth = 2.4;
+    g.beginPath(); pr.forEach(function (p, k) { var X = x0 + p.x, Y = p.yc - p.r; if (k === 0) g.moveTo(X, Y); else g.lineTo(X, Y); }); for (i = pr.length - 1; i >= 0; i--) g.lineTo(x0 + pr[i].x, pr[i].yc + pr[i].r); g.closePath(); g.fill();
+    g.beginPath(); pr.forEach(function (p, k) { var X = x0 + p.x, Y = p.yc - p.r; if (k === 0) g.moveTo(X, Y); else g.lineTo(X, Y); }); g.stroke();
+    g.beginPath(); pr.forEach(function (p, k) { var X = x0 + p.x, Y = p.yc + p.r; if (k === 0) g.moveTo(X, Y); else g.lineTo(X, Y); }); g.stroke();
+    // flowing dots by volume coordinate
+    var cum = [0]; for (i = 1; i < pr.length; i++) cum.push(cum[i - 1] + 0.5 * (pr[i].A + pr[i - 1].A) * 2); var Vt = cum[cum.length - 1];
+    var nd = 36; for (i = 0; i < nd; i++) { var Vd = ((i * 0.6180339887 % 1) * Vt + q.Q * 1e4 * s.t4 * 60) % Vt, k = 0; while (k < cum.length - 2 && cum[k + 1] < Vd) k++; var fr = (Vd - cum[k]) / Math.max(cum[k + 1] - cum[k], 1e-9), xd = pr[k].x + 2 * fr, rr = pr[k].r + (pr[k + 1].r - pr[k].r) * fr, yy = pr[k].yc + (pr[k + 1].yc - pr[k].yc) * fr, off = ((i * 0.7548776662 % 1) * 1.6 - 0.8) * rr; g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(x0 + xd, yy + off, 2.4, 0, TAU); g.fill(); }
+    // manometer tubes
+    var secs = [[90, 0, q.head1, 'section 1', '#5fd3a8'], [300, 1, q.head2, 'section 2', '#ff9f43'], [510, 2, q.head1, 'section 3', '#5fd3a8']];
+    secs.forEach(function (c) { var p = pr[Math.round(c[0] / 2)], top = p.yc - p.r, lvl = p.yc - c[2] * hs, lv = Math.max(lvl, 70); g.strokeStyle = '#9fb3bd'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x0 + c[0] - 4, top); g.lineTo(x0 + c[0] - 4, 62); g.moveTo(x0 + c[0] + 4, top); g.lineTo(x0 + c[0] + 4, 62); g.stroke(); if (lvl <= top) { g.fillStyle = 'rgba(95,176,255,0.5)'; g.fillRect(x0 + c[0] - 3, lv, 6, top - lv); g.strokeStyle = c[4]; g.lineWidth = 2.4; g.beginPath(); g.moveTo(x0 + c[0] - 12, lv); g.lineTo(x0 + c[0] + 12, lv); g.stroke(); } else U.txt(g, 'below the pipe: P is below P_atm', x0 + c[0], top - 12, 10, '#ff7a7a', 'center', 600); U.txt(g, c[3], x0 + c[0], p.yc + p.r + 16, 11, TXT, 'center'); });
+    var hh = q.head1 + q.dyn1 + 0; var yT = y0 - hh * hs; if (yT > 62) { g.setLineDash([5, 4]); g.strokeStyle = 'rgba(255,210,63,0.7)'; g.lineWidth = 1.3; g.beginPath(); g.moveTo(x0, yT); g.lineTo(x0 + XS, yT); g.stroke(); g.setLineDash([]); U.txt(g, 'total head P ÷ ρg + v² ÷ 2g + z (a constant)', x0 + 4, yT - 8, 10.5, '#ffd23f', 'left'); }
+    U.txt(g, 'v₁ = ' + f(s.v14, 2) + ' m/s,   v₂ = ' + f(q.v2, 2) + ' m/s   (A₁v₁ = A₂v₂ = ' + f(q.Q * 1000, 3) + ' L/s)', 12, 18, 12, '#ffd23f', 'left', 600);
+    U.txt(g, 'P₁ = ' + fmtP(q.P1) + ' gauge,   P₂ = ' + fmtP(q.P2) + ' gauge' + (q.abs2 < 0 ? '   (impossible: cavitation)' : ''), 12, 36, 11.5, q.abs2 < 0 ? '#ff7a7a' : TXT, 'left');
+    var gx = 700, gw = 190, vmax = Math.max(q.v2, s.v14) * 1.15;
+    U.frame(g, gx, 62, gw, 120, 0, vmax, 'position along the pipe', 'speed v, m/s', 0, 1, 3, 2, function (v) { return f(v, 1); });
+    g.strokeStyle = '#5fd3a8'; g.lineWidth = 2.4; g.beginPath(); pr.forEach(function (p, k) { var v = q.Q / (p.A * 1e-4), X = gx + p.x / XS * gw, Y = 62 + 120 - v / vmax * 120; if (k === 0) g.moveTo(X, Y); else g.lineTo(X, Y); }); g.stroke();
+    var pv = pr.map(function (p) { return (q.P1 + 0.5 * RHO * (s.v14 * s.v14 - Math.pow(q.Q / (p.A * 1e-4), 2)) - RHO * G * ((y0 - p.yc) / 30)) / 1000; }), pmin = Math.min.apply(null, pv.concat([q.P1 / 1000])), pmx = Math.max.apply(null, pv.concat([q.P1 / 1000])), pad = Math.max(2, (pmx - pmin) * 0.1);
+    U.frame(g, gx, 240, gw, 120, pmin - pad, pmx + pad, 'position along the pipe', 'gauge pressure P, kPa', 0, 1, 3, 2);
+    g.strokeStyle = '#ff9f43'; g.lineWidth = 2.4; g.beginPath(); pr.forEach(function (p, k) { var X = gx + p.x / XS * gw, Y = 240 + 120 - (pv[k] - (pmin - pad)) / (pmx - pmin + 2 * pad) * 120; if (k === 0) g.moveTo(X, Y); else g.lineTo(X, Y); }); g.stroke();
+  }
+  function info4() {
+    var q = M.bern(s.v14, s.A14, s.A24, s.z4, s.P14);
+    U.three('k4big', [
+      ['Continuity: speed in the narrow part', f(q.v2, 3) + ' m/s', 'A₁ v₁ = A₂ v₂ (the same volume per second); flow ' + f(q.Q * 1000, 3) + ' L/s'],
+      ['Pressure in the narrow part', fmtP(q.P2) + ' (gauge)', 'P₂ = P₁ + ½ρ(v₁² − v₂²) − ρ g z, for the liquid taken as water'],
+      ['Change of pressure', fmtP(q.P2 - q.P1), q.P2 < q.P1 ? 'a fall: the speed rose and/or the pipe rose' : 'a rise: the speed fell and/or the pipe fell']
+    ]);
+    U.kv('kv4', [['Speed head v² ÷ 2g, section 1 → 2', f(q.dyn1, 3) + ' → ' + f(q.dyn2, 3) + ' m'], ['Pressure head P ÷ ρg, section 1 → 2', f(q.head1, 3) + ' → ' + f(q.head2, 3) + ' m'], ['Height z of section 2 above 1', f(s.z4, 2) + ' m'], ['Sum of the three heads at section 2', f(q.head2 + q.dyn2 + s.z4, 3) + ' m, equal to ' + f(q.head1 + q.dyn1, 3) + ' m at section 1'], ['Absolute pressure in the narrow part', fmtP(q.abs2) + (q.abs2 < 0 ? ' (below zero: the model breaks down, the liquid would boil or cavitate)' : '')]]);
+  }
+  function loop4(ts) { if (!s.play4) { run4 = false; return; } if (!last4) last4 = ts; var dt = Math.min(0.1, (ts - last4) / 1000); last4 = ts; s.t4 += dt; U.draw(true); if (s.play4) requestAnimationFrame(loop4); else run4 = false; }
+  U.panels.push(function (light) {
+    if (!cv4) {
+      cv4 = U.cvs('cv4', 920, 410); var h = $('k4sl');
+      U.slider(h, { id: 'v14', k: 'v14', lab: 'Speed v₁ in the wide part', min: 0.1, max: 4, step: 0.05, fmt: function (v) { return f(v, 2) + ' m/s'; } });
+      U.slider(h, { id: 'A14', k: 'A14', lab: 'Cross-section A₁ of the wide part', min: 10, max: 100, step: 1, fmt: function (v) { return f(v, 0) + ' cm²'; } });
+      U.slider(h, { id: 'A24', k: 'A24', lab: 'Cross-section A₂ of the narrow part', min: 2, max: 100, step: 1, fmt: function (v) { return f(v, 0) + ' cm²'; } });
+      U.slider(h, { id: 'z4', k: 'z4', lab: 'Height z of the narrow part above the wide part', min: -2, max: 2, step: 0.05, fmt: function (v) { return f(v, 2) + ' m'; } });
+      U.slider(h, { id: 'P14', k: 'P14', lab: 'Gauge pressure P₁ in the wide part', min: 0, max: 100, step: 1, fmt: function (v) { return f(v, 0) + ' kPa'; } });
+      $('k4play').addEventListener('click', function () { s.play4 = !s.play4; if (s.play4) { last4 = 0; if (!run4) { run4 = true; requestAnimationFrame(loop4); } } U.draw(); });
+    }
+    $('k4play').textContent = s.play4 ? 'Pause' : 'Flow'; draw4(); if (!light) info4();
+  });
+
+  /* ---------- panel 5: Torricelli ---------- */
+  var cv5, last5 = 0, run5 = false;
+  function draw5() {
+    var g = cv5.g, W = cv5.w, H = cv5.h, q = M.torr(s.H5, s.z5, s.T5, s.ar5, s.t5), sc = 60, gy = 372, tx0 = 120, tx1 = 220, i;
+    var floorY = gy - s.T5 * sc, topY = floorY - s.H5 * sc, holeY = floorY - s.z5 * sc, surfY = holeY - q.h * sc;
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#12232b'; g.fillRect(0, gy, 520, 14); U.txt(g, 'ground', 480, gy + 7, 10, TXT, 'right');
+    if (s.T5 > 0) { g.fillStyle = '#1b2d36'; g.fillRect(tx0 - 10, floorY, tx1 - tx0 + 20, gy - floorY); }
+    g.fillStyle = 'rgba(95,176,255,0.3)'; g.fillRect(tx0, surfY, tx1 - tx0, floorY - surfY);
+    g.fillStyle = 'rgba(95,176,255,0.12)'; g.fillRect(tx0, holeY, tx1 - tx0, floorY - holeY - 0);
+    g.strokeStyle = '#9fb3bd'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(tx0, topY); g.lineTo(tx0, floorY); g.lineTo(tx1, floorY); g.lineTo(tx1, holeY - 3); g.moveTo(tx1, holeY + 3); g.lineTo(tx1, topY); g.stroke();
+    g.fillStyle = BG; g.fillRect(tx1 - 2, holeY - 3, 5, 6);
+    U.arrow(g, tx0 - 18, surfY, tx0 - 18, holeY, '#ffd23f', 2); U.arrow(g, tx0 - 18, holeY, tx0 - 18, surfY, '#ffd23f', 2); U.txt(g, 'h = ' + f(q.h, 2) + ' m', tx0 - 26, (surfY + holeY) / 2, 11, '#ffd23f', 'right', 600);
+    if (q.h > 0.001) {
+      g.strokeStyle = '#5fb0ff'; g.lineWidth = 3; g.beginPath(); var xe = Math.min(q.R, 8), n = 80; for (i = 0; i <= n; i++) { var x = xe * i / n, yd = x * x / (4 * q.h); if (yd > q.y) { x = 2 * Math.sqrt(q.h * q.y); yd = q.y; } var X = tx1 + x * sc, Y = holeY + yd * sc; if (i === 0) g.moveTo(X, Y); else g.lineTo(X, Y); if (yd >= q.y) break; } g.stroke();
+      g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(tx1 + q.R * sc, gy, 5, 0, TAU); g.fill(); U.txt(g, 'range ' + f(q.R, 2) + ' m', tx1 + q.R * sc, gy + 28, 11.5, '#ffd23f', 'center', 600);
+      U.arrow(g, tx1 + 3, holeY, tx1 + 3 + Math.min(80, q.v * 12), holeY, '#5fd3a8', 2.4); U.txt(g, 'v = ' + f(q.v, 2) + ' m/s', tx1 + 10, holeY - 12, 11, '#5fd3a8', 'left', 600);
+    } else U.txt(g, 'the tank has emptied to the level of the hole', tx1 + 40, holeY - 12, 11, '#ff9f43', 'left', 600);
+    U.txt(g, 'v = √(2 g h): the speed of a body that has fallen through h', 12, 18, 12, '#ffd23f', 'left', 600);
+    U.txt(g, 'the jet drawn is the ideal one: no viscosity, no contraction of the jet, an open tank', 12, 36, 10.5, TXT, 'left');
+    var gx = 600, gw = 290, N = 100, hmax = s.H5 + s.T5 + 0.05;
+    U.frame(g, gx, 62, gw, 140, 0, hmax * 1.0, 'height z of the hole above the tank floor, m', 'range R, m', 0, s.H5, 4, 5);
+    g.strokeStyle = '#5fd3a8'; g.lineWidth = 2.6; g.beginPath(); for (i = 0; i <= N; i++) { var z = s.H5 * i / N, R = 2 * Math.sqrt(Math.max(0, s.H5 - z) * (z + s.T5)); var X2 = gx + z / s.H5 * gw, Y2 = 62 + 140 - R / hmax * 140; if (i === 0) g.moveTo(X2, Y2); else g.lineTo(X2, Y2); } g.stroke();
+    g.setLineDash([4, 4]); g.strokeStyle = 'rgba(255,159,67,0.8)'; g.lineWidth = 1.3; g.beginPath(); g.moveTo(gx + q.zbest / s.H5 * gw, 62); g.lineTo(gx + q.zbest / s.H5 * gw, 62 + 140); g.stroke(); g.setLineDash([]); U.txt(g, 'best hole: z = (H − T) ÷ 2', gx + Math.max(0, q.zbest) / s.H5 * gw + 4, 62 + 140 - 10, 10.5, '#ff9f43', 'left');
+    var Rnow = 2 * Math.sqrt(Math.max(0, s.H5 - s.z5) * (s.z5 + s.T5)); g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(gx + s.z5 / s.H5 * gw, 62 + 140 - Rnow / hmax * 140, 5.5, 0, TAU); g.fill();
+    var te = q.tEmpty, h0 = q.h0;
+    U.frame(g, gx, 262, gw, 110, 0, h0 * 1.05, 'time since the hole was opened, s', 'depth h above the hole, m', 0, te, 3, 4);
+    g.strokeStyle = '#5fb0ff'; g.lineWidth = 2.6; g.beginPath(); for (i = 0; i <= N; i++) { var t = te * i / N, h = Math.pow(Math.sqrt(h0) * (1 - t / te), 2), X3 = gx + t / te * gw, Y3 = 262 + 110 - h / (h0 * 1.05) * 110; if (i === 0) g.moveTo(X3, Y3); else g.lineTo(X3, Y3); } g.stroke();
+    g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(gx + s.t5 / te * gw, 262 + 110 - q.h / (h0 * 1.05) * 110, 5.5, 0, TAU); g.fill();
+  }
+  function info5() {
+    var q = M.torr(s.H5, s.z5, s.T5, s.ar5, s.t5);
+    U.three('k5big', [
+      ['Speed of the jet', f(q.v, 3) + ' m/s', 'v = √(2 g h), with h = ' + f(q.h, 3) + ' m above the hole'],
+      ['Range on the ground', f(q.R, 3) + ' m', 'R = v × √(2 y ÷ g) = 2 √(h y), with the hole y = ' + f(q.y, 2) + ' m above the ground'],
+      ['Best hole height', f(q.zbest, 3) + ' m', 'R is greatest when h = y, that is z = (H − T) ÷ 2; then R = H + T = ' + f(q.Rmax, 2) + ' m']
+    ]);
+    U.kv('kv5', [['Time for the tank to drain to the hole', f(q.tEmpty, 1) + ' s (' + f(q.tEmpty / 60, 2) + ' min)'], ['Area ratio, tank to hole', f(s.ar5, 0)], ['Two holes with the same range', 'z and H − T − z give the same R: the other hole is at ' + f(s.H5 - s.T5 - s.z5, 3) + ' m'], ['Time of flight of the jet', q.y > 0 ? f(Math.sqrt(2 * q.y / G), 3) + ' s' : '—']]);
+  }
+  function loop5(ts) { if (!s.play5) { run5 = false; return; } if (!last5) last5 = ts; var dt = Math.min(0.1, (ts - last5) / 1000); last5 = ts; s.t5 += dt * Math.max(1, M.torrEnd() / 15); if (s.t5 > M.torrEnd()) s.t5 = 0; U.draw(); if (s.play5) requestAnimationFrame(loop5); else run5 = false; }
+  U.panels.push(function (light) {
+    if (!cv5) {
+      cv5 = U.cvs('cv5', 920, 410); var h = $('k5sl');
+      U.slider(h, { id: 'H5', k: 'H5', lab: 'Depth H of the water in the tank', min: 0.5, max: 3, step: 0.05, fmt: function (v) { return f(v, 2) + ' m'; } });
+      U.slider(h, { id: 'z5', k: 'z5', lab: 'Height z of the hole above the tank floor', min: 0.02, max: 2.98, step: 0.02, maxf: function () { return Math.max(0.04, s.H5 - 0.02); }, fmt: function (v) { return f(v, 2) + ' m'; } });
+      U.slider(h, { id: 'T5', k: 'T5', lab: 'Height T of the tank floor above the ground', min: 0, max: 2, step: 0.05, fmt: function (v) { return f(v, 2) + ' m'; } });
+      U.slider(h, { id: 'ar5', k: 'ar5', lab: 'Area of the tank ÷ area of the hole', min: 25, max: 400, step: 5, fmt: function (v) { return f(v, 0); } });
+      U.slider(h, { id: 't5', k: 't5', lab: 'Time since the hole was opened', min: 0, max: 100, step: 0.1, maxf: function () { return M.torrEnd(); }, fmt: function (v) { return f(v, 1) + ' s'; } });
+      $('k5play').addEventListener('click', function () { s.play5 = !s.play5; if (s.play5) { last5 = 0; if (!run5) { run5 = true; requestAnimationFrame(loop5); } } U.draw(); });
+    }
+    $('k5play').textContent = s.play5 ? 'Pause' : 'Drain'; draw5(); if (!light) info5();
+  });
+
+  /* ---------- panel 6: Stokes' law ---------- */
+  var cv6, last6 = 0, run6 = false;
+  function draw6() {
+    var g = cv6.g, W = cv6.w, H = cv6.h, q = M.stokes(s.fl6, s.mat6, s.r6), D = M.stokesH, sc = 600, tx0 = 50, tx1 = 170, yt = 60, i, te = M.stokesEnd();
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    g.fillStyle = 'rgba(95,176,255,0.22)'; g.fillRect(tx0, yt, tx1 - tx0, D * sc); g.strokeStyle = '#9fb3bd'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(tx0, yt - 10); g.lineTo(tx0, yt + D * sc); g.lineTo(tx1, yt + D * sc); g.lineTo(tx1, yt - 10); g.stroke();
+    var y = Math.min(M.stokesY(q, s.t6), D), by = yt + 12 + y * (D * sc - 24) / D, br = Math.max(4, Math.min(14, q.r * 1000 * 2.2));
+    for (i = 0; i <= 5; i++) { var yy = yt + 12 + i * 0.1 * (D * sc - 24) / D; g.strokeStyle = GRID; g.lineWidth = 1; g.beginPath(); g.moveTo(tx1, yy); g.lineTo(tx1 + 8, yy); g.stroke(); U.txt(g, f(i * 0.1, 1) + ' m', tx1 + 12, yy, 10, TXT, 'left'); }
+    g.fillStyle = s.mat6 === 'steel' ? '#9fb3bd' : s.mat6 === 'glass' ? '#9fe0d4' : s.mat6 === 'al' ? '#cdd6db' : '#5f6a73'; g.strokeStyle = '#ffd23f'; g.lineWidth = 1.6; g.beginPath(); g.arc((tx0 + tx1) / 2, by, br, 0, TAU); g.fill(); g.stroke();
+    var v = M.stokesV(q, s.t6), k = 70 / Math.max(q.W, 1e-12); U.arrow(g, (tx0 + tx1) / 2 + br + 8, by, (tx0 + tx1) / 2 + br + 8, by + Math.min(60, 60), '#ff7a7a', 2.4); U.txt(g, 'W − B', (tx0 + tx1) / 2 + br + 14, by + 36, 10, '#ff7a7a', 'left', 600);
+    U.arrow(g, (tx0 + tx1) / 2 - br - 8, by + 30, (tx0 + tx1) / 2 - br - 8, by + 30 - Math.min(60, 60 * v / q.vt), '#5fd3a8', 2.4); U.txt(g, 'drag', (tx0 + tx1) / 2 - br - 14, by + 10, 10, '#5fd3a8', 'right', 600);
+    U.txt(g, 'the ball is drawn larger than its true size', 12, 18, 10.5, TXT, 'left'); U.txt(g, 'v = ' + f(v * 1000, 2) + ' mm/s', 12, 36, 12, '#ffd23f', 'left', 600);
+    U.txt(g, q.valid ? 'Re = ' + f(q.Re, 3) + ': Stokes’ law applies' : 'Re = ' + f(q.Re, 1) + ' is above 1: Stokes’ law does NOT apply', 250, 90, 12, q.valid ? '#5fd3a8' : '#ff7a7a', 'left', 600);
+    U.txt(g, 'terminal speed ' + f(q.vt * 1000, 2) + ' mm/s,  time constant ' + f(q.tau * 1000, 2) + ' ms', 250, 110, 11.5, TXT, 'left');
+    var gx = 300, gw = 580, N = 100, Tg = 6 * q.tau;
+    U.frame(g, gx, 150, gw, 100, 0, q.vt * 1000 * 1.1, 'time, ms', 'speed v, mm/s', 0, Tg * 1000, 3, 6, function (v) { return f(v, v < 10 ? 1 : 0); });
+    g.strokeStyle = q.valid ? '#5fd3a8' : '#ff7a7a'; g.lineWidth = 2.6; g.beginPath(); for (i = 0; i <= N; i++) { var t = Tg * i / N, X = gx + t / Tg * gw, Y = 150 + 100 - M.stokesV(q, t) / q.vt / 1.1 * 100; if (i === 0) g.moveTo(X, Y); else g.lineTo(X, Y); } g.stroke();
+    g.setLineDash([4, 4]); g.strokeStyle = 'rgba(255,210,63,0.7)'; g.beginPath(); g.moveTo(gx, 150 + 100 - 1 / 1.1 * 100); g.lineTo(gx + gw, 150 + 100 - 1 / 1.1 * 100); g.stroke(); g.setLineDash([]); U.txt(g, 'v_t', gx + gw - 4, 150 + 100 - 1 / 1.1 * 100 - 8, 10.5, '#ffd23f', 'right', 600);
+    if (s.t6 <= Tg) { g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(gx + s.t6 / Tg * gw, 150 + 100 - M.stokesV(q, s.t6) / q.vt / 1.1 * 100, 5.5, 0, TAU); g.fill(); }
+    U.frame(g, gx, 310, gw, 70, 0, D * 1000, 'time, s', 'depth fallen, mm', 0, te, 3, 6);
+    g.strokeStyle = '#5fb0ff'; g.lineWidth = 2.6; g.beginPath(); for (i = 0; i <= N; i++) { var t2 = te * i / N, X2 = gx + t2 / te * gw, Y2 = 310 + 70 - Math.min(M.stokesY(q, t2), D) / D * 70; if (i === 0) g.moveTo(X2, Y2); else g.lineTo(X2, Y2); } g.stroke();
+    g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(gx + s.t6 / te * gw, 310 + 70 - Math.min(M.stokesY(q, s.t6), D) / D * 70, 5.5, 0, TAU); g.fill();
+  }
+  function info6() {
+    var q = M.stokes(s.fl6, s.mat6, s.r6);
+    U.three('k6big', [
+      ['Terminal speed', f(q.vt * 1000, 3) + ' mm/s', 'v_t = 2 r² (ρ_ball − ρ_liquid) g ÷ (9 η): weight − buoyancy = 6π η r v'],
+      ['Time constant', f(q.tau * 1000, 3) + ' ms', 'τ = 2 r² ρ_ball ÷ (9 η); the speed is v_t (1 − e^(−t/τ)); it is 95 % of v_t after 3 τ'],
+      ['Reynolds number', f(q.Re, q.Re < 10 ? 4 : 1), q.valid ? 'below 1: the flow is smooth and Stokes’ law holds' : 'above 1: the flow is no longer smooth round the ball, so v_t above is not reliable']
+    ]);
+    U.kv('kv6', [['Viscosity of ' + FL[s.fl6].n.toLowerCase(), f(q.eta, q.eta < 0.01 ? 4 : 2) + ' Pa s'], ['Densities, ball and liquid', f(q.rs, 0) + ' and ' + f(q.rf, 0) + ' kg/m³'], ['With a better drag law instead (given from memory)', f(q.vbetter * 1000, 2) + ' mm/s, Re = ' + f(q.Reb, 2)], ['Distance fallen at the terminal speed after 3τ', f(M.stokesY(q, 3 * q.tau) * 1000, 3) + ' mm'], ['Time to fall ' + f(M.stokesH, 1) + ' m', f(M.stokesEnd(), 2) + ' s']]);
+  }
+  function loop6(ts) { if (!s.play6) { run6 = false; return; } if (!last6) last6 = ts; var dt = Math.min(0.1, (ts - last6) / 1000); last6 = ts; s.t6 += dt * Math.max(1, M.stokesEnd() / 12); if (s.t6 > M.stokesEnd()) s.t6 = 0; U.draw(); if (s.play6) requestAnimationFrame(loop6); else run6 = false; }
+  U.panels.push(function (light) {
+    if (!cv6) {
+      cv6 = U.cvs('cv6', 920, 410); var h = $('k6sl'), fk = ['water', 'oil', 'gly'];
+      U.seg($('k6fl'), fk.map(function (k) { return [k, FL[k].n]; }), s.fl6, function (k) { s.fl6 = k; U.draw(); });
+      U.seg($('k6mat'), matItems(), s.mat6, function (k) { s.mat6 = k; U.draw(); });
+      U.slider(h, { id: 'r6', k: 'r6', lab: 'Radius of the ball', min: 0.1, max: 10, step: 0.05, fmt: function (v) { return f(v, 2) + ' mm'; } });
+      U.slider(h, { id: 't6', k: 't6', lab: 'Time since release', min: 0, max: 60, step: 0.005, maxf: function () { return M.stokesEnd(); }, fmt: function (v) { return f(v, 3) + ' s'; } });
+      $('k6play').addEventListener('click', function () { s.play6 = !s.play6; if (s.play6) { last6 = 0; if (!run6) { run6 = true; requestAnimationFrame(loop6); } } U.draw(); });
+    }
+    $('k6play').textContent = s.play6 ? 'Pause' : 'Drop'; U.segSet($('k6fl'), [['water'], ['oil'], ['gly']], s.fl6); U.segSet($('k6mat'), matItems(), s.mat6); draw6(); if (!light) info6();
+  });
+})();
+
+/* ui3.js: models and panels 7 and 8 (Poiseuille flow and the Reynolds number, surface tension) */
+(function () {
+  'use strict';
+  var U = window.FMU, s = U.s, M = U.M, $ = U.$, f = U.f, TAU = 2 * Math.PI, RAD = Math.PI / 180, BG = U.BG, GRID = U.GRID, TXT = U.TXT, G = 9.80, FL = U.fl;
+  var fmtP = function (pa) { var a = Math.abs(pa); return a >= 1e6 ? f(pa / 1e6, 3) + ' MPa' : a >= 1e3 ? f(pa / 1e3, a >= 1e5 ? 1 : 2) + ' kPa' : f(pa, 2) + ' Pa'; };
+  var fi = function (keys) { return keys.map(function (k) { return [k, FL[k].n]; }); };
+  M.poi = function (fl, rmm, L, dPk) { var r = rmm * 1e-3, dP = dPk * 1000, eta = FL[fl].eta, rho = FL[fl].rho, Q = Math.PI * Math.pow(r, 4) * dP / (8 * eta * L), vm = r * r * dP / (8 * eta * L), Re = rho * vm * 2 * r / eta, dPc = 8 * eta * L * (2000 * eta / (rho * 2 * r)) / (r * r); return { r: r, dP: dP, eta: eta, rho: rho, Q: Q, vm: vm, vmax: 2 * vm, Re: Re, lam: Re < 2000, dPc: dPc, res: 8 * eta * L / (Math.PI * Math.pow(r, 4)) }; };
+  M.cap = function (fl, rmm, th, rb) { var T = FL[fl].T, rho = FL[fl].rho, r = rmm * 1e-3, c = Math.cos(th * RAD), h = 2 * T * c / (rho * G * r), b = rb * 1e-3; return { T: T, rho: rho, h: h, dP: 2 * T * c / r, drop: 2 * T / b, bubble: 4 * T / b, hr: 2 * T * c / (rho * G) }; };
+
+  /* ---------- panel 7: Poiseuille flow ---------- */
+  var cv7;
+  function draw7() {
+    var g = cv7.g, W = cv7.w, H = cv7.h, q = M.poi(s.fl7, s.r7, s.L7, s.dP7), rp = 12 + 4 * Math.sqrt(s.r7) * 3, cx0 = 50, cx1 = 540, cy = 190, i;
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    g.fillStyle = 'rgba(95,176,255,0.22)'; g.fillRect(cx0, cy - rp, cx1 - cx0, 2 * rp); g.strokeStyle = '#9fb3bd'; g.lineWidth = 3; g.beginPath(); g.moveTo(cx0, cy - rp); g.lineTo(cx1, cy - rp); g.moveTo(cx0, cy + rp); g.lineTo(cx1, cy + rp); g.stroke();
+    var N = 9, vmx = 120;
+    for (i = -N; i <= N; i++) { var y = i / (N + 1), v = q.lam ? (1 - y * y) : 1; var len = v * vmx * 0.9; if (q.lam) U.arrow(g, 300, cy + y * rp, 300 + len, cy + y * rp, '#5fd3a8', 2.2); }
+    if (q.lam) { g.strokeStyle = '#ffd23f'; g.lineWidth = 1.8; g.beginPath(); for (i = -20; i <= 20; i++) { var yy = i / 21; var X = 300 + (1 - yy * yy) * vmx * 0.9, Y = cy + yy * rp; if (i === -20) g.moveTo(X, Y); else g.lineTo(X, Y); } g.stroke(); U.txt(g, 'v_max = 2 v_mean', 300 + vmx * 0.9 + 8, cy, 10.5, '#ffd23f', 'left', 600); }
+    else { g.strokeStyle = '#ff7a7a'; g.lineWidth = 2; for (i = -4; i <= 4; i++) { g.beginPath(); for (var x = 80; x <= 520; x += 6) { var Y2 = cy + i / 5 * rp + Math.sin(x * 0.09 + i * 1.7) * rp * 0.14 * Math.cos(x * 0.031 + i); if (x === 80) g.moveTo(x, Y2); else g.lineTo(x, Y2); } g.stroke(); } U.txt(g, 'turbulent: Poiseuille’s law does not hold', 300, cy - rp - 14, 12, '#ff7a7a', 'center', 600); }
+    U.txt(g, 'P + ΔP', cx0 - 8, cy, 11, '#ff7a7a', 'right', 600); U.txt(g, 'P', cx1 + 8, cy, 11, '#5fb0ff', 'left', 600);
+    U.arrow(g, cx0 + 6, cy + rp + 28, cx1 - 6, cy + rp + 28, '#ff9f43', 2); U.txt(g, 'length L = ' + f(s.L7, 2) + ' m', (cx0 + cx1) / 2, cy + rp + 44, 11, '#ff9f43', 'center', 600);
+    U.txt(g, FL[s.fl7].n + ', radius ' + f(s.r7, 2) + ' mm (the radius is drawn on a compressed scale)', 12, 18, 11.5, TXT, 'left');
+    U.txt(g, 'Q = ' + (q.Q >= 1e-3 ? f(q.Q * 1000, 3) + ' L/s' : f(q.Q * 1e6, 3) + ' mL/s') + '    Re = ' + f(q.Re, q.Re < 100 ? 2 : 0), 12, 36, 12, q.lam ? '#5fd3a8' : '#ff7a7a', 'left', 600);
+    var gx = 620, gw = 270, rm = 2 * s.r7, qfac = q.Q * 16 >= 1e-3 ? 1e3 : q.Q * 16 >= 1e-6 ? 1e6 : 1e9, qun = qfac === 1e3 ? 'L/s' : qfac === 1e6 ? 'mL/s' : 'µL/s', qfm = function (v) { return f(v, v < 10 ? 2 : v < 100 ? 1 : 0); };
+    var Qf = function (r) { return Math.PI * Math.pow(r * 1e-3, 4) * q.dP / (8 * q.eta * s.L7); }, Qm = Qf(rm);
+    U.frame(g, gx, 60, gw, 130, 0, Qm * qfac, 'radius of the pipe, mm', 'flow Q, ' + qun, 0, rm, 3, 4, qfm);
+    g.strokeStyle = '#5fd3a8'; g.lineWidth = 2.6; g.beginPath(); for (i = 0; i <= 80; i++) { var r = rm * i / 80, X3 = gx + r / rm * gw, Y3 = 60 + 130 - Qf(r) / Qm * 130; if (i === 0) g.moveTo(X3, Y3); else g.lineTo(X3, Y3); } g.stroke();
+    g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(gx + gw / 2, 60 + 130 - q.Q / Qm * 130, 5.5, 0, TAU); g.fill(); U.txt(g, 'doubling r gives 16 times the flow', gx + 6, 60 + 14, 10.5, TXT, 'left');
+    var dm = Math.min(Math.max(s.dP7 * 1.6, Math.min(q.dPc / 1000 * 1.3, s.dP7 * 30)), 1500), Qd = function (d) { return Math.PI * Math.pow(q.r, 4) * d * 1000 / (8 * q.eta * s.L7); }, Qdm = Qd(dm);
+    U.frame(g, gx, 250, gw, 120, 0, Qdm * qfac, 'pressure difference ΔP, kPa', 'flow Q, ' + qun, 0, dm, 3, 4, qfm);
+    var dc = q.dPc / 1000; g.strokeStyle = '#5fd3a8'; g.lineWidth = 2.6; g.beginPath(); g.moveTo(gx, 250 + 120); g.lineTo(gx + Math.min(dc, dm) / dm * gw, 250 + 120 - Qd(Math.min(dc, dm)) / Qdm * 120); g.stroke();
+    if (dc < dm) { g.setLineDash([4, 4]); g.strokeStyle = 'rgba(255,122,122,0.9)'; g.beginPath(); g.moveTo(gx + dc / dm * gw, 250 + 120 - Qd(dc) / Qdm * 120); g.lineTo(gx + gw, 250 + 120 - Qdm / Qdm * 120); g.stroke(); g.setLineDash([]); U.txt(g, 'Re > 2000: formula fails', gx + dc / dm * gw + 6, 250 + 14, 10.5, '#ff7a7a', 'left'); }
+    g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(gx + s.dP7 / dm * gw, 250 + 120 - Qd(s.dP7) / Qdm * 120, 5.5, 0, TAU); g.fill();
+  }
+  function info7() {
+    var q = M.poi(s.fl7, s.r7, s.L7, s.dP7);
+    U.three('k7big', [
+      ['Flow rate', q.Q >= 1e-3 ? f(q.Q * 1000, 3) + ' L/s' : f(q.Q * 1e6, 4) + ' mL/s', 'Q = π r⁴ ΔP ÷ (8 η L): it goes as the fourth power of the radius'],
+      ['Mean speed', f(q.vm, q.vm < 1 ? 4 : 2) + ' m/s', 'v = Q ÷ π r² = r² ΔP ÷ (8 η L); the speed at the axis is twice this'],
+      ['Reynolds number', f(q.Re, q.Re < 100 ? 2 : 0), q.lam ? 'Re = ρ v d ÷ η is below about 2000: the flow is smooth (laminar)' : 'Re is above about 2000: the flow is turbulent and the formula fails']
+    ]);
+    U.kv('kv7', [['Liquid', FL[s.fl7].n + ': ρ = ' + f(q.rho, 0) + ' kg/m³, η = ' + f(q.eta, q.eta < 0.01 ? 4 : 3) + ' Pa s'], ['Resistance to flow, 8 η L ÷ π r⁴', q.res.toExponential(3) + ' Pa s/m³'], ['Greatest ΔP for smooth flow', fmtP(q.dPc)], ['Speed at the axis', f(q.vmax, q.vmax < 1 ? 4 : 2) + ' m/s']]);
+  }
+  U.panels.push(function (light) {
+    if (!cv7) {
+      cv7 = U.cvs('cv7', 920, 410); var h = $('k7sl'), keys = ['water', 'oil', 'gly', 'hg'];
+      U.seg($('k7fl'), fi(keys), s.fl7, function (k) { s.fl7 = k; U.draw(); });
+      U.slider(h, { id: 'r7', k: 'r7', lab: 'Radius r of the pipe', min: 0.1, max: 20, log: true, fmt: function (v) { return f(v, v < 1 ? 2 : 1) + ' mm'; } });
+      U.slider(h, { id: 'L7', k: 'L7', lab: 'Length L of the pipe', min: 0.1, max: 5, step: 0.05, fmt: function (v) { return f(v, 2) + ' m'; } });
+      U.slider(h, { id: 'dP7', k: 'dP7', lab: 'Pressure difference ΔP across the pipe', min: 0.01, max: 500, log: true, fmt: function (v) { return f(v, v < 1 ? 3 : v < 10 ? 2 : 1) + ' kPa'; } });
+    }
+    U.segSet($('k7fl'), fi(['water', 'oil', 'gly', 'hg']), s.fl7); draw7(); if (!light) info7();
+  });
+
+  /* ---------- panel 8: surface tension ---------- */
+  var cv8;
+  function draw8() {
+    var g = cv8.g, W = cv8.w, H = cv8.h, q = M.cap(s.fl8, s.r8, s.th8, s.rb8), ps = 700, yw = 270, bx0 = 50, bx1 = 330, tx = 190, tw = 7, i;
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    g.fillStyle = 'rgba(95,176,255,0.25)'; g.fillRect(bx0, yw, bx1 - bx0, 380 - yw); g.strokeStyle = '#9fb3bd'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(bx0, 160); g.lineTo(bx0, 380); g.lineTo(bx1, 380); g.lineTo(bx1, 160); g.stroke();
+    var hp = Math.max(-80, Math.min(q.h * ps, 230)), yl = yw - hp, ytop = 60, ybot = 340;
+    g.fillStyle = 'rgba(95,176,255,0.25)'; g.fillRect(tx - tw, Math.max(yl, ytop), 2 * tw, ybot - Math.max(yl, ytop));
+    g.strokeStyle = '#dfe9ee'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(tx - tw - 2, ytop); g.lineTo(tx - tw - 2, ybot); g.moveTo(tx + tw + 2, ytop); g.lineTo(tx + tw + 2, ybot); g.stroke();
+    var c = Math.cos(s.th8 * RAD), sag = 7 * c; g.strokeStyle = '#ffd23f'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(tx - tw, yl); g.quadraticCurveTo(tx, yl + sag * 2, tx + tw, yl); g.stroke();
+    g.setLineDash([4, 4]); g.strokeStyle = 'rgba(255,210,63,0.8)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(bx0 - 6, yw); g.lineTo(tx + 90, yw); g.stroke(); g.setLineDash([]);
+    if (Math.abs(hp) > 3) { U.arrow(g, tx + 60, yw, tx + 60, yl, '#5fd3a8', 2); U.arrow(g, tx + 60, yl, tx + 60, yw, '#5fd3a8', 2); }
+    U.txt(g, (q.h >= 0 ? 'rise ' : 'depression ') + f(Math.abs(q.h) * 1000, Math.abs(q.h) < 0.01 ? 2 : 1) + ' mm', tx + 70, (yw + yl) / 2, 11.5, '#5fd3a8', 'left', 600);
+    U.txt(g, q.h > 0.3 ? 'taller than the drawing: the column is cut off' : '', tx + 70, 56, 10.5, '#ff7a7a', 'left');
+    U.txt(g, FL[s.fl8].n + ': T = ' + f(q.T, 4) + ' N/m, contact angle ' + f(s.th8, 0) + '°', 12, 18, 11.5, '#ffd23f', 'left', 600);
+    U.txt(g, 'The drawing is not to scale across the tube (the tube is much narrower in fact).', 12, 36, 10.5, TXT, 'left');
+    var gx = 520, gw = 370, gy = 70, gh = 170, xr = 20, hr = q.hr, ya = hr * xr * 1e6, lo = Math.min(0, ya) * 1.05, hi = Math.max(0, ya) * 1.05 || 1;
+    U.frame(g, gx, gy, gw, gh, lo, hi, 'reciprocal of the tube radius, 1 ÷ r, in mm⁻¹', 'height of rise h, mm', 0, xr, 4, 5, function (v) { return f(v, Math.abs(hi - lo) < 30 ? 1 : 0); });
+    g.strokeStyle = '#5fd3a8'; g.lineWidth = 2.6; g.beginPath(); g.moveTo(gx, gy + gh - (0 - lo) / (hi - lo) * gh); g.lineTo(gx + gw, gy + gh - (ya - lo) / (hi - lo) * gh); g.stroke();
+    var xi = Math.min(1 / s.r8, xr); g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(gx + xi / xr * gw, gy + gh - (hr * xi * 1e6 - lo) / (hi - lo) * gh, 5.5, 0, TAU); g.fill(); U.txt(g, 'a straight line: h × r = 2T cos θ ÷ ρ g', gx + 6, gy + 12, 10.5, TXT, 'left');
+    U.txt(g, 'Excess pressure in a drop or bubble, r_b = ' + f(s.rb8, 1) + ' mm', gx, 290, 11.5, '#dfe9ee', 'left', 600);
+    [['liquid drop, 2T ÷ r_b', q.drop, '#5fb0ff'], ['bubble with two surfaces, 4T ÷ r_b', q.bubble, '#ff9f43']].forEach(function (r, j) { var mx = Math.max(q.bubble, 1), w = r[1] / mx * 120, y = 308 + j * 30; g.fillStyle = r[2]; g.fillRect(gx + 190, y, w, 18); U.txt(g, r[0], gx + 184, y + 9, 10.5, TXT, 'right'); U.txt(g, f(r[1], 1) + ' Pa', gx + 194 + w, y + 9, 10.5, '#dfe9ee', 'left', 600); });
+  }
+  function info8() {
+    var q = M.cap(s.fl8, s.r8, s.th8, s.rb8);
+    U.three('k8big', [
+      ['Height of the rise', f(q.h * 1000, Math.abs(q.h) < 0.01 ? 3 : 1) + ' mm', 'h = 2 T cos θ ÷ (ρ g r); negative means the liquid is pushed down (mercury)'],
+      ['Pressure across the meniscus', f(q.dP, 1) + ' Pa', 'ΔP = 2 T cos θ ÷ r, which the column ρ g h balances'],
+      ['Excess pressure in a drop', f(q.drop, 1) + ' Pa', 'ΔP = 2T ÷ r_b; for a bubble with an inside and an outside surface, 4T ÷ r_b = ' + f(q.bubble, 1) + ' Pa']
+    ]);
+    U.kv('kv8', [['Surface tension of ' + FL[s.fl8].n.toLowerCase(), f(q.T, 4) + ' N/m'], ['Density', f(q.rho, 0) + ' kg/m³'], ['Product h × r', f(q.hr * 1e6, 2) + ' mm² (it is the same for all tubes of that material)'], ['Wets the tube?', s.th8 < 90 ? 'yes: the angle is below 90°, the liquid climbs' : s.th8 > 90 ? 'no: the angle is above 90°, the liquid is pushed down' : 'at 90° there is no rise at all']]);
+  }
+  U.panels.push(function (light) {
+    if (!cv8) {
+      cv8 = U.cvs('cv8', 920, 410); var h = $('k8sl'), keys = ['water', 'hg', 'eth', 'gly', 'oil'];
+      U.seg($('k8fl'), fi(keys), s.fl8, function (k) { s.fl8 = k; s.th8 = FL[k].th; U.draw(); });
+      U.slider(h, { id: 'r8', k: 'r8', lab: 'Inside radius r of the tube', min: 0.05, max: 3, log: true, fmt: function (v) { return f(v, v < 1 ? 3 : 2) + ' mm'; } });
+      U.slider(h, { id: 'th8', k: 'th8', lab: 'Angle of contact θ', min: 0, max: 150, step: 1, fmt: function (v) { return f(v, 0) + '°'; } });
+      U.slider(h, { id: 'rb8', k: 'rb8', lab: 'Radius r_b of a drop or a bubble', min: 0.5, max: 50, log: true, fmt: function (v) { return f(v, 1) + ' mm'; } });
+    }
+    U.segSet($('k8fl'), fi(['water', 'hg', 'eth', 'gly', 'oil']), s.fl8); draw8(); if (!light) info8();
+  });
+})();
+
+/* ui4.js: start-up and the handle used by the problems */
+(function () {
+  'use strict';
+  var U = window.FMU, s = U.s, M = U.M;
+  U.draw = function (light) {
+    s.z5 = Math.min(s.z5, Math.max(0.04, s.H5 - 0.02));
+    var e5 = M.torrEnd(); if (s.t5 > e5) s.t5 = e5;
+    var e6 = M.stokesEnd(); if (s.t6 > e6) s.t6 = e6;
+    U.sliders.forEach(function (r) { r.sync(); }); U.panels.forEach(function (fn) { fn(light); }); U.sliders.forEach(function (r) { r.sync(); });
+  };
+  U.draw();
+  window.FM = {
+    set: function (o) { Object.keys(o).forEach(function (k) { s[k] = o[k]; }); U.draw(); },
+    snap: function () { return JSON.parse(JSON.stringify(s)); },
+    U: U, M: M
+  };
+})();
+
+
+</script>
+
+<script>
+(function () {
+  'use strict';
+  var FM = window.FM, U = FM.U, M = U.M, FL = U.fl, MINUS = '−', G = 9.80, RAD = Math.PI / 180, TAU = 2 * Math.PI;
+  function f(x, d) { return (Math.abs(x) < 5e-13 ? 0 : x).toFixed(d).replace('-', MINUS); }
+  var BASE = FM.snap();
+  function go(o) { FM.set(Object.assign({}, BASE, o || {})); }
+  var stk = M.stokes('gly', 'steel', 2), stk3 = M.stokes('gly', 'steel', 3), poi = M.poi('water', 1, 1, 0.05), poi2 = M.poi('water', 2, 1, 0.05), brn = M.bern(1.5, 40, 10, 0, 40), brz = M.bern(1.5, 40, 40, 2, 40);
+  var cap = M.cap('water', 0.5, 0, 5), caph = M.cap('hg', 1, 140, 5), capr = 2 * 0.0728 / (1000 * G * 0.03);
+  var P = [
+    /* ---------- Theory: choose ---------- */
+    { id: 'm1', group: 'Theory', kind: 'mcq', q: "The pressure in a liquid at rest, at a depth h below the surface, depends on:", options: ["The depth, the density of the liquid and g, but not the shape of the vessel", "The depth and the width of the vessel", "The total weight of the liquid in the vessel", "The area of the surface of the liquid"], answer: 0,
+      explain: "P = P₀ + ρ g h. In panel 1 the four vessels are very different in shape and width, but the pressure at the bottom is the same as long as the depth is the same." },
+    { id: 'm2', group: 'Theory', kind: 'mcq', q: "One pascal is the same as:", options: ["1 N/m²", "1 N m", "1 kg/m³", "1 J/s"], answer: 0,
+      explain: "Pressure is force per area. (N m is the joule, kg/m³ is a density, and J/s is the watt.)" },
+    { id: 'm3', group: 'Theory', kind: 'mcq', q: "At a depth in a lake the gauge pressure is:", options: ["The absolute pressure minus the atmospheric pressure", "The absolute pressure plus the atmospheric pressure", "Always zero at the surface and at the bottom", "The pressure of the water on the bottom only"], answer: 0,
+      explain: "Gauge pressure = absolute pressure − P_atm = ρ g h in an open lake. Tyre gauges also read this difference." },
+    { id: 'm4', group: 'Theory', kind: 'mcq', q: "The wall of a dam is made thicker at the bottom because:", options: ["The pressure of the water increases with depth", "The water is heavier at the bottom", "The water is colder at the bottom", "The pressure is the same at all depths but the force is not"], answer: 0,
+      explain: "P = ρ g h grows linearly with depth, so the push on each square metre of the wall is greatest near the base." },
+    { id: 'm5', group: 'Theory', kind: 'mcq', q: "Pascal’s law says that a pressure applied to a confined liquid at rest:", options: ["Is transmitted undiminished to every part of the liquid and to the walls", "Acts only in the direction of the force", "Is reduced in proportion to the distance", "Acts only on the piston that is pushed"], answer: 0,
+      explain: "That is the statement of the law, and it is what makes a hydraulic lift work: the same pressure acts on both pistons." },
+    { id: 'm6', group: 'Theory', kind: 'mcq', q: "A hydraulic lift gives a large force on the load. What does it <b>not</b> give?", options: ["More work than the work put in", "A larger force than the push", "A load that moves less than the small piston", "The same pressure at both pistons"], answer: 0,
+      explain: "The work out equals the work in (F_out d_out = F d for the ideal lift): the larger force is paid for by a smaller distance." },
+    { id: 'm7', group: 'Theory', kind: 'mcq', q: "The buoyant force on a body in a liquid is equal to:", options: ["The weight of the liquid that the body displaces", "The weight of the body", "The weight of the whole liquid in the container", "The pressure of the liquid at the body’s centre"], answer: 0,
+      explain: "This is Archimedes’ principle. For a floating body it is also equal to the weight of the body, but it equals the displaced weight in every case." },
+    { id: 'm8', group: 'Theory', kind: 'mcq', q: "A steel ship floats although steel is much denser than water because:", options: ["The ship’s average density, with the air inside the hull, is less than that of water", "Steel becomes lighter in water", "The ship’s keel is made of a lighter metal", "Water pushes harder on steel"], answer: 0,
+      explain: "The hull displaces a large volume of water, whose weight is equal to the ship’s weight. The average density of the ship (steel plus air) is below the water’s." },
+    { id: 'm9', group: 'Theory', kind: 'mcq', q: "A piece of ice floats in a glass of water, filled to the brim. When the ice melts completely, the water:", options: ["Stays at the same level, without spilling", "Overflows", "Falls below the brim", "Falls, because ice is less dense than water"], answer: 0,
+      explain: "The floating ice displaces its own weight of water, which is exactly the volume the meltwater fills. (Floating ice in <i>fresh</i> water; for ice in salt water the level would rise slightly.)" },
+    { id: 'm10', group: 'Theory', kind: 'mcq', q: "The same block floats in fresh water and in sea water. Compared with fresh water, in sea water it is:", options: ["Less submerged, since the sea water is denser", "More submerged", "Equally submerged", "Fully submerged"], answer: 0,
+      explain: "Submerged fraction = ρ_block ÷ ρ_liquid; a larger ρ_liquid gives a smaller fraction. Panel 3 shows the fraction fall as you choose sea water." },
+    { id: 'm11', group: 'Theory', kind: 'mcq', q: "Water flows steadily through a pipe that narrows. In the narrow part the speed is:", options: ["Greater, because A v is constant", "Smaller, because the pipe is narrower", "The same, because the liquid cannot be compressed", "Zero at the centre"], answer: 0,
+      explain: "The equation of continuity: the same volume per second must pass each section, so A₁ v₁ = A₂ v₂, and a smaller A means a larger v." },
+    { id: 'm12', group: 'Theory', kind: 'mcq', q: "According to Bernoulli’s equation, in a horizontal pipe the pressure is lowest where:", options: ["The speed is highest", "The speed is lowest", "The pipe is widest", "The liquid is hottest"], answer: 0,
+      explain: "P + ½ ρ v² is constant at one height. The narrow part has the highest speed and so the lowest pressure; the columns in panel 4 show it." },
+    { id: 'm13', group: 'Theory', kind: 'mcq', q: "Bernoulli’s equation holds for:", options: ["A steady, non-viscous, incompressible flow along a streamline", "Any flow of any fluid", "Only a fluid at rest", "Only turbulent flow"], answer: 0,
+      explain: "It is the energy law for those conditions. Viscosity takes energy away, turbulence is not steady, and for a gas moving near the speed of sound compressibility matters." },
+    { id: 'm14', group: 'Theory', kind: 'mcq', q: "The speed with which liquid leaves a small hole at depth h in the side of an open tank is √(2 g h). It does <b>not</b> depend on:", options: ["The density of the liquid", "The depth h", "g", "Whether the hole is small compared with the tank"], answer: 0,
+      explain: "The density cancels in ½ ρ v² = ρ g h. A tank of oil and a tank of mercury give the same speed at the same depth (though not the same force on the hole)." },
+    { id: 'm15', group: 'Theory', kind: 'mcq', q: "A tank of water stands on the ground. Where should a small hole be made in its side to get the jet to land farthest away?", options: ["Half-way down the water", "At the very bottom", "At the top of the water", "Just above the bottom"], answer: 0,
+      explain: "R = 2 √(h y), with h the depth below the surface and y the height above the ground; for a tank on the ground h + y = H, so R is greatest at h = y = H ÷ 2. Panel 5 shows this." },
+    { id: 'm16', group: 'Theory', kind: 'mcq', q: "The viscous drag on a small sphere moving slowly through a liquid is proportional to:", options: ["The radius, the speed and the viscosity", "The square of the speed", "The cube of the radius", "The density of the sphere"], answer: 0,
+      explain: "Stokes’ law: F = 6 π η r v. (At high speed, when the flow becomes turbulent, the drag follows v² instead.)" },
+    { id: 'm17', group: 'Theory', kind: 'mcq', q: "Two balls of the same material, one of radius r and one of radius 2r, fall in a tall tank of glycerine. Their terminal speeds are in the ratio:", options: ["1 : 4", "1 : 2", "1 : 8", "1 : 1"], answer: 0,
+      explain: "v_t is proportional to r², so doubling the radius gives four times the terminal speed (if Stokes’ law still applies)." },
+    { id: 'm18', group: 'Theory', kind: 'mcq', q: "A viscous liquid flows steadily through a narrow pipe. If the radius is doubled and everything else is unchanged, the flow rate:", options: ["Becomes 16 times larger", "Doubles", "Becomes 4 times larger", "Becomes 8 times larger"], answer: 0,
+      explain: "Poiseuille’s law: Q is proportional to r⁴, and 2⁴ = 16. This is why a slight narrowing of a blood vessel has a large effect." },
+    { id: 'm19', group: 'Theory', kind: 'mcq', q: "The Reynolds number of a flow measures:", options: ["The ratio of inertial effects to viscous effects", "The temperature of the fluid", "The ratio of pressure to density", "The compressibility of the fluid"], answer: 0,
+      explain: "Re = ρ v d ÷ η. A small Re means viscosity dominates and the flow is smooth; in a pipe, above roughly 2000 it becomes turbulent." },
+    { id: 'm20', group: 'Theory', kind: 'mcq', q: "The SI unit of surface tension is:", options: ["N/m", "N m", "N/m²", "J"], answer: 0,
+      explain: "T = F ÷ l, force per unit length; equivalently J/m², the energy per unit area." },
+    { id: 'm21', group: 'Theory', kind: 'mcq', q: "Water rises in a glass capillary tube. If a tube of half the radius is used, the water rises:", options: ["Twice as high", "Half as high", "Four times as high", "To the same height"], answer: 0,
+      explain: "h = 2 T cos θ ÷ (ρ g r) is proportional to 1 ÷ r. The straight line in panel 8’s graph shows it." },
+    { id: 'm22', group: 'Theory', kind: 'mcq', q: "In a capillary glass tube, mercury is:", options: ["Depressed below the level outside, because its contact angle is more than 90°", "Raised, like water", "At the same level, because it is dense", "Raised only in a very narrow tube"], answer: 0,
+      explain: "Mercury does not wet glass (θ about 140°), so cos θ is negative and the formula gives a negative h: a depression." },
+    /* ---------- Theory: numbers ---------- */
+    { id: 'n1', group: 'Theory', kind: 'num', unit: 'kPa', answer: 1000 * G * 10 / 1000, rel: 0.01, abs: 0,
+      q: "What is the gauge pressure at a depth of 10 m in fresh water? (ρ = 1000 kg/m³, g = 9.80 m/s²)", hint: "P = ρ g h.", explain: "1000 × 9.80 × 10 = 98 000 Pa = <b>98 kPa</b>." },
+    { id: 'n2', group: 'Theory', kind: 'num', unit: 'kPa', answer: (101300 + 1025 * G * 30) / 1000, rel: 0.01, abs: 0,
+      q: "A diver is 30 m below the surface of the sea (ρ = 1025 kg/m³). The atmospheric pressure is 101.3 kPa. What is the absolute pressure?", hint: "P = P₀ + ρ g h.", explain: "1025 × 9.80 × 30 = 301.4 kPa, plus 101.3 kPa: <b>" + f((101300 + 1025 * G * 30) / 1000, 1) + " kPa</b>, about 4 atm." },
+    { id: 'n3', group: 'Theory', kind: 'num', unit: 'm', answer: 101325 / (1000 * G), rel: 0.01, abs: 0,
+      q: "At what depth in fresh water is the gauge pressure equal to one atmosphere (101.3 kPa)?", hint: "h = P ÷ (ρ g).", explain: "101 325 ÷ 9800 = <b>" + f(101325 / (1000 * G), 2) + " m</b>: every 10 m of water adds about one atmosphere." },
+    { id: 'n4', group: 'Theory', kind: 'num', unit: 'kN', answer: 1025 * G * 200 * 0.5 / 1000, rel: 0.01, abs: 0,
+      q: "A submarine’s hatch has an area of 0.50 m², at a depth of 200 m in sea water (ρ = 1025 kg/m³). What force, due to the water, acts on it? (Treat the pressure as that at 200 m.)", hint: "F = ρ g h A.", explain: "1025 × 9.80 × 200 × 0.50 = 1.0045 × 10⁶ N = <b>" + f(1025 * G * 200 * 0.5 / 1000, 0) + " kN</b>." },
+    { id: 'n5', group: 'Theory', kind: 'num', unit: 'm', answer: 101300 / (13600 * G), rel: 0.01, abs: 0,
+      q: "What height of mercury (ρ = 13 600 kg/m³) does an atmospheric pressure of 101.3 kPa support in a barometer?", hint: "h = P ÷ (ρ g).", explain: "101 300 ÷ (13 600 × 9.80) = <b>" + f(101300 / (13600 * G), 3) + " m</b>, that is 760 mm." },
+    { id: 'n6', group: 'Theory', kind: 'num', unit: 'N', answer: 150 * 600 / 12, rel: 0.01, abs: 0,
+      q: "In a hydraulic press the small piston has an area of 12 cm² and the large one 600 cm². A force of 150 N is applied to the small piston. What force acts on the large one?", hint: "F_out = F A ÷ a.", explain: "150 × 600 ÷ 12 = <b>7500 N</b>." },
+    { id: 'n7', group: 'Theory', kind: 'num', unit: 'mm', answer: 0.30 * 12 / 600 * 1000, rel: 0.01, abs: 0,
+      q: "In the same press the small piston is pushed down 0.30 m. How far does the large piston rise?", hint: "The volumes must match: a d = A d_out.", explain: "0.30 × 12 ÷ 600 = 0.006 m = <b>6 mm</b>." },
+    { id: 'n8', group: 'Theory', kind: 'num', unit: 'N', answer: 1200 * G * 5 / 500, rel: 0.01, abs: 0,
+      q: "A garage jack has pistons of areas 5.0 cm² and 500 cm². What force on the small piston lifts a car of mass 1200 kg that rests on the large one?", hint: "F = W a ÷ A.", explain: "W = 1200 × 9.80 = 11 760 N; F = 11 760 × 5 ÷ 500 = <b>" + f(1200 * G * 5 / 500, 1) + " N</b>." },
+    { id: 'n9', group: 'Theory', kind: 'num', unit: 'kPa', answer: 200 / 8e-4 / 1000, rel: 0.01, abs: 0,
+      q: "A force of 200 N is applied to a piston of area 8.0 cm² in a closed liquid. By how much does the pressure of the liquid rise?", hint: "p = F ÷ a, with a in m².", explain: "8.0 cm² = 8.0 × 10⁻⁴ m². p = 200 ÷ 8.0 × 10⁻⁴ = 250 000 Pa = <b>250 kPa</b>." },
+    { id: 'n10', group: 'Theory', kind: 'num', unit: 'N', answer: 1000 * 0.002 * G, rel: 0.01, abs: 0,
+      q: "A completely submerged body has a volume of 2.0 litres. What is the buoyant force on it in fresh water?", hint: "B = ρ V g, with V in m³ (1 litre = 10⁻³ m³).", explain: "1000 × 0.0020 × 9.80 = <b>19.6 N</b>." },
+    { id: 'n11', group: 'Theory', kind: 'num', unit: '%', answer: 60, rel: 0.01, abs: 0,
+      q: "A block of wood of density 600 kg/m³ floats in fresh water. What percentage of its volume is below the surface?", hint: "The fraction is ρ_block ÷ ρ_liquid.", explain: "600 ÷ 1000 = 0.60, that is <b>60 %</b>." },
+    { id: 'n12', group: 'Theory', kind: 'num', unit: 'N', answer: (7800 - 1000) * (5 / 7800) * G, rel: 0.01, abs: 0,
+      q: "A lump of iron of mass 5.0 kg and density 7800 kg/m³ hangs from a spring balance and is lowered fully into water. What does the balance read?", hint: "Apparent weight = W − B.", explain: "V = 5 ÷ 7800 = 6.41 × 10⁻⁴ m³; B = 1000 × V × 9.80 = 6.28 N; W = 49.0 N. The reading is <b>" + f((7800 - 1000) * (5 / 7800) * G, 2) + " N</b>." },
+    { id: 'n13', group: 'Theory', kind: 'num', unit: '%', answer: 100 * (1 - 917 / 1025), rel: 0.02, abs: 0,
+      q: "Ice of density 917 kg/m³ floats in sea water of density 1025 kg/m³. What percentage of an iceberg is above the surface?", hint: "The part below is ρ_ice ÷ ρ_sea.", explain: "Below the surface: 917 ÷ 1025 = 0.895. Above: 1 − 0.895 = 0.105, that is <b>" + f(100 * (1 - 917 / 1025), 1) + " %</b>." },
+    { id: 'n14', group: 'Theory', kind: 'num', unit: 'kg', answer: (1000 - 600) * 0.02, rel: 0.01, abs: 0,
+      q: "A floating block has a volume of 20 litres and a density of 600 kg/m³ in fresh water. What mass placed on it would just sink it, with its top at the surface?", hint: "The extra load must make the weight equal to the buoyancy of the whole block.", explain: "Fully submerged: B = 1000 × 0.020 × g = 196 N. W of the block = 600 × 0.020 × g = 117.6 N. The extra weight is 78.4 N, that is <b>8.0 kg</b>." },
+    { id: 'n15', group: 'Theory', kind: 'num', unit: 'm/s', answer: 1.5 * 40 / 10, rel: 0.01, abs: 0,
+      q: "Water flows at 1.5 m/s in a pipe of cross-section 40 cm² which narrows to 10 cm². What is its speed in the narrow part?", hint: "A₁ v₁ = A₂ v₂.", explain: "v₂ = 1.5 × 40 ÷ 10 = <b>6.0 m/s</b>." },
+    { id: 'n16', group: 'Theory', kind: 'num', unit: 'L/s', answer: 1.5 * 40e-4 * 1000, rel: 0.01, abs: 0,
+      q: "What volume of water per second passes along the pipe of the last problem?", hint: "Q = A v, with A in m².", explain: "40 cm² = 4.0 × 10⁻³ m²; Q = 4.0 × 10⁻³ × 1.5 = 6.0 × 10⁻³ m³/s = <b>6.0 L/s</b>." },
+    { id: 'n17', group: 'Theory', kind: 'num', unit: 'kPa', answer: brn.P2 / 1000, rel: 0.01, abs: 0,
+      q: "In the pipe of the last two problems (horizontal) the gauge pressure in the wide part is 40 kPa. What is it in the narrow part? (ρ = 1000 kg/m³)", hint: "P₂ = P₁ + ½ ρ (v₁² − v₂²).", explain: "P₂ = 40 000 + ½ × 1000 × (2.25 − 36) = 40 000 − 16 875 = 23 125 Pa = <b>" + f(brn.P2 / 1000, 2) + " kPa</b>." },
+    { id: 'n18', group: 'Theory', kind: 'num', unit: 'kPa', answer: brz.P2 / 1000, rel: 0.01, abs: 0,
+      q: "Water flows at a steady speed through a uniform pipe that rises by 2.0 m. The gauge pressure at the lower end is 40 kPa. What is it at the upper end?", hint: "The speed does not change, so only ρ g z matters.", explain: "P₂ = 40 000 − 1000 × 9.80 × 2.0 = 40 000 − 19 600 = <b>" + f(brz.P2 / 1000, 1) + " kPa</b>." },
+    { id: 'n19', group: 'Theory', kind: 'num', unit: 'm/s', answer: Math.sqrt(2 * G * 1.8), rel: 0.01, abs: 0,
+      q: "A small hole is made in the side of an open tank, 1.8 m below the surface of the water. With what speed does the water leave? (g = 9.80 m/s²)", hint: "v = √(2 g h).", explain: "√(2 × 9.80 × 1.8) = √35.28 = <b>" + f(Math.sqrt(2 * G * 1.8), 2) + " m/s</b>." },
+    { id: 'n20', group: 'Theory', kind: 'num', unit: 'm', answer: 2 * Math.sqrt(0.8 * 1.2), rel: 0.01, abs: 0,
+      q: "A hole is 0.80 m below the surface of the water in a tank and 1.2 m above the ground. How far from the tank does the jet land, measured along the ground?", hint: "R = v × t with v = √(2 g h) and t = √(2 y ÷ g); R = 2 √(h y).", explain: "R = 2 × √(0.80 × 1.2) = 2 × 0.980 = <b>" + f(2 * Math.sqrt(0.96), 3) + " m</b>." },
+    { id: 'n21', group: 'Theory', kind: 'num', unit: 'm', answer: 2.0, rel: 0.01, abs: 0,
+      q: "A tank on the ground is filled to a depth of 2.0 m. What is the greatest range that a jet from a hole in its side can have?", hint: "R is greatest for the hole half-way down, where h = y = H ÷ 2.", explain: "R = 2 √((H ÷ 2)(H ÷ 2)) = H = <b>2.0 m</b>." },
+    { id: 'n22', group: 'Theory', kind: 'num', unit: 's', answer: 100 * Math.sqrt(2 * 1.0 / G), rel: 0.01, abs: 0,
+      q: "A tank has an area 100 times that of the hole in its side, and the water is 1.0 m above the hole. How long does it take for the water to fall to the level of the hole?", hint: "t = (A ÷ a) √(2 h₀ ÷ g).", explain: "t = 100 × √(2 × 1.0 ÷ 9.80) = 100 × 0.4518 = <b>" + f(100 * Math.sqrt(2 / G), 1) + " s</b>." },
+    { id: 'n23', group: 'Theory', kind: 'num', unit: 'mm/s', answer: stk.vt * 1000, rel: 0.01, abs: 0,
+      q: "A steel ball of radius 2.0 mm (density 7800 kg/m³) falls through glycerine (density 1260 kg/m³, viscosity 1.4 Pa s). What is its terminal speed?", hint: "v_t = 2 r² (ρ − ρ_f) g ÷ (9 η).", explain: "v_t = 2 × (2.0 × 10⁻³)² × (7800 − 1260) × 9.80 ÷ (9 × 1.4) = 0.0407 m/s = <b>" + f(stk.vt * 1000, 1) + " mm/s</b>." },
+    { id: 'n24', group: 'Theory', kind: 'num', unit: '', answer: stk.Re, rel: 0.02, abs: 0,
+      q: "What is the Reynolds number of the flow round the ball of the last problem at its terminal speed? Is Stokes’ law justified?", hint: "Re = ρ_f v (2 r) ÷ η.", explain: "Re = 1260 × 0.0407 × 0.0040 ÷ 1.4 = <b>" + f(stk.Re, 3) + "</b>, well below 1, so Stokes’ law is justified." },
+    { id: 'n25', group: 'Theory', kind: 'num', unit: 'mN', answer: 6 * Math.PI * 1.4 * 1e-3 * 0.02 * 1000, rel: 0.01, abs: 0,
+      q: "What is the viscous drag on a ball of radius 1.0 mm moving at 0.020 m/s through glycerine (η = 1.4 Pa s)?", hint: "F = 6 π η r v.", explain: "6π × 1.4 × 1.0 × 10⁻³ × 0.020 = 5.28 × 10⁻⁴ N = <b>0.528 mN</b>." },
+    { id: 'n26', group: 'Theory', kind: 'num', unit: 'ms', answer: stk.tau * 1000, rel: 0.01, abs: 0,
+      q: "For the steel ball of problem 23, what is the time constant τ = 2 r² ρ ÷ (9 η), the time in which its speed reaches 63 % of the terminal speed?", hint: "Use ρ for the ball, 7800 kg/m³.", explain: "τ = 2 × (2.0 × 10⁻³)² × 7800 ÷ (9 × 1.4) = <b>" + f(stk.tau * 1000, 2) + " ms</b>." },
+    { id: 'n27', group: 'Theory', kind: 'num', unit: 'mm/s', answer: stk3.vt * 1000, rel: 0.01, abs: 0,
+      q: "A steel ball of radius 3.0 mm falls through the same glycerine. What is its terminal speed? (Use the result of problem 23, with the radius changed.)", hint: "v_t is proportional to r².", explain: "(3.0 ÷ 2.0)² = 2.25 times " + f(stk.vt * 1000, 2) + " mm/s: <b>" + f(stk3.vt * 1000, 1) + " mm/s</b> (the Reynolds number is then " + f(stk3.Re, 2) + ", still under 1)." },
+    { id: 'n28', group: 'Theory', kind: 'num', unit: 'mL/s', answer: poi.Q * 1e6, rel: 0.01, abs: 0,
+      q: "Water (η = 1.0 × 10⁻³ Pa s) flows through a pipe 1.0 m long and 1.0 mm in radius, with a pressure difference of 50 Pa across it. What is the flow rate?", hint: "Q = π r⁴ ΔP ÷ (8 η L).", explain: "Q = π × (1.0 × 10⁻³)⁴ × 50 ÷ (8 × 1.0 × 10⁻³ × 1.0) = 1.96 × 10⁻⁸ m³/s = <b>" + f(poi.Q * 1e6, 4) + " mL/s</b>." },
+    { id: 'n29', group: 'Theory', kind: 'num', unit: '', answer: poi2.Q / poi.Q, rel: 0.01, abs: 0,
+      q: "The same pipe is replaced by one of radius 2.0 mm, other conditions unchanged. By what factor does the flow rate change?", hint: "Q is proportional to r⁴.", explain: "(2.0 ÷ 1.0)⁴ = <b>16</b>." },
+    { id: 'n30', group: 'Theory', kind: 'num', unit: '', answer: poi.Re, rel: 0.01, abs: 0,
+      q: "What is the Reynolds number of the flow of problem 28? (ρ = 1000 kg/m³; use the mean speed and the diameter.)", hint: "v = Q ÷ π r², then Re = ρ v d ÷ η.", explain: "v = 1.96 × 10⁻⁸ ÷ (π × 10⁻⁶) = 6.25 × 10⁻³ m/s; Re = 1000 × 6.25 × 10⁻³ × 2.0 × 10⁻³ ÷ 1.0 × 10⁻³ = <b>" + f(poi.Re, 2) + "</b>: smooth flow." },
+    { id: 'n31', group: 'Theory', kind: 'num', unit: 'kPa', answer: 8 * 1.4 * 1 * 2e-6 / (Math.PI * Math.pow(5e-3, 4)) / 1000, rel: 0.01, abs: 0,
+      q: "What pressure difference drives glycerine (η = 1.4 Pa s) at 2.0 mL/s through a tube 1.0 m long and 5.0 mm in radius?", hint: "ΔP = 8 η L Q ÷ (π r⁴).", explain: "ΔP = 8 × 1.4 × 1.0 × 2.0 × 10⁻⁶ ÷ (π × (5.0 × 10⁻³)⁴) = 11 410 Pa = <b>" + f(8 * 1.4 * 2e-6 / (Math.PI * Math.pow(5e-3, 4)) / 1000, 2) + " kPa</b>." },
+    { id: 'n32', group: 'Theory', kind: 'num', unit: 'mm', answer: cap.h * 1000, rel: 0.01, abs: 0,
+      q: "To what height does water (T = 0.0728 N/m, contact angle 0°) rise in a glass tube of inside radius 0.50 mm?", hint: "h = 2 T cos θ ÷ (ρ g r).", explain: "h = 2 × 0.0728 ÷ (1000 × 9.80 × 5.0 × 10⁻⁴) = 0.0297 m = <b>" + f(cap.h * 1000, 1) + " mm</b>." },
+    { id: 'n33', group: 'Theory', kind: 'num', unit: 'mm', answer: -caph.h * 1000, rel: 0.01, abs: 0,
+      q: "Mercury (T = 0.465 N/m, ρ = 13 600 kg/m³, contact angle 140°) is in a glass tube of inside radius 1.0 mm. By how much is the mercury inside depressed below the level outside?", hint: "h = 2 T cos θ ÷ (ρ g r): the result is negative.", explain: "cos 140° = −0.766, so h = 2 × 0.465 × (−0.766) ÷ (13 600 × 9.80 × 1.0 × 10⁻³) = −5.35 × 10⁻³ m: it is depressed by <b>" + f(-caph.h * 1000, 2) + " mm</b>." },
+    { id: 'n34', group: 'Theory', kind: 'num', unit: 'mm', answer: capr * 1000, rel: 0.01, abs: 0,
+      q: "What inside radius of glass tube makes water (T = 0.0728 N/m) rise 3.0 cm?", hint: "r = 2 T cos θ ÷ (ρ g h), with cos 0° = 1.", explain: "r = 2 × 0.0728 ÷ (1000 × 9.80 × 0.030) = 4.95 × 10⁻⁴ m = <b>" + f(capr * 1000, 3) + " mm</b>." },
+    { id: 'n35', group: 'Theory', kind: 'num', unit: 'Pa', answer: 4 * 0.025 / 5e-3, rel: 0.01, abs: 0,
+      q: "What is the pressure inside a soap bubble of radius 5.0 mm in excess of the air outside? (T of the soap solution = 0.025 N/m, two surfaces)", hint: "ΔP = 4 T ÷ R.", explain: "4 × 0.025 ÷ 5.0 × 10⁻³ = <b>20 Pa</b>." },
+    /* ---------- Practical: tasks ---------- */
+    { id: 'p1', group: 'Practical', kind: 'task', q: "In panel 1 choose <b>mercury</b> and a depth so that the pressure from the liquid (the gauge pressure) is <b>100 kPa</b>, within 2 kPa.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ fl1: 'water', h1: 5, P01: 101.3 }); },
+      hint: "h = P ÷ (ρ g) = 100 000 ÷ (13 600 × 9.80) = 0.75 m.",
+      check: function () { var q = FM.snap(); if (q.fl1 !== 'hg') return { ok: false, msg: 'Choose mercury.' }; var r = M.press(q.fl1, q.h1, q.P01, q.A1); if (Math.abs(r.pg - 100000) > 2000) return { ok: false, msg: 'The gauge pressure is ' + f(r.pg / 1000, 2) + ' kPa; it should be 100 ± 2.' }; return { ok: true, msg: 'Mercury at ' + f(q.h1, 2) + ' m gives ' + f(r.pg / 1000, 2) + ' kPa: only 75 cm, where water would need 10 m.' }; } },
+    { id: 'p2', group: 'Practical', kind: 'task', q: "In panel 1 use water with a surface pressure of 101.3 kPa. Choose the depth at which the <b>total</b> pressure is 150 kPa, within 2 kPa.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ fl1: 'water', h1: 2, P01: 101.3 }); },
+      hint: "ρ g h = 150 − 101.3 = 48.7 kPa, so h = 4.97 m.",
+      check: function () { var q = FM.snap(); if (q.fl1 !== 'water' || Math.abs(q.P01 - 101.3) > 1e-9) return { ok: false, msg: 'Keep water and 101.3 kPa on the surface.' }; var r = M.press(q.fl1, q.h1, q.P01, q.A1); if (Math.abs(r.pa - 150000) > 2000) return { ok: false, msg: 'The total pressure is ' + f(r.pa / 1000, 1) + ' kPa; it should be 150 ± 2.' }; return { ok: true, msg: 'At ' + f(q.h1, 2) + ' m the total pressure is ' + f(r.pa / 1000, 1) + ' kPa.' }; } },
+    { id: 'p3', group: 'Practical', kind: 'task', q: "In panel 2 the small piston has 10 cm² and a push of 100 N. Choose the area of the large piston so that the force on the load is <b>3000 N</b>, within 5 %.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ a2: 10, A2: 100, F2: 100, d2: 0.2, m2: 100 }); },
+      hint: "F_out = F × A ÷ a, so A = 3000 × 10 ÷ 100 = 300 cm².",
+      check: function () { var q = FM.snap(); if (q.a2 !== 10 || q.F2 !== 100) return { ok: false, msg: 'Keep a = 10 cm² and F = 100 N.' }; var r = M.lift(q.a2, q.A2, q.F2, q.d2, q.m2); if (Math.abs(r.Fo - 3000) > 150) return { ok: false, msg: 'The output force is ' + f(r.Fo, 0) + ' N; it should be 3000 within 5 %.' }; return { ok: true, msg: 'A = ' + f(q.A2, 0) + ' cm² gives ' + f(r.Fo, 0) + ' N.' }; } },
+    { id: 'p4', group: 'Practical', kind: 'task', q: "In panel 2 the load is 1500 kg and the small piston is 10 cm². Choose the area of the large piston and the force so that the load is <b>lifted</b>, using a force of <b>no more than 150 N</b>.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ a2: 10, A2: 200, F2: 100, d2: 0.2, m2: 1500 }); },
+      hint: "The weight is 14 700 N, so you need A ÷ a above 14 700 ÷ 150 = 98: the large piston must be at least 980 cm².",
+      check: function () { var q = FM.snap(); if (q.m2 !== 1500 || q.a2 !== 10) return { ok: false, msg: 'Keep the load at 1500 kg and the small piston at 10 cm².' }; if (q.F2 > 150) return { ok: false, msg: 'The force must be at most 150 N.' }; var r = M.lift(q.a2, q.A2, q.F2, q.d2, q.m2); if (!r.lifts) return { ok: false, msg: 'The output force is ' + f(r.Fo, 0) + ' N, less than the weight ' + f(r.load, 0) + ' N.' }; return { ok: true, msg: 'F = ' + f(q.F2, 0) + ' N with A = ' + f(q.A2, 0) + ' cm² gives ' + f(r.Fo, 0) + ' N, above ' + f(r.load, 0) + ' N.' }; } },
+    { id: 'p5', group: 'Practical', kind: 'task', q: "In panel 2 the small piston is pushed down 0.40 m. Choose the areas so that the load rises <b>10 mm</b> (within 1 mm).",
+      setupLabel: 'Set up the simulation', setup: function () { go({ a2: 20, A2: 200, F2: 100, d2: 0.4, m2: 100 }); },
+      hint: "d_out = d × a ÷ A = 0.010 means A ÷ a = 0.40 ÷ 0.010 = 40; for example a = 10 cm² and A = 400 cm².",
+      check: function () { var q = FM.snap(); if (q.d2 !== 0.4) return { ok: false, msg: 'Keep the stroke at 0.40 m.' }; var r = M.lift(q.a2, q.A2, q.F2, q.d2, q.m2); if (Math.abs(r.dout - 0.01) > 0.001) return { ok: false, msg: 'The load rises ' + f(r.dout * 1000, 2) + ' mm; it should be 10 ± 1.' }; return { ok: true, msg: 'a = ' + f(q.a2, 0) + ' and A = ' + f(q.A2, 0) + ' cm²: the load rises ' + f(r.dout * 1000, 2) + ' mm.' }; } },
+    { id: 'p6', group: 'Practical', kind: 'task', q: "In panel 3 choose the density of the block so that it floats in <b>water</b> with <b>75 %</b> of its volume below the surface (within 1 %).",
+      setupLabel: 'Set up the simulation', setup: function () { go({ fl3: 'water', ro3: 400, V3: 20 }); },
+      hint: "The fraction is ρ_block ÷ ρ_water, so the block needs 750 kg/m³.",
+      check: function () { var q = FM.snap(); if (q.fl3 !== 'water') return { ok: false, msg: 'Keep the liquid as water.' }; var r = M.buoy(q.fl3, q.ro3, q.V3); if (!r.floats || Math.abs(r.frac - 0.75) > 0.01) return { ok: false, msg: 'The fraction below is ' + f(r.frac * 100, 1) + ' %; it should be 75 ± 1 %.' }; return { ok: true, msg: 'ρ = ' + f(q.ro3, 0) + ' kg/m³ gives ' + f(r.frac * 100, 1) + ' % below the surface.' }; } },
+    { id: 'p7', group: 'Practical', kind: 'task', q: "In panel 3 (water, a block of 20 litres) choose the density of the block so that it sinks and its <b>apparent weight</b> in the water is <b>100 N</b>, within 3 N.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ fl3: 'water', ro3: 600, V3: 20 }); },
+      hint: "W − B = (ρ − 1000) × 0.020 × 9.80 = 100, so ρ − 1000 = 510 kg/m³.",
+      check: function () { var q = FM.snap(); if (q.fl3 !== 'water' || q.V3 !== 20) return { ok: false, msg: 'Keep water and 20 litres.' }; var r = M.buoy(q.fl3, q.ro3, q.V3); if (r.floats) return { ok: false, msg: 'The block floats; it must be denser than water.' }; if (Math.abs(r.app - 100) > 3) return { ok: false, msg: 'The apparent weight is ' + f(r.app, 1) + ' N; it should be 100 ± 3.' }; return { ok: true, msg: 'ρ = ' + f(q.ro3, 0) + ' kg/m³: apparent weight ' + f(r.app, 1) + ' N.' }; } },
+    { id: 'p8', group: 'Practical', kind: 'task', q: "In panel 3 (sea water, a block of 20 litres) choose the density so that the block floats, and a load of <b>5 kg</b> (within 0.2 kg) would just sink it.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ fl3: 'sea', ro3: 600, V3: 20 }); },
+      hint: "(ρ_sea − ρ) × 0.020 = 5 gives ρ = 1025 − 250 = 775 kg/m³.",
+      check: function () { var q = FM.snap(); if (q.fl3 !== 'sea' || q.V3 !== 20) return { ok: false, msg: 'Keep sea water and 20 litres.' }; var r = M.buoy(q.fl3, q.ro3, q.V3); if (!r.floats) return { ok: false, msg: 'The block sinks; it must float.' }; if (Math.abs(r.extra - 5) > 0.2) return { ok: false, msg: 'The extra load needed is ' + f(r.extra, 2) + ' kg; it should be 5 ± 0.2.' }; return { ok: true, msg: 'ρ = ' + f(q.ro3, 0) + ' kg/m³ needs ' + f(r.extra, 2) + ' kg extra.' }; } },
+    { id: 'p9', group: 'Practical', kind: 'task', q: "In panel 4 the water enters at 1.5 m/s through 40 cm². Choose the area of the narrow part so that the speed there is <b>3.0 m/s</b> (within 0.1).",
+      setupLabel: 'Set up the simulation', setup: function () { go({ v14: 1.5, A14: 40, A24: 10, z4: 0, P14: 40 }); },
+      hint: "A₂ = A₁ v₁ ÷ v₂ = 40 × 1.5 ÷ 3.0 = 20 cm².",
+      check: function () { var q = FM.snap(); if (q.v14 !== 1.5 || q.A14 !== 40) return { ok: false, msg: 'Keep v₁ = 1.5 m/s and A₁ = 40 cm².' }; var r = M.bern(q.v14, q.A14, q.A24, q.z4, q.P14); if (Math.abs(r.v2 - 3) > 0.1) return { ok: false, msg: 'The speed in the narrow part is ' + f(r.v2, 2) + ' m/s; it should be 3.0 ± 0.1.' }; return { ok: true, msg: 'A₂ = ' + f(q.A24, 0) + ' cm² gives ' + f(r.v2, 2) + ' m/s.' }; } },
+    { id: 'p10', group: 'Practical', kind: 'task', q: "In panel 4 (A₁ = 40 cm², A₂ = 10 cm², level pipe, 40 kPa in the wide part) choose the speed v₁ so that the gauge pressure in the narrow part is <b>zero</b> (within 1 kPa).",
+      setupLabel: 'Set up the simulation', setup: function () { go({ v14: 1.5, A14: 40, A24: 10, z4: 0, P14: 40 }); },
+      hint: "P₂ = P₁ − ½ ρ v₁² (16 − 1) = 0, so v₁² = 2 × 40 000 ÷ (1000 × 15), v₁ = 2.31 m/s.",
+      check: function () { var q = FM.snap(); if (q.A14 !== 40 || q.A24 !== 10 || q.z4 !== 0 || q.P14 !== 40) return { ok: false, msg: 'Keep A₁ = 40, A₂ = 10, z = 0 and P₁ = 40 kPa.' }; var r = M.bern(q.v14, q.A14, q.A24, q.z4, q.P14); if (Math.abs(r.P2) > 1000) return { ok: false, msg: 'P₂ = ' + f(r.P2 / 1000, 2) + ' kPa; it should be within 1 kPa of zero.' }; return { ok: true, msg: 'v₁ = ' + f(q.v14, 2) + ' m/s gives P₂ = ' + f(r.P2 / 1000, 2) + ' kPa.' }; } },
+    { id: 'p11', group: 'Practical', kind: 'task', q: "In panel 4 (v₁ = 1.5 m/s, A₁ = 40 cm², A₂ = 10 cm², 40 kPa in the wide part) raise the narrow part to a height z so that the gauge pressure there falls to <b>10 kPa</b>, within 1 kPa.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ v14: 1.5, A14: 40, A24: 10, z4: 0, P14: 40 }); },
+      hint: "At z = 0 the pressure is 23.1 kPa. Each metre of height takes away ρ g = 9.8 kPa, so z = 13.1 ÷ 9.8 = 1.34 m.",
+      check: function () { var q = FM.snap(); if (q.v14 !== 1.5 || q.A14 !== 40 || q.A24 !== 10 || q.P14 !== 40) return { ok: false, msg: 'Keep v₁ = 1.5, A₁ = 40, A₂ = 10 and P₁ = 40 kPa.' }; var r = M.bern(q.v14, q.A14, q.A24, q.z4, q.P14); if (Math.abs(r.P2 - 10000) > 1000) return { ok: false, msg: 'P₂ = ' + f(r.P2 / 1000, 2) + ' kPa; it should be 10 ± 1.' }; return { ok: true, msg: 'z = ' + f(q.z4, 2) + ' m gives P₂ = ' + f(r.P2 / 1000, 2) + ' kPa.' }; } },
+    { id: 'p12', group: 'Practical', kind: 'task', q: "In panel 5 (water 1.5 m deep, table 0.50 m high) choose the height of the hole so that the range is the <b>greatest possible</b> (within 0.03 m of it).",
+      setupLabel: 'Set up the simulation', setup: function () { go({ H5: 1.5, z5: 0.2, T5: 0.5, ar5: 100, t5: 0 }); },
+      hint: "R is greatest when h = y: H − z = z + T, so z = (1.5 − 0.5) ÷ 2 = 0.50 m, and R = H + T = 2.0 m.",
+      check: function () { var q = FM.snap(); if (q.H5 !== 1.5 || q.T5 !== 0.5 || q.t5 !== 0) return { ok: false, msg: 'Keep H = 1.5 m, T = 0.50 m and the time at 0.' }; var r = M.torr(q.H5, q.z5, q.T5, q.ar5, 0); if (r.Rmax - r.R > 0.03) return { ok: false, msg: 'R = ' + f(r.R, 3) + ' m; the greatest is ' + f(r.Rmax, 2) + ' m.' }; return { ok: true, msg: 'z = ' + f(q.z5, 2) + ' m gives R = ' + f(r.R, 3) + ' m, against the greatest ' + f(r.Rmax, 2) + ' m.' }; } },
+    { id: 'p13', group: 'Practical', kind: 'task', q: "In panel 5 (water 2.0 m deep, the tank on the ground) choose the height of the hole so that the jet lands <b>1.6 m</b> away (within 0.03 m). There are two answers.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ H5: 2, z5: 0.9, T5: 0, ar5: 100, t5: 0 }); },
+      hint: "R = 2 √((2 − z) z) = 1.6 gives z² − 2z + 0.64 = 0, so z = 0.4 m or 1.6 m.",
+      check: function () { var q = FM.snap(); if (q.H5 !== 2 || q.T5 !== 0 || q.t5 !== 0) return { ok: false, msg: 'Keep H = 2.0 m, T = 0 and the time at 0.' }; var r = M.torr(q.H5, q.z5, q.T5, q.ar5, 0); if (Math.abs(r.R - 1.6) > 0.03) return { ok: false, msg: 'R = ' + f(r.R, 3) + ' m; it should be 1.60 ± 0.03.' }; return { ok: true, msg: 'z = ' + f(q.z5, 2) + ' m gives R = ' + f(r.R, 3) + ' m; the other hole is at ' + f(2 - q.z5, 2) + ' m.' }; } },
+    { id: 'p14', group: 'Practical', kind: 'task', q: "In panel 5 the water is 2.0 m deep and the tank stands on a table 1.0 m high. Choose the height of the hole so that the jet lands <b>2.4 m</b> away (within 0.05 m).",
+      setupLabel: 'Set up the simulation', setup: function () { go({ H5: 2, z5: 0.5, T5: 1, ar5: 100, t5: 0 }); },
+      hint: "2 √((2 − z)(z + 1)) = 2.4 gives z² − z − 0.56 = 0, so z = 1.4 m.",
+      check: function () { var q = FM.snap(); if (q.H5 !== 2 || q.T5 !== 1 || q.t5 !== 0) return { ok: false, msg: 'Keep H = 2.0 m, T = 1.0 m and the time at 0.' }; var r = M.torr(q.H5, q.z5, q.T5, q.ar5, 0); if (Math.abs(r.R - 2.4) > 0.05) return { ok: false, msg: 'R = ' + f(r.R, 3) + ' m; it should be 2.40 ± 0.05.' }; return { ok: true, msg: 'z = ' + f(q.z5, 2) + ' m gives R = ' + f(r.R, 3) + ' m.' }; } },
+    { id: 'p15', group: 'Practical', kind: 'task', q: "In panel 5 (water 1.5 m deep, hole 0.50 m above the floor) choose the ratio of the tank’s area to the hole’s so that the tank drains to the level of the hole in <b>between 30 s and 40 s</b>.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ H5: 1.5, z5: 0.5, T5: 0.5, ar5: 100, t5: 0 }); },
+      hint: "t = (A ÷ a) √(2 × 1.0 ÷ 9.8) = 0.452 × (A ÷ a); choose A ÷ a between 66 and 88.",
+      check: function () { var q = FM.snap(); if (q.H5 !== 1.5 || q.z5 !== 0.5) return { ok: false, msg: 'Keep H = 1.5 m and z = 0.50 m.' }; var r = M.torr(q.H5, q.z5, q.T5, q.ar5, 0); if (r.tEmpty < 30 || r.tEmpty > 40) return { ok: false, msg: 'It drains in ' + f(r.tEmpty, 1) + ' s; it should be between 30 and 40 s.' }; return { ok: true, msg: 'A ÷ a = ' + f(q.ar5, 0) + ' drains the tank in ' + f(r.tEmpty, 1) + ' s.' }; } },
+    { id: 'p16', group: 'Practical', kind: 'task', q: "In panel 6 keep the steel ball in glycerine. Choose the radius so that the terminal speed is <b>20 mm/s</b> (within 1 mm/s).",
+      setupLabel: 'Set up the simulation', setup: function () { go({ fl6: 'gly', mat6: 'steel', r6: 2, t6: 0.5 }); },
+      hint: "v_t is proportional to r². At 2.0 mm it is 40.7 mm/s, so r = 2.0 × √(20 ÷ 40.7) = 1.4 mm.",
+      check: function () { var q = FM.snap(); if (q.fl6 !== 'gly' || q.mat6 !== 'steel') return { ok: false, msg: 'Keep the steel ball and the glycerine.' }; var r = M.stokes(q.fl6, q.mat6, q.r6); if (Math.abs(r.vt * 1000 - 20) > 1) return { ok: false, msg: 'v_t = ' + f(r.vt * 1000, 2) + ' mm/s; it should be 20 ± 1.' }; return { ok: true, msg: 'r = ' + f(q.r6, 2) + ' mm gives v_t = ' + f(r.vt * 1000, 2) + ' mm/s.' }; } },
+    { id: 'p17', group: 'Practical', kind: 'task', q: "In panel 6 a glass ball of radius 1.0 mm is dropped. Choose the liquid so that Stokes’ law applies (Re below 1) <b>and</b> the ball needs more than 30 s to fall the 0.50 m.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ fl6: 'water', mat6: 'glass', r6: 1, t6: 0.5 }); },
+      hint: "Only a very viscous liquid slows a 1 mm ball enough. Compare the three liquids’ time to fall.",
+      check: function () { var q = FM.snap(); if (q.mat6 !== 'glass' || q.r6 !== 1) return { ok: false, msg: 'Keep the glass ball of radius 1.0 mm.' }; var r = M.stokes(q.fl6, q.mat6, q.r6), te = M.stokesEnd(); if (!r.valid) return { ok: false, msg: 'Re = ' + f(r.Re, 2) + ' is above 1, so Stokes’ law does not apply.' }; if (te <= 30) return { ok: false, msg: 'The ball takes only ' + f(te, 1) + ' s; it should take more than 30 s.' }; return { ok: true, msg: FL[q.fl6].n + ': Re = ' + f(r.Re, 3) + ', and the ball takes ' + f(te, 0) + ' s.' }; } },
+    { id: 'p18', group: 'Practical', kind: 'task', q: "In panel 7 (water, 1.0 m, ΔP = 0.05 kPa) choose the radius of the pipe so that the flow rate is <b>0.16 mL/s</b> (within 10 %).",
+      setupLabel: 'Set up the simulation', setup: function () { go({ fl7: 'water', r7: 1, L7: 1, dP7: 0.05 }); },
+      hint: "Q is proportional to r⁴; at 1.0 mm it is 0.0196 mL/s, so you need r⁴ eight times larger: r = 1.0 × 8.15^(1/4) = 1.69 mm.",
+      check: function () { var q = FM.snap(); if (q.fl7 !== 'water' || q.L7 !== 1 || Math.abs(q.dP7 - 0.05) > 1e-9) return { ok: false, msg: 'Keep water, L = 1.0 m and ΔP = 0.05 kPa.' }; var r = M.poi(q.fl7, q.r7, q.L7, q.dP7); if (Math.abs(r.Q * 1e6 - 0.16) > 0.016) return { ok: false, msg: 'Q = ' + f(r.Q * 1e6, 4) + ' mL/s; it should be 0.16 ± 10 %.' }; return { ok: true, msg: 'r = ' + f(q.r7, 2) + ' mm gives Q = ' + f(r.Q * 1e6, 4) + ' mL/s.' }; } },
+    { id: 'p19', group: 'Practical', kind: 'task', q: "In panel 7 (water, 1.0 m, ΔP = 0.05 kPa) make the pipe as <b>wide</b> as you can while the flow is still smooth (Re below 2000), and at least 90 % of the largest such radius.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ fl7: 'water', r7: 1, L7: 1, dP7: 0.05 }); },
+      hint: "Re = ρ v d ÷ η with v = r² ΔP ÷ (8 η L): Re grows as r³. Re = 2000 at r = 5.43 mm.",
+      check: function () { var q = FM.snap(); if (q.fl7 !== 'water' || q.L7 !== 1 || Math.abs(q.dP7 - 0.05) > 1e-9) return { ok: false, msg: 'Keep water, L = 1.0 m and ΔP = 0.05 kPa.' }; var r = M.poi(q.fl7, q.r7, q.L7, q.dP7), rc = q.r7 * Math.pow(2000 / r.Re, 1 / 3); if (!r.lam) return { ok: false, msg: 'Re = ' + f(r.Re, 0) + ': the flow is turbulent. The limit is at r = ' + f(rc, 2) + ' mm.' }; if (q.r7 < 0.9 * rc) return { ok: false, msg: 'Smooth, but r = ' + f(q.r7, 2) + ' mm is below 90 % of the limit ' + f(rc, 2) + ' mm.' }; return { ok: true, msg: 'r = ' + f(q.r7, 2) + ' mm, Re = ' + f(r.Re, 0) + '; the limit is ' + f(rc, 2) + ' mm.' }; } },
+    { id: 'p20', group: 'Practical', kind: 'task', q: "In panel 8 (water, contact angle 0°) choose the radius of the tube so that the water rises <b>15 mm</b> (within 1 mm).",
+      setupLabel: 'Set up the simulation', setup: function () { go({ fl8: 'water', th8: 0, r8: 0.5, rb8: 5 }); },
+      hint: "r = 2 T ÷ (ρ g h) = 2 × 0.0728 ÷ (1000 × 9.80 × 0.015) = 0.99 mm.",
+      check: function () { var q = FM.snap(); if (q.fl8 !== 'water' || q.th8 !== 0) return { ok: false, msg: 'Keep water and an angle of 0°.' }; var r = M.cap(q.fl8, q.r8, q.th8, q.rb8); if (Math.abs(r.h * 1000 - 15) > 1) return { ok: false, msg: 'The rise is ' + f(r.h * 1000, 1) + ' mm; it should be 15 ± 1.' }; return { ok: true, msg: 'r = ' + f(q.r8, 2) + ' mm gives a rise of ' + f(r.h * 1000, 1) + ' mm.' }; } },
+    { id: 'p21', group: 'Practical', kind: 'task', q: "In panel 8 choose <b>mercury</b> (contact angle 140°) and a radius so that the mercury is depressed by <b>between 8 mm and 12 mm</b>.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ fl8: 'water', th8: 0, r8: 0.5, rb8: 5 }); },
+      hint: "The depression is 5.35 mm × (1.0 mm ÷ r), so r should be between 0.45 mm and 0.67 mm.",
+      check: function () { var q = FM.snap(); if (q.fl8 !== 'hg' || q.th8 !== 140) return { ok: false, msg: 'Choose mercury, with the contact angle 140°.' }; var r = M.cap(q.fl8, q.r8, q.th8, q.rb8), d = -r.h * 1000; if (d < 8 || d > 12) return { ok: false, msg: 'The depression is ' + f(d, 2) + ' mm; it should be between 8 and 12.' }; return { ok: true, msg: 'r = ' + f(q.r8, 2) + ' mm gives a depression of ' + f(d, 2) + ' mm.' }; } },
+    { id: 'p22', group: 'Practical', kind: 'task', q: "In panel 8 (water, r = 0.50 mm) choose the contact angle so that the rise is <b>half</b> of that at 0°, within 2°. (Imagine a glass tube that has been slightly greased.)",
+      setupLabel: 'Set up the simulation', setup: function () { go({ fl8: 'water', th8: 0, r8: 0.5, rb8: 5 }); },
+      hint: "h is proportional to cos θ, so cos θ = 0.5 and θ = 60°.",
+      check: function () { var q = FM.snap(); if (q.fl8 !== 'water' || q.r8 !== 0.5) return { ok: false, msg: 'Keep water and r = 0.50 mm.' }; var r = M.cap(q.fl8, q.r8, q.th8, q.rb8), r0 = M.cap(q.fl8, q.r8, 0, q.rb8); if (Math.abs(q.th8 - 60) > 2) return { ok: false, msg: 'The rise is ' + f(r.h / r0.h * 100, 1) + ' % of the rise at 0°; it should be 50 %: use the angle whose cosine is 0.5.' }; return { ok: true, msg: 'θ = ' + f(q.th8, 0) + '° gives ' + f(r.h * 1000, 1) + ' mm, ' + f(r.h / r0.h * 100, 1) + ' % of the rise at 0°.' }; } }
+  ];
+  window.FMP = (window.FMP || []).concat(P);
+})();
+
+</script>
+<script>
+(function () {
+  'use strict';
+  var A = window.Atlas;
+  A.top('fm1', [['simulate', 'Simulate'], ['theory', 'Theory'], ['formulae', 'Formulae'], ['practice', 'Practice']]);
+  A.quiz(document.getElementById('quiz'), { module: 'fm1', problems: window.FMP });
+})();
+</script>
+</body></html>

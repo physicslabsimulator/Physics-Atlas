@@ -1,0 +1,1380 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Doppler Effect Derived Live</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="atlas.css">
+<style>
+.top { margin: 22px 0 18px; }
+.kicker { margin: 0 0 4px; font: 600 12px/1.4 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--disc); }
+h1 { margin: 0; font-family: var(--font-display); font-stretch: 85%; font-weight: 700; font-size: clamp(30px, 4.6vw, 46px); line-height: 1.05; letter-spacing: -0.01em; text-wrap: balance; }
+.lede { margin: 8px 0 0; max-width: 66ch; color: var(--ink-2); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 980px) {
+  .layout { grid-template-columns: 330px minmax(0, 1fr); align-items: start; }
+  .controls { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto; }
+}
+.stack { display: grid; gap: 16px; min-width: 0; }
+.duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.duo > * { min-width: 0; }
+.field { display: grid; gap: 6px; margin-bottom: 18px; }
+.field > label, .field > .lab { font-weight: 500; font-size: 14px; }
+.field .seg { width: 100%; }
+.field .seg button { flex: 1 1 0; }
+.hint { font-size: 12.5px; color: var(--ink-2); margin: 0; }
+select { width: 100%; font: 500 14px/1.3 var(--font-body); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.vrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; }
+.num { display: inline-flex; align-items: baseline; gap: 6px; }
+.num input { width: 70px; text-align: right; font: 500 14px/1.2 var(--font-mono); padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.slider { -webkit-appearance: none; appearance: none; grid-column: 1 / -1; width: 100%; height: 26px; background: transparent; margin: 0; cursor: pointer; display: block; }
+.slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; border-radius: 4px; }
+.vpre { display: flex; flex-wrap: wrap; gap: 6px; }
+.pb { flex: 1 1 52px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 4px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px/1.2 var(--font-body); }
+.pb small { font: 500 11px var(--font-mono); color: var(--ink-2); }
+.pb[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pb:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.togs { display: flex; flex-wrap: wrap; gap: 6px; }
+.togs .btn { flex: 1 1 130px; }
+.playrow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; }
+
+.stage { background: #070C10; border-radius: 10px; border: 1px solid #1c2a33; overflow: hidden; }
+.stage svg, .plot svg { display: block; }
+.stage text, .plot text { font-family: var(--font-mono); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0 0 10px; }
+.chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; font: 500 12.5px/1.6 var(--font-mono); background: var(--panel-2); white-space: nowrap; }
+.chip b { font-weight: 600; color: var(--disc); }
+.kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 0 24px; margin: 10px 0 0; }
+.kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.kv dt { color: var(--ink-2); }
+.kv dd { margin: 0; font: 500 14px var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.sub-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 10px; }
+.sub-tools .field { margin: 0; flex: 1 1 200px; }
+.sub-tools .field.sm { flex: 0 1 120px; }
+.exp { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.exp li { padding-top: 14px; border-top: 1px solid var(--line); }
+.exp li:first-child { padding-top: 0; border-top: 0; }
+.exp p { margin: 0 0 4px; }
+.tablewrap table { min-width: 520px; }
+.tablewrap table.fsheet { min-width: 0; }
+tr.pick td { cursor: default; }
+tr.hl td { background: var(--accent-soft); }
+.theory .eq { overflow-x: auto; }
+.theory h3 small { font: 400 13px var(--font-body); color: var(--ink-2); }
+.warn { color: var(--vr); }
+.trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; }
+.trio > * { min-width: 0; }
+.cv { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: pan-y; }
+.cvwrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.cvwrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; font-size: 13px; color: var(--ink-2); align-items: center; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.legend .wheel { width: 90px; height: 12px; border-radius: 6px; display: inline-block; vertical-align: -2px; margin: 0 6px; background: linear-gradient(90deg, hsl(0,80%,60%), hsl(60,80%,55%), hsl(120,70%,50%), hsl(180,75%,50%), hsl(240,80%,65%), hsl(300,75%,60%), hsl(360,80%,60%)); }
+.eqline { margin: 12px 0 0; padding: 10px 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; font: 500 14px/1.6 var(--font-mono); text-align: center; overflow-x: auto; }
+.eqline b { color: var(--disc); }
+.mini { font-size: 12.5px; color: var(--ink-2); margin: 6px 0 0; text-align: center; }
+.mseg { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; width: 100%; }
+.mseg button { flex: 1 1 34px; font: 500 12px/1.2 var(--font-body); padding: 8px 4px; min-height: 36px; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; margin: 0 -1px -1px 0; }
+.mseg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.mseg button:focus-visible { outline: 2px solid var(--disc); outline-offset: -2px; }
+.tabrow { margin-bottom: 12px; }
+.trans td, .trans th { white-space: nowrap; }
+@media (max-width: 640px) { .fsheet td:last-child { white-space: normal; overflow-wrap: anywhere; } .fsheet td:first-child { width: 38%; } }
+
+.scene { width: 100%; display: block; border-radius: 10px; touch-action: pan-y; cursor: grab; }
+.scenewrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.scenewrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.ebar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); margin: 10px 0 4px; font: 600 12px/26px var(--font-mono); color: #07121a; }
+.ebar > div { white-space: nowrap; overflow: hidden; text-align: center; transition: none; }
+.lisgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start; }
+.lisgrid > * { min-width: 0; }
+.pillrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.pillrow .btn { padding: 6px 10px; min-height: 34px; font-size: 12.5px; }
+.state { margin: 6px 0 0; padding: 6px 10px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--line); font-size: 13px; }
+.medgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.medgrid .pb { flex: none; min-height: 52px; }
+.medgrid .pb[disabled] { opacity: 0.4; cursor: not-allowed; }
+.seg button[disabled] { opacity: 0.4; cursor: not-allowed; }
+.explain { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid var(--disc); background: var(--panel-2); border-radius: 0 8px 8px 0; font-size: 14px; }
+.sptab tr.sel td { background: var(--accent-soft); font-weight: 600; }
+.sptab { min-width: 640px; }
+.sptab td, .sptab th { text-align: left; vertical-align: top; }
+.sptab td:nth-child(3) { font-family: var(--font-mono); white-space: nowrap; }
+.sptab td:nth-child(1) { white-space: nowrap; }
+.sptab td:nth-child(2), .sptab td:nth-child(4) { white-space: normal; }
+
+.chk { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); color: var(--ink); }
+.phbox { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; margin: 0 0 10px; font: 500 13px/1.3 var(--font-mono); }
+.phbox > div { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); }
+.phbox > span { align-self: center; color: var(--ink-2); font-weight: 600; }
+.phbox b { display: block; font-size: 15px; }
+.phbox small { display: block; font: 500 11px var(--font-body); color: var(--ink-2); }
+.pb1 { border-left: 4px solid #FFB347 !important; } .pb2 { border-left: 4px solid #4FD1E0 !important; } .pb3 { border-left: 4px solid #FF86B4 !important; } .pb4 { border-left: 4px solid var(--disc) !important; }
+.phgrid { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 700px) { .phgrid { grid-template-columns: minmax(0, 1fr); } }
+.d3 { touch-action: pan-y; cursor: grab; }
+.togs .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pre { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.pre .btn { padding: 5px 10px; min-height: 32px; font-size: 12.5px; }
+
+.wsel { display: flex; flex-wrap: wrap; gap: 6px; }
+.wsel button { flex: 1 1 60px; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px var(--font-body); }
+.wsel button i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.wsel button.off i { opacity: 0.25; }
+.wsel button.off { color: var(--ink-2); font-weight: 500; }
+.wsel button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.wsel button:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.swrow { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.swrow input { width: 18px; height: 18px; accent-color: var(--disc); }
+.wlist { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font: 500 13px/1.5 var(--font-mono); }
+.wlist li { display: flex; gap: 8px; align-items: baseline; }
+.wlist i { flex: none; width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.wlist li.off { opacity: 0.4; }
+.cohgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px 18px; margin: 12px 0 0; }
+.cohgrid .field { margin: 0; }
+.bar2 { display: grid; gap: 6px; margin: 12px 0 0; font: 500 12.5px var(--font-mono); }
+.bar2 > div { display: grid; grid-template-columns: 150px minmax(0, 1fr) 70px; gap: 8px; align-items: center; }
+.bar2 .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.bar2 .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.bar2 .tr u { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ink); }
+@media (max-width: 520px) { .bar2 > div { grid-template-columns: 110px minmax(0, 1fr) 56px; } }
+
+details.grp { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 10px; }
+details.grp > summary { cursor: pointer; font: 600 12px var(--font-display); font-stretch: 90%; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); list-style: none; display: flex; justify-content: space-between; padding: 4px 0 10px; }
+details.grp > summary::after { content: '+'; font-weight: 700; }
+details.grp[open] > summary::after { content: '−'; }
+details.grp > summary::-webkit-details-marker { display: none; }
+.swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1px solid #0003; }
+.vb { display: grid; gap: 8px; margin: 6px 0 0; font: 500 13px var(--font-mono); }
+.vb > div { display: grid; grid-template-columns: 190px minmax(0, 1fr) 62px; gap: 8px; align-items: center; }
+.vb .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.vb .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.vb > div.tot { padding-top: 8px; border-top: 1px solid var(--line); font-weight: 600; }
+@media (max-width: 560px) { .vb > div { grid-template-columns: 120px minmax(0, 1fr) 54px; font-size: 12px; } }
+.mdl { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 0 0 10px; }
+.mdl .field { margin: 0; flex: 1 1 220px; }
+.phgrid.pg2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 700px) { .phgrid.pg2 { grid-template-columns: minmax(0, 1fr); } }
+
+.stages { margin: 0 0 16px; }
+.dsteps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.dstep { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: start; }
+.dn { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--disc); color: #fff; font: 700 13px var(--font-body); margin-top: 2px; }
+.dstep p { margin: 0 0 4px; }
+.dstep .eqline { text-align: left; margin: 6px 0 0; font-size: 13.5px; }
+.live { color: var(--disc); font-weight: 600; }
+.ok { color: var(--ok); font-weight: 600; }
+.predict { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.predict input { width: 110px; font: 500 14px/1.2 var(--font-mono); padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.sgn { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 8px 0 0; font-size: 13px; color: var(--ink-2); }
+.sgn b { color: var(--ink); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="simulate" class="at-sec" style="margin-top:0">
+  <header class="top">
+    <p class="kicker">Waves and oscillations · Sound</p>
+    <h1>The Doppler Effect: Build the Formula by Watching the Wavefronts</h1>
+    <p class="lede">Do not memorise f′ = f(v ± u<sub>o</sub>)/(v ∓ u<sub>s</sub>). Watch it appear. Each stage below lets you measure one quantity directly on the moving wavefronts, and the formula is assembled line by line with the numbers of your own experiment. The signs take care of themselves once you fix a single convention: <b>+x points from the source S to the observer O</b>, and a speed is positive if it points along +x.</p>
+  </header>
+
+  <div class="stages"><div class="mseg" id="stages" role="group" aria-label="Stage"></div></div>
+
+  <div class="layout">
+    <aside class="panel controls" aria-label="Controls">
+      <p class="eyebrow">The wave</p>
+      <div class="field">
+        <label for="sl-f">Source frequency f: <b id="fval"></b></label>
+        <input id="sl-f" class="slider" type="range" min="4" max="40" step="1" style="grid-column:auto">
+        <p class="hint" id="fhint"></p>
+      </div>
+      <div class="field">
+        <label for="sl-v">Speed of the wave in the medium v: <b id="vval"></b></label>
+        <input id="sl-v" class="slider" type="range" min="100" max="1500" step="10" style="grid-column:auto">
+        <p class="hint">Air is about 340 m/s, water about 1480 m/s. The medium, not the source, decides this speed.</p>
+      </div>
+
+      <p class="eyebrow" style="margin-top:18px">The motion (all speeds relative to the medium)</p>
+      <div class="field" id="fus">
+        <label for="sl-us">Source speed u<sub>s</sub>: <b id="usval"></b></label>
+        <input id="sl-us" class="slider" type="range" min="-300" max="300" step="1" style="grid-column:auto">
+        <p class="hint" id="ushint"></p>
+      </div>
+      <div class="field" id="fuo">
+        <label for="sl-uo">Observer speed u<sub>o</sub>: <b id="uoval"></b></label>
+        <input id="sl-uo" class="slider" type="range" min="-300" max="300" step="1" style="grid-column:auto">
+        <p class="hint" id="uohint"></p>
+      </div>
+      <div class="field" id="fh">
+        <label for="sl-h">Distance of the observer from the road h: <b id="hval"></b></label>
+        <input id="sl-h" class="slider" type="range" min="10" max="110" step="1" style="grid-column:auto">
+      </div>
+      <div class="field" id="fur">
+        <label for="sl-ur">Reflecting wall speed u<sub>r</sub>: <b id="urval"></b></label>
+        <input id="sl-ur" class="slider" type="range" min="-150" max="150" step="1" style="grid-column:auto">
+        <p class="hint" id="urhint"></p>
+      </div>
+      <div class="field" id="fswap" style="margin-bottom:10px">
+        <div class="tools">
+          <button type="button" class="btn" id="swap">Swap the two speeds</button>
+          <button type="button" class="btn" id="rand">New random speeds</button>
+        </div>
+      </div>
+
+      <p class="eyebrow" style="margin-top:8px">Run</p>
+      <div class="field">
+        <label for="sl-sp">Slow motion: <b id="spval"></b></label>
+        <input id="sl-sp" class="slider" type="range" min="-2" max="0.6" step="0.01" style="grid-column:auto">
+      </div>
+      <div class="field" style="margin-bottom:0">
+        <div class="tools">
+          <button type="button" class="btn primary" id="play" aria-pressed="true">Pause</button>
+          <button type="button" class="btn" id="restart">Restart</button>
+          <button type="button" class="btn" id="hear" aria-pressed="false">Hear it</button>
+        </div>
+        <p class="hint" style="margin-top:6px" id="hearhint">The tone is a 440 Hz source heard with the Doppler shift of this experiment (starts after you click).</p>
+      </div>
+    </aside>
+
+    <div class="stack">
+      <section class="panel" aria-labelledby="h-1">
+        <div class="ph"><h2 id="h-1" class="eyebrow">1 · The medium and the wavefronts</h2></div>
+        <div class="chips" id="chips"></div>
+        <div class="cvwrap"><canvas class="cv" id="c1" aria-label="Wavefronts in the medium with the source and the observer"></canvas><span class="tag" id="t1"></span></div>
+        <p class="legend" id="leg1"></p>
+        <p class="explain" id="ex1"></p>
+      </section>
+
+      <section class="panel" aria-labelledby="h-2">
+        <div class="ph"><h2 id="h-2" class="eyebrow">2 · The derivation, with the numbers of this run</h2></div>
+        <ol class="dsteps" id="deriv"></ol>
+        <p class="sgn" id="sgn"></p>
+      </section>
+
+      <section class="panel" id="p3" aria-labelledby="h-3">
+        <div class="ph"><h2 id="h-3" class="eyebrow">3 · Position against time: the same story as a picture</h2></div>
+        <div class="cvwrap"><canvas class="cv" id="c2" aria-label="Position-time diagram of source, observer and wavefronts"></canvas><span class="tag" id="t2"></span></div>
+        <p class="legend" id="leg2"></p>
+        <p class="explain" id="ex2"></p>
+      </section>
+
+      <section class="panel" id="p4" aria-labelledby="h-4" style="display:none">
+        <div class="ph"><h2 id="h-4" class="eyebrow">3 · The pitch the observer hears, against time</h2></div>
+        <div class="cvwrap"><canvas class="cv" id="c3" aria-label="Frequency heard against time as the source passes"></canvas><span class="tag" id="t3"></span></div>
+        <p class="legend" id="leg3"></p>
+        <p class="explain" id="ex3"></p>
+      </section>
+
+      <section class="panel" aria-labelledby="h-5">
+        <div class="ph"><h2 id="h-5" class="eyebrow">4 · Predict, then check</h2></div>
+        <p class="hint" style="margin:0 0 10px" id="predq"></p>
+        <div class="predict"><input id="pred" type="text" inputmode="decimal" autocomplete="off" aria-label="Your prediction in hertz"><span id="predunit">Hz</span><button type="button" class="btn primary" id="predgo">Check against the sim</button></div>
+        <p class="explain" id="predfb" style="display:none"></p>
+      </section>
+
+      <section class="panel" aria-labelledby="h-exp">
+        <div class="ph"><h2 id="h-exp" class="eyebrow">Things to try</h2></div>
+        <ol class="exp">
+          <li><p><b>Same speed, different answers.</b> In stage 4 give the source +60 m/s and the observer 0. Note f′. Press "Swap the two speeds": the observer now moves at 60 m/s and the source is still. The two frequencies are close but <i>not equal</i>. Only the speeds relative to the medium matter, not just the relative speed of S and O.</p></li>
+          <li><p><b>Run together.</b> Make u<sub>s</sub> = u<sub>o</sub> in stage 4. The wavefronts do not cross the gap any faster, and the heard frequency equals f exactly: the numerator and the denominator cancel.</p></li>
+          <li><p><b>Away or towards.</b> Give the source a negative speed (moving away from O). f′ drops below f. Move the observer towards the source (negative u<sub>o</sub>): f′ rises.</p></li>
+          <li><p><b>The wavefront ruler.</b> In stage 2 watch the green ruler ahead of the source and the pink one behind it. They measure (v − u<sub>s</sub>)T and (v + u<sub>s</sub>)T directly.</p></li>
+          <li><p><b>The ambulance.</b> In stage 6 the pitch does not jump at the instant of passing: it glides down. And it equals f at the moment the sound was <i>emitted</i> from the foot of the perpendicular, not at the moment the car looks level with you.</p></li>
+          <li><p><b>Faster than the wave.</b> In stage 7 take u<sub>s</sub> above v: the wavefronts pile into a cone. Check that the measured half-angle satisfies sin μ = v/u<sub>s</sub>.</p></li>
+          <li><p><b>Echo.</b> In stage 8 a wall comes towards the source: the echo is higher in pitch than the source, by a factor that uses the wall twice, once as an observer and once as a source.</p></li>
+        </ol>
+      </section>
+    </div>
+  </div>
+</section>
+<script>
+(function () {
+  'use strict';
+  var MINUS = '−', PI = Math.PI, TAU = 2 * PI;
+  var RED = '#FF5C5C', BG = '#070C10', GRID = '#16232b', AXC = '#3b5160', TXT = '#c6d6dd', DIM = '#7f95a1', AMB = '#FFB347', CY = '#4FD1E0', PK = '#FF86B4', GR = '#6EE29A';
+  var MONO = '500 11px "IBM Plex Mono", ui-monospace, monospace', MONOB = '600 12px "IBM Plex Mono", ui-monospace, monospace';
+  function $(sel, root) { return (root || document).querySelector(sel); }
+  function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+  function clamp(x, a, b) { return Math.min(b, Math.max(a, x)); }
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function fx(x, d) { return (Math.abs(x) < 0.5 * Math.pow(10, -d) ? 0 : x).toFixed(d).replace('-', MINUS); }
+  function g3(x) { return String(Number(x.toPrecision(3))).replace('-', MINUS); }
+  function sg(x, d) { return (x >= 0 ? '+' : MINUS) + Math.abs(x).toFixed(d); }
+
+  var STAGES = ['1 · Nothing moves', '2 · Moving source', '3 · Moving observer', '4 · Both move', '5 · Clock method', '6 · Passing car', '7 · Supersonic', '8 · Echo'];
+  var DEF = {
+    1: { us: 0, uo: 0, sp: 0.3 }, 2: { us: 60, uo: 0, sp: 0.3 }, 3: { us: 0, uo: -60, sp: 0.3 }, 4: { us: 60, uo: -40, sp: 0.3 }, 5: { us: 60, uo: -30, sp: 0.3 },
+    6: { us: 60, uo: 0, sp: 1, h: 60 }, 7: { us: 510, uo: 0, sp: 0.15 }, 8: { us: 0, uo: 0, ur: -60, sp: 0.3 }
+  };
+/* ---------- canvas helpers ---------- */
+  function fit(cv, H) {
+    var W = Math.max(240, Math.floor(cv.parentNode.clientWidth)), dpr = Math.min(2, window.devicePixelRatio || 1), bw = Math.round(W * dpr), bh = Math.round(H * dpr);
+    if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh; }
+    cv.style.height = H + 'px';
+    var c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = BG; c.fillRect(0, 0, W, H);
+    return { c: c, W: W, H: H, dpr: dpr };
+  }
+  function line(c, x0, y0, x1, y1, col, w, dash) { c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.strokeStyle = col; c.lineWidth = w || 1; if (c.setLineDash) c.setLineDash(dash || []); c.stroke(); if (c.setLineDash) c.setLineDash([]); }
+  function text(c, str, x, y, col, align, font) { c.font = font || MONO; c.fillStyle = col || TXT; c.textAlign = align || 'left'; c.textBaseline = 'alphabetic'; c.fillText(str, x, y); }
+  function label(c, str, x, y, col, align, font, W) {
+    c.font = font || MONO; var w = c.measureText(str).width, al = align || 'left', x0 = al === 'center' ? x - w / 2 : al === 'right' ? x - w : x;
+    if (W) x0 = Math.max(4, Math.min(W - 4 - w, x0));
+    c.fillStyle = 'rgba(7,12,16,0.8)'; c.fillRect(x0 - 3, y - 11, w + 6, 16); text(c, str, x0, y, col, 'left', font);
+  }
+  function arrow(c, x0, y0, x1, y1, col, w) {
+    line(c, x0, y0, x1, y1, col, w || 2);
+    var a = Math.atan2(y1 - y0, x1 - x0), L = 7;
+    c.beginPath(); c.moveTo(x1, y1); c.lineTo(x1 - L * Math.cos(a - 0.4), y1 - L * Math.sin(a - 0.4)); c.lineTo(x1 - L * Math.cos(a + 0.4), y1 - L * Math.sin(a + 0.4)); c.closePath(); c.fillStyle = col; c.fill();
+  }
+  function disc(c, x, y, r, col, glow) {
+    if (col.length === 4) col = '#' + col[1] + col[1] + col[2] + col[2] + col[3] + col[3];
+    if (glow) { var g = c.createRadialGradient(x, y, 0, x, y, r * 3); g.addColorStop(0, col + 'cc'); g.addColorStop(1, col + '00'); c.fillStyle = g; c.beginPath(); c.arc(x, y, r * 3, 0, TAU); c.fill(); }
+    c.beginPath(); c.arc(x, y, r, 0, TAU); c.fillStyle = col; c.fill();
+  }
+
+  var s = { st: 1, f: 10, v: 340, us: 0, uo: 0, h: 60, ur: -60, sp: 0.3, play: !reduce, t: 0, hold: 0, hear: false };
+  var X = 300;
+
+  /* ---------- the model: pulses emitted every T, each spreading from where it was born ---------- */
+  function Tp() { return 1 / s.f; }
+  var GXS = -200;
+  function xs0() { return s.st === 7 ? -260 : s.st === 6 ? -X : GXS; }
+  var XO0 = 200, XR0 = 250;
+  /* the picture is laid out from the speeds: a pair that closes in starts far apart, a pair that separates starts close together;
+     the view follows the midpoint of the two so that nothing leaves the screen before the measurement is done */
+  function norm() {
+    var st = s.st;
+    if (st === 1 || st === 3 || st === 6 || st === 7) { if (st !== 6 && st !== 7) s.us = 0; }
+    if (st === 1 || st === 2 || st === 6 || st === 7 || st === 8) s.uo = 0;
+  }
+  function geom() {
+    var st = s.st;
+    if (st === 6 || st === 7) return;
+    if (st === 1) { GXS = -200; XO0 = 200; return; }
+    var u2 = st === 8 ? s.ur : s.uo, closing = (s.us - u2) > 0;
+    if (st === 8) { GXS = closing ? -250 : -60; XR0 = closing ? 250 : 60; }
+    else { GXS = closing ? -240 : -60; XO0 = closing ? 240 : 60; }
+  }
+  function camX(t) {
+    var st = s.st;
+    if (st === 1 || st === 6 || st === 7) return 0;
+    return 0.5 * (xsAt(t) + (st === 8 ? xrAt(t) : xoAt(t)));
+  }
+  function xsAt(t) { return xs0() + s.us * t; }
+  function xoAt(t) { return s.st === 6 ? 0 : XO0 + s.uo * t; }
+  function xrAt(t) { return XR0 + s.ur * t; }
+  function xk(k) { return xs0() + s.us * k * Tp(); }
+  function kLast(t) { return Math.floor(t / Tp() + 1e-9); }
+  function exitT(x0, u, lo, hi) { return u > 0 ? (hi - x0) / u : u < 0 ? (lo - x0) / u : Infinity; }
+  function tEnd() {
+    var st = s.st, x0 = xs0();
+    if (st === 6 || st === 7) return Math.min(60, (X - x0) / Math.max(1, s.us));
+    if (st === 1) return 8;
+    var other = st === 8 ? XR0 : XO0, uother = st === 8 ? s.ur : s.uo, rel = s.us - uother, G = other - x0, tE = 8;
+    if (rel > 0) tE = Math.min(tE, (G - 40) / rel);
+    else if (rel < 0) {
+      tE = Math.min(tE, (560 - G) / (-rel));
+      var need = st === 8 ? back(3) : arr(5) + 2 * Tp();
+      tE = Math.max(tE, Math.min(8, need));
+    }
+    return Math.max(0.4, tE);
+  }
+  /* time at which pulse k reaches the observer */
+  function arr(k) {
+    var tk = k * Tp(), x = xk(k);
+    if (s.st === 6) return tk + Math.sqrt(x * x + s.h * s.h) / s.v;
+    return (XO0 - x + s.v * tk) / (s.v - s.uo);
+  }
+  /* echo: pulse k meets the wall at hit(k) and returns to the source at back(k) */
+  function hit(k) { return (XR0 - xk(k) + s.v * k * Tp()) / (s.v - s.ur); }
+  function back(k) { var th = hit(k), xh = XR0 + s.ur * th; return (xh + s.v * th - xs0()) / (s.v + s.us); }
+  function heardList(t, fn, n) {
+    var k = kLast(t), out = [], j;
+    for (j = k; j >= 0 && out.length < n; j--) { var a = fn(j); if (a <= t) out.push([j, a]); }
+    return out;
+  }
+  function nHeard(t, fn) { var k = kLast(t), j, c = 0; for (j = 0; j <= k; j++) if (fn(j) <= t) c++; return c; }
+
+  /* formulae (to compare with what is measured) */
+  function fForm() {
+    var f = s.f, v = s.v, us = s.us, uo = s.uo, ur = s.ur;
+    switch (s.st) {
+      case 1: return f;
+      case 2: return f * v / (v - us);
+      case 3: return f * (v - uo) / v;
+      case 4: case 5: return f * (v - uo) / (v - us);
+      case 7: return NaN;
+      case 8: return f * (v - ur) * (v + us) / ((v - us) * (v + ur));
+      default: return NaN;
+    }
+  }
+  function cosTh(k) { var x = xk(k), d = Math.sqrt(x * x + s.h * s.h); return -x / d; }           /* line of sight from source to observer, along the velocity (+x) */
+  function fPass(k) { return s.f * s.v / (s.v - s.us * cosTh(k)); }
+  /* measured quantities at time t */
+  function fronts(t) {
+    var k = kLast(t); if (k < 1) return null;
+    var T = Tp(), v = s.v;
+    function p(j) { return xk(j) + v * (t - j * T); }
+    function q(j) { return xk(j) - v * (t - j * T); }
+    return { k: k, pA: [p(k), p(k - 1), p(k - 2)], qB: [q(k), q(k - 1)], ahead: p(k - 1) - p(k), behind: q(k) - q(k - 1) };
+  }
+  function measured(t) {
+    var fn = s.st === 8 ? back : arr, hl = heardList(t, fn, 8), out = { n: nHeard(t, fn), Tobs: null, fobs: null, log: hl };
+    if (hl.length >= 2) { out.Tobs = hl[0][1] - hl[1][1]; out.fobs = 1 / out.Tobs; }
+    return out;
+  }
+  function mach() { var M = s.us / s.v; return { M: M, mu: M > 1 ? Math.asin(1 / M) * 180 / PI : null }; }
+
+  /* ---------- drawing ---------- */
+  var c1 = $('#c1'), c2 = $('#c2'), c3 = $('#c3');
+  function velArrow(c, x, y, u, col, name, dy) {
+    dy = dy || 20;
+    if (Math.abs(u) < 0.5) return;
+    var L = clamp(u * 0.6, -130, 130);
+    arrow(c, x, y - dy, x + L, y - dy, col, 2);
+    label(c, name + ' = ' + sg(u, 0) + ' m/s', x + L / 2, y - dy - 8, col, 'center', MONO, c.canvas.clientWidth || 600);
+  }
+  function icon(c, x, y, col, ch) { disc(c, x, y, 9, col, true); text(c, ch, x, y + 4, '#070C10', 'center', MONOB); }
+
+  function draw1() {
+    var W0 = Math.floor(c1.parentNode.clientWidth), small = W0 < 520, f = fit(c1, small ? 290 : 350), c = f.c, W = f.W, H = f.H, st = s.st;
+    var sc = (W - 24) / (2 * X), cx = W / 2, cy = st === 6 ? H * 0.7 : H * 0.55;
+    var cam = camX(s.t);
+    function px(x) { return cx + (x - cam) * sc; }
+    var t = s.t, T = Tp(), v = s.v, k = kLast(t), kk, r, i;
+    line(c, 12, cy, W - 12, cy, st === 6 ? '#3b5160' : '#1c2a33', st === 6 ? 3 : 1);
+    if (st === 6) text(c, 'road', 14, cy + 16, DIM, 'left', MONO);
+    else { for (var gx = Math.ceil((cam - X) / 100) * 100; gx <= cam + X; gx += 100) line(c, px(gx), cy - 3, px(gx), cy + 3, '#2c4350', 1); }
+    var xs = xsAt(t), xo = xoAt(t);
+    if (st === 8) {
+      /* one-dimensional pulses: outgoing from S, echoes from the wall */
+      var xw = xrAt(t), hh = 46;
+      for (kk = k; kk >= 0; kk--) {
+        var tk = kk * T, th = hit(kk), tb = back(kk), x1;
+        if (t < th) { x1 = xk(kk) + v * (t - tk); if (x1 > cam - X) line(c, px(x1), cy - hh, px(x1), cy + hh, CY, 2); }
+        else if (t < tb) { var xh = XR0 + s.ur * th; x1 = xh - v * (t - th); line(c, px(x1), cy - hh, px(x1), cy + hh, PK, 2); }
+        else if (tb < t - 1.5) break;
+      }
+      c.fillStyle = AMB; c.fillRect(px(xw) - 2, cy - 60, 5, 120); text(c, 'wall', px(xw), cy - 66, AMB, 'center', MONO);
+      icon(c, px(xs), cy, AMB, 'S'); velArrow(c, px(xs), cy, s.us, AMB, 'u_s'); velArrow(c, px(xw), cy + 112, s.ur, AMB, 'u_r');
+    } else {
+      for (kk = k; kk >= 0; kk--) {
+        r = Math.max(0, v * (t - kk * T)); if (r > 2.4 * X) break;
+        c.beginPath(); c.arc(px(xk(kk)), cy, r * sc, 0, TAU); c.strokeStyle = 'rgba(79,209,224,' + (0.15 + 0.7 * (1 - r / (2.4 * X))).toFixed(3) + ')'; c.lineWidth = 1.4; c.stroke();
+      }
+      if (st === 7) {
+        var mm = mach();
+        if (mm.mu !== null) {
+          var a = mm.mu * PI / 180, ext = 2 * X * sc;
+          line(c, px(xs), cy, px(xs) - ext * Math.cos(a), cy - ext * Math.sin(a), AMB, 2); line(c, px(xs), cy, px(xs) - ext * Math.cos(a), cy + ext * Math.sin(a), AMB, 2);
+          c.beginPath(); c.arc(px(xs), cy, 34, PI - a, PI); c.strokeStyle = AMB; c.lineWidth = 1.5; c.stroke();
+          label(c, 'μ = ' + fx(mm.mu, 1) + '°', px(xs) - 70, cy - 8, AMB, 'center', MONOB, W);
+        }
+      }
+      icon(c, px(xs), cy, AMB, 'S'); velArrow(c, px(xs), cy, s.us, AMB, 'u_s', (st === 2 || st === 4 || st === 5) ? 62 : 20);
+      if (st !== 7) {
+        var oy = st === 6 ? cy - s.h * sc : cy;
+        icon(c, px(xo), oy, CY, 'O'); if (st !== 6) velArrow(c, px(xo), cy + 44, s.uo, CY, 'u_o');
+        var hl = heardList(t, arr, 1);
+        if (hl.length && t - hl[0][1] < 0.3) { var al = Math.exp(-(t - hl[0][1]) / 0.1); c.beginPath(); c.arc(px(xo), oy, 12 + 20 * (1 - al), 0, TAU); c.strokeStyle = 'rgba(110,226,154,' + al.toFixed(2) + ')'; c.lineWidth = 2.5; c.stroke(); }
+        if (st === 6 && hl.length) {
+          var kh = hl[0][0], ex = px(xk(kh));
+          line(c, ex, cy, px(0), oy, 'rgba(255,255,255,0.45)', 1, [4, 4]); disc(c, ex, cy, 4, '#FFFFFF');
+          label(c, 'heard now: emitted here, θ = ' + fx(Math.acos(cosTh(kh)) * 180 / PI, 0) + '°', clamp(ex, 120, W - 120), cy + 24, '#FFFFFF', 'center', MONO, W);
+        }
+      }
+      /* rulers measuring the gap between wavefronts on the axis */
+      var fr = (st <= 5) ? fronts(t) : null;
+      if (fr) {
+        var nm = (Math.abs(s.us) < 0.5) ? 'λ' : 'λ′';
+        var a0 = px(fr.pA[0]), a1 = px(fr.pA[1]), b0 = px(fr.qB[0]), b1 = px(fr.qB[1]);
+        fr.pA.forEach(function (p) { disc(c, px(p), cy, 3, '#6EE29A'); });
+        fr.qB.forEach(function (p) { disc(c, px(p), cy, 3, PK); });
+        if (a0 > 12 && a1 < W - 12 && Math.abs(a1 - a0) > 3) { line(c, a0, cy - 24, a1, cy - 24, GR, 2); line(c, a0, cy - 30, a0, cy - 18, GR, 1.5); line(c, a1, cy - 30, a1, cy - 18, GR, 1.5); label(c, (st === 2 || st === 4 || st === 5 ? 'ahead ' : '') + nm + ' = ' + fx(fr.ahead, 1) + ' m', (a0 + a1) / 2, cy - 36, GR, 'center', MONO, W); }
+        if (st === 2 && b0 > 12 && b1 < W - 12 && Math.abs(b1 - b0) > 3) { line(c, b0, cy + 24, b1, cy + 24, PK, 2); line(c, b0, cy + 18, b0, cy + 30, PK, 1.5); line(c, b1, cy + 18, b1, cy + 30, PK, 1.5); label(c, 'behind λ″ = ' + fx(fr.behind, 1) + ' m', (b0 + b1) / 2, cy + 46, PK, 'center', MONO, W); }
+      }
+    }
+    if (st !== 6 && st !== 7) { arrow(c, 14, H - 16, 54, H - 16, '#9fb4bf', 2); text(c, '+x : from S towards O', 60, H - 12, '#9fb4bf', 'left', MONO); }
+    var tips = ['Rings are wavefronts. Each keeps its own centre: the place where the source was when it emitted.', 'Rings are wavefronts. Each keeps its own centre: the place where the source was when it emitted.', 'Rings are wavefronts. Each keeps its own centre: the place where the source was when it emitted.', 'Rings are wavefronts. Each keeps its own centre: the place where the source was when it emitted.', 'Rings are wavefronts. Each keeps its own centre: the place where the source was when it emitted.', 'A car drives past an observer standing off the road.', 'The source is faster than its own wavefronts.', 'Pulses go out (cyan), hit the wall and come back (pink).'];
+    $('#t1').textContent = small ? 't = ' + fx(t, 2) + ' s' : tips[st - 1] + '   t = ' + fx(t, 2) + ' s';
+    $('#leg1').innerHTML = '<span><i style="background:' + CY + '"></i>wavefront (pulse)</span>' + (st <= 5 ? '<span><i style="background:' + GR + '"></i>gap ahead of the source</span>' + (st === 2 ? '<span><i style="background:' + PK + '"></i>gap behind it</span>' : '') : '') + (st === 8 ? '<span><i style="background:' + PK + '"></i>echo</span>' : '') + (st === 7 ? '<span><i style="background:' + AMB + '"></i>Mach cone</span>' : '') + (st === 6 ? '<span><i style="background:#FFFFFF"></i>the pulse heard now</span>' : '');
+  }
+
+  function draw2() {
+    var st = s.st, f2 = fit(c2, Math.floor(c2.parentNode.clientWidth) < 520 ? 300 : 340), c = f2.c, W = f2.W, H = f2.H;
+    var ml = 44, mr = 12, mt = Math.floor(c2.parentNode.clientWidth) < 520 ? 48 : 34, mb = 34, pw = W - ml - mr, ph = H - mt - mb, base = H - mb, T = Tp(), v = s.v, t = s.t, te = tEnd(), kk;
+    var gap = st === 8 ? 2 * (XR0 - xs0()) : (XO0 - xs0());
+    var Wt = clamp(1.2 * gap / v + 7 * T, 0.5, te), t0 = clamp(t - 0.75 * Wt, 0, Math.max(0, te - Wt));
+    if (te <= Wt) { Wt = te; t0 = 0; }
+    var R2 = 1.2 * X, c0 = camX(t0 + 0.5 * Wt);
+    function xx(x) { return ml + (x - c0 + R2) / (2 * R2) * pw; }
+    function yy(tt) { return base - (tt - t0) / Wt * ph; }
+    [-2, -1, 0, 1, 2].map(function (q) { return Math.round(c0 / 150) * 150 + 150 * q; }).forEach(function (x) { line(c, xx(x), mt, xx(x), base, GRID, 1); text(c, String(x).replace('-', MINUS), xx(x), base + 16, DIM, 'center', MONO); });
+    for (kk = 0; kk <= 4; kk++) { var tt = t0 + Wt * kk / 4; line(c, ml, yy(tt), W - mr, yy(tt), GRID, 1); text(c, fx(tt, 2), ml - 4, yy(tt) + 4, DIM, 'right', MONO); }
+    text(c, 'x (m)', W - mr, base + 30, DIM, 'right', MONO);
+    c.save(); c.beginPath(); c.rect(ml, mt, pw, ph); c.clip();
+    function wl(xa, ta, xb, tb2, col, w, dash) { line(c, xx(xa), yy(ta), xx(xb), yy(tb2), col, w, dash); }
+    var kmax = Math.floor((t0 + Wt) / T), kmin = 0;
+    for (kk = kmin; kk <= kmax && kk < 600; kk++) {
+      var tk = kk * T, x0 = xk(kk), tEndLine, th, xh;
+      if (st === 8) {
+        th = hit(kk); xh = XR0 + s.ur * th; var tb = back(kk);
+        if (tb < t0) continue;
+        wl(x0, tk, xh, th, 'rgba(79,209,224,' + (th <= t ? 0.85 : 0.25) + ')', 1.2); wl(xh, th, xsAt(tb), tb, 'rgba(255,134,180,' + (tb <= t ? 0.9 : 0.28) + ')', 1.2);
+      } else {
+        tEndLine = Math.min(arr(kk), t0 + Wt); if (tEndLine < t0) continue;
+        var xe = x0 + v * (tEndLine - tk);
+        var tcut = Math.min(Math.max(t, tk), tEndLine);
+        wl(x0, tk, x0 + v * (tcut - tk), tcut, 'rgba(255,134,180,0.85)', 1.2);
+        if (tcut < tEndLine) wl(x0 + v * (tcut - tk), tcut, xe, tEndLine, 'rgba(255,134,180,0.22)', 1.2);
+      }
+    }
+    var wy0 = t0, wy1 = t0 + Wt;
+    wl(xsAt(wy0), wy0, xsAt(wy1), wy1, 'rgba(255,179,71,0.3)', 2, [4, 4]);
+    if (t > t0) wl(xsAt(wy0), wy0, xsAt(Math.min(t, wy1)), Math.min(t, wy1), AMB, 2.5);
+    var oy0 = st === 8 ? xrAt : xoAt;
+    wl(oy0(wy0), wy0, oy0(wy1), wy1, 'rgba(79,209,224,0.3)', 2, [4, 4]);
+    if (t > t0) wl(oy0(wy0), wy0, oy0(Math.min(t, wy1)), Math.min(t, wy1), st === 8 ? GR : CY, 2.5);
+    for (kk = 0; kk <= kmax && kk < 600; kk++) { var te1 = kk * T; if (te1 >= t0) disc(c, xx(xk(kk)), yy(te1), 3, AMB); }
+    for (kk = 0; kk < 600; kk++) {
+      var a = st === 8 ? back(kk) : arr(kk); if (a > t0 + Wt) break; if (a < t0) continue;
+      var ax = st === 8 ? xsAt(a) : xoAt(a); disc(c, xx(ax), yy(a), 3.5, a <= t ? '#6EE29A' : '#3b5a4a');
+    }
+    line(c, ml, yy(t), W - mr, yy(t), 'rgba(255,255,255,0.35)', 1, [3, 3]);
+    c.restore();
+    /* brackets: T between emissions, T' between arrivals */
+    var m = measured(t);
+    if (m.log.length >= 2) {
+      var h1 = m.log[0], h0 = m.log[1], E1 = h1[0] * T, E0 = h0[0] * T, ax1 = st === 8 ? xsAt(h1[1]) : xoAt(h1[1]), ax0 = st === 8 ? xsAt(h0[1]) : xoAt(h0[1]);
+      var bx = xx(ax1) + 12;
+      if (h0[1] >= t0 && h1[1] <= t0 + Wt) { line(c, bx, yy(h0[1]), bx, yy(h1[1]), GR, 2); line(c, bx - 4, yy(h0[1]), bx + 4, yy(h0[1]), GR, 2); line(c, bx - 4, yy(h1[1]), bx + 4, yy(h1[1]), GR, 2); label(c, (st === 8 ? 'T_echo = ' : 'T′ = ') + fx(h1[1] - h0[1], 4) + ' s', bx + 6, (yy(h0[1]) + yy(h1[1])) / 2 + 4, GR, 'left', MONO, W); }
+      var ex1 = xx(xk(h1[0])) - 12;
+      if (E0 >= t0 && E1 <= t0 + Wt) { line(c, ex1, yy(E0), ex1, yy(E1), AMB, 2); line(c, ex1 - 4, yy(E0), ex1 + 4, yy(E0), AMB, 2); line(c, ex1 - 4, yy(E1), ex1 + 4, yy(E1), AMB, 2); label(c, 'T = ' + fx(T, 4) + ' s', ex1 - 6, (yy(E0) + yy(E1)) / 2 + 4, AMB, 'right', MONO, W); }
+    }
+    $('#t2').textContent = 'time runs upwards (s); the window follows the run';
+    $('#leg2').innerHTML = '<span><i style="background:' + AMB + '"></i>source worldline, emissions</span><span><i style="background:' + (st === 8 ? GR : CY) + '"></i>' + (st === 8 ? 'wall' : 'observer') + ' worldline</span><span><i style="background:' + PK + '"></i>wavefront (slope = v)</span><span><i style="background:' + GR + '"></i>arrivals</span>';
+  }
+
+  function draw3() {
+    var f3 = fit(c3, Math.floor(c3.parentNode.clientWidth) < 520 ? 300 : 340), c = f3.c, W = f3.W, H = f3.H;
+    var ml = 50, mr = 14, mt = Math.floor(c3.parentNode.clientWidth) < 520 ? 56 : 40, mb = 36, pw = W - ml - mr, ph = H - mt - mb, base = H - mb, T = Tp(), te = tEnd(), kE = Math.floor(te / T), v = s.v, kk, t = s.t;
+    var fmax = s.f * v / (v - s.us), fmin = s.f * v / (v + s.us), lo = fmin - 0.1 * (fmax - fmin), hi = fmax + 0.1 * (fmax - fmin);
+    var ta0 = arr(0), ta1 = arr(kE);
+    function xx(a) { return ml + (a - ta0) / (ta1 - ta0) * pw; }
+    function yy(F) { return base - (F - lo) / (hi - lo) * ph; }
+    line(c, ml, base, W - mr, base, AXC, 1.5); line(c, ml, mt, ml, base, AXC, 1.5);
+    [[s.f, 'f = ' + fx(s.f, 1), '#c6d6dd'], [fmax, fx(fmax, 1) + ' (u_s → ahead)', GR], [fmin, fx(fmin, 1) + ' (receding)', PK]].forEach(function (q) { line(c, ml, yy(q[0]), W - mr, yy(q[0]), q[2], 1, [5, 4]); label(c, q[1], W - mr - 2, yy(q[0]) + (q[2] === PK ? 16 : -5), q[2], 'right', MONO, W); });
+    for (kk = 0; kk <= 4; kk++) { var a = ta0 + (ta1 - ta0) * kk / 4; line(c, xx(a), base, xx(a), base + 4, AXC, 1); text(c, fx(a, 1), xx(a), base + 16, DIM, 'center', MONO); }
+    text(c, 'time at the observer (s)', W / 2, base + 31, DIM, 'center', MONO);
+    c.beginPath();
+    for (kk = 0; kk <= kE; kk++) { var X1 = xx(arr(kk)), Y1 = yy(fPass(kk)); if (kk === 0) c.moveTo(X1, Y1); else c.lineTo(X1, Y1); }
+    c.strokeStyle = 'rgba(79,209,224,0.5)'; c.lineWidth = 2; c.stroke();
+    for (kk = 1; kk <= kE; kk++) { var a1 = arr(kk); if (a1 > t) break; disc(c, xx(a1), yy(1 / (a1 - arr(kk - 1))), 3, AMB); }
+    var kf = Math.round(-xk(0) / (s.us * T)), tp = (0 - xs0()) / s.us, tfoot = arr(kf);
+    line(c, xx(tp + 0), mt, xx(tp), base, 'rgba(255,255,255,0.5)', 1, [2, 4]);
+    line(c, xx(tfoot), mt, xx(tfoot), base, GR, 1, [2, 4]);
+    if (tp >= ta0 && tp <= ta1) label(c, 'car level with you', xx(tp) - 4, mt + 14, '#FFFFFF', 'right', MONO, W);
+    if (tfoot >= ta0 && tfoot <= ta1) label(c, 'f′ = f arrives', xx(tfoot) + 4, mt + 30, GR, 'left', MONO, W);
+    line(c, xx(Math.min(Math.max(t, ta0), ta1)), mt, xx(Math.min(Math.max(t, ta0), ta1)), base, 'rgba(255,255,255,0.35)', 1, [3, 3]);
+    $('#t3').textContent = 'frequency heard (Hz) against time. amber: measured from arrivals; cyan: formula';
+    $('#leg3').innerHTML = '<span><i style="background:' + AMB + '"></i>measured from successive arrivals</span><span><i style="background:' + CY + '"></i>formula with θ at emission</span>';
+  }
+  function drawAll() { draw1(); if (s.st === 6) draw3(); else if (s.st !== 7) draw2(); }
+
+  /* ---------- the derivation, written with the live numbers ---------- */
+  function nz(x, d, unit) { return (x === null || x === undefined || !isFinite(x)) ? '…' : fx(x, d) + (unit ? ' ' + unit : ''); }
+  function L(x) { return '<span class="live">' + x + '</span>'; }
+  function stepHTML(n, html) { return '<li class="dstep"><span class="dn">' + n + '</span><div>' + html + '</div></li>'; }
+  function eq(html) { return '<div class="eqline">' + html + '</div>'; }
+  function derivHTML() {
+    var st = s.st, T = Tp(), v = s.v, f = s.f, us = s.us, uo = s.uo, m = measured(s.t), fr = fronts(s.t), ff = fForm(), o = '';
+    var lam = v * T, vm = '(' + fx(v, 0) + ' ' + MINUS + ' ' + (us < 0 ? '(' + fx(us, 0) + ')' : fx(us, 0)) + ')';
+    function par(u) { return u < 0 ? '(' + fx(u, 0) + ')' : fx(u, 0); }
+    if (st === 1) {
+      o += stepHTML(1, '<p>The source sends out one pulse every <b>T = 1/f</b>.</p>' + eq('T = 1/' + fx(f, 0) + ' Hz = ' + L(fx(T, 4) + ' s')));
+      o += stepHTML(2, '<p>Whatever the source does, a pulse moves through the medium at <b>v</b>. After one period it has moved vT, so two successive wavefronts are one wavelength apart. The ruler in section 1 measures it directly.</p>' + eq('λ = vT = ' + fx(v, 0) + ' × ' + fx(T, 4) + ' = ' + L(fx(lam, 2) + ' m') + ' &nbsp; (ruler: ' + nz(fr && fr.ahead, 2, 'm') + ')'));
+      o += stepHTML(3, '<p>The observer is at rest, so the wavefronts reach it at speed v, spaced λ apart. One passes every λ/v = T.</p>' + eq('f′ = v/λ = ' + fx(v, 0) + '/' + fx(lam, 2) + ' = ' + L(fx(f, 2) + ' Hz') + ' = f &nbsp; (measured from arrivals: ' + nz(m.fobs, 2, 'Hz') + ')'));
+    } else if (st === 2) {
+      o += stepHTML(1, '<p>Pulse k leaves from the point P<sub>k</sub> where the source is at that moment. From then on it spreads as a circle about P<sub>k</sub>. <b>The source cannot drag it along</b>: the medium carries the wave. That is why every ring in the picture keeps its own centre.</p>');
+      o += stepHTML(2, '<p>One period T later pulse k has travelled <b>vT</b>. In the same time the source has moved <b>u<sub>s</sub>T</b> along +x and emits pulse k+1. Ahead of the source the gap between the two wavefronts is therefore the difference:</p>' + eq('λ′ = vT ' + MINUS + ' u<sub>s</sub>T = (v ' + MINUS + ' u<sub>s</sub>)T = ' + vm + ' × ' + fx(T, 4) + ' = ' + L(fx((v - us) * T, 2) + ' m')) + '<p style="margin-top:6px">The green ruler in section 1 measures <b>' + nz(fr && fr.ahead, 2, 'm') + '</b> straight off the picture.</p>');
+      o += stepHTML(3, '<p>The observer is at rest, so these wavefronts sweep past it at speed v. If they are λ′ apart, one passes every λ′/v seconds:</p>' + eq('f′ = v/λ′ = <span class="fr"><span>v</span><span>(v ' + MINUS + ' u<sub>s</sub>)T</span></span> = ' + L('f · v/(v ' + MINUS + ' u<sub>s</sub>)')) + eq('f′ = ' + fx(f, 0) + ' × ' + fx(v, 0) + '/' + vm + ' = ' + L(fx(ff, 2) + ' Hz') + ' &nbsp; (measured from arrivals: ' + nz(m.fobs, 2, 'Hz') + ')'));
+      o += stepHTML(4, '<p>Behind the source it runs away from its own wavefronts, so the gap is (v + u<sub>s</sub>)T. The pink ruler measures <b>' + nz(fr && fr.behind, 2, 'm') + '</b>. Someone standing there hears</p>' + eq('f″ = f v/(v + u<sub>s</sub>) = ' + L(fx(f * v / (v + us), 2) + ' Hz')) + '<p style="margin-top:6px">It is the <i>same</i> rule; for a listener behind S the direction “from S to the listener” is −x, so u<sub>s</sub> changes sign.</p>');
+    } else if (st === 3) {
+      o += stepHTML(1, '<p>The source is at rest, so the wavefronts are exactly as in stage 1: spaced <b>λ = vT = ' + fx(lam, 2) + ' m</b> apart (ruler: ' + nz(fr && fr.ahead, 2, 'm') + '). The observer’s motion changes nothing about the wave.</p>');
+      o += stepHTML(2, '<p>The wavefronts move along +x at v and the observer moves along +x at u<sub>o</sub>. Seen from the observer the wavefronts approach at the <b>relative speed v ' + MINUS + ' u<sub>o</sub></b>. (Walking towards the source means negative u<sub>o</sub>, so this is more than v.)</p>' + eq('v ' + MINUS + ' u<sub>o</sub> = ' + fx(v, 0) + ' ' + MINUS + ' ' + par(uo) + ' = ' + L(fx(v - uo, 1) + ' m/s')));
+      o += stepHTML(3, '<p>Wavefronts passed per second = relative speed ÷ spacing:</p>' + eq('f′ = <span class="fr"><span>v ' + MINUS + ' u<sub>o</sub></span><span>λ</span></span> = <span class="fr"><span>v ' + MINUS + ' u<sub>o</sub></span><span>vT</span></span> = ' + L('f (v ' + MINUS + ' u<sub>o</sub>)/v')) + eq('f′ = ' + fx(f, 0) + ' × ' + fx(v - uo, 0) + '/' + fx(v, 0) + ' = ' + L(fx(ff, 2) + ' Hz') + ' &nbsp; (counted: ' + m.n + ' pulses heard so far; from the last two arrivals ' + nz(m.fobs, 2, 'Hz') + ')'));
+    } else if (st === 4) {
+      o += stepHTML(1, '<p><b>The source part</b> (stage 2). Because S moves, the wavefronts ahead of it are squeezed to the spacing</p>' + eq('λ′ = (v ' + MINUS + ' u<sub>s</sub>)T = ' + vm + ' × ' + fx(T, 4) + ' = ' + L(fx((v - us) * T, 2) + ' m') + ' &nbsp; (ruler ' + nz(fr && fr.ahead, 2, 'm') + ')'));
+      o += stepHTML(2, '<p><b>The observer part</b> (stage 3). Because O moves, the wavefronts sweep past it at the relative speed</p>' + eq('v ' + MINUS + ' u<sub>o</sub> = ' + fx(v, 0) + ' ' + MINUS + ' ' + par(uo) + ' = ' + L(fx(v - uo, 1) + ' m/s')));
+      o += stepHTML(3, '<p><b>Put them together.</b> Wavefronts passed per second = relative speed ÷ spacing:</p>' + eq('f′ = <span class="fr"><span>v ' + MINUS + ' u<sub>o</sub></span><span>λ′</span></span> = <span class="fr"><span>v ' + MINUS + ' u<sub>o</sub></span><span>(v ' + MINUS + ' u<sub>s</sub>)T</span></span> = ' + L('f (v ' + MINUS + ' u<sub>o</sub>)/(v ' + MINUS + ' u<sub>s</sub>)')) + eq('f′ = ' + fx(f, 0) + ' × ' + fx(v - uo, 0) + '/' + fx(v - us, 0) + ' = ' + L(fx(ff, 2) + ' Hz') + ' &nbsp; (measured: ' + nz(m.fobs, 2, 'Hz') + ')'));
+      o += stepHTML(4, '<p><b>Two checks.</b> (a) If u<sub>s</sub> = u<sub>o</sub> the factors cancel and f′ = f: moving together, nothing is squeezed. (b) The formula is <i>not</i> symmetric: with the two speeds swapped the observer would hear</p>' + eq('f′<sub>swapped</sub> = f (v ' + MINUS + ' u<sub>s</sub>)/(v ' + MINUS + ' u<sub>o</sub>) = ' + L(fx(f * (v - us) / (v - uo), 2) + ' Hz')) + '<p style="margin-top:6px">Different from ' + fx(ff, 2) + ' Hz, so what matters is the motion relative to the <i>medium</i>, not only the relative motion of S and O.</p>');
+    } else if (st === 5) {
+      var rows = '';
+      m.log.slice(0, 4).forEach(function (h) { rows += '<tr><td>' + h[0] + '</td><td>' + fx(h[0] * T, 4) + '</td><td>' + fx(xk(h[0]), 1) + '</td><td>' + fx(h[1], 4) + '</td></tr>'; });
+      o += stepHTML(1, '<p>Pulse k leaves at the time t<sub>k</sub> = kT, from the place x<sub>k</sub> = x<sub>s0</sub> + u<sub>s</sub>t<sub>k</sub> where the source is then.</p>');
+      o += stepHTML(2, '<p>It reaches the observer at the time t<sub>a</sub> when the distance it has covered, v(t<sub>a</sub> ' + MINUS + ' t<sub>k</sub>), equals the distance from x<sub>k</sub> to where the observer is by then:</p>' + eq('v(t<sub>a</sub> ' + MINUS + ' t<sub>k</sub>) = (x<sub>o0</sub> + u<sub>o</sub>t<sub>a</sub>) ' + MINUS + ' (x<sub>s0</sub> + u<sub>s</sub>t<sub>k</sub>)') + '<div class="tablewrap" style="margin-top:8px"><table class="fsheet" style="min-width:0"><thead><tr><th>pulse k</th><th>left S at t<sub>k</sub> (s)</th><th>from x<sub>k</sub> (m)</th><th>reached O at t<sub>a</sub> (s)</th></tr></thead><tbody>' + rows + '</tbody></table></div>');
+      o += stepHTML(3, '<p>Collect the t<sub>a</sub> terms:</p>' + eq('(v ' + MINUS + ' u<sub>o</sub>) t<sub>a</sub> = (x<sub>o0</sub> ' + MINUS + ' x<sub>s0</sub>) + (v ' + MINUS + ' u<sub>s</sub>) t<sub>k</sub> &nbsp;&nbsp;⇒&nbsp;&nbsp; t<sub>a</sub> = constant + t<sub>k</sub> <span class="fr"><span>v ' + MINUS + ' u<sub>s</sub></span><span>v ' + MINUS + ' u<sub>o</sub></span></span>') + '<p style="margin-top:6px">So pulse k+1, emitted T later than pulse k, arrives later by</p>' + eq('T′ = T (v ' + MINUS + ' u<sub>s</sub>)/(v ' + MINUS + ' u<sub>o</sub>) = ' + fx(T, 4) + ' × ' + fx(v - us, 0) + '/' + fx(v - uo, 0) + ' = ' + L(fx(T * (v - us) / (v - uo), 5) + ' s') + ' &nbsp; (table: ' + nz(m.Tobs, 5, 's') + ')'));
+      o += stepHTML(4, '<p>The heard frequency is the inverse of that interval:</p>' + eq('f′ = 1/T′ = ' + L('f (v ' + MINUS + ' u<sub>o</sub>)/(v ' + MINUS + ' u<sub>s</sub>)') + ' = ' + L(fx(ff, 2) + ' Hz')) + '<p style="margin-top:6px">There was no “towards or away” case to choose: the signs are inside u<sub>s</sub> and u<sub>o</sub>.</p>');
+    } else if (st === 6) {
+      var hl = heardList(s.t, arr, 1), kh = hl.length ? hl[0][0] : null;
+      o += stepHTML(1, '<p>Only the part of the source’s velocity along the line to the observer squeezes or stretches the wavefronts. Call θ the angle between the velocity and the line from the source to the observer, at the moment the pulse was <b>emitted</b>:</p>' + eq('u<sub>∥</sub> = u<sub>s</sub> cos θ'));
+      o += stepHTML(2, '<p>Replace u<sub>s</sub> by u<sub>∥</sub> in stage 2:</p>' + eq('f′ = ' + L('f v/(v ' + MINUS + ' u<sub>s</sub> cos θ)')) + '<p style="margin-top:6px">Far up the road θ ≈ 0 (cos θ ≈ 1): highest pitch <b>' + fx(f * v / (v - us), 1) + ' Hz</b>. Level with the foot of the perpendicular θ = 90° (cos θ = 0): f′ = f. Far down the road cos θ ≈ −1: lowest pitch <b>' + fx(f * v / (v + us), 1) + ' Hz</b>.</p>');
+      o += stepHTML(3, kh === null ? '<p>Waiting for the first pulse to arrive…</p>' : '<p>The pulse being heard now left the road at x = <b>' + fx(xk(kh), 1) + ' m</b>, where θ = ' + L(fx(Math.acos(cosTh(kh)) * 180 / PI, 1) + '°') + ':</p>' + eq('f′ = ' + fx(f, 0) + ' × ' + fx(v, 0) + '/(' + fx(v, 0) + ' ' + MINUS + ' ' + fx(us, 0) + ' × ' + fx(cosTh(kh), 3) + ') = ' + L(fx(fPass(kh), 2) + ' Hz') + ' &nbsp; (from the last two arrivals: ' + nz(m.fobs, 2, 'Hz') + '; these differ slightly because the angle changes during one period, and agree better for a smaller T)'));
+      o += stepHTML(4, '<p><b>The delay.</b> The sound that has f′ = f was emitted when the car was at the foot of the perpendicular, but you hear it h/v = ' + fx(s.h / v, 3) + ' s <i>later</i>. By then the car has moved on by ' + fx(us * s.h / v, 1) + ' m: you hear “f” a little after the car looks level with you.</p>');
+    } else if (st === 7) {
+      var mm = mach(), fr7 = fronts(s.t);
+      o += stepHTML(1, '<p>If u<sub>s</sub> exceeds v the source outruns its own wavefronts: in one period it moves further than the last pulse has travelled.</p>' + eq('u<sub>s</sub>T = ' + fx(us * T, 2) + ' m &nbsp;&gt;&nbsp; vT = ' + fx(v * T, 2) + ' m'));
+      o += stepHTML(2, '<p>Every ring is tangent to two straight lines from the source: a cone. In a time t a ring has radius vt, while the source has gone u<sub>s</sub>t from the ring’s centre. The tangent makes the half-angle μ with the path:</p>' + eq('sin μ = vt/(u<sub>s</sub>t) = v/u<sub>s</sub> = 1/M, &nbsp; M = u<sub>s</sub>/v = ' + L(fx(mm.M, 2))) + (mm.mu !== null ? eq('sin μ = ' + fx(v, 0) + '/' + fx(us, 0) + ' = ' + fx(v / us, 3) + ' ⇒ μ = ' + L(fx(mm.mu, 1) + '°')) : '<p style="margin-top:6px"><span class="warn">u<sub>s</sub> must exceed v to make a cone. Increase u<sub>s</sub>.</span></p>'));
+      o += stepHTML(3, '<p>The rule f′ = f v/(v ' + MINUS + ' u<sub>s</sub>) now has a <i>negative</i> denominator: it would say that the pulses arrive in reverse order. In fact all the pulses touching the cone arrive together: a single shock (a “boom”), and nothing is heard before the cone passes you.</p>');
+    } else if (st === 8) {
+      var ur = s.ur;
+      o += stepHTML(1, '<p><b>The wall as an observer.</b> The wall moves at u<sub>r</sub> along +x, the source at u<sub>s</sub>. By stage 4 the wall receives</p>' + eq('f₁ = f (v ' + MINUS + ' u<sub>r</sub>)/(v ' + MINUS + ' u<sub>s</sub>) = ' + L(fx(f * (v - ur) / (v - us), 2) + ' Hz')));
+      o += stepHTML(2, '<p><b>The wall as a source.</b> It sends back what it received, f₁, towards S, in the direction −x. For this second leg “from the source (wall) to the observer (S)” points along −x, so both speeds change sign: the wall as source has speed −u<sub>r</sub> and S as observer has speed −u<sub>s</sub>. Stage 4 again:</p>' + eq('f₂ = f₁ (v ' + MINUS + ' (' + MINUS + 'u<sub>s</sub>))/(v ' + MINUS + ' (' + MINUS + 'u<sub>r</sub>)) = f₁ (v + u<sub>s</sub>)/(v + u<sub>r</sub>)'));
+      o += stepHTML(3, '<p>Multiply the two legs:</p>' + eq('f₂ = f <span class="fr"><span>(v ' + MINUS + ' u<sub>r</sub>)(v + u<sub>s</sub>)</span><span>(v ' + MINUS + ' u<sub>s</sub>)(v + u<sub>r</sub>)</span></span> = ' + L(fx(ff, 2) + ' Hz') + ' &nbsp; (measured from the echo arrivals: ' + nz(m.fobs, 2, 'Hz') + ')') + '<p style="margin-top:6px">For a source at rest this is f (v ' + MINUS + ' u<sub>r</sub>)/(v + u<sub>r</sub>); a wall coming towards S has u<sub>r</sub> &lt; 0 and returns a higher pitch: this is how radar guns and bats work.</p>');
+    }
+    return o;
+  }
+  function stateWords() {
+    var st = s.st, a = [];
+    if (st === 2 || st === 4 || st === 5) a.push('source ' + (Math.abs(s.us) < 0.5 ? 'at rest' : s.us > 0 ? 'moving towards O' : 'moving away from O'));
+    if (st === 3 || st === 4 || st === 5) a.push('observer ' + (Math.abs(s.uo) < 0.5 ? 'at rest' : s.uo < 0 ? 'moving towards S' : 'moving away from S'));
+    return a.join(', ');
+  }
+  var lastDeriv = '', lastTextAt = 0;
+  function updateText(force) {
+    var now = performance.now();
+    if (!force && now - lastTextAt < 120) return; lastTextAt = now;
+    var html = derivHTML(); if (html !== lastDeriv) { $('#deriv').innerHTML = html; lastDeriv = html; }
+    var st = s.st, T = Tp(), m = measured(s.t), ff = fForm();
+    var chips = '<span class="chip">T <b>' + fx(T, 4) + ' s</b></span><span class="chip">λ = v/f <b>' + fx(s.v / s.f, 2) + ' m</b></span>';
+    if (st <= 5 || st === 8) chips += '<span class="chip">f′ (formula) <b>' + fx(ff, 2) + ' Hz</b></span><span class="chip">f′ (measured) <b>' + nz(m.fobs, 2) + ' Hz</b></span><span class="chip">pulses heard <b>' + m.n + '</b></span>';
+    if (st === 6) { var hl = heardList(s.t, arr, 1); chips += '<span class="chip">pitch now <b>' + (hl.length ? fx(fPass(hl[0][0]), 1) : '…') + ' Hz</b></span><span class="chip">range <b>' + fx(s.f * s.v / (s.v + s.us), 1) + ' to ' + fx(s.f * s.v / (s.v - s.us), 1) + ' Hz</b></span>'; }
+    if (st === 7) { var mm = mach(); chips += '<span class="chip">Mach number <b>' + fx(mm.M, 2) + '</b></span><span class="chip">half-angle μ <b>' + (mm.mu === null ? 'no cone' : fx(mm.mu, 1) + '°') + '</b></span>'; }
+    $('#chips').innerHTML = chips;
+    var sw = stateWords();
+    $('#sgn').innerHTML = (sw ? '<span><b>Now:</b> ' + sw + '.</span>' : '') + (st <= 5 ? '<span>Convention: +x points from S to O. Speeds along +x are positive.</span>' : '');
+  }
+  var EX1 = [
+    'Nothing moves, so the rings are concentric and equally spaced by λ = vT. Check the ruler against the number in the derivation, then go to stage 2.',
+    'Look at the rings: they bunch up ahead of the source and spread out behind it. The two rulers measure the squeezed and stretched wavelengths directly, so the formula follows from the picture.',
+    'The wavefronts are not changed, but the observer runs into them (or away from them). Each green flash is one wavefront passing O.',
+    'Stage 2 and stage 3 together: the source squeezes the wavefronts, the observer meets them at a different rate. Try “Swap the two speeds”.',
+    'The same result by bookkeeping: the clock method. It works for any combination of speeds without asking whether S or O moves “towards” the other.',
+    'The pitch changes continuously because the angle between the velocity and the line of sight changes continuously. Use a slow motion to follow the white dashed line.',
+    'The source is faster than the wave. The rings now stay inside the cone. Raise and lower u<sub>s</sub> and watch μ.',
+    'The cyan bars leave the source and hit the wall; the pink bars are the echo. In the position-time picture they are straight lines of slope ±v.'
+  ];
+  var EX2 = [
+    'Time goes up. The amber line is the source, the cyan line the observer, each pink line one pulse (slope = v). Everything is at rest, so both worldlines are vertical.',
+    'A slanted source line means motion. The vertical gap between emissions (T) and between arrivals (T′) are the two clock readings: similar triangles give T′/T directly.',
+    'The observer’s line slants. The pulses are equally spaced along the source line (T) but cut the slanted observer line at different intervals T′.',
+    'T′/T = (v − u<sub>s</sub>)/(v − u<sub>o</sub>) is the ratio of two geometrical gaps in this picture.',
+    'This is stage 5 itself: each pink line is “v(t<sub>a</sub> − t<sub>k</sub>) = distance”, and the green dots are the t<sub>a</sub> of the table.',
+    '', '',
+    'Wall in green, echo in pink going back to the source line: the echo interval is the interval T<sub>echo</sub>.'
+  ];
+  var PRED = {
+    1: ['What frequency will the observer hear?', 'Hz'], 2: ['Predict the frequency f′ that the still observer hears.', 'Hz'], 3: ['Predict the frequency f′ heard by the moving observer.', 'Hz'], 4: ['Predict f′ for these two speeds.', 'Hz'], 5: ['Predict f′ for these two speeds.', 'Hz'],
+    6: ['Predict the highest pitch heard, while the car is still approaching from far away.', 'Hz'], 7: ['Predict the half-angle μ of the Mach cone.', '°'], 8: ['Predict the frequency of the echo that returns to the source.', 'Hz']
+  };
+  function predTarget() { var st = s.st; if (st === 6) return s.f * s.v / (s.v - s.us); if (st === 7) { var mm = mach(); return mm.mu; } return fForm(); }
+  function setPred() { $('#predq').textContent = PRED[s.st][0] + ' Type a number, then check.'; $('#predunit').textContent = PRED[s.st][1]; $('#pred').value = ''; var fb = $('#predfb'); fb.style.display = 'none'; }
+  $('#predgo').addEventListener('click', function () {
+    var v = parseFloat(String($('#pred').value).replace(',', '.').replace(/−/g, '-')), tg = predTarget(), fb = $('#predfb'), m = measured(s.t);
+    fb.style.display = '';
+    if (!isFinite(v)) { fb.innerHTML = 'Type a number first.'; return; }
+    if (tg === null || !isFinite(tg)) { fb.innerHTML = 'Set the speeds so that there is something to predict (for stage 7, u<sub>s</sub> above v).'; return; }
+    var ok = Math.abs(v - tg) <= 0.02 * Math.abs(tg) + 0.05;
+    fb.innerHTML = (ok ? '<span class="ok">Right.</span> ' : '<b>Not quite.</b> ') + 'The formula gives <b>' + fx(tg, 2) + (s.st === 7 ? '°' : ' Hz') + '</b>' + (s.st <= 5 && m.fobs ? ', and the sim measured ' + fx(m.fobs, 2) + ' Hz from the arrival times' : '') + (ok ? '.' : '. Redo the step that uses the wavefront ruler (stage 2) and the relative speed (stage 3), and keep the sign convention.');
+  });
+  function exTexts() {
+    $('#ex1').innerHTML = EX1[s.st - 1];
+    $('#ex2').innerHTML = EX2[s.st - 1];
+    $('#ex3').innerHTML = 'The amber dots are computed only from the times at which successive pulses actually reach the observer; the cyan line is the formula. The pitch is f when the sound emitted <i>at the foot of the perpendicular</i> arrives (green line), which is later than the moment the car looks level with you (white line).';
+  }
+
+  /* ---------- controls ---------- */
+  function ranges() {
+    var v = s.v, st = s.st, sl = $('#sl-us');
+    if (st === 6) { sl.min = 10; sl.max = Math.floor(0.9 * v); }
+    else if (st === 7) { sl.min = Math.ceil(1.05 * v); sl.max = Math.floor(3 * v); }
+    else if (st === 8) { sl.min = -Math.floor(0.5 * v); sl.max = Math.floor(0.5 * v); }
+    else { sl.min = -Math.floor(0.5 * v); sl.max = Math.floor(0.5 * v); }
+    $('#sl-uo').min = -Math.floor(0.5 * v); $('#sl-uo').max = Math.floor(0.5 * v);
+    $('#sl-ur').min = -Math.floor(0.5 * v); $('#sl-ur').max = Math.floor(0.5 * v);
+    s.us = clamp(s.us, +sl.min, +sl.max); s.uo = clamp(s.uo, +$('#sl-uo').min, +$('#sl-uo').max); s.ur = clamp(s.ur, +$('#sl-ur').min, +$('#sl-ur').max);
+  }
+  function syncControls() {
+    var st = s.st; ranges();
+    $$('#stages button').forEach(function (b) { b.setAttribute('aria-pressed', String(+b.getAttribute('data-n') === st)); });
+    $('#fus').style.display = (st === 1 || st === 3) ? 'none' : ''; $('#fuo').style.display = (st === 3 || st === 4 || st === 5) ? '' : 'none';
+    $('#fh').style.display = st === 6 ? '' : 'none'; $('#fur').style.display = st === 8 ? '' : 'none'; $('#fswap').style.display = (st === 4 || st === 5) ? '' : 'none';
+    $('#p3').style.display = (st === 6 || st === 7) ? 'none' : ''; $('#p4').style.display = st === 6 ? '' : 'none';
+    $('#sl-f').value = s.f; $('#fval').textContent = fx(s.f, 0) + ' Hz'; $('#fhint').textContent = 'period T = 1/f = ' + fx(1 / s.f, 3) + ' s; wavelength λ = v/f = ' + fx(s.v / s.f, 1) + ' m. (A slowed-down picture: a real 440 Hz tone would have λ = ' + fx(s.v / 440, 2) + ' m, the formulae are identical.)';
+    $('#sl-v').value = s.v; $('#vval').textContent = fx(s.v, 0) + ' m/s';
+    $('#sl-us').value = s.us; $('#usval').textContent = sg(s.us, 0) + ' m/s'; $('#ushint').textContent = st === 7 ? 'Mach number ' + fx(s.us / s.v, 2) : (st === 6 ? 'The car moves along +x, past the observer.' : (Math.abs(s.us) < 0.5 ? 'Source at rest.' : s.us > 0 ? 'Positive: moving along +x, towards the observer.' : 'Negative: moving along −x, away from the observer.'));
+    $('#sl-uo').value = s.uo; $('#uoval').textContent = sg(s.uo, 0) + ' m/s'; $('#uohint').textContent = Math.abs(s.uo) < 0.5 ? 'Observer at rest.' : s.uo > 0 ? 'Positive: moving along +x, away from the source.' : 'Negative: moving along −x, towards the source.';
+    $('#sl-h').value = s.h; $('#hval').textContent = fx(s.h, 0) + ' m';
+    $('#sl-ur').value = s.ur; $('#urval').textContent = sg(s.ur, 0) + ' m/s'; $('#urhint').textContent = Math.abs(s.ur) < 0.5 ? 'Wall at rest.' : s.ur > 0 ? 'Positive: moving along +x, away from the source.' : 'Negative: moving towards the source.';
+    $('#sl-sp').value = s.sp; $('#spval').textContent = '× ' + g3(Math.pow(10, s.sp));
+    var pb = $('#play'); pb.textContent = s.play ? 'Pause' : 'Play'; pb.setAttribute('aria-pressed', String(s.play));
+    var hb = $('#hear'); hb.setAttribute('aria-pressed', String(s.hear)); hb.textContent = s.hear ? 'Stop sound' : 'Hear it';
+  }
+  var raf = 0, last = 0;
+  function restart() { norm(); geom(); s.t = 0; s.hold = 0; }
+  function chg() { restart(); lastDeriv = ''; syncControls(); exTexts(); updateText(true); setPredKeep(); schedule(); }
+  function setPredKeep() { $('#predfb').style.display = 'none'; }
+  function setStage(n, keepSpeeds) {
+    s.st = n; var d = DEF[n];
+    if (!keepSpeeds) { s.us = d.us; s.uo = d.uo; if (d.ur !== undefined) s.ur = d.ur; if (d.h !== undefined) s.h = d.h; s.sp = Math.log10(d.sp); }
+    if (n === 7 && s.us < 1.05 * s.v) s.us = Math.ceil(1.5 * s.v);
+    restart(); lastDeriv = ''; syncControls(); exTexts(); setPred(); updateText(true); schedule();
+  }
+  var stg = $('#stages'); STAGES.forEach(function (nm, i) { var b = document.createElement('button'); b.type = 'button'; b.setAttribute('data-n', i + 1); b.textContent = nm; stg.appendChild(b); });
+  stg.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) setStage(+b.getAttribute('data-n')); });
+  function bind(id, key, f) { $(id).addEventListener('input', function () { s[key] = f ? f(+this.value) : +this.value; chg(); }); }
+  bind('#sl-f', 'f'); bind('#sl-v', 'v'); bind('#sl-us', 'us'); bind('#sl-uo', 'uo'); bind('#sl-h', 'h'); bind('#sl-ur', 'ur');
+  $('#sl-sp').addEventListener('input', function () { s.sp = +this.value; syncControls(); });
+  $('#play').addEventListener('click', function () { s.play = !s.play; syncControls(); schedule(); });
+  $('#restart').addEventListener('click', function () { restart(); schedule(); });
+  $('#swap').addEventListener('click', function () { var q = s.us; s.us = s.uo; s.uo = q; chg(); });
+  $('#rand').addEventListener('click', function () { var m = Math.floor(0.6 * s.v / 5); s.us = 5 * (Math.floor(Math.random() * 2 * m) - m); s.uo = 5 * (Math.floor(Math.random() * 2 * m) - m); chg(); });
+  /* sound */
+  var ac = null, osc = null, gain = null;
+  function hearOn() {
+    try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); osc = ac.createOscillator(); gain = ac.createGain(); gain.gain.value = 0.06; osc.type = 'sine'; osc.frequency.value = 440; osc.connect(gain); gain.connect(ac.destination); osc.start(); if (ac.resume) ac.resume(); }
+    catch (e) { s.hear = false; osc = null; }
+  }
+  function hearOff() { try { if (osc) osc.stop(); } catch (e) { /* already stopped */ } osc = null; }
+  function hearUpdate() {
+    if (!osc) return;
+    var ratio = 1, st = s.st;
+    if (st === 6) { var hl = heardList(s.t, arr, 1); ratio = hl.length ? fPass(hl[0][0]) / s.f : 1; }
+    else if (st !== 7) ratio = fForm() / s.f;
+    try { osc.frequency.setTargetAtTime(clamp(440 * ratio, 60, 4000), ac.currentTime, 0.04); gain.gain.setTargetAtTime(st === 7 || !s.play ? 0 : 0.06, ac.currentTime, 0.05); } catch (e) { /* ignore */ }
+  }
+  $('#hear').addEventListener('click', function () { s.hear = !s.hear; if (s.hear) hearOn(); else hearOff(); syncControls(); schedule(); });
+
+  function schedule() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } }
+  function tick(now) {
+    raf = 0; var dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (s.play) {
+      if (s.hold > 0) { s.hold -= dt; if (s.hold <= 0) s.t = 0; }
+      else { s.t += dt * Math.pow(10, s.sp); var te = tEnd(); if (s.t >= te) { s.t = te; s.hold = 1.2; } }
+    }
+    drawAll(); updateText(false); hearUpdate();
+    if ((s.play || s.hear) && !document.hidden) raf = requestAnimationFrame(tick);
+  }
+  if (window.ResizeObserver) new ResizeObserver(function () { drawAll(); }).observe(c1.parentNode);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) schedule(); });
+
+  window.Dop = {
+    snapshot: function () {
+      var m = measured(s.t), fr = fronts(s.t), mm = mach(), ff = fForm(), hl;
+      var snap = { stage: s.st, f: s.f, v: s.v, us: s.us, uo: s.uo, h: s.h, ur: s.ur, T: Tp(), lam: s.v / s.f, t: s.t, tEnd: tEnd(), fform: ff, fmeas: m.fobs, Tobs: m.Tobs, n: m.n,
+        lamAhead: fr ? fr.ahead : null, lamBehind: fr ? fr.behind : null, M: mm.M, mu: mm.mu, play: s.play };
+      if (s.st === 6) { hl = heardList(s.t, arr, 1); snap.fnow = hl.length ? fPass(hl[0][0]) : null; snap.fmax = s.f * s.v / (s.v - s.us); snap.fmin = s.f * s.v / (s.v + s.us); }
+      return snap;
+    },
+    set: function (o) {
+      if ('stage' in o) setStage(o.stage, true);
+      ['f', 'v', 'us', 'uo', 'h', 'ur'].forEach(function (k) { if (k in o) s[k] = o[k]; });
+      if ('play' in o) s.play = !!o.play;
+      ranges(); restart();
+      if ('t' in o) s.t = clamp(o.t, 0, tEnd());
+      lastDeriv = ''; syncControls(); exTexts(); setPred(); updateText(true); drawAll(); schedule();
+    }
+  };
+  setStage(1); schedule();
+})();
+</script>
+<section id="theory" class="at-sec">
+  <div class="at-sec-h"><h2>Theory</h2><span>Every step of the Doppler formulae, from the wavefronts</span></div>
+  <div class="panel theory"><div class="col">
+    <div class="callout" style="margin-top:0"><b>How to read this section.</b> The simulation above already builds the formula live, with your own numbers. This section writes the same argument in general symbols, adds the cases that need more care (wind, a car passing by, supersonic speeds, echoes) and ends with a method that makes the sign question disappear. Only two physical facts are used, and they are stated first.</div>
+
+    <h3>1. Two facts, and one convention</h3>
+    <p><b>Fact 1: the speed of a wave is fixed by the medium.</b> Sound travels through still air at v ≈ 340 m/s (about 331 + 0.6 θ m/s at θ °C), whether the source is a tuning fork on a table or a siren on a fire engine. A moving source changes <i>where</i> a pulse starts, not <i>how fast</i> it then travels. Every wavefront is a circle that spreads from the point where the source was at the moment of emission and keeps that centre for ever.</p>
+    <p><b>Fact 2: frequency is a counting rate.</b> The source frequency f is the number of pulses it emits per second, so the period is T = 1/f. The frequency f′ that an observer hears is the number of wavefronts that reach the observer per second.</p>
+    <p><b>Convention.</b> Take +x along the line from the source S to the observer O. A speed is <b>positive when it points along +x</b>, negative otherwise. u<sub>s</sub> is the velocity of the source and u<sub>o</sub> that of the observer, both measured relative to the <b>medium</b> (the air).</p>
+
+    <h3>2. Nothing moves</h3>
+    <p>Pulses leave S at intervals T and travel at v, so successive wavefronts are a distance λ = vT apart. They pass the stationary observer at speed v, so the number passing per second is</p>
+    <div class="eq">f′ = <span class="fr"><span>v</span><span>λ</span></span> = <span class="fr"><span>v</span><span>vT</span></span> = <span class="fr"><span>1</span><span>T</span></span> = f</div>
+
+    <h3>3. Moving source, observer at rest</h3>
+    <p>Pulse 1 is emitted at t = 0 from x = 0. Pulse 2 is emitted at t = T, when the source has moved to x = u<sub>s</sub>T. At that instant pulse 1 has travelled vT. Between pulse 1 (front at x = vT) and pulse 2 (just leaving, at x = u<sub>s</sub>T) the gap, measured towards the observer, is</p>
+    <div class="eq key">λ′ = vT − u<sub>s</sub>T = (v − u<sub>s</sub>)T</div>
+    <p>This gap is what the green ruler in the simulation measures. After emission both fronts keep moving at v, so the gap does not change. The observer is at rest, so the fronts pass at speed v, one every λ′/v seconds:</p>
+    <div class="eq key">f′ = <span class="fr"><span>v</span><span>λ′</span></span> = <span class="fr"><span>v</span><span>(v − u<sub>s</sub>)T</span></span> = <span class="fr"><span>v</span><span>v − u<sub>s</sub></span></span> f</div>
+    <p><b>Behind the source.</b> Suppose the observer is on the other side, so that “towards the observer” is −x. The source then moves <i>away</i> from its own pulses and the gap is vT + u<sub>s</sub>T, giving f″ = f v/(v + u<sub>s</sub>). The same formula with the sign of u<sub>s</sub> reversed, which is exactly what the convention does when the +x axis is turned round.</p>
+    <p><b>Example.</b> f = 500 Hz, u<sub>s</sub> = 30 m/s towards the observer, v = 340 m/s: f′ = 500 × 340/310 = 548.4 Hz. Receding: 500 × 340/370 = 459.5 Hz.</p>
+
+    <h3>4. Moving observer, source at rest</h3>
+    <p>The wavefronts are λ = vT apart and move along +x at v. The observer moves along +x at u<sub>o</sub>. Seen from the observer, the fronts approach at the <b>relative speed</b> v − u<sub>o</sub>; this exceeds v when u<sub>o</sub> is negative (walking towards the source). Fronts met per second = relative speed ÷ spacing:</p>
+    <div class="eq key">f′ = <span class="fr"><span>v − u<sub>o</sub></span><span>λ</span></span> = <span class="fr"><span>v − u<sub>o</sub></span><span>v</span></span> f</div>
+    <p>Here the wavelength has not changed; only the rate at which the observer meets the crests has.</p>
+    <p><b>Example.</b> f = 500 Hz, observer running towards the source at 20 m/s (u<sub>o</sub> = −20): f′ = 500 × 360/340 = 529.4 Hz. Moving away at 20 m/s: 500 × 320/340 = 470.6 Hz.</p>
+
+    <h3>5. Both move: the general formula</h3>
+    <p>Do the two steps in turn. The moving source gives the spacing λ′ = (v − u<sub>s</sub>)T; the moving observer meets these fronts at the relative speed v − u<sub>o</sub>:</p>
+    <div class="eq key">f′ = <span class="fr"><span>v − u<sub>o</sub></span><span>λ′</span></span> = <span class="fr"><span>v − u<sub>o</sub></span><span>(v − u<sub>s</sub>)T</span></span> = f <span class="fr"><span>v − u<sub>o</sub></span><span>v − u<sub>s</sub></span></span></div>
+    <p>With the convention of section 1 this is the only formula you need. The familiar textbook form, f′ = f (v ± u<sub>o</sub>)/(v ∓ u<sub>s</sub>), is the same formula with the signs written out as cases: <b>upper sign when the observer moves towards the source and the source moves towards the observer</b>. In the form above, if the observer moves towards the source, u<sub>o</sub> is negative and −u<sub>o</sub> = +|u<sub>o</sub>|.</p>
+    <p><b>Checks.</b></p>
+    <ul>
+      <li><b>Same velocity.</b> u<sub>s</sub> = u<sub>o</sub>: f′ = f. Source and observer in the same moving vehicle hear no shift, whatever the speed.</li>
+      <li><b>Small speeds.</b> Write (v − u<sub>o</sub>)/(v − u<sub>s</sub>) = (1 − u<sub>o</sub>/v)(1 − u<sub>s</sub>/v)<sup>−1</sup> ≈ 1 + (u<sub>s</sub> − u<sub>o</sub>)/v. To first order only the <i>relative</i> velocity u<sub>s</sub> − u<sub>o</sub> matters.</li>
+      <li><b>Not only the relative velocity.</b> Beyond first order it does matter which one moves. With v = 340 m/s and f = 10 Hz, a source moving at 60 m/s towards a still observer gives 12.14 Hz, while a still source and an observer moving at 60 m/s towards it give 11.76 Hz. The relative speed is the same, the answers differ by 3%. The reason: sound needs a medium, and the medium picks out a preferred frame in which speeds are measured. (Light has no medium; its Doppler formula depends only on the relative speed. See section 12.)</li>
+      <li><b>Limits.</b> u<sub>s</sub> → v: f′ → ∞ for a source chasing its own sound; u<sub>o</sub> → v (running away at the speed of sound): f′ → 0, the wavefronts never catch up with you.</li>
+    </ul>
+    <p><b>Example.</b> A bus (source, f = 500 Hz) moves at 25 m/s towards a cyclist riding at 5 m/s <i>away</i> from it, along the same line. Now S is behind O, so S moves along +x with u<sub>s</sub> = +25 and O moves along +x with u<sub>o</sub> = +5. f′ = 500 × (340 − 5)/(340 − 25) = 500 × 335/315 = 531.7 Hz.</p>
+
+    <h3>6. A method that does the signs for you: counting clocks</h3>
+    <p>The wavefront argument needs care about which way things move. This second derivation does not. Let the source emit pulse k at the time t<sub>k</sub> = kT from the place x<sub>k</sub> = x<sub>s0</sub> + u<sub>s</sub>t<sub>k</sub>. It reaches the observer at the time t<sub>a</sub>, when the observer is at x<sub>o0</sub> + u<sub>o</sub>t<sub>a</sub>. The pulse has travelled for t<sub>a</sub> − t<sub>k</sub> at speed v, so</p>
+    <div class="eq">v (t<sub>a</sub> − t<sub>k</sub>) = (x<sub>o0</sub> + u<sub>o</sub>t<sub>a</sub>) − (x<sub>s0</sub> + u<sub>s</sub>t<sub>k</sub>)</div>
+    <p>Collect the terms in t<sub>a</sub> on the left and in t<sub>k</sub> on the right:</p>
+    <div class="eq">(v − u<sub>o</sub>) t<sub>a</sub> = (x<sub>o0</sub> − x<sub>s0</sub>) + (v − u<sub>s</sub>) t<sub>k</sub> &nbsp;⇒&nbsp; t<sub>a</sub> = <span class="fr"><span>x<sub>o0</sub> − x<sub>s0</sub></span><span>v − u<sub>o</sub></span></span> + <span class="fr"><span>v − u<sub>s</sub></span><span>v − u<sub>o</sub></span></span> t<sub>k</sub></div>
+    <p>The arrival time is a straight-line function of the emission time. When k increases by one, t<sub>k</sub> grows by T and t<sub>a</sub> grows by the heard period</p>
+    <div class="eq key">T′ = T <span class="fr"><span>v − u<sub>s</sub></span><span>v − u<sub>o</sub></span></span>, &nbsp;&nbsp; f′ = <span class="fr"><span>1</span><span>T′</span></span> = f <span class="fr"><span>v − u<sub>o</sub></span><span>v − u<sub>s</sub></span></span></div>
+    <p>Nothing in this derivation asks whether the source “moves towards” or “away from” the observer: the signs sit in u<sub>s</sub> and u<sub>o</sub>. The simulation’s stage 5 tabulates t<sub>k</sub> and t<sub>a</sub>, and the position–time picture shows T and T′ as the vertical gaps between emissions and between arrivals. This is also the best way to see why the formula needs the pulse to be able to reach the observer: if v − u<sub>o</sub> ≤ 0 (observer running away at the speed of sound or faster) no pulse ever catches up with him.</p>
+
+    <h3>7. Wind, or a moving medium</h3>
+    <p>If the air itself moves with velocity w along +x (a wind), the wavefronts are carried with it: relative to the ground they travel along +x at v + w. Repeat sections 3–5 with the source and observer speeds <i>measured relative to the ground</i> and the wave speed v + w. The gap is (v + w − u<sub>s</sub>)T and the fronts pass the observer at v + w − u<sub>o</sub>:</p>
+    <div class="eq key">f′ = f <span class="fr"><span>v + w − u<sub>o</sub></span><span>v + w − u<sub>s</sub></span></span></div>
+    <p>(If the source and the observer are both at rest on the ground, w cancels and nothing is heard to change: a wind does not shift the pitch, though it does change λ.) Equivalently, measure all speeds relative to the air: u<sub>s</sub> − w and u<sub>o</sub> − w, and use the still-air formula.</p>
+    <p><b>Example.</b> Source (f = 500 Hz) moving at 20 m/s towards a stationary observer, wind 10 m/s <i>from the source towards the observer</i> (w = +10): f′ = 500 × 350/330 = 530.3 Hz. Against the wind (w = −10): 500 × 330/310 = 532.3 Hz. A tail wind makes the shift slightly smaller.</p>
+
+    <h3>8. A car passing by: the pitch glides</h3>
+    <p>If the source moves along a straight road and the observer is a distance h away from the road, the line from S to O keeps turning. Only the part of the source’s velocity <b>along the line to the observer</b> matters. Let θ be the angle between the velocity and that line (at the moment the pulse was emitted). To prove it, write the arrival time as a function of the emission time t<sub>e</sub>:</p>
+    <div class="eq">t<sub>a</sub> = t<sub>e</sub> + <span class="fr"><span>r(t<sub>e</sub>)</span><span>v</span></span>, &nbsp;&nbsp; <span class="fr"><span>dt<sub>a</sub></span><span>dt<sub>e</sub></span></span> = 1 + <span class="fr"><span>1</span><span>v</span></span> <span class="fr"><span>dr</span><span>dt<sub>e</sub></span></span></div>
+    <p>where r is the distance from the source (at the emission instant) to the observer. If the source moves with speed u<sub>s</sub> at the angle θ to the line to the observer, r changes at the rate dr/dt<sub>e</sub> = −u<sub>s</sub> cos θ (it decreases while the source approaches, θ &lt; 90°). Pulses emitted dt<sub>e</sub> apart arrive dt<sub>a</sub> apart, so f′/f = dt<sub>e</sub>/dt<sub>a</sub>:</p>
+    <div class="eq key">f′ = <span class="fr"><span>f</span><span>1 − (u<sub>s</sub> cos θ)/v</span></span> = <span class="fr"><span>f v</span><span>v − u<sub>s</sub> cos θ</span></span></div>
+    <p>This is stage 2 with u<sub>s</sub> replaced by its component u<sub>s</sub> cos θ along the line of sight. Far ahead (θ ≈ 0) the pitch is the maximum, fv/(v − u<sub>s</sub>); far past (θ ≈ 180°) it is the minimum, fv/(v + u<sub>s</sub>); when the source was at the foot of the perpendicular (θ = 90°, cos θ = 0) the pitch is exactly f. Because the pitch is f only for sound emitted at the perpendicular, and that sound needs a time h/v to reach you, you hear “f” <i>after</i> the car has already passed the point opposite you. For h = 60 m the delay is 60/340 = 0.18 s, during which a car at 60 m/s has gone 10.6 m further.</p>
+    <p>The same line of argument with a moving observer too (velocity components u<sub>s∥</sub> and u<sub>o∥</sub> along the unit vector from S to O) gives the <b>master formula</b>: differentiate v(t<sub>a</sub> − t<sub>e</sub>) = r:</p>
+    <div class="eq key">f′ = f <span class="fr"><span>v − u<sub>o∥</sub></span><span>v − u<sub>s∥</sub></span></span></div>
+    <p>In one dimension this is section 5. Everything in the Doppler effect for sound in a still medium follows from it.</p>
+
+    <h3>9. Faster than sound</h3>
+    <p>If u<sub>s</sub> &gt; v the denominator v − u<sub>s</sub> is negative: the source emits pulse 2 at a point already ahead of pulse 1’s wavefront (u<sub>s</sub>T &gt; vT). The wavefronts no longer lie one ahead of the other along the line; they overlap. Each circle has radius v(t − t<sub>k</sub>) about the emission point x<sub>k</sub>, and the circles are all tangent to two straight lines through the source: the <b>Mach cone</b>. At time t the earliest circle has radius vt and its centre is u<sub>s</sub>t behind the source, so the tangent from the source makes the half-angle μ with the path where</p>
+    <div class="eq key">sin μ = <span class="fr"><span>vt</span><span>u<sub>s</sub>t</span></span> = <span class="fr"><span>v</span><span>u<sub>s</sub></span></span> = <span class="fr"><span>1</span><span>M</span></span>, &nbsp;&nbsp; M = <span class="fr"><span>u<sub>s</sub></span><span>v</span></span></div>
+    <p>M is the Mach number. M = 1.5 gives sin μ = 0.667 and μ = 41.8°, as in the simulation. All the pulses that touch the cone arrive together, so an observer hears nothing at all until the cone passes and then one sharp, loud pressure jump (the sonic boom), not a high-pitched tone. A low aeroplane at M = 2 (μ = 30°) flying at height H is heard when it is a horizontal distance H/tan μ = 1.73 H ahead of you. A boat’s bow wave and the Cherenkov light cone of a particle moving faster than light in a medium (cos θ = c/nu) have the same geometry.</p>
+
+    <h3>10. Echoes: the reflector counts twice</h3>
+    <p>A wall moving with velocity u<sub>r</sub> reflects the sound from a source moving with velocity u<sub>s</sub>. Treat the process in two stages.</p>
+    <p><b>Stage one: the wall as an observer.</b> The wall is the moving observer, so it receives</p>
+    <div class="eq">f<sub>1</sub> = f <span class="fr"><span>v − u<sub>r</sub></span><span>v − u<sub>s</sub></span></span></div>
+    <p><b>Stage two: the wall as a source.</b> The wall re-emits the frequency f<sub>1</sub> back towards S. Now “from the source (the wall) to the observer (S)” points along −x, so reverse the axis: both velocities change sign. The wall’s velocity is −u<sub>r</sub> and S’s is −u<sub>s</sub>:</p>
+    <div class="eq">f<sub>2</sub> = f<sub>1</sub> <span class="fr"><span>v − (−u<sub>s</sub>)</span><span>v − (−u<sub>r</sub>)</span></span> = f<sub>1</sub> <span class="fr"><span>v + u<sub>s</sub></span><span>v + u<sub>r</sub></span></span></div>
+    <p>Multiply:</p>
+    <div class="eq key">f<sub>2</sub> = f <span class="fr"><span>(v − u<sub>r</sub>)(v + u<sub>s</sub>)</span><span>(v − u<sub>s</sub>)(v + u<sub>r</sub>)</span></span></div>
+    <p><b>Special cases.</b></p>
+    <ul>
+      <li>Source at rest (u<sub>s</sub> = 0), wall moving towards it at speed u (u<sub>r</sub> = −u): f<sub>2</sub> = f (v + u)/(v − u).</li>
+      <li>Wall at rest, source moving towards it at speed u (u<sub>s</sub> = u): f<sub>2</sub> = f (v + u)/(v − u), the same. A bat flying at 10 m/s towards a wall hears back its 40 kHz call at 40 × 350/330 = 42.4 kHz.</li>
+      <li>Small speed: f<sub>2</sub> − f ≈ 2fu/v. This is the principle of the radar gun (with electromagnetic waves) and of ultrasonic blood-flow measurement: the beat frequency between the sent and returned wave is proportional to the speed.</li>
+    </ul>
+
+    <h3>11. Using the formula: a short procedure</h3>
+    <ol>
+      <li>Draw a line from the source to the observer. Mark +x along it, from S to O.</li>
+      <li>Write the velocity of S and of O (relative to the air) with signs: positive along +x.</li>
+      <li>Substitute in f′ = f (v − u<sub>o</sub>)/(v − u<sub>s</sub>). If the air moves, use v + w for the wave speed.</li>
+      <li>Check the direction of the answer: if the distance between S and O is shrinking, f′ must be greater than f.</li>
+    </ol>
+    <p><b>Common mistakes.</b> (i) Using the speed of the source to change the speed of sound: v stays fixed. (ii) Reversing the signs in only one of the numerator or denominator. (iii) Assuming that only the relative speed matters (true to first order only). (iv) For an echo, using the wall once instead of twice. (v) Forgetting that a source “behind” the observer, moving in the same direction as the observer, has the positive sign too.</p>
+
+    <h3>12. Light is different</h3>
+    <p>Light needs no medium, so there is no preferred frame, and the shift can depend only on the relative velocity. Special relativity gives (recalled from the standard result, not derived here) f′ = f √((1 − β)/(1 + β)) with β = u/c positive for a source and observer receding from each other. For u ≪ c this is 1 − β, in agreement with the first-order sound result f(1 − u/v) for a receding source. The radar gun, the redshift of galaxies and the Doppler broadening of spectral lines all use this relation.</p>
+  </div></div>
+</section>
+
+<section id="formulae" class="at-sec">
+  <div class="at-sec-h"><h2>Formula sheet</h2><span>SI units. Speed of sound in air v ≈ 340 m/s (331 + 0.6θ). +x is the direction from the source S to the observer O; speeds are positive along +x and measured relative to the medium.</span></div>
+  <div class="panel" style="padding:0">
+    <div class="tablewrap" style="margin:0;border:0">
+      <table class="fsheet">
+        <thead><tr><th>Physical quantity</th><th>Formula</th></tr></thead>
+        <tbody>
+          <tr class="grp"><td colspan="2">Basics</td></tr>
+          <tr><td>Period and frequency of the source</td><td>T = 1/f</td></tr>
+          <tr><td>Wavelength in the medium (nothing moves)</td><td>λ = vT = v/f</td></tr>
+          <tr><td>Speed of sound in air at θ °C (approximate)</td><td>v ≈ 331 + 0.6 θ  m/s</td></tr>
+          <tr class="grp"><td colspan="2">Moving source</td></tr>
+          <tr><td>Spacing of wavefronts ahead of a moving source</td><td>λ′ = (v − u<sub>s</sub>)T</td></tr>
+          <tr><td>Spacing behind it</td><td>λ″ = (v + u<sub>s</sub>)T</td></tr>
+          <tr><td>Heard frequency, observer at rest</td><td>f′ = f v/(v − u<sub>s</sub>)</td></tr>
+          <tr class="grp"><td colspan="2">Moving observer</td></tr>
+          <tr><td>Speed of the wavefronts relative to the observer</td><td>v − u<sub>o</sub></td></tr>
+          <tr><td>Heard frequency, source at rest</td><td>f′ = f (v − u<sub>o</sub>)/v</td></tr>
+          <tr class="grp"><td colspan="2">Both moving (one dimension)</td></tr>
+          <tr><td>General Doppler formula</td><td>f′ = f (v − u<sub>o</sub>)/(v − u<sub>s</sub>)</td></tr>
+          <tr><td>Heard period (clock method)</td><td>T′ = T (v − u<sub>s</sub>)/(v − u<sub>o</sub>)</td></tr>
+          <tr><td>Same velocity for S and O</td><td>u<sub>s</sub> = u<sub>o</sub> ⇒ f′ = f</td></tr>
+          <tr><td>Small speeds</td><td>f′ ≈ f [1 + (u<sub>s</sub> − u<sub>o</sub>)/v]</td></tr>
+          <tr><td>Textbook form: upper sign if O moves towards S and S towards O</td><td>f′ = f (v ± |u<sub>o</sub>|)/(v ∓ |u<sub>s</sub>|)</td></tr>
+          <tr class="grp"><td colspan="2">Moving medium and directions</td></tr>
+          <tr><td>Wind w along +x</td><td>f′ = f (v + w − u<sub>o</sub>)/(v + w − u<sub>s</sub>)</td></tr>
+          <tr><td>Source passing at angle θ to the line of sight (at emission)</td><td>f′ = f v/(v − u<sub>s</sub> cos θ)</td></tr>
+          <tr><td>Highest and lowest pitch of a passing source</td><td>f v/(v − u<sub>s</sub>), &nbsp; f v/(v + u<sub>s</sub>)</td></tr>
+          <tr><td>General (velocity components along S to O)</td><td>f′ = f (v − u<sub>o∥</sub>)/(v − u<sub>s∥</sub>)</td></tr>
+          <tr class="grp"><td colspan="2">Supersonic source</td></tr>
+          <tr><td>Mach number</td><td>M = u<sub>s</sub>/v</td></tr>
+          <tr><td>Mach cone half-angle</td><td>sin μ = v/u<sub>s</sub> = 1/M</td></tr>
+          <tr class="grp"><td colspan="2">Echoes</td></tr>
+          <tr><td>Reflector moving with u<sub>r</sub></td><td>f<sub>2</sub> = f (v − u<sub>r</sub>)(v + u<sub>s</sub>)/[(v − u<sub>s</sub>)(v + u<sub>r</sub>)]</td></tr>
+          <tr><td>Stationary source, reflector approaching at u</td><td>f<sub>2</sub> = f (v + u)/(v − u)</td></tr>
+          <tr><td>Small speed: beat frequency of echo and source</td><td>Δf ≈ 2 f u/v</td></tr>
+          <tr class="grp"><td colspan="2">Light</td></tr>
+          <tr><td>Source and observer receding at speed u (β = u/c)</td><td>f′ = f √[(1 − β)/(1 + β)]</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="practice" class="at-sec">
+  <div class="at-sec-h"><h2>Practice</h2><span>Work them out, click the answer, or set the simulation above</span></div>
+  <div class="panel"><div id="quiz"></div></div>
+</section>
+
+</div>
+
+<script src="atlas.js"></script>
+
+<script>
+(function () {
+  'use strict';
+  var A = window.Atlas, S = window.Dop, MINUS = '−', PI = Math.PI;
+  A.top('doppler', [['simulate', 'Simulate'], ['theory', 'Theory'], ['formulae', 'Formulae'], ['practice', 'Practice']]);
+  function g3(x) { return String(Number(x.toPrecision(3))).replace('-', MINUS); }
+  function r1(x) { return Math.round(x * 10) / 10; }
+  var V = 340;
+  var RESET = { stage: 4, f: 10, v: 340, us: 0, uo: 0, h: 60, ur: -60, play: false };
+  function base(o) { var q = {}; Object.keys(RESET).forEach(function (k) { q[k] = RESET[k]; }); if (o) Object.keys(o).forEach(function (k) { q[k] = o[k]; }); return q; }
+  function dop(f, uo, us, v) { v = v || V; return f * (v - uo) / (v - us); }
+
+  var problems = [
+    { id: 't1', group: 'Theory', kind: 'mcq',
+      q: 'A siren is carried on a fast fire engine. Which property of the sound wave in the air is <b>not</b> changed by the motion of the engine?',
+      options: ['The speed of the wave through the air', 'The wavelength ahead of the engine', 'The wavelength behind the engine', 'The frequency heard by a person at rest'],
+      answer: 0,
+      explain: 'The speed of a wave is fixed by the medium. The motion of the source changes where each pulse starts, hence the wavelength, and through it the heard frequency.' },
+
+    { id: 't2', group: 'Theory', kind: 'mcq',
+      q: 'A source moves towards a stationary observer. The wavelength of the sound between them is, compared with λ = v/f:',
+      options: ['Shorter, equal to (v − u<sub>s</sub>)/f', 'Longer, equal to (v + u<sub>s</sub>)/f', 'The same, because v is fixed', 'Shorter, equal to v/(f + u<sub>s</sub>)'],
+      answer: 0,
+      explain: 'In one period the front moves vT while the source moves u<sub>s</sub>T the same way, so the gap is (v − u<sub>s</sub>)T = (v − u<sub>s</sub>)/f.' },
+
+    { id: 't3', group: 'Theory', kind: 'mcq',
+      q: 'A source is at rest. The observer walks towards it. Which statement is correct?',
+      options: ['The wavelength is unchanged; the observer meets the wavefronts at the higher rate (v + |u<sub>o</sub>|)/λ', 'The wavelength is shorter, so f′ increases', 'The speed of sound relative to the ground increases', 'The source frequency increases'],
+      answer: 0,
+      explain: 'The wavefronts are exactly as for a stationary observer. Only the relative speed with which the observer meets them changes.' },
+
+    { id: 't4', group: 'Theory', kind: 'mcq',
+      q: 'A source moving at 60 m/s towards a still observer, and a still source with an observer moving at 60 m/s towards it, have the same relative speed. Why are the two heard frequencies slightly different?',
+      options: ['Sound needs a medium, and speeds in the formula are measured relative to the medium', 'The Doppler formula is only approximate', 'The observer’s ear reacts differently', 'The source emits fewer pulses when it moves'],
+      answer: 0,
+      explain: 'f v/(v − 60) and f (v + 60)/v differ at second order in u/v. Only for light, which has no medium, does the relative speed alone decide.' },
+
+    { id: 't5', group: 'Theory', kind: 'mcq',
+      q: 'A car sounds its horn. A cyclist in front of it travels in the same direction with exactly the same velocity. The cyclist hears:',
+      options: ['The true frequency f, unchanged', 'A higher frequency', 'A lower frequency', 'A frequency that depends on the speed'],
+      answer: 0,
+      explain: 'u<sub>s</sub> = u<sub>o</sub> makes the factors v − u<sub>o</sub> and v − u<sub>s</sub> equal, so f′ = f.' },
+
+    { id: 't6', group: 'Theory', kind: 'mcq',
+      q: 'Take +x from the source S to the observer O. The source moves away from O. In f′ = f (v − u<sub>o</sub>)/(v − u<sub>s</sub>), u<sub>s</sub> is:',
+      options: ['Negative, so the denominator exceeds v and f′ &lt; f (for a still observer)', 'Positive, so f′ &gt; f', 'Zero, because the source is not approaching', 'Replaced by its magnitude with a plus sign in the numerator'],
+      answer: 0,
+      explain: 'Away from O means towards −x, so u<sub>s</sub> &lt; 0 and v − u<sub>s</sub> = v + |u<sub>s</sub>|.' },
+
+    { id: 't7', group: 'Theory', kind: 'mcq',
+      q: 'A car passes you at distance h. At which moment do you hear exactly the true frequency f?',
+      options: ['A time h/v after the car was level with you', 'The instant the car is level with you', 'When the car is far away and approaching', 'When the car is far away and receding'],
+      answer: 0,
+      explain: 'f′ = f when cos θ = 0, i.e. for sound emitted when the car was at the foot of the perpendicular. That sound takes h/v to reach you.' },
+
+    { id: 't8', group: 'Theory', kind: 'mcq',
+      q: 'The pitch of a passing car glides down smoothly instead of jumping from f<sub>max</sub> to f<sub>min</sub> because:',
+      options: ['The component of its velocity along the line of sight, u<sub>s</sub> cos θ, changes continuously', 'The speed of sound changes as the car passes', 'The car slows down as it passes', 'The source frequency changes'],
+      answer: 0,
+      explain: 'f′ = f v/(v − u<sub>s</sub> cos θ), and θ changes continuously from 0 to 180°.' },
+
+    { id: 't9', group: 'Theory', kind: 'mcq',
+      q: 'The wavefronts of a moving source form a cone when:',
+      options: ['The source moves faster than the speed of sound in the medium', 'The source frequency is high', 'The observer moves faster than the source', 'The source moves exactly at the speed of sound only'],
+      answer: 0,
+      explain: 'When u<sub>s</sub> &gt; v the source outruns its own circles; their envelope is the Mach cone, sin μ = v/u<sub>s</sub>.' },
+
+    { id: 't10', group: 'Theory', kind: 'mcq',
+      q: 'A supersonic aeroplane flies overhead. A person on the ground hears:',
+      options: ['Nothing until the cone arrives, then a single sharp boom', 'A very high-pitched whistle that rises continuously', 'A pitch that falls smoothly, as for a car', 'A boom only when the plane is directly overhead'],
+      answer: 0,
+      explain: 'All the pulses that touch the cone arrive together, as one pressure jump. The Doppler formula, with a negative denominator, no longer describes the order of arrival.' },
+
+    { id: 't11', group: 'Theory', kind: 'mcq',
+      q: 'The echo formula contains the speed of the reflector twice (once in each factor) because the reflector acts:',
+      options: ['First as a moving observer and then as a moving source', 'Twice as a moving observer', 'Twice as a moving source', 'Only as a moving observer, but the wave goes there and back'],
+      answer: 0,
+      explain: 'It receives the frequency f<sub>1</sub> as an observer, then re-emits f<sub>1</sub> as a source. That is two applications of the Doppler formula.' },
+
+    { id: 't12', group: 'Theory', kind: 'mcq',
+      q: 'A steady wind blows from the source to the observer; both are at rest on the ground. The heard frequency is:',
+      options: ['Equal to f, since w cancels in (v + w)/(v + w)', 'Greater than f', 'Less than f', 'Zero'],
+      answer: 0,
+      explain: 'With u<sub>s</sub> = u<sub>o</sub> = 0 the formula gives f′ = f (v + w)/(v + w) = f. The wind changes the wavelength and the time of flight, not the pitch.' },
+
+    { id: 't13', group: 'Theory', kind: 'mcq',
+      q: 'In the picture of a moving source, which description of the rings is correct?',
+      options: ['Each ring keeps its own centre, the point of emission; the rings are closer ahead and farther apart behind', 'All rings are centred on the source and move with it', 'The rings are equally spaced because v is fixed', 'The rings are closer behind the source'],
+      answer: 0,
+      explain: 'The medium carries the wave, so the source cannot drag the rings with it. The spacing is (v − u<sub>s</sub>)T ahead and (v + u<sub>s</sub>)T behind.' },
+
+    { id: 't14', group: 'Theory', kind: 'mcq',
+      q: 'A source moves away from a stationary observer at 20 m/s. Which expression gives the heard frequency?',
+      options: ['f v/(v + 20)', 'f v/(v − 20)', 'f (v + 20)/v', 'f (v − 20)/v'],
+      answer: 0,
+      explain: 'The source moves along −x, so u<sub>s</sub> = −20 and f′ = f v/(v − (−20)) = f v/(v + 20).' },
+
+    { id: 't15', group: 'Theory', kind: 'mcq',
+      q: 'For light, the Doppler shift depends only on the relative velocity of the source and observer. For sound it also depends on who moves. The reason is:',
+      options: ['Sound needs a medium, which defines a preferred frame; light has none', 'Sound is longitudinal', 'Light travels faster than sound', 'Light cannot be reflected'],
+      answer: 0,
+      explain: 'The sound formulas use speeds measured relative to the medium. For light no such frame exists.' },
+
+    { id: 't16', group: 'Theory', kind: 'order',
+      q: 'Put the steps that give the frequency heard from a moving source (observer at rest) in order.',
+      steps: [
+        'Pulse k leaves from the position of the source at that moment and spreads as a circle about that point at speed v',
+        'In one period T the front moves vT while the source moves u<sub>s</sub>T the same way',
+        'The gap between successive fronts ahead is λ′ = vT − u<sub>s</sub>T = (v − u<sub>s</sub>)T',
+        'The observer is at rest, so the fronts pass at speed v: f′ = v/λ′',
+        'Substitute T = 1/f: f′ = f v/(v − u<sub>s</sub>)'
+      ] },
+
+    { id: 't17', group: 'Theory', kind: 'order',
+      q: 'Put the steps of the clock method in order.',
+      steps: [
+        'Pulse k is emitted at t<sub>k</sub> = kT from x<sub>k</sub> = x<sub>s0</sub> + u<sub>s</sub>t<sub>k</sub>',
+        'It travels at v until it meets the observer, who is then at x<sub>o0</sub> + u<sub>o</sub>t<sub>a</sub>: v(t<sub>a</sub> − t<sub>k</sub>) = (x<sub>o0</sub> + u<sub>o</sub>t<sub>a</sub>) − x<sub>k</sub>',
+        'Collect the terms: (v − u<sub>o</sub>)t<sub>a</sub> = (x<sub>o0</sub> − x<sub>s0</sub>) + (v − u<sub>s</sub>)t<sub>k</sub>',
+        'Consecutive arrivals (t<sub>k</sub> grows by T) differ by T′ = T(v − u<sub>s</sub>)/(v − u<sub>o</sub>)',
+        'The heard frequency is f′ = 1/T′ = f (v − u<sub>o</sub>)/(v − u<sub>s</sub>)'
+      ] },
+
+    { id: 't18', group: 'Theory', kind: 'order',
+      q: 'Put the steps that give the echo from a moving wall in order.',
+      steps: [
+        'The wall acts as the moving observer and receives f<sub>1</sub> = f (v − u<sub>r</sub>)/(v − u<sub>s</sub>)',
+        'The wall re-emits f<sub>1</sub> towards the source, so the direction from emitter to listener is −x',
+        'Reversing the axis changes the sign of both velocities: the wall (now the source) has −u<sub>r</sub>, the listener S has −u<sub>s</sub>',
+        'Apply the formula again: f<sub>2</sub> = f<sub>1</sub> (v + u<sub>s</sub>)/(v + u<sub>r</sub>)',
+        'Multiply: f<sub>2</sub> = f (v − u<sub>r</sub>)(v + u<sub>s</sub>)/[(v − u<sub>s</sub>)(v + u<sub>r</sub>)]'
+      ] },
+
+    /* ---------- numerical: random ---------- */
+    { id: 'n1', group: 'Theory', random: true, make: function () {
+        var f = A.pick([400, 500, 600, 800, 1000]), u = A.pick([20, 25, 30, 40, 50]), a = f * V / (V - u);
+        return { kind: 'num', unit: 'Hz', answer: a, rel: 0.01, abs: 0.2,
+          q: 'A whistle of frequency ' + f + ' Hz is carried towards a stationary listener at ' + u + ' m/s. Take v = 340 m/s. Find the frequency heard.',
+          hint: 'f′ = f v/(v − u<sub>s</sub>).',
+          explain: 'f′ = ' + f + ' × 340/(340 − ' + u + ') = <b>' + g3(a) + ' Hz</b>.' };
+      } },
+
+    { id: 'n2', group: 'Theory', random: true, make: function () {
+        var f = A.pick([400, 500, 600, 800]), u = A.pick([10, 15, 20, 30]), a = f * (V + u) / V;
+        return { kind: 'num', unit: 'Hz', answer: a, rel: 0.01, abs: 0.2,
+          q: 'A fixed horn sounds ' + f + ' Hz. A motorcyclist rides towards it at ' + u + ' m/s. What frequency does the rider hear? (v = 340 m/s)',
+          hint: 'The observer moves towards the source, so u<sub>o</sub> = −' + u + ' m/s in f′ = f (v − u<sub>o</sub>)/v.',
+          explain: 'f′ = ' + f + ' × (340 + ' + u + ')/340 = <b>' + g3(a) + ' Hz</b>.' };
+      } },
+
+    { id: 'n3', group: 'Theory', random: true, make: function () {
+        var f = A.pick([500, 600, 800]), us = A.pick([20, 25, 30]), uo = A.pick([10, 15, 20]), a = f * (V + uo) / (V - us);
+        return { kind: 'num', unit: 'Hz', answer: a, rel: 0.01, abs: 0.2,
+          q: 'Two trains approach each other on the same straight track. One sounds a whistle of ' + f + ' Hz while moving at ' + us + ' m/s; the other moves at ' + uo + ' m/s. Find the frequency heard by the driver of the second train. (v = 340 m/s)',
+          hint: 'Both approach: u<sub>s</sub> = +' + us + ' and u<sub>o</sub> = −' + uo + ' with +x from the whistle towards the listener.',
+          explain: 'f′ = ' + f + ' × (340 + ' + uo + ')/(340 − ' + us + ') = <b>' + g3(a) + ' Hz</b>.' };
+      } },
+
+    { id: 'n4', group: 'Theory', random: true, make: function () {
+        var f = A.pick([500, 600, 800]), us = A.pick([20, 25, 30]), uo = A.pick([10, 15, 20]), a = f * (V - uo) / (V + us);
+        return { kind: 'num', unit: 'Hz', answer: a, rel: 0.01, abs: 0.2,
+          q: 'A source of ' + f + ' Hz and an observer move directly away from each other along a straight line: the source at ' + us + ' m/s, the observer at ' + uo + ' m/s. Find the frequency the observer hears. (v = 340 m/s)',
+          hint: 'The source moves along −x: u<sub>s</sub> = −' + us + '. The observer moves along +x: u<sub>o</sub> = +' + uo + '.',
+          explain: 'f′ = ' + f + ' × (340 − ' + uo + ')/(340 + ' + us + ') = <b>' + g3(a) + ' Hz</b>.' };
+      } },
+
+    { id: 'n5', group: 'Theory', random: true, make: function () {
+        var f = A.pick([800, 1000, 1200]), u = A.pick([20, 30, 40]), a = f * V / (V + u);
+        return { kind: 'num', unit: 'Hz', answer: a, rel: 0.01, abs: 0.5,
+          q: 'A train sounds a ' + f + ' Hz whistle as it passes you at ' + u + ' m/s. What frequency do you hear <b>after</b> it has passed and moves away? (v = 340 m/s)',
+          hint: 'Receding source: u<sub>s</sub> is negative.',
+          explain: 'f′ = ' + f + ' × 340/(340 + ' + u + ') = <b>' + g3(a) + ' Hz</b>.' };
+      } },
+
+    { id: 'n6', group: 'Theory', random: true, make: function () {
+        var f = 500, u = A.pick([20, 30, 40, 50]), fp = r1(f * V / (V - u)), a = V * (1 - f / fp);
+        return { kind: 'num', unit: 'm/s', answer: a, rel: 0.04, abs: 0.5,
+          q: 'A source of true frequency ' + f + ' Hz approaches a stationary listener, who hears ' + fp + ' Hz. Find the speed of the source (v = 340 m/s).',
+          hint: 'Solve f′ = f v/(v − u<sub>s</sub>) for u<sub>s</sub>.',
+          explain: 'u<sub>s</sub> = v (1 − f/f′) = 340 × (1 − ' + f + '/' + fp + ') = <b>' + g3(a) + ' m/s</b>.' };
+      } },
+
+    { id: 'n7', group: 'Theory', random: true, make: function () {
+        var f = A.pick([700, 900, 1000]), u = A.pick([15, 20, 25, 30]), f1 = r1(f * V / (V - u)), f2 = r1(f * V / (V + u)), a = V * (f1 - f2) / (f1 + f2);
+        return { kind: 'num', unit: 'm/s', answer: a, rel: 0.04, abs: 0.5,
+          q: 'A stationary listener hears an ambulance siren at ' + f1 + ' Hz as it approaches and ' + f2 + ' Hz as it moves away. Find the speed of the ambulance (v = 340 m/s).',
+          hint: 'Write f<sub>1</sub> = f v/(v − u) and f<sub>2</sub> = f v/(v + u), then divide.',
+          explain: 'f<sub>1</sub>/f<sub>2</sub> = (v + u)/(v − u), so u = v (f<sub>1</sub> − f<sub>2</sub>)/(f<sub>1</sub> + f<sub>2</sub>) = 340 × ' + g3(f1 - f2) + '/' + g3(f1 + f2) + ' = <b>' + g3(a) + ' m/s</b>.' };
+      } },
+
+    { id: 'n8', group: 'Theory', random: true, make: function () {
+        var f = A.pick([700, 900, 1000]), u = A.pick([15, 20, 25, 30]), f1 = r1(f * V / (V - u)), f2 = r1(f * V / (V + u)), a = 2 * f1 * f2 / (f1 + f2);
+        return { kind: 'num', unit: 'Hz', answer: a, rel: 0.01, abs: 1,
+          q: 'A stationary listener hears an ambulance siren at ' + f1 + ' Hz while it approaches and ' + f2 + ' Hz while it moves away. What is the true frequency of the siren?',
+          hint: '1/f<sub>1</sub> + 1/f<sub>2</sub> = [(v − u) + (v + u)]/(f v) = 2/f.',
+          explain: 'f = 2 f<sub>1</sub>f<sub>2</sub>/(f<sub>1</sub> + f<sub>2</sub>) = 2 × ' + f1 + ' × ' + f2 + '/' + g3(f1 + f2) + ' = <b>' + g3(a) + ' Hz</b>.' };
+      } },
+
+    { id: 'n9', group: 'Theory', random: true, make: function () {
+        var f = A.pick([40, 50, 60]), u = A.pick([5, 8, 10, 12]), a = f * (V + u) / (V - u);
+        return { kind: 'num', unit: 'kHz', answer: a, rel: 0.002, abs: 0.02,
+          q: 'A bat flying at ' + u + ' m/s straight towards a wall emits a ' + f + ' kHz call. What frequency does it hear in the echo? (v = 340 m/s)',
+          hint: 'Wall as observer: f<sub>1</sub> = f v/(v − u). Wall as source: f<sub>2</sub> = f<sub>1</sub>(v + u)/v.',
+          explain: 'f<sub>2</sub> = f (v + u)/(v − u) = ' + f + ' × ' + (V + u) + '/' + (V - u) + ' = <b>' + g3(a) + ' kHz</b>.' };
+      } },
+
+    { id: 'n10', group: 'Theory', random: true, make: function () {
+        var f = A.pick([2000, 2500, 3000]), u = A.pick([10, 15, 20, 30]), a = f * (V + u) / (V - u) - f;
+        return { kind: 'num', unit: 'Hz', answer: a, rel: 0.02, abs: 0.5,
+          q: 'A stationary source sends ' + f + ' Hz sound towards a wall that moves towards the source at ' + u + ' m/s. What is the beat frequency between the source and the echo it receives? (v = 340 m/s)',
+          hint: 'The echo is f(v + u)/(v − u); the beat frequency is the difference.',
+          explain: 'f<sub>2</sub> = ' + f + ' × ' + (V + u) + '/' + (V - u) + ' = ' + g3(a + f) + ' Hz; the beat frequency is <b>' + g3(a) + ' Hz</b>.' };
+      } },
+
+    { id: 'n11', group: 'Theory', random: true, make: function () {
+        var f = A.pick([500, 600]), us = A.pick([20, 30]), w = A.pick([10, 15, 20]), a = f * (V + w) / (V + w - us);
+        return { kind: 'num', unit: 'Hz', answer: a, rel: 0.003, abs: 0.2,
+          q: 'A source of ' + f + ' Hz moves at ' + us + ' m/s towards a stationary listener. A wind of ' + w + ' m/s blows from the source towards the listener. Find the frequency heard (v = 340 m/s in still air).',
+          hint: 'The wave speed relative to the ground is v + w = ' + (V + w) + ' m/s.',
+          explain: 'f′ = f (v + w)/(v + w − u<sub>s</sub>) = ' + f + ' × ' + (V + w) + '/' + (V + w - us) + ' = <b>' + g3(a) + ' Hz</b>.' };
+      } },
+
+    { id: 'n12', group: 'Theory', random: true, make: function () {
+        var u = A.pick([400, 500, 680, 850]), a = Math.asin(V / u) * 180 / PI;
+        return { kind: 'num', unit: '°', answer: a, rel: 0.01, abs: 0.3,
+          q: 'A jet flies at ' + u + ' m/s where the speed of sound is 340 m/s. Find the half-angle of the Mach cone.',
+          hint: 'sin μ = v/u<sub>s</sub>.',
+          explain: 'sin μ = 340/' + u + ' = ' + g3(V / u) + ', so μ = <b>' + g3(a) + '°</b>.' };
+      } },
+
+    { id: 'n13', group: 'Theory', random: true, make: function () {
+        var mu = A.pick([20, 25, 30, 40]), a = V / Math.sin(mu * PI / 180);
+        return { kind: 'num', unit: 'm/s', answer: a, rel: 0.01, abs: 1,
+          q: 'The shock wave of a bullet makes a half-angle of ' + mu + '° with its path. Find the speed of the bullet (v = 340 m/s).',
+          hint: 'sin μ = v/u<sub>s</sub>.',
+          explain: 'u<sub>s</sub> = v/sin μ = 340/sin ' + mu + '° = <b>' + g3(a) + ' m/s</b>.' };
+      } },
+
+    { id: 'n14', group: 'Theory', random: true, make: function () {
+        var f = A.pick([200, 400, 500]), u = A.pick([20, 30, 40, 50]), a = (V - u) / f;
+        return { kind: 'num', unit: 'm', answer: a, rel: 0.01, abs: 0.01,
+          q: 'A source emits ' + f + ' Hz while moving at ' + u + ' m/s. What is the wavelength of the sound just ahead of it? (v = 340 m/s)',
+          hint: 'λ′ = (v − u<sub>s</sub>)T.',
+          explain: 'λ′ = (340 − ' + u + ')/' + f + ' = <b>' + g3(a) + ' m</b>.' };
+      } },
+
+    { id: 'n15', group: 'Theory', random: true, make: function () {
+        var f = 500, u = 30, th = A.pick([30, 45, 60]), a = f * V / (V - u * Math.cos(th * PI / 180));
+        return { kind: 'num', unit: 'Hz', answer: a, rel: 0.003, abs: 0.5,
+          q: 'A car with a ' + f + ' Hz horn moves at ' + u + ' m/s. At the instant a pulse is emitted, the angle between the car’s velocity and the line from the car to you is ' + th + '°. Find the frequency of this pulse as you hear it (v = 340 m/s).',
+          hint: 'Use the component of the velocity along the line of sight: u<sub>s</sub> cos θ.',
+          explain: 'f′ = f v/(v − u<sub>s</sub> cos θ) = ' + f + ' × 340/(340 − ' + u + ' × ' + g3(Math.cos(th * PI / 180)) + ') = <b>' + g3(a) + ' Hz</b>.' };
+      } },
+
+    { id: 'n16', group: 'Theory', random: true, make: function () {
+        var f = A.pick([30000, 40000, 50000]), u = A.pick([5, 10, 15]), v = 1500, a = f * (v + u) / (v - u) - f;
+        return { kind: 'num', unit: 'Hz', answer: a, rel: 0.02, abs: 5,
+          q: 'A ship’s sonar sends ' + f + ' Hz sound towards a submarine that approaches at ' + u + ' m/s. The speed of sound in sea water is 1500 m/s. By how much is the frequency of the reflected sound received at the ship higher than ' + f + ' Hz? (Ship at rest.)',
+          hint: 'Reflector as observer, then as source: f<sub>2</sub> = f (v + u)/(v − u).',
+          explain: 'f<sub>2</sub> = ' + f + ' × ' + (v + u) + '/' + (v - u) + ' = ' + g3(f + a) + ' Hz, a shift of <b>' + g3(a) + ' Hz</b>.' };
+      } },
+
+    { id: 'n17', group: 'Theory', random: true, make: function () {
+        var f = A.pick([200, 250, 400]), us = A.pick([20, 30, 40]), uo = A.pick([10, 20, 30]), a = 1000 * (V - us) / (f * (V + uo));
+        return { kind: 'num', unit: 'ms', answer: a, rel: 0.01, abs: 0.02,
+          q: 'A source of ' + f + ' Hz moves towards an observer at ' + us + ' m/s; the observer moves towards the source at ' + uo + ' m/s. What time (in milliseconds) passes between the arrivals of two successive pulses? (v = 340 m/s)',
+          hint: 'T′ = T (v − u<sub>s</sub>)/(v − u<sub>o</sub>), with u<sub>o</sub> = −' + uo + '.',
+          explain: 'T = 1/' + f + ' s. T′ = T × (340 − ' + us + ')/(340 + ' + uo + ') = <b>' + g3(a) + ' ms</b>.' };
+      } },
+
+    { id: 'n18', group: 'Theory', random: true, make: function () {
+        var h = A.pick([34, 51, 68, 85]), a = h / V;
+        return { kind: 'num', unit: 's', answer: a, rel: 0.01, abs: 0.002,
+          q: 'A car passes a listener who stands ' + h + ' m from a straight road. The sound the listener hears at exactly the true frequency was emitted when the car was opposite the listener. How long after the car was opposite does the listener hear it? (v = 340 m/s)',
+          hint: 'The sound travels the perpendicular distance h.',
+          explain: 't = h/v = ' + h + '/340 = <b>' + g3(a) + ' s</b>.' };
+      } },
+
+    /* ---------- practical: set up the experiment above ---------- */
+    { id: 'p1', group: 'Practical', kind: 'task',
+      q: 'In stage 2 the source has f = 10 Hz in air (v = 340 m/s). Change <b>only the source speed</b> so that the still observer hears <b>12.5 Hz</b> (within 0.2 Hz).',
+      setupLabel: 'Stage 2, source at rest',
+      setup: function () { S.set(base({ stage: 2 })); },
+      hint: 'f′ = f v/(v − u<sub>s</sub>): 12.5 = 3400/(340 − u<sub>s</sub>).',
+      check: function () {
+        var s = S.snapshot();
+        if (s.stage !== 2 || s.f !== 10 || s.v !== 340) return { ok: false, msg: 'Stay in stage 2 with f = 10 Hz and v = 340 m/s; change only u<sub>s</sub>.' };
+        if (Math.abs(s.fform - 12.5) > 0.2) return { ok: false, msg: 'f′ = ' + g3(s.fform) + ' Hz. The target is 12.5 Hz.' };
+        return { ok: true, msg: 'u<sub>s</sub> = ' + g3(s.us) + ' m/s gives f′ = ' + g3(s.fform) + ' Hz.' };
+      },
+      explain: 'u<sub>s</sub> = v (1 − f/f′) = 340 × (1 − 10/12.5) = <b>68 m/s</b>.' },
+
+    { id: 'p2', group: 'Practical', kind: 'task',
+      q: 'In stage 3 the observer is at rest. Make the observer move <b>away</b> from the source so that the heard frequency is <b>9 Hz</b> (within 0.1 Hz). Change only u<sub>o</sub>.',
+      setupLabel: 'Stage 3, observer at rest',
+      setup: function () { S.set(base({ stage: 3 })); },
+      hint: 'f′ = f (v − u<sub>o</sub>)/v, so u<sub>o</sub> = v (1 − f′/f).',
+      check: function () {
+        var s = S.snapshot();
+        if (s.stage !== 3 || s.f !== 10 || s.v !== 340) return { ok: false, msg: 'Stay in stage 3 with f = 10 Hz and v = 340 m/s.' };
+        if (s.uo <= 0) return { ok: false, msg: 'The observer must move away from the source: u<sub>o</sub> positive.' };
+        if (Math.abs(s.fform - 9) > 0.1) return { ok: false, msg: 'f′ = ' + g3(s.fform) + ' Hz. The target is 9 Hz.' };
+        return { ok: true, msg: 'u<sub>o</sub> = +' + g3(s.uo) + ' m/s gives f′ = ' + g3(s.fform) + ' Hz.' };
+      },
+      explain: 'u<sub>o</sub> = 340 × (1 − 9/10) = <b>34 m/s</b>.' },
+
+    { id: 'p3', group: 'Practical', kind: 'task',
+      q: 'In stage 4, make <b>both</b> the source and the observer move (each at least 30 m/s, in either direction) and yet make the observer hear exactly the source frequency, 10 Hz.',
+      setupLabel: 'Stage 4, source 60 m/s, observer at rest',
+      setup: function () { S.set(base({ stage: 4, us: 60, uo: 0 })); },
+      hint: 'When is (v − u<sub>o</sub>)/(v − u<sub>s</sub>) = 1?',
+      check: function () {
+        var s = S.snapshot();
+        if (s.stage !== 4 || s.f !== 10 || s.v !== 340) return { ok: false, msg: 'Stay in stage 4 with f = 10 Hz and v = 340 m/s.' };
+        if (Math.abs(s.us) < 30 || Math.abs(s.uo) < 30) return { ok: false, msg: 'Both speeds must be at least 30 m/s. Now u<sub>s</sub> = ' + g3(s.us) + ', u<sub>o</sub> = ' + g3(s.uo) + '.' };
+        if (Math.abs(s.fform - 10) > 0.05) return { ok: false, msg: 'f′ = ' + g3(s.fform) + ' Hz. It must be 10 Hz.' };
+        return { ok: true, msg: 'u<sub>s</sub> = u<sub>o</sub> = ' + g3(s.us) + ' m/s: the same velocity, so f′ = f.' };
+      },
+      explain: 'f′ = f needs v − u<sub>o</sub> = v − u<sub>s</sub>, i.e. <b>u<sub>o</sub> = u<sub>s</sub></b> (the same velocity).' },
+
+    { id: 'p4', group: 'Practical', kind: 'task',
+      q: 'In stage 4 the observer moves towards the source at 40 m/s (u<sub>o</sub> = −40). Change <b>only the source speed</b> so that the observer hears <b>15 Hz</b> (within 0.3 Hz).',
+      setupLabel: 'Stage 4, u_s = 0, u_o = −40 m/s',
+      setup: function () { S.set(base({ stage: 4, us: 0, uo: -40 })); },
+      hint: '15 = 10 × 380/(340 − u<sub>s</sub>).',
+      check: function () {
+        var s = S.snapshot();
+        if (s.stage !== 4 || s.f !== 10 || s.v !== 340 || s.uo !== -40) return { ok: false, msg: 'Keep stage 4, f = 10 Hz, v = 340 m/s and u<sub>o</sub> = −40 m/s.' };
+        if (Math.abs(s.fform - 15) > 0.3) return { ok: false, msg: 'f′ = ' + g3(s.fform) + ' Hz. The target is 15 Hz.' };
+        return { ok: true, msg: 'u<sub>s</sub> = ' + g3(s.us) + ' m/s gives f′ = ' + g3(s.fform) + ' Hz.' };
+      },
+      explain: '340 − u<sub>s</sub> = 10 × 380/15 = 253.3, so u<sub>s</sub> ≈ <b>86.7 m/s</b>.' },
+
+    { id: 'p5', group: 'Practical', kind: 'task',
+      q: 'In stage 5 (clock method) the observer moves towards the source at 40 m/s. Change <b>only the source speed</b> so that the heard period is <b>half the emitted period</b> (T′ = T/2, within 3%).',
+      setupLabel: 'Stage 5, u_s = 0, u_o = −40 m/s',
+      setup: function () { S.set(base({ stage: 5, us: 0, uo: -40 })); },
+      hint: 'T′/T = (v − u<sub>s</sub>)/(v − u<sub>o</sub>) = 1/2.',
+      check: function () {
+        var s = S.snapshot();
+        if (s.stage !== 5 || s.f !== 10 || s.v !== 340 || s.uo !== -40) return { ok: false, msg: 'Keep stage 5, f = 10 Hz, v = 340 m/s and u<sub>o</sub> = −40 m/s.' };
+        var r = (s.v - s.us) / (s.v - s.uo);
+        if (Math.abs(r - 0.5) > 0.015) return { ok: false, msg: 'T′/T = ' + g3(r) + '. The target is 0.5.' };
+        return { ok: true, msg: 'T′/T = ' + g3(r) + ' with u<sub>s</sub> = ' + g3(s.us) + ' m/s.' };
+      },
+      explain: '340 − u<sub>s</sub> = 380/2 = 190, so u<sub>s</sub> = <b>150 m/s</b>.' },
+
+    { id: 'p6', group: 'Practical', kind: 'task',
+      q: 'In stage 6 (passing car) set the car speed so that the highest pitch heard is at least <b>1.5 times</b> the lowest pitch (f<sub>max</sub>/f<sub>min</sub> ≥ 1.5). Keep f = 10 Hz and v = 340 m/s.',
+      setupLabel: 'Stage 6, car at 30 m/s',
+      setup: function () { S.set(base({ stage: 6, us: 30 })); },
+      hint: 'f<sub>max</sub>/f<sub>min</sub> = (v + u<sub>s</sub>)/(v − u<sub>s</sub>) ≥ 1.5.',
+      check: function () {
+        var s = S.snapshot();
+        if (s.stage !== 6 || s.f !== 10 || s.v !== 340) return { ok: false, msg: 'Stay in stage 6 with f = 10 Hz and v = 340 m/s.' };
+        var r = s.fmax / s.fmin;
+        if (r < 1.5) return { ok: false, msg: 'f<sub>max</sub>/f<sub>min</sub> = ' + g3(r) + '. It must reach 1.5.' };
+        return { ok: true, msg: 'f<sub>max</sub>/f<sub>min</sub> = ' + g3(r) + ' at u<sub>s</sub> = ' + g3(s.us) + ' m/s.' };
+      },
+      explain: '(340 + u)/(340 − u) ≥ 1.5 gives u ≥ 0.2 × 340 = <b>68 m/s</b>.' },
+
+    { id: 'p7', group: 'Practical', kind: 'task',
+      q: 'In stage 7 set the source speed so that the half-angle of the Mach cone is <b>30°</b> (within 1.5°). The speed of sound is 340 m/s.',
+      setupLabel: 'Stage 7, u_s = 510 m/s',
+      setup: function () { S.set(base({ stage: 7, us: 510 })); },
+      hint: 'sin 30° = v/u<sub>s</sub> = 1/M.',
+      check: function () {
+        var s = S.snapshot();
+        if (s.stage !== 7 || s.v !== 340) return { ok: false, msg: 'Stay in stage 7 with v = 340 m/s.' };
+        if (s.mu === null) return { ok: false, msg: 'There is no cone: u<sub>s</sub> must exceed v.' };
+        if (Math.abs(s.mu - 30) > 1.5) return { ok: false, msg: 'μ = ' + g3(s.mu) + '°. The target is 30°.' };
+        return { ok: true, msg: 'u<sub>s</sub> = ' + g3(s.us) + ' m/s (Mach ' + g3(s.M) + ') gives μ = ' + g3(s.mu) + '°.' };
+      },
+      explain: 'u<sub>s</sub> = v/sin 30° = <b>680 m/s</b> (Mach 2).' },
+
+    { id: 'p8', group: 'Practical', kind: 'task',
+      q: 'In stage 8 the source is at rest. Change <b>only the wall speed</b> u<sub>r</sub> so that the echo returning to the source has frequency <b>15 Hz</b> (within 0.3 Hz).',
+      setupLabel: 'Stage 8, wall at rest',
+      setup: function () { S.set(base({ stage: 8, us: 0, ur: 0 })); },
+      hint: 'Source at rest, wall approaching at u: f<sub>2</sub> = f (v + u)/(v − u), with u<sub>r</sub> = −u.',
+      check: function () {
+        var s = S.snapshot();
+        if (s.stage !== 8 || s.f !== 10 || s.v !== 340 || s.us !== 0) return { ok: false, msg: 'Keep stage 8 with the source at rest, f = 10 Hz and v = 340 m/s.' };
+        if (Math.abs(s.fform - 15) > 0.3) return { ok: false, msg: 'The echo is ' + g3(s.fform) + ' Hz. The target is 15 Hz.' };
+        return { ok: true, msg: 'u<sub>r</sub> = ' + g3(s.ur) + ' m/s gives an echo of ' + g3(s.fform) + ' Hz.' };
+      },
+      explain: '(340 + u)/(340 − u) = 1.5 ⇒ u = 68 m/s, so u<sub>r</sub> = <b>−68 m/s</b> (towards the source).' },
+
+    { id: 'p9', group: 'Practical', kind: 'num', unit: 'm', answer: 142, rel: 0.01, abs: 0.5,
+      q: 'The same experiment in water: stage 2 with v = 1480 m/s, f = 10 Hz, u<sub>s</sub> = 60 m/s. Read the spacing of the wavefronts ahead of the source from the derivation (step 2).',
+      setupLabel: 'Stage 2 in water',
+      setup: function () { S.set(base({ stage: 2, v: 1480, us: 60 })); },
+      hint: 'λ′ = (v − u<sub>s</sub>)T.',
+      explain: 'λ′ = (1480 − 60) × 0.1 = <b>142 m</b>.' },
+
+    { id: 'p10', group: 'Practical', kind: 'num', unit: 's', answer: 0.08333, rel: 0.02, abs: 0.0005,
+      q: 'Load stage 5 with u<sub>s</sub> = 40 m/s and u<sub>o</sub> = −20 m/s (f = 10 Hz, v = 340 m/s). Read the heard period T′ from step 3 of the derivation.',
+      setupLabel: 'Stage 5, u_s = 40, u_o = −20',
+      setup: function () { S.set(base({ stage: 5, us: 40, uo: -20 })); },
+      hint: 'T′ = T (v − u<sub>s</sub>)/(v − u<sub>o</sub>).',
+      explain: 'T′ = 0.1 × 300/360 = <b>0.0833 s</b> (so f′ = 12 Hz).' },
+
+    { id: 'p11', group: 'Practical', kind: 'num', unit: 'Hz', answer: 12.373, rel: 0.01, abs: 0.05,
+      q: 'Load stage 4 with u<sub>s</sub> = 45 m/s and u<sub>o</sub> = −25 m/s (f = 10 Hz, v = 340 m/s). Predict f′ first, then read it from the simulation.',
+      setupLabel: 'Stage 4, u_s = 45, u_o = −25',
+      setup: function () { S.set(base({ stage: 4, us: 45, uo: -25 })); },
+      hint: 'f′ = f (v − u<sub>o</sub>)/(v − u<sub>s</sub>).',
+      explain: 'f′ = 10 × 365/295 = <b>12.37 Hz</b>.' },
+
+    { id: 'p12', group: 'Practical', kind: 'num', unit: 's', answer: 0.25, rel: 0.02, abs: 0.005,
+      q: 'In stage 6 set the distance from the road to h = 85 m. How long after the car is opposite the observer does the observer hear the true frequency f? Read it from step 4 of the derivation.',
+      setupLabel: 'Stage 6, h = 85 m',
+      setup: function () { S.set(base({ stage: 6, us: 60, h: 85 })); },
+      hint: 'The sound crosses the perpendicular distance h at speed v.',
+      explain: 't = h/v = 85/340 = <b>0.25 s</b>.' },
+
+    { id: 'p13', group: 'Practical', kind: 'num', unit: '°', answer: 24.62, rel: 0.02, abs: 0.3,
+      q: 'In stage 7 set u<sub>s</sub> = 816 m/s (v = 340 m/s). Read the half-angle of the Mach cone.',
+      setupLabel: 'Stage 7, u_s = 816 m/s',
+      setup: function () { S.set(base({ stage: 7, us: 816 })); },
+      hint: 'sin μ = v/u<sub>s</sub> = 1/M, with M = 2.4.',
+      explain: 'sin μ = 340/816 = 0.4167, so μ = <b>24.6°</b>.' }
+  ];
+
+  A.quiz(document.getElementById('quiz'), { module: 'doppler', problems: problems });
+})();
+</script>
+</body></html>

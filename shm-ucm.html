@@ -1,0 +1,1125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SHM and Circular Motion</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="atlas.css">
+<style>
+.top { margin: 22px 0 18px; }
+.kicker { margin: 0 0 4px; font: 600 12px/1.4 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--disc); }
+h1 { margin: 0; font-family: var(--font-display); font-stretch: 85%; font-weight: 700; font-size: clamp(30px, 4.6vw, 46px); line-height: 1.05; letter-spacing: -0.01em; text-wrap: balance; }
+.lede { margin: 8px 0 0; max-width: 66ch; color: var(--ink-2); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 980px) {
+  .layout { grid-template-columns: 330px minmax(0, 1fr); align-items: start; }
+  .controls { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto; }
+}
+.stack { display: grid; gap: 16px; min-width: 0; }
+.duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.duo > * { min-width: 0; }
+.field { display: grid; gap: 6px; margin-bottom: 18px; }
+.field > label, .field > .lab { font-weight: 500; font-size: 14px; }
+.field .seg { width: 100%; }
+.field .seg button { flex: 1 1 0; }
+.hint { font-size: 12.5px; color: var(--ink-2); margin: 0; }
+select { width: 100%; font: 500 14px/1.3 var(--font-body); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.vrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; }
+.num { display: inline-flex; align-items: baseline; gap: 6px; }
+.num input { width: 70px; text-align: right; font: 500 14px/1.2 var(--font-mono); padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.slider { -webkit-appearance: none; appearance: none; grid-column: 1 / -1; width: 100%; height: 26px; background: transparent; margin: 0; cursor: pointer; display: block; }
+.slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; border-radius: 4px; }
+.vpre { display: flex; flex-wrap: wrap; gap: 6px; }
+.pb { flex: 1 1 52px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 4px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px/1.2 var(--font-body); }
+.pb small { font: 500 11px var(--font-mono); color: var(--ink-2); }
+.pb[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pb:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.togs { display: flex; flex-wrap: wrap; gap: 6px; }
+.togs .btn { flex: 1 1 130px; }
+.playrow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; }
+
+.stage { background: #070C10; border-radius: 10px; border: 1px solid #1c2a33; overflow: hidden; }
+.stage svg, .plot svg { display: block; }
+.stage text, .plot text { font-family: var(--font-mono); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0 0 10px; }
+.chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; font: 500 12.5px/1.6 var(--font-mono); background: var(--panel-2); white-space: nowrap; }
+.chip b { font-weight: 600; color: var(--disc); }
+.kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 0 24px; margin: 10px 0 0; }
+.kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.kv dt { color: var(--ink-2); }
+.kv dd { margin: 0; font: 500 14px var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.sub-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 10px; }
+.sub-tools .field { margin: 0; flex: 1 1 200px; }
+.sub-tools .field.sm { flex: 0 1 120px; }
+.exp { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.exp li { padding-top: 14px; border-top: 1px solid var(--line); }
+.exp li:first-child { padding-top: 0; border-top: 0; }
+.exp p { margin: 0 0 4px; }
+.tablewrap table { min-width: 520px; }
+tr.pick td { cursor: default; }
+tr.hl td { background: var(--accent-soft); }
+.theory .eq { overflow-x: auto; }
+.theory h3 small { font: 400 13px var(--font-body); color: var(--ink-2); }
+.warn { color: var(--vr); }
+.trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; }
+.trio > * { min-width: 0; }
+.cv { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: pan-y; }
+.cvwrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.cvwrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; font-size: 13px; color: var(--ink-2); align-items: center; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.legend .wheel { width: 90px; height: 12px; border-radius: 6px; display: inline-block; vertical-align: -2px; margin: 0 6px; background: linear-gradient(90deg, hsl(0,80%,60%), hsl(60,80%,55%), hsl(120,70%,50%), hsl(180,75%,50%), hsl(240,80%,65%), hsl(300,75%,60%), hsl(360,80%,60%)); }
+.eqline { margin: 12px 0 0; padding: 10px 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; font: 500 14px/1.6 var(--font-mono); text-align: center; overflow-x: auto; }
+.eqline b { color: var(--disc); }
+.mini { font-size: 12.5px; color: var(--ink-2); margin: 6px 0 0; text-align: center; }
+.mseg { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; width: 100%; }
+.mseg button { flex: 1 1 34px; font: 500 12px/1.2 var(--font-body); padding: 8px 4px; min-height: 36px; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; margin: 0 -1px -1px 0; }
+.mseg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.mseg button:focus-visible { outline: 2px solid var(--disc); outline-offset: -2px; }
+.tabrow { margin-bottom: 12px; }
+.trans td, .trans th { white-space: nowrap; }
+@media (max-width: 640px) { .fsheet td:last-child { white-space: normal; overflow-wrap: anywhere; } .fsheet td:first-child { width: 38%; } }
+
+.scene { width: 100%; display: block; border-radius: 10px; touch-action: pan-y; cursor: grab; }
+.scenewrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.scenewrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.ebar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); margin: 10px 0 4px; font: 600 12px/26px var(--font-mono); color: #07121a; }
+.ebar > div { white-space: nowrap; overflow: hidden; text-align: center; transition: none; }
+.lisgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start; }
+.lisgrid > * { min-width: 0; }
+.pillrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.pillrow .btn { padding: 6px 10px; min-height: 34px; font-size: 12.5px; }
+.state { margin: 6px 0 0; padding: 6px 10px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--line); font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="simulate" class="at-sec" style="margin-top:0">
+  <header class="top">
+    <p class="kicker">Classical physics · Waves and oscillations</p>
+    <h1>SHM as the Shadow of Circular Motion</h1>
+    <p class="lede">A particle goes round a circle at a steady rate. Its shadow on a diameter moves to and fro in simple harmonic motion. Change the radius, speed and starting angle, watch both shadows draw their graphs, then speed up or slow down the particle and see what the shadow does.</p>
+  </header>
+
+  <div class="layout">
+    <aside class="panel controls" aria-label="Controls">
+      <p class="eyebrow">The circle</p>
+
+      <div class="field">
+        <label for="in-A">Radius of the circle = amplitude A (m)</label>
+        <div class="vrow"><span class="hint">The shadow swings between +A and −A.</span><div class="num"><input id="in-A" type="text" inputmode="decimal" autocomplete="off" aria-label="Amplitude in metres"></div>
+        <input id="sl-A" class="slider" type="range" min="0.5" max="5" step="0.1" aria-label="Amplitude slider"></div>
+      </div>
+
+      <div class="field">
+        <span class="lab" id="lab-s">Sense of rotation</span>
+        <div class="seg" id="sseg" role="group" aria-labelledby="lab-s">
+          <button type="button" data-s="1" aria-pressed="true">Anticlockwise (ACW)</button>
+          <button type="button" data-s="-1" aria-pressed="false">Clockwise (CW)</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="in-phi">Initial angle φ from the +x axis (degrees)</label>
+        <div class="vrow"><span class="hint">Where the particle is at t = 0. You can also drag it on the circle.</span><div class="num"><input id="in-phi" type="text" inputmode="decimal" autocomplete="off" aria-label="Initial angle in degrees"></div>
+        <input id="sl-phi" class="slider" type="range" min="0" max="360" step="1" aria-label="Initial angle slider"></div>
+        <div class="vpre" id="phipre" role="group" aria-label="Quick choices for phi"></div>
+      </div>
+
+      <div class="field">
+        <label for="in-w">Angular speed ω (rad/s)</label>
+        <div class="vrow"><span class="hint" id="wtxt"></span><div class="num"><input id="in-w" type="text" inputmode="decimal" autocomplete="off" aria-label="Angular speed in radians per second"></div>
+        <input id="sl-w" class="slider" type="range" min="0.4" max="8" step="0.1" aria-label="Angular speed slider"></div>
+      </div>
+
+      <div class="field">
+        <label for="in-at">Tangential acceleration a<sub>t</sub> (m/s²)</label>
+        <div class="vrow"><span class="hint">Zero is uniform circular motion. + speeds up the ACW sense, − speeds up the CW sense.</span><div class="num"><input id="in-at" type="text" inputmode="decimal" autocomplete="off" aria-label="Tangential acceleration"></div>
+        <input id="sl-at" class="slider" type="range" min="-6" max="6" step="0.1" aria-label="Tangential acceleration slider"></div>
+        <p class="state" id="mstate"></p>
+      </div>
+
+      <p class="eyebrow">What to show</p>
+      <div class="field">
+        <span class="lab" id="lab-p">Projection (shadow) on</span>
+        <div class="seg" id="pseg" role="group" aria-labelledby="lab-p">
+          <button type="button" data-p="y" aria-pressed="true">y-diameter</button>
+          <button type="button" data-p="x" aria-pressed="false">x-diameter</button>
+          <button type="button" data-p="both" aria-pressed="false">Both</button>
+        </div>
+      </div>
+      <div class="field">
+        <span class="lab">Mark on the graph</span>
+        <div class="togs">
+          <button type="button" class="btn" id="t-amp" aria-pressed="true">Amplitude</button>
+          <button type="button" class="btn" id="t-per" aria-pressed="false">Time period</button>
+          <button type="button" class="btn" id="t-frq" aria-pressed="false">Frequency</button>
+          <button type="button" class="btn" id="t-spd" aria-pressed="false">Speed</button>
+        </div>
+      </div>
+
+      <div class="field" style="margin-bottom:0">
+        <span class="lab">Motion</span>
+        <div class="playrow"><button type="button" class="btn primary" id="play" aria-pressed="true">Pause</button>
+        <input id="sl-t" class="slider" type="range" min="0" max="1000" step="1" aria-label="Time on the graph" style="grid-column:auto"></div>
+        <div class="tools" style="margin-top:8px">
+          <button type="button" class="btn" id="restart">Restart</button>
+          <div class="seg" id="slowseg" role="group" aria-label="Playback speed">
+            <button type="button" data-k="1" aria-pressed="true">1×</button>
+            <button type="button" data-k="0.5" aria-pressed="false">½×</button>
+            <button type="button" data-k="0.25" aria-pressed="false">¼×</button>
+          </div>
+        </div>
+        <p class="hint">Drag the time slider to look at any instant. The graphs sweep from left to right like a chart recorder.</p>
+      </div>
+    </aside>
+
+    <div class="stack">
+
+      <section class="panel" aria-labelledby="h-c">
+        <div class="ph"><h2 id="h-c" class="eyebrow">1 · The particle and its shadows</h2></div>
+        <div class="chips" id="chips"></div>
+        <div class="scenewrap"><canvas class="scene" id="scene" aria-label="Particle moving on a circle with its projections and their graphs"></canvas><span class="tag" id="scenetag"></span></div>
+        <p class="legend"><span><i class="sw" style="background:#FFB347"></i>y-shadow (vertical diameter)</span><span><i class="sw" style="background:#4FD1E0"></i>x-shadow (horizontal diameter)</span><span><i class="sw" style="background:#FFF4C2"></i>the particle</span></p>
+        <p class="eqline" id="eqs"></p>
+        <dl class="kv" id="live"></dl>
+        <p class="note" id="scenenote"></p>
+      </section>
+
+      <section class="panel" aria-labelledby="h-e">
+        <div class="ph"><h2 id="h-e" class="eyebrow">2 · Energy of the shadow</h2>
+          <div class="tools">
+            <div class="seg" id="eseg" role="group" aria-label="Which shadow">
+              <button type="button" data-e="y" aria-pressed="true">y-oscillator</button>
+              <button type="button" data-e="x" aria-pressed="false">x-oscillator</button>
+            </div>
+          </div></div>
+        <div class="field sm" style="max-width:360px"><label for="sl-m">Mass of the oscillating particle m = <b id="mval"></b> kg</label><input id="sl-m" class="slider" type="range" min="0.1" max="5" step="0.1" style="grid-column:auto"></div>
+        <div class="chips" id="echips"></div>
+        <div class="ebar" id="ebar" aria-hidden="true"></div>
+        <p class="legend"><span><i class="sw" style="background:#6CB6FF"></i>kinetic energy KE</span><span><i class="sw" style="background:#FF86B4"></i>potential energy PE</span><span><i class="sw" style="background:#F2F2F2"></i>mechanical energy ME = KE + PE</span></p>
+        <div class="duo" style="margin-top:10px">
+          <div><p class="mini" style="margin:0 0 4px">Energy against time</p><div class="scenewrap"><canvas class="scene" id="cv-et" style="cursor:default" aria-label="Energy against time"></canvas></div></div>
+          <div><p class="mini" style="margin:0 0 4px">Energy against position</p><div class="scenewrap"><canvas class="scene" id="cv-ex" style="cursor:default" aria-label="Energy against position"></canvas></div></div>
+        </div>
+        <p class="note" id="enote"></p>
+      </section>
+
+      <section class="panel" aria-labelledby="h-l">
+        <div class="ph"><h2 id="h-l" class="eyebrow">3 · Both shadows together: Lissajous figures</h2>
+          <div class="tools"><button type="button" class="btn" id="lis-circ">Start from the circle above</button></div></div>
+        <div class="pillrow" id="lispre" role="group" aria-label="Example figures"></div>
+        <div class="lisgrid" style="margin-top:12px">
+          <div>
+            <div class="field"><span class="lab" id="lab-lp">x-frequency, p (in units of the base frequency)</span><div class="mseg" id="lpseg" role="group" aria-labelledby="lab-lp"></div></div>
+            <div class="field"><span class="lab" id="lab-lq">y-frequency, q</span><div class="mseg" id="lqseg" role="group" aria-labelledby="lab-lq"></div></div>
+            <div class="field"><label for="sl-d">Phase difference δ between x and y: <b id="dval"></b></label><input id="sl-d" class="slider" type="range" min="0" max="360" step="1" style="grid-column:auto"></div>
+            <div class="field" style="margin-bottom:0"><label for="sl-ar">Shape of the box: width/height of the x and y amplitudes <b id="arval"></b></label><input id="sl-ar" class="slider" type="range" min="40" max="160" step="5" style="grid-column:auto"></div>
+          </div>
+          <div class="scenewrap"><canvas class="scene" id="cv-lis" style="cursor:default" aria-label="Lissajous figure"></canvas><span class="tag" id="listag"></span></div>
+        </div>
+        <p class="eqline" id="liseq"></p>
+        <p class="note" id="lisnote"></p>
+      </section>
+
+      <section class="panel" aria-labelledby="h-exp">
+        <div class="ph"><h2 id="h-exp" class="eyebrow">Things to try</h2></div>
+        <ol class="exp">
+          <li><p><b>See the shadow.</b> Keep the y-diameter and watch the amber dot. It is fastest when passing the centre (the particle moves straight up or down there) and momentarily stops at +A and −A (the particle moves sideways there).</p></li>
+          <li><p><b>Read the phase.</b> Set φ = 0 and then 90°. The y graph starts from different heights. With both shadows on, the x graph is always a quarter cycle (90°) ahead of the y graph for ACW motion. Switch to CW and the order reverses.</p></li>
+          <li><p><b>Mark the parameters.</b> Switch on Time period and Frequency and change ω. Double ω and the period halves. Switch on Speed: the slope of the graph at the cursor is the velocity, the steepest at the centre, flat at the crest.</p></li>
+          <li><p><b>Break the symmetry.</b> Put a<sub>t</sub> = +2 with the ACW sense: the particle speeds up and the graph is squeezed. Now use a<sub>t</sub> = −2 with the ACW sense: it slows, stops, and turns round. The shadow is no longer in SHM and has no single period.</p></li>
+          <li><p><b>Energy swaps.</b> In panel 2, watch KE and PE trade places twice every cycle while ME stays flat. In the position graph, KE is an upside-down parabola and PE an upright one.</p></li>
+          <li><p><b>Lissajous.</b> In panel 3 press "Start from the circle above" (1 : 1, δ = 90°), then change δ to 0° and the circle closes into a line. Choose 1 : 2 and the figure eight appears.</p></li>
+        </ol>
+      </section>
+    </div>
+  </div>
+</section>
+
+<section id="theory" class="at-sec">
+  <div class="at-sec-h"><h2>Theory</h2><span>Why a shadow of circular motion is simple harmonic</span></div>
+  <div class="panel theory"><div class="col">
+    <div class="callout" style="margin-top:0"><b>How to read this section.</b> The idea is short: a steady circular motion has a tidy projection, and that projection is the oscillation we call SHM. Everything else (period, velocity, energy, phase) is read off the circle. Keep the pictures above open while you read.</div>
+
+    <h3>1. What is simple harmonic motion?</h3>
+    <p>A particle is in <b>simple harmonic motion (SHM)</b> along a line if its acceleration is proportional to its displacement from a fixed centre and always directed towards that centre:</p>
+    <div class="eq key">a = <span class="fr"><span>d²y</span><span>dt²</span></span> = −ω² y</div>
+    <p>Multiplying by the mass gives the force F = ma = −(mω²) y = −k y. A force proportional to the displacement and opposite to it is a <b>restoring force</b> (a spring or a small pendulum swing are examples), and k = mω² is its force constant. The equation says: the further from the centre, the harder the pull back. Its solutions are sine and cosine functions, so we write y = A sin(ωt + φ).</p>
+
+    <h3>2. The reference circle</h3>
+    <p>Let a particle move round a circle of radius A at a constant angular speed ω. Its angle from the +x axis at time t is</p>
+    <div class="eq key">θ(t) = ωt + φ &nbsp; (anticlockwise), &nbsp;&nbsp; φ = angle at t = 0</div>
+    <p>The position of the particle is (x, y) = (A cos θ, A sin θ). The shadows, or projections, of the particle on the two diameters are therefore</p>
+    <div class="eq key">y = A sin(ωt + φ), &nbsp;&nbsp; x = A cos(ωt + φ)</div>
+    <p>These are exactly the functions of section 1. We now show that they obey a = −ω²y.</p>
+    <p><b>Velocity.</b> The particle moves along the tangent with speed v = ωA. The tangent at angle θ makes angle θ + 90° with the x axis, so its components are v<sub>x</sub> = −ωA sin θ and v<sub>y</sub> = +ωA cos θ. The same results come from differentiating: dy/dt = A cos(ωt + φ) · ω.</p>
+    <p><b>Acceleration.</b> The particle has the centripetal acceleration ω²A, directed towards the centre. Its y-component is</p>
+    <div class="eq">a<sub>y</sub> = −ω²A sin θ = −ω² y &nbsp;&nbsp; (and a<sub>x</sub> = −ω²A cos θ = −ω² x)</div>
+    <p>Differentiating dy/dt once more gives the same: d²y/dt² = −ω²A sin(ωt + φ) = −ω²y. So the shadow of a uniform circular motion is in SHM, with the radius as amplitude and the angular speed of the particle as the angular frequency of the oscillation. In the simulation the live table shows a<sub>y</sub>/y and −ω² side by side, and they agree at every instant.</p>
+
+    <h3>3. Amplitude, period, frequency and phase</h3>
+    <ul>
+      <li><b>Amplitude A</b> is the radius: the shadow swings between +A and −A, and the total travel is 2A.</li>
+      <li><b>Time period T</b> is the time for one full turn, 2π/ω. After T, θ increases by 2π and the shadow repeats. The <b>frequency</b> f = 1/T is the number of turns per second, so ω = 2π/T = 2πf.</li>
+      <li><b>Phase</b> is the whole angle θ = ωt + φ inside the sine: it tells where the oscillator is in its cycle. The <b>initial phase φ</b> is its value at t = 0. If φ = 0 the y-shadow starts at the centre moving up. If φ = 90° it starts at the top (y = +A), at rest.</li>
+      <li><b>Sense of rotation.</b> For the clockwise sense θ = φ − ωt, so x = A cos(ωt − φ) and y = −A sin(ωt − φ). The two shadows always differ in phase by 90° (a quarter cycle): for anticlockwise motion x = A sin(θ + 90°) <b>leads</b> y by 90°, for clockwise motion y leads x.</li>
+    </ul>
+
+    <h3>4. Velocity and acceleration of the shadow</h3>
+    <p>From v<sub>y</sub> = ωA cos θ and y = A sin θ, we use cos²θ = 1 − sin²θ:</p>
+    <div class="eq key">v<sub>y</sub> = ±ωA cos θ = ± ω √(A² − y²)</div>
+    <ul>
+      <li>At the centre (y = 0): speed is greatest, v<sub>max</sub> = ωA, and acceleration is zero. This is when the particle is moving parallel to the diameter.</li>
+      <li>At the extremes (y = ±A): speed is zero and acceleration is greatest, a<sub>max</sub> = ω²A. Here the particle is moving across the diameter.</li>
+      <li>On the graph, the velocity is the <b>slope</b> of the y–t curve: steepest at the centre, flat at the crests. The simulation draws this slope when you switch on Speed.</li>
+    </ul>
+
+    <h3>5. The period from the force</h3>
+    <p>For a mass m acted on by F = −ky, comparing with F = −mω²y gives ω = √(k/m), so</p>
+    <div class="eq key">T = 2π/ω = 2π √(m/k)</div>
+    <p>A stiffer spring (bigger k) or a smaller mass gives a shorter period. Notice that T does not depend on the amplitude.</p>
+
+    <h3>6. Energy in SHM</h3>
+    <p>The potential energy stored at displacement y is the work done against the restoring force in moving from 0 to y, taking PE = 0 at the centre:</p>
+    <div class="eq">PE = ∫<sub>0</sub><sup>y</sup> k y′ dy′ = ½ k y² = ½ m ω² y²</div>
+    <p>The kinetic energy is KE = ½mv² = ½mω²(A² − y²). Adding,</p>
+    <div class="eq key">ME = KE + PE = ½ m ω² A² = ½ k A² &nbsp; (constant)</div>
+    <p><b>Against position</b>, PE is an upright parabola and KE an upside-down parabola; they meet at y = ±A/√2, where each is half the total. <b>Against time</b>, PE = ½mω²A² sin²θ = ¼mω²A²(1 − cos 2θ) and KE = ¼mω²A²(1 + cos 2θ), so KE and PE oscillate at <b>twice</b> the frequency of the motion, in opposite directions, and they are always positive. The energy panel of the simulation shows both.</p>
+
+    <h3>7. When the circular motion is not uniform</h3>
+    <p>Now let the particle also have a tangential acceleration a<sub>t</sub>. The angular acceleration is α = a<sub>t</sub>/A, and with constant α,</p>
+    <div class="eq">ω(t) = ω<sub>0</sub> + αt, &nbsp;&nbsp; θ(t) = φ + ω<sub>0</sub>t + ½αt²</div>
+    <p>Here ω<sub>0</sub> carries a sign: positive for anticlockwise and negative for clockwise rotation, and α is positive when a<sub>t</sub> acts anticlockwise. Then the rule you were asked to simulate follows directly:</p>
+    <ul>
+      <li>If ω<sub>0</sub> and α have the <b>same sign</b>, |ω| grows: the particle speeds up.</li>
+      <li>If they have <b>opposite signs</b>, |ω| shrinks, reaches zero at t = −ω<sub>0</sub>/α, and the particle then turns round and speeds up in the other sense.</li>
+    </ul>
+    <p>The shadow is y = A sin θ(t). Differentiating twice, with dθ/dt = ω(t):</p>
+    <div class="eq key">a<sub>y</sub> = −ω² y + α x</div>
+    <p>The first term is the SHM term, but now ω keeps changing, and the extra term αx spoils the simple relation. So with a<sub>t</sub> ≠ 0 the shadow is <b>not</b> in SHM, the graph is a sine wave with changing frequency (a "chirp"), and there is no single period or frequency. That is why the simulation switches off the T and f marks.</p>
+
+    <h3>8. Two shadows together: Lissajous figures</h3>
+    <p>If a point is made to take part in two perpendicular SHMs at once, it traces a <b>Lissajous figure</b>:</p>
+    <div class="eq">x = A<sub>x</sub> sin(ω<sub>x</sub>t + δ), &nbsp;&nbsp; y = A<sub>y</sub> sin(ω<sub>y</sub>t)</div>
+    <p><b>Equal frequencies.</b> Let ω<sub>x</sub> = ω<sub>y</sub> = ω. Expand x/A<sub>x</sub> = sin ωt cos δ + cos ωt sin δ and put sin ωt = y/A<sub>y</sub>, cos ωt = √(1 − y²/A<sub>y</sub>²):</p>
+    <div class="eq">x/A<sub>x</sub> − (y/A<sub>y</sub>) cos δ = sin δ √(1 − y²/A<sub>y</sub>²)</div>
+    <p>Squaring both sides and rearranging gives</p>
+    <div class="eq key"><span class="fr"><span>x²</span><span>A<sub>x</sub>²</span></span> + <span class="fr"><span>y²</span><span>A<sub>y</sub>²</span></span> − <span class="fr"><span>2xy cos δ</span><span>A<sub>x</sub>A<sub>y</sub></span></span> = sin²δ</div>
+    <p>This is an ellipse. Special cases: δ = 0 or 180° gives the straight line y = ±(A<sub>y</sub>/A<sub>x</sub>) x. δ = 90° gives x²/A<sub>x</sub>² + y²/A<sub>y</sub>² = 1, an ellipse with its axes along x and y, and if A<sub>x</sub> = A<sub>y</sub> = A it is the circle x² + y² = A². <b>That is the uniform circular motion of the reference circle</b>: it is two SHMs of equal amplitude and frequency, a quarter cycle apart (the x-shadow is A cos θ and the y-shadow A sin θ). The sign of δ (90° or 270°) decides the sense, anticlockwise or clockwise.</p>
+    <p><b>Different frequencies.</b> If ω<sub>x</sub> : ω<sub>y</sub> is a ratio of small whole numbers a : b, the curve closes and repeats after a time 2π/ω<sub>base</sub>, where ω<sub>x</sub> = a ω<sub>base</sub> and ω<sub>y</sub> = b ω<sub>base</sub>. Counting how many times the figure touches the vertical edge of its enclosing box and the horizontal edge gives the ratio: ω<sub>x</sub> : ω<sub>y</sub> = (touches on a vertical edge) : (touches on a horizontal edge).</p>
+    <div class="callout"><b>Worked example: the figure eight.</b> Take ω<sub>y</sub> = 2ω<sub>x</sub> and δ = 0, with A<sub>x</sub> = A<sub>y</sub> = 1: x = sin τ, y = sin 2τ = 2 sin τ cos τ. Eliminating τ with cos τ = ±√(1 − x²) gives y = ±2x√(1 − x²), and squaring, <b>y² = 4x²(1 − x²)</b>. This curve passes through the origin twice and has two loops: a figure eight. It touches a vertical edge (x = ±1) once on each side and a horizontal edge (y = ±1) twice on each side, so the ratio is 1 : 2, as the frequencies say. Press "Figure eight" in the simulation and watch the dot move.</div>
+    <p>Lissajous figures are used on an oscilloscope to compare an unknown frequency with a known one.</p>
+
+    <h3>9. Common traps</h3>
+    <ul>
+      <li><b>The particle on the circle is not in SHM; its shadow is.</b> The particle is in uniform circular motion with a constant speed.</li>
+      <li><b>ω is the angular speed of the particle,</b> not the speed of the shadow. The shadow's speed changes all the time, from 0 to ωA.</li>
+      <li><b>Phase is an angle, not a time.</b> φ is where the particle starts on the circle, measured from the +x axis.</li>
+      <li><b>The period does not depend on the amplitude.</b> A bigger circle at the same ω takes the same time per turn.</li>
+      <li><b>At the extremes the velocity is zero but the acceleration is greatest,</b> not zero. At the centre it is the other way round.</li>
+      <li><b>KE and PE have half the period of the motion,</b> not the same period.</li>
+      <li><b>A tangential acceleration destroys SHM.</b> There is then no period, only a changing angular speed.</li>
+    </ul>
+  </div></div>
+</section>
+
+<section id="formulae" class="at-sec">
+  <div class="at-sec-h"><h2>Formula sheet</h2><span>SI units throughout</span></div>
+  <div class="panel" style="padding:0">
+    <div class="tablewrap" style="margin:0;border:0">
+      <table class="fsheet">
+        <thead><tr><th>Physical quantity</th><th>Formula</th></tr></thead>
+        <tbody>
+          <tr class="grp"><td colspan="2">The reference circle</td></tr>
+          <tr><td>Angle of the particle</td><td>θ = ωt + φ (ACW); θ = φ − ωt (CW)</td></tr>
+          <tr><td>Shadow on the y-diameter</td><td>y = A sin(ωt + φ)</td></tr>
+          <tr><td>Shadow on the x-diameter</td><td>x = A cos(ωt + φ)</td></tr>
+          <tr><td>Angular speed, period, frequency</td><td>ω = 2π/T = 2πf; T = 1/f</td></tr>
+          <tr><td>Phase difference of the two shadows</td><td>90° (π/2)</td></tr>
+          <tr class="grp"><td colspan="2">Kinematics of SHM</td></tr>
+          <tr><td>Defining relation</td><td>a = −ω² y</td></tr>
+          <tr><td>Velocity</td><td>v = dy/dt = ωA cos(ωt + φ) = ± ω √(A² − y²)</td></tr>
+          <tr><td>Acceleration</td><td>a = −ω²A sin(ωt + φ)</td></tr>
+          <tr><td>Maximum speed (at y = 0)</td><td>v<sub>max</sub> = ωA</td></tr>
+          <tr><td>Maximum acceleration (at y = ±A)</td><td>a<sub>max</sub> = ω²A</td></tr>
+          <tr class="grp"><td colspan="2">Force and energy</td></tr>
+          <tr><td>Restoring force and constant</td><td>F = −ky, k = mω²</td></tr>
+          <tr><td>Period of a mass–spring</td><td>T = 2π √(m/k)</td></tr>
+          <tr><td>Potential energy</td><td>PE = ½ k y² = ½ m ω² y²</td></tr>
+          <tr><td>Kinetic energy</td><td>KE = ½ m v² = ½ m ω² (A² − y²)</td></tr>
+          <tr><td>Mechanical energy</td><td>ME = ½ m ω² A² = ½ k A²</td></tr>
+          <tr><td>Position where KE = PE</td><td>y = ± A/√2</td></tr>
+          <tr><td>KE and PE against time</td><td>¼mω²A² (1 ± cos 2θ): frequency 2f</td></tr>
+          <tr class="grp"><td colspan="2">Non-uniform circular motion</td></tr>
+          <tr><td>Angular acceleration</td><td>α = a<sub>t</sub>/A</td></tr>
+          <tr><td>Angular speed and angle</td><td>ω = ω₀ + αt; θ = φ + ω₀t + ½αt²</td></tr>
+          <tr><td>Time to stop (opposite signs)</td><td>t = −ω₀/α</td></tr>
+          <tr><td>Acceleration of the shadow</td><td>a<sub>y</sub> = −ω² y + α x (not SHM)</td></tr>
+          <tr class="grp"><td colspan="2">Lissajous figures</td></tr>
+          <tr><td>Two perpendicular SHMs</td><td>x = A<sub>x</sub> sin(ω<sub>x</sub>t + δ); y = A<sub>y</sub> sin(ω<sub>y</sub>t)</td></tr>
+          <tr><td>Equal frequencies</td><td>x²/A<sub>x</sub>² + y²/A<sub>y</sub>² − 2xy cos δ /(A<sub>x</sub>A<sub>y</sub>) = sin²δ</td></tr>
+          <tr><td>Circle (UCM)</td><td>A<sub>x</sub> = A<sub>y</sub>, δ = 90°</td></tr>
+          <tr><td>Frequency ratio from the figure</td><td>ω<sub>x</sub> : ω<sub>y</sub> = touches of a vertical edge : touches of a horizontal edge</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="practice" class="at-sec">
+  <div class="at-sec-h"><h2>Practice</h2><span>Work them out, click the answer, or set the simulation above</span></div>
+  <div class="panel"><div id="quiz"></div></div>
+</section>
+
+</div>
+
+<script src="atlas.js"></script>
+
+<script>
+(function () {
+  'use strict';
+  var MINUS = '−', PI = Math.PI, TAU = 2 * PI, D2R = PI / 180;
+  var AMB = '#FFB347', CYA = '#4FD1E0', PART = '#FFF4C2', KEC = '#6CB6FF', PEC = '#FF86B4', MEC = '#F2F2F2';
+  var GRID = '#1c2a33', AXC = '#3b5160', TXT = '#c6d6dd', DIM = '#7f95a1', BG = '#070C10';
+  var MONO = '500 11px "IBM Plex Mono", ui-monospace, monospace', MONOB = '600 12px "IBM Plex Mono", ui-monospace, monospace';
+  function $(sel, root) { return (root || document).querySelector(sel); }
+  function clamp(x, a, b) { return Math.min(b, Math.max(a, x)); }
+  function num(t) { return parseFloat(String(t).replace(',', '.').replace(/−/g, '-')); }
+  function fmt(x, d) { if (!isFinite(x)) return '–'; var v = x.toFixed(d == null ? 2 : d); if (Number(v) === 0) v = (0).toFixed(d == null ? 2 : d); return v.replace('-', MINUS); }
+  function sg(x, d) { return (x >= 0 ? '+' : '') + fmt(x, d).replace(/^\+/, ''); }
+  function gcd(a, b) { return b ? gcd(b, a % b) : a; }
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  var s = { A: 2, sense: 1, phi: 30, w: 3, at: 0, proj: 'y', m: 1, slow: 1, t: 0, play: !reduce, eAxis: 'y',
+            show: { amp: true, per: false, frq: false, spd: false }, lis: { p: 1, q: 2, d: 0, ar: 100, tau: 0 }, drag: false };
+
+  /* ---------- the motion ---------- */
+  function alpha() { return s.at / s.A; }
+  function w0s() { return s.sense * s.w; }
+  function uniform() { return Math.abs(s.at) < 1e-9; }
+  function theta(t) { return s.phi * D2R + w0s() * t + 0.5 * alpha() * t * t; }
+  function om(t) { return w0s() + alpha() * t; }
+  function pos(t) { var th = theta(t); return { x: s.A * Math.cos(th), y: s.A * Math.sin(th) }; }
+  function vel(t) { var th = theta(t), o = om(t); return { x: -s.A * Math.sin(th) * o, y: s.A * Math.cos(th) * o }; }
+  function acc(t) { var th = theta(t), o = om(t), a = alpha(); return { x: -s.A * Math.cos(th) * o * o - s.A * Math.sin(th) * a, y: -s.A * Math.sin(th) * o * o + s.A * Math.cos(th) * a }; }
+  function Tper() { return TAU / s.w; }
+  function TW() { if (!uniform()) return 10; return clamp(Math.round(3 * Tper() * 2) / 2, 4, 20); }
+  function energy(t) {
+    var k = s.m * s.w * s.w, p = pos(t), v = vel(t), q = s.eAxis === 'y' ? p.y : p.x, vq = s.eAxis === 'y' ? v.y : v.x;
+    var pe = 0.5 * k * q * q, ke = 0.5 * s.m * vq * vq;
+    return { q: q, vq: vq, pe: pe, ke: ke, me: pe + ke, k: k };
+  }
+
+  /* ---------- cached series for the current window ---------- */
+  var ser = null, serKey = '';
+  function series() {
+    var key = [s.A, s.sense, s.phi, s.w, s.at, s.m, s.eAxis].join('|');
+    if (key === serKey) return ser; serKey = key;
+    var N = 600, tw = TW(), o = { N: N, tw: tw, t: [], X: [], Y: [], KE: [], PE: [], ME: [], Q: [], emax: 0, vmaxX: 0, vmaxY: 0 }, i;
+    for (i = 0; i <= N; i++) {
+      var t = tw * i / N, p = pos(t), e = energy(t), v = vel(t);
+      o.t.push(t); o.X.push(p.x); o.Y.push(p.y); o.KE.push(e.ke); o.PE.push(e.pe); o.ME.push(e.me); o.Q.push(e.q);
+      if (e.me > o.emax) o.emax = e.me;
+      if (Math.abs(v.x) > o.vmaxX) o.vmaxX = Math.abs(v.x); if (Math.abs(v.y) > o.vmaxY) o.vmaxY = Math.abs(v.y);
+    }
+    ser = o; return o;
+  }
+
+  /* ---------- canvas helper ---------- */
+  function fit(cv, H) {
+    var W = Math.max(200, Math.floor(cv.parentNode.clientWidth)), dpr = Math.min(2, window.devicePixelRatio || 1);
+    var bw = Math.round(W * dpr), bh = Math.round(H * dpr);
+    if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh; }
+    cv.style.height = H + 'px';
+    var c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
+    c.fillStyle = BG; c.fillRect(0, 0, W, H);
+    return { c: c, W: W, H: H };
+  }
+  function niceStep(range, n) {
+    var raw = range / n, mag = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10)), r = raw / mag;
+    return (r < 1.5 ? 1 : r < 3 ? 2 : r < 7 ? 5 : 10) * mag;
+  }
+  function line(c, x0, y0, x1, y1, col, w, dash) {
+    c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.strokeStyle = col; c.lineWidth = w || 1;
+    if (c.setLineDash) c.setLineDash(dash || []); c.stroke(); if (c.setLineDash) c.setLineDash([]);
+  }
+  function text(c, str, x, y, col, align, font) { c.font = font || MONO; c.fillStyle = col || TXT; c.textAlign = align || 'left'; c.textBaseline = 'alphabetic'; c.fillText(str, x, y); }
+  function arrow(c, x0, y0, x1, y1, col, w) {
+    line(c, x0, y0, x1, y1, col, w || 2);
+    var a = Math.atan2(y1 - y0, x1 - x0), L = 8;
+    c.beginPath(); c.moveTo(x1, y1); c.lineTo(x1 - L * Math.cos(a - 0.4), y1 - L * Math.sin(a - 0.4)); c.lineTo(x1 - L * Math.cos(a + 0.4), y1 - L * Math.sin(a + 0.4)); c.closePath(); c.fillStyle = col; c.fill();
+  }
+  function dot(c, x, y, r, col, glow) {
+    if (glow) { var g = c.createRadialGradient(x, y, 0, x, y, r * 3.2); g.addColorStop(0, col); g.addColorStop(0.35, col + '88'); g.addColorStop(1, col + '00'); c.fillStyle = g; c.beginPath(); c.arc(x, y, r * 3.2, 0, TAU); c.fill(); }
+    c.beginPath(); c.arc(x, y, r, 0, TAU); c.fillStyle = col; c.fill();
+  }
+
+  /* ---------- layout of the main scene ---------- */
+  var sceneCv = $('#scene'), L = null;
+  function layout() {
+    var W = Math.max(260, Math.floor(sceneCv.parentNode.clientWidth)), horiz = W >= 700, both = s.proj === 'both', o = { W: W, horiz: horiz, both: both };
+    if (horiz) {
+      var H = 400, S = Math.min(400, Math.round(W * 0.44)), R = S / 2 - 50;
+      o.H = H; o.S = S; o.cx = S / 2; o.cy = H / 2; o.R = R;
+      var gx = S + 8, gw = W - gx - 10;
+      if (!both) { var top = o.cy - 1.18 * R, h = 2.36 * R; o.boxes = [{ k: s.proj, x: gx, y: top, w: gw, h: h }]; }
+      else { var hh = (H - 56) / 2; o.boxes = [{ k: 'y', x: gx, y: 14, w: gw, h: hh }, { k: 'x', x: gx, y: 14 + hh + 34, w: gw, h: hh }]; }
+    } else {
+      var S2 = W, R2 = Math.min(S2 / 2 - 40, 170); o.S = S2; o.cx = W / 2; o.cy = R2 + 40; o.R = R2;
+      var y0 = o.cy + R2 + 40, gh = both ? 150 : 210, gap = 34;
+      o.boxes = both ? [{ k: 'y', x: 0, y: y0, w: W, h: gh }, { k: 'x', x: 0, y: y0 + gh + gap, w: W, h: gh }] : [{ k: s.proj, x: 0, y: y0, w: W, h: gh }];
+      o.H = y0 + (both ? 2 * gh + gap : gh) + 34;
+    }
+    return o;
+  }
+
+  /* ---------- drawing the circle ---------- */
+  function drawCircle(c, Ly) {
+    var cx = Ly.cx, cy = Ly.cy, R = Ly.R, A = s.A, t = s.t, p = pos(t), px = cx + p.x / A * R, py = cy - p.y / A * R, i;
+    var showY = s.proj !== 'x', showX = s.proj !== 'y';
+    // diameters
+    line(c, cx - R - 22, cy, cx + R + 22, cy, showX ? CYA : AXC, showX ? 2 : 1);
+    line(c, cx, cy - R - 22, cx, cy + R + 22, showY ? AMB : AXC, showY ? 2 : 1);
+    text(c, '+x', cx + R + 24, cy + 4, showX ? CYA : DIM, 'left'); text(c, '+y', cx + 6, cy - R - 26, showY ? AMB : DIM, 'left');
+    text(c, 'O', cx - 12, cy + 14, DIM, 'right');
+    // tick marks at ±A
+    [-1, 1].forEach(function (u) {
+      line(c, cx + u * R, cy - 5, cx + u * R, cy + 5, showX ? CYA : AXC, 1.5); line(c, cx - 5, cy - u * R, cx + 5, cy - u * R, showY ? AMB : AXC, 1.5);
+    });
+    text(c, MINUS + 'A', cx - R, cy + 20, DIM, 'center'); text(c, '+A', cx + R, cy + 20, DIM, 'center');
+    text(c, '+A', cx + 8, cy - R + 4, DIM, 'left'); text(c, MINUS + 'A', cx + 8, cy + R + 4, DIM, 'left');
+    // circle
+    c.beginPath(); c.arc(cx, cy, R, 0, TAU); c.strokeStyle = '#5a7480'; c.lineWidth = 1.5; c.stroke();
+    // initial angle: ghost dot, dashed radius and arc
+    var ph = s.phi * D2R, gxp = cx + R * Math.cos(ph), gyp = cy - R * Math.sin(ph);
+    line(c, cx, cy, gxp, gyp, '#6f8793', 1, [4, 4]);
+    c.beginPath(); c.arc(gxp, gyp, 5, 0, TAU); c.strokeStyle = '#9db2bd'; c.lineWidth = 1.2; c.stroke();
+    if (s.phi > 1) { c.beginPath(); c.arc(cx, cy, 32, 0, -ph, true); c.strokeStyle = '#9db2bd'; c.lineWidth = 1.2; c.setLineDash([3, 3]); c.stroke(); c.setLineDash([]); var lm = ph / 2; text(c, 'φ', cx + 44 * Math.cos(lm), cy - 44 * Math.sin(lm) + 4, '#9db2bd', 'center', MONOB); }
+    // trail
+    for (i = 0; i < 26; i++) {
+      var t0 = t - i * 0.03, t1 = t - (i + 1) * 0.03; if (t1 < 0) break;
+      var a0 = theta(t0), a1 = theta(t1);
+      c.beginPath(); c.moveTo(cx + R * Math.cos(a0), cy - R * Math.sin(a0)); c.lineTo(cx + R * Math.cos(a1), cy - R * Math.sin(a1));
+      c.strokeStyle = 'rgba(255,244,194,' + (0.7 * (1 - i / 26)).toFixed(3) + ')'; c.lineWidth = 3.2 * (1 - i / 40); c.stroke();
+    }
+    // radius vector
+    line(c, cx, cy, px, py, 'rgba(255,244,194,0.55)', 1.5);
+    // projection guides
+    if (showY) { line(c, px, py, cx, py, AMB + 'aa', 1, [3, 4]); }
+    if (showX) { line(c, px, py, px, cy, CYA + 'aa', 1, [3, 4]); }
+    // theta arc
+    var th = theta(t); c.beginPath(); c.arc(cx, cy, 56, 0, -th, th > 0); c.strokeStyle = 'rgba(255,244,194,0.35)'; c.lineWidth = 1.5; c.stroke();
+    // shadows and velocity arrows
+    var v = vel(t), vm = Math.max(1e-6, s.proj === 'x' ? ser.vmaxX : (s.proj === 'y' ? ser.vmaxY : Math.max(ser.vmaxX, ser.vmaxY)));
+    if (showY) {
+      dot(c, cx, py, 6, AMB, true);
+      if (s.show.spd) { var L1 = 52 * v.y / vm; if (Math.abs(L1) > 3) arrow(c, cx + 14, py, cx + 14, py - L1, '#ffe2b0', 2.2); }
+    }
+    if (showX) {
+      dot(c, px, cy, 6, CYA, true);
+      if (s.show.spd) { var L2 = 52 * v.x / vm; if (Math.abs(L2) > 3) arrow(c, px, cy + 16, px + L2, cy + 16, '#c4f3f8', 2.2); }
+    }
+    // particle
+    dot(c, px, py, 7, PART, true);
+    // velocity of the particle itself (tangent) when speed is on
+    if (s.show.spd) {
+      var o2 = om(t), tl = clamp(Math.abs(o2) * A / (Math.max(s.w * s.A, 0.5)) * 34, 4, 70), dirx = -Math.sin(th) * Math.sign(o2 || 1), diry = -Math.cos(th) * Math.sign(o2 || 1);
+      arrow(c, px, py, px + dirx * tl, py + diry * tl, 'rgba(255,244,194,0.9)', 1.8);
+    }
+  }
+
+  /* ---------- drawing a graph in the scene ---------- */
+  function drawGraph(c, bx, kind, aligned) {
+    var S = series(), col = kind === 'y' ? AMB : CYA, data = kind === 'y' ? S.Y : S.X, A = s.A, tw = S.tw;
+    var x0 = bx.x + 48, x1 = bx.x + bx.w - 12, y0 = bx.y, y1 = bx.y + bx.h, ym = (y0 + y1) / 2, ppm = (bx.h / 2) / (1.18 * A), pps = (x1 - x0) / tw, i;
+    var fx = function (t) { return x0 + t * pps; }, fy = function (v) { return ym - v * ppm; };
+    c.save(); c.beginPath(); c.rect(bx.x, bx.y - 10, bx.w, bx.h + 40); c.clip();
+    // grid
+    var vs = niceStep(2.36 * A, 6), v, ts = niceStep(tw, 8), t;
+    for (v = -Math.floor(1.18 * A / vs) * vs; v <= 1.18 * A + 1e-9; v += vs) { line(c, x0, fy(v), x1, fy(v), GRID, 1); text(c, fmt(v, vs < 1 ? 1 : 0), x0 - 6, fy(v) + 4, DIM, 'right'); }
+    for (t = 0; t <= tw + 1e-9; t += ts) { line(c, fx(t), y0, fx(t), y1, GRID, 1); text(c, fmt(t, ts < 1 ? 1 : 0), fx(t), y1 + 15, DIM, 'center'); }
+    line(c, x0, ym, x1, ym, AXC, 1.4);
+    line(c, x0, y0, x0, y1, AXC, 1.4);
+    text(c, 't (s)', x1, y1 + 30, DIM, 'right'); text(c, kind + ' (m)', x0 - 6, y0 - 1, col, 'right', MONOB);
+    // amplitude lines
+    if (s.show.amp) {
+      line(c, x0, fy(A), x1, fy(A), col + 'bb', 1, [6, 4]); line(c, x0, fy(-A), x1, fy(-A), col + 'bb', 1, [6, 4]);
+      text(c, '+A = ' + fmt(A, 1) + ' m', x1 - 2, fy(A) - 4, col, 'right', MONOB); text(c, MINUS + 'A = ' + MINUS + fmt(A, 1) + ' m', x1 - 2, fy(-A) + 13, col, 'right', MONOB);
+    }
+    // faint whole curve and drawn part
+    c.beginPath(); for (i = 0; i <= S.N; i++) { var X = fx(S.t[i]), Y = fy(data[i]); if (i) c.lineTo(X, Y); else c.moveTo(X, Y); } c.strokeStyle = col + '30'; c.lineWidth = 1.5; c.stroke();
+    var n = Math.min(S.N, Math.floor(s.t / tw * S.N));
+    c.beginPath(); for (i = 0; i <= n; i++) { var X2 = fx(S.t[i]), Y2 = fy(data[i]); if (i) c.lineTo(X2, Y2); else c.moveTo(X2, Y2); }
+    var cur = kind === 'y' ? pos(s.t).y : pos(s.t).x, cX = fx(s.t), cY = fy(cur);
+    c.lineTo(cX, cY); c.strokeStyle = col; c.lineWidth = 2.4; c.stroke();
+    // connector from the shadow to the graph tip (only when aligned)
+    line(c, x0, cY, cX, cY, col + '55', 1, [3, 4]);
+    line(c, cX, y0, cX, y1, col + '33', 1);
+    // period marks
+    if (uniform() && (s.show.per || s.show.frq)) {
+      var T = Tper(), thc = (kind === 'y' ? 90 : 0) * D2R, u = (thc - s.phi * D2R) * s.sense, t1 = (u + TAU * Math.ceil(-u / TAU - 1e-9)) / s.w;
+      if (t1 < 0) t1 += T;
+      if (s.show.per && t1 + T <= tw + 1e-6) {
+        var ya = fy(1.08 * A);
+        line(c, fx(t1), fy(A), fx(t1), ya - 4, '#ffffff66', 1, [2, 3]); line(c, fx(t1 + T), fy(A), fx(t1 + T), ya - 4, '#ffffff66', 1, [2, 3]);
+        arrow(c, fx(t1 + T / 2) + 1, ya, fx(t1), ya, '#ffffff', 1.4); arrow(c, fx(t1 + T / 2) - 1, ya, fx(t1 + T), ya, '#ffffff', 1.4);
+        text(c, 'T = 2π/ω = ' + fmt(T, 2) + ' s', fx(t1 + T / 2), ya - 6, '#ffffff', 'center', MONOB);
+      }
+      if (s.show.frq) { text(c, 'f = 1/T = ' + fmt(1 / T, 3) + ' Hz', x1 - 2, fy(A) + 16, '#ffffff', 'right', MONOB); }
+    } else if (!uniform() && (s.show.per || s.show.frq)) {
+      text(c, 'no single period: ω keeps changing', x1 - 2, fy(A) + 16, '#ffffff', 'right', MONOB);
+    }
+    // speed: tangent at the cursor
+    if (s.show.spd) {
+      var vv = kind === 'y' ? vel(s.t).y : vel(s.t).x, slp = vv * ppm / pps, nrm = Math.sqrt(1 + slp * slp), ux = 1 / nrm, uy = -slp / nrm;
+      line(c, cX - 44 * ux, cY - 44 * uy, cX + 44 * ux, cY + 44 * uy, '#ffffff', 1.6);
+      text(c, 'slope = velocity = ' + sg(vv, 2) + ' m/s', cX + (cX > x1 - 190 ? -10 : 10), cY + (cur >= 0 ? 22 : -14), '#ffffff', cX > x1 - 190 ? 'right' : 'left', MONOB);
+      if (uniform()) text(c, 'v_max = ωA = ' + fmt(s.w * A, 2) + ' m/s', x1 - 2, fy(A) + (s.show.frq && uniform() ? 31 : 16), '#ffffff', 'right', MONOB);
+    }
+    dot(c, cX, cY, 5, col, true);
+    c.restore();
+    return { x: cX, y: cY };
+  }
+  var _Ly = null;
+
+  function drawScene() {
+    var Lx = layout(); _Ly = Lx;
+    var g = fit(sceneCv, Lx.H), c = g.c; series();
+    drawCircle(c, Lx);
+    Lx.boxes.forEach(function (b) {
+      var tip = drawGraph(c, b, b.k, false);
+      if (Lx.horiz && !Lx.both && b.k === 'y') { line(c, Lx.cx + 7, tip.y, tip.x - 5, tip.y, AMB + '66', 1, [3, 4]); dot(c, tip.x, tip.y, 5, AMB, true); }
+    });
+    // tag
+    var th = ((theta(s.t) / D2R) % 360 + 360) % 360;
+    var tag = uniform()
+      ? 'θ = φ ' + (s.sense > 0 ? '+' : MINUS) + ' ωt = ' + fmt(s.phi, 0) + '° ' + (s.sense > 0 ? '+' : MINUS) + ' ' + fmt(s.w * s.t / D2R, 0) + '° = ' + fmt(th, 1) + '°'
+      : 'θ = φ + ω₀t + ½αt² = ' + fmt(th, 1) + '°';
+    $('#scenetag').textContent = tag;
+    L = Lx;
+  }
+
+  /* ---------- energy graphs ---------- */
+  var etCv = $('#cv-et'), exCv = $('#cv-ex');
+  function frame2(c, W, H, ml, mt, mr, mb) { return { x0: ml, x1: W - mr, y0: mt, y1: H - mb }; }
+  function drawEnergyT() {
+    var S = series(), g = fit(etCv, 240), c = g.c, W = g.W, H = g.H, b = frame2(c, W, H, 52, 14, 12, 34), emax = S.emax * 1.15 || 1, tw = S.tw, i;
+    var fx = function (t) { return b.x0 + t / tw * (b.x1 - b.x0); }, fy = function (e) { return b.y1 - e / emax * (b.y1 - b.y0); };
+    var es = niceStep(emax, 5), ts = niceStep(tw, 6), e, t;
+    for (e = 0; e <= emax; e += es) { line(c, b.x0, fy(e), b.x1, fy(e), GRID, 1); text(c, fmt(e, es < 1 ? 1 : 0), b.x0 - 6, fy(e) + 4, DIM, 'right'); }
+    for (t = 0; t <= tw + 1e-9; t += ts) { line(c, fx(t), b.y0, fx(t), b.y1, GRID, 1); text(c, fmt(t, ts < 1 ? 1 : 0), fx(t), b.y1 + 15, DIM, 'center'); }
+    line(c, b.x0, b.y1, b.x1, b.y1, AXC, 1.4); line(c, b.x0, b.y0, b.x0, b.y1, AXC, 1.4);
+    text(c, 'E (J)', b.x0 + 6, b.y0 - 3, DIM, 'left'); text(c, 't (s)', b.x1, b.y1 + 30, DIM, 'right');
+    var n = Math.min(S.N, Math.floor(s.t / tw * S.N));
+    [['ME', MEC], ['PE', PEC], ['KE', KEC]].forEach(function (q) {
+      var d = S[q[0]]; c.beginPath(); for (i = 0; i <= S.N; i++) { var X = fx(S.t[i]), Y = fy(d[i]); if (i) c.lineTo(X, Y); else c.moveTo(X, Y); } c.strokeStyle = q[1] + '30'; c.lineWidth = 1.3; c.stroke();
+      c.beginPath(); for (i = 0; i <= n; i++) { var X2 = fx(S.t[i]), Y2 = fy(d[i]); if (i) c.lineTo(X2, Y2); else c.moveTo(X2, Y2); } c.strokeStyle = q[1]; c.lineWidth = q[0] === 'ME' ? 2.2 : 2.4; c.stroke();
+    });
+    var e0 = energy(s.t); line(c, fx(s.t), b.y0, fx(s.t), b.y1, '#ffffff22', 1);
+    dot(c, fx(s.t), fy(e0.pe), 4.5, PEC, true); dot(c, fx(s.t), fy(e0.ke), 4.5, KEC, true); dot(c, fx(s.t), fy(e0.me), 4, MEC, false);
+  }
+  function drawEnergyX() {
+    var S = series(), g = fit(exCv, 240), c = g.c, W = g.W, H = g.H, b = frame2(c, W, H, 52, 14, 12, 34), emax = S.emax * 1.15 || 1, A = s.A, i;
+    var qmax = 0; S.Q.forEach(function (q) { if (Math.abs(q) > qmax) qmax = Math.abs(q); }); qmax = Math.max(qmax, A * 0.2) * 1.12;
+    var fx = function (q) { return (b.x0 + b.x1) / 2 + q / qmax * (b.x1 - b.x0) / 2; }, fy = function (e) { return b.y1 - e / emax * (b.y1 - b.y0); };
+    var es = niceStep(emax, 5), qs = niceStep(2 * qmax, 6), e, q;
+    for (e = 0; e <= emax; e += es) { line(c, b.x0, fy(e), b.x1, fy(e), GRID, 1); text(c, fmt(e, es < 1 ? 1 : 0), b.x0 - 6, fy(e) + 4, DIM, 'right'); }
+    for (q = -Math.floor(qmax / qs) * qs; q <= qmax + 1e-9; q += qs) { line(c, fx(q), b.y0, fx(q), b.y1, GRID, 1); text(c, fmt(q, qs < 1 ? 1 : 0), fx(q), b.y1 + 15, DIM, 'center'); }
+    line(c, b.x0, b.y1, b.x1, b.y1, AXC, 1.4); line(c, fx(0), b.y0, fx(0), b.y1, AXC, 1.4);
+    text(c, 'E (J)', b.x0 + 6, b.y0 - 3, DIM, 'left'); text(c, (s.eAxis) + ' (m)', b.x1, b.y1 + 30, DIM, 'right');
+    var k = s.m * s.w * s.w, me0 = 0.5 * k * A * A;
+    if (uniform()) {
+      c.beginPath(); for (i = 0; i <= 120; i++) { var qq = -A + 2 * A * i / 120, Y = fy(0.5 * k * qq * qq); if (i) c.lineTo(fx(qq), Y); else c.moveTo(fx(qq), Y); } c.strokeStyle = PEC; c.lineWidth = 2.4; c.stroke();
+      c.beginPath(); for (i = 0; i <= 120; i++) { var q2 = -A + 2 * A * i / 120, Y2 = fy(me0 - 0.5 * k * q2 * q2); if (i) c.lineTo(fx(q2), Y2); else c.moveTo(fx(q2), Y2); } c.strokeStyle = KEC; c.lineWidth = 2.4; c.stroke();
+      line(c, fx(-A), fy(me0), fx(A), fy(me0), MEC, 2.2);
+      line(c, fx(-A), fy(0), fx(-A), fy(me0), '#ffffff44', 1, [3, 4]); line(c, fx(A), fy(0), fx(A), fy(me0), '#ffffff44', 1, [3, 4]);
+      text(c, MINUS + 'A', fx(-A), b.y1 - 6, DIM, 'center'); text(c, '+A', fx(A), b.y1 - 6, DIM, 'center');
+    } else {
+      var n = Math.min(S.N, Math.floor(s.t / S.tw * S.N));
+      [['PE', PEC], ['KE', KEC], ['ME', MEC]].forEach(function (qq2) {
+        var d = S[qq2[0]]; c.beginPath(); for (i = 0; i <= n; i++) { var X = fx(S.Q[i]), Y3 = fy(d[i]); if (i) c.lineTo(X, Y3); else c.moveTo(X, Y3); } c.strokeStyle = qq2[1]; c.lineWidth = 1.6; c.stroke();
+      });
+    }
+    var e0 = energy(s.t); line(c, fx(e0.q), b.y0, fx(e0.q), b.y1, '#ffffff22', 1);
+    dot(c, fx(e0.q), fy(e0.pe), 4.5, PEC, true); dot(c, fx(e0.q), fy(e0.ke), 4.5, KEC, true); dot(c, fx(e0.q), fy(e0.me), 4, MEC, false);
+  }
+  function updateEnergyInfo() {
+    var e = energy(s.t), k = e.k, S = series();
+    var tot = e.me || 1e-9, pk = clamp(e.ke / tot * 100, 0, 100), pp = 100 - pk;
+    $('#ebar').innerHTML = '<div style="width:' + pk.toFixed(2) + '%;background:' + KEC + '">' + (pk > 18 ? 'KE ' + fmt(e.ke, 2) : '') + '</div><div style="width:' + pp.toFixed(2) + '%;background:' + PEC + '">' + (pp > 18 ? 'PE ' + fmt(e.pe, 2) : '') + '</div>';
+    var ch = [['k = mω²', fmt(k, 2) + ' N/m'], ['KE', fmt(e.ke, 3) + ' J'], ['PE', fmt(e.pe, 3) + ' J'], ['ME', fmt(e.me, 3) + ' J']];
+    if (uniform()) ch.push(['½mω²A²', fmt(0.5 * k * s.A * s.A, 3) + ' J']);
+    $('#echips').innerHTML = ch.map(function (r) { return '<span class="chip">' + r[0] + ' = <b>' + r[1] + '</b></span>'; }).join('');
+    $('#enote').innerHTML = uniform()
+      ? 'With the restoring force F = −kq and k = mω², the potential energy is ½kq² and the kinetic energy is ½mv². Their sum ½mω²A² never changes. KE and PE each go through two full cycles while the shadow completes one, so their graphs have half the period of the motion. At q = 0 all the energy is kinetic, at q = ±A all of it is potential.'
+      : 'The tangential force now does work on the particle, so the mechanical energy of the shadow is <b>not</b> constant (the white line moves). Here k is still taken as mω₀², the value for the initial angular speed.';
+  }
+
+  /* ---------- Lissajous ---------- */
+  var lisCv = $('#cv-lis');
+  function lisPoint(tau) {
+    var d = s.lis.d * D2R, ax = s.lis.ar / 100, ay = 1;
+    return { x: ax * Math.sin(s.lis.p * tau + d), y: ay * Math.sin(s.lis.q * tau) };
+  }
+  function drawLis() {
+    var W = Math.floor(lisCv.parentNode.clientWidth), H = Math.min(W, 340), g = fit(lisCv, H), c = g.c;
+    var ax = s.lis.ar / 100, sc = Math.min((W - 60) / (2 * Math.max(ax, 1)), (H - 50) / 2), cx = W / 2, cy = H / 2, i;
+    line(c, cx - ax * sc - 14, cy, cx + ax * sc + 14, cy, AXC, 1); line(c, cx, cy - sc - 14, cx, cy + sc + 14, AXC, 1);
+    c.beginPath(); c.rect(cx - ax * sc, cy - sc, 2 * ax * sc, 2 * sc); c.strokeStyle = GRID; c.lineWidth = 1; c.stroke();
+    text(c, 'x', cx + ax * sc + 8, cy - 6, DIM, 'left'); text(c, 'y', cx + 6, cy - sc - 6, DIM, 'left');
+    var NN = 1400; c.beginPath();
+    for (i = 0; i <= NN; i++) { var p = lisPoint(TAU * i / NN); var X = cx + p.x * sc, Y = cy - p.y * sc; if (i) c.lineTo(X, Y); else c.moveTo(X, Y); }
+    c.strokeStyle = '#8fb8c8aa'; c.lineWidth = 1.6; c.stroke();
+    // bright trail
+    var tau = s.lis.tau, k;
+    for (k = 0; k < 40; k++) {
+      var p0 = lisPoint(tau - k * 0.025), p1 = lisPoint(tau - (k + 1) * 0.025);
+      c.beginPath(); c.moveTo(cx + p0.x * sc, cy - p0.y * sc); c.lineTo(cx + p1.x * sc, cy - p1.y * sc); c.strokeStyle = 'rgba(255,244,194,' + (0.9 * (1 - k / 40)).toFixed(2) + ')'; c.lineWidth = 3; c.stroke();
+    }
+    var pn = lisPoint(tau);
+    line(c, cx + pn.x * sc, cy - pn.y * sc, cx + pn.x * sc, cy, CYA + '88', 1, [3, 4]); line(c, cx + pn.x * sc, cy - pn.y * sc, cx, cy - pn.y * sc, AMB + '88', 1, [3, 4]);
+    dot(c, cx + pn.x * sc, cy, 5, CYA, true); dot(c, cx, cy - pn.y * sc, 5, AMB, true); dot(c, cx + pn.x * sc, cy - pn.y * sc, 6.5, PART, true);
+    var gg = gcd(s.lis.p, s.lis.q);
+    $('#listag').textContent = 'ratio ' + (s.lis.p / gg) + ' : ' + (s.lis.q / gg) + ', δ = ' + s.lis.d + '°';
+  }
+  function updateLisText() {
+    var p = s.lis.p, q = s.lis.q, d = s.lis.d, gg = gcd(p, q), a = p / gg, b = q / gg;
+    $('#dval').textContent = d + '°'; $('#arval').textContent = '(' + (s.lis.ar / 100).toFixed(2) + ')';
+    $('#liseq').innerHTML = 'x = <b>A<sub>x</sub></b> sin(' + (p === 1 ? '' : p) + 'τ + ' + d + '°), &nbsp; y = <b>A<sub>y</sub></b> sin(' + (q === 1 ? '' : q) + 'τ), &nbsp; ω<sub>x</sub> : ω<sub>y</sub> = ' + a + ' : ' + b;
+    var kind;
+    if (a === 1 && b === 1) kind = (d % 180 === 0) ? 'a straight line (the two motions are in phase or in opposition)' : (d % 180 === 90 && s.lis.ar === 100 ? 'a circle (equal amplitudes, 90° apart: this is exactly uniform circular motion)' : 'an ellipse');
+    else kind = 'a closed curve that repeats after one base cycle';
+    $('#lisnote').innerHTML = 'The curve is ' + kind + '. <b>Reading the ratio:</b> the figure touches a vertical edge of its box ' + a + ' time' + (a > 1 ? 's' : '') + ' and a horizontal edge ' + b + ' time' + (b > 1 ? 's' : '') + ', so ω<sub>x</sub> : ω<sub>y</sub> = ' + a + ' : ' + b + '. Two perpendicular SHMs of the same frequency always give an ellipse, a circle or a line, depending only on δ.';
+  }
+
+  /* ---------- text and readouts ---------- */
+  function updateInfo() {
+    var T = Tper(), A = s.A, w = s.w, t = s.t;
+    var ch;
+    if (uniform()) ch = [['ω', fmt(w, 2) + ' rad/s'], ['T = 2π/ω', fmt(T, 3) + ' s'], ['f = 1/T', fmt(1 / T, 3) + ' Hz'], ['v<sub>max</sub> = ωA', fmt(w * A, 2) + ' m/s'], ['a<sub>max</sub> = ω²A', fmt(w * w * A, 2) + ' m/s²']];
+    else ch = [['ω₀', fmt(w, 2) + ' rad/s'], ['ω now', sg(om(t), 2) + ' rad/s'], ['a<sub>t</sub>', sg(s.at, 2) + ' m/s²'], ['α = a<sub>t</sub>/A', sg(alpha(), 2) + ' rad/s²'], ['speed of particle', fmt(Math.abs(om(t)) * A, 2) + ' m/s']];
+    $('#chips').innerHTML = ch.map(function (r) { return '<span class="chip">' + r[0] + ' = <b>' + r[1] + '</b></span>'; }).join('');
+    $('#wtxt').textContent = 'T = ' + fmt(T, 2) + ' s, f = ' + fmt(1 / T, 2) + ' Hz';
+    // equations
+    var cs = s.sense > 0, ph = fmt(s.phi, 0) + '°', eq;
+    if (uniform()) {
+      eq = cs
+        ? 'x = A cos(ωt + φ) = <b>' + fmt(A, 1) + '</b> cos(<b>' + fmt(w, 1) + '</b>t + <b>' + ph + '</b>) &nbsp;&nbsp; y = A sin(ωt + φ) = <b>' + fmt(A, 1) + '</b> sin(<b>' + fmt(w, 1) + '</b>t + <b>' + ph + '</b>)'
+        : 'x = A cos(ωt − φ) = <b>' + fmt(A, 1) + '</b> cos(<b>' + fmt(w, 1) + '</b>t ' + MINUS + ' <b>' + ph + '</b>) &nbsp;&nbsp; y = −A sin(ωt − φ) = ' + MINUS + '<b>' + fmt(A, 1) + '</b> sin(<b>' + fmt(w, 1) + '</b>t ' + MINUS + ' <b>' + ph + '</b>)';
+    } else {
+      eq = 'θ(t) = φ ' + (cs ? '+' : MINUS) + ' ω₀t + ½αt² = ' + ph + ' ' + (cs ? '+' : MINUS) + ' ' + fmt(w, 1) + 't + ½(' + sg(alpha(), 2) + ')t² &nbsp;&nbsp; x = A cos θ(t), &nbsp; y = A sin θ(t)';
+    }
+    $('#eqs').innerHTML = eq;
+    // state of motion
+    var st;
+    if (uniform()) st = 'Uniform circular motion. Each shadow is in simple harmonic motion.';
+    else {
+      var a = alpha(), v0 = w0s(), same = a * v0 > 0;
+      if (same) st = 'Speeding up: the tangential acceleration and the velocity point the same way round the circle.';
+      else { var ts = -v0 / a; st = 'Slowing down: the tangential acceleration opposes the velocity. The particle stops at t = ' + fmt(ts, 2) + ' s, then turns round and speeds up the other way.'; }
+      st += ' The shadows are <b>not</b> in SHM now.';
+    }
+    $('#mstate').innerHTML = st;
+    // live readouts
+    var p = pos(t), v = vel(t), ac = acc(t), th = ((theta(t) / D2R) % 360 + 360) % 360;
+    var rows = [['Time t', fmt(t, 2) + ' s'], ['Angle θ from +x axis', fmt(th, 1) + '°'], ['x = A cos θ', fmt(p.x, 2) + ' m'], ['y = A sin θ', fmt(p.y, 2) + ' m'], ['Velocity of x-shadow, dx/dt', fmt(v.x, 2) + ' m/s'], ['Velocity of y-shadow, dy/dt', fmt(v.y, 2) + ' m/s'], ['Acceleration of x-shadow', fmt(ac.x, 2) + ' m/s²'], ['Acceleration of y-shadow', fmt(ac.y, 2) + ' m/s²']];
+    if (uniform()) { rows.push(['a<sub>y</sub> / y (should be −ω²)', Math.abs(p.y) > 0.05 * A ? fmt(ac.y / p.y, 2) + ' s⁻²' : '–']); rows.push(['−ω²', fmt(-w * w, 2) + ' s⁻²']); }
+    $('#live').innerHTML = rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join('');
+    $('#scenenote').innerHTML = uniform()
+      ? 'The shadow\'s acceleration is always −ω² times its displacement, and always points to the centre. That single relation, a = −ω²y, is what defines simple harmonic motion. The particle itself is not in SHM, only its shadow is.'
+      : 'With a tangential acceleration the particle\'s angular speed changes, so the shadow\'s graph is no longer a sine curve and the relation a = −ω²y no longer holds.';
+    $('#mval').textContent = fmt(s.m, 1);
+    updateEnergyInfo();
+  }
+
+  /* ---------- controls ---------- */
+  var tin = {};
+  function syncControls() {
+    $('#in-A').value = fmt(s.A, 1); $('#sl-A').value = s.A;
+    $('#in-phi').value = fmt(s.phi, 0); $('#sl-phi').value = s.phi;
+    $('#in-w').value = fmt(s.w, 1); $('#sl-w').value = s.w;
+    $('#in-at').value = fmt(s.at, 1); $('#sl-at').value = s.at;
+    $('#sl-m').value = s.m;
+    [['#sseg', 's', s.sense], ['#pseg', 'p', s.proj], ['#eseg', 'e', s.eAxis], ['#slowseg', 'k', s.slow]].forEach(function (q) {
+      Array.prototype.forEach.call(document.querySelectorAll(q[0] + ' button'), function (b) { b.setAttribute('aria-pressed', String(String(b.getAttribute('data-' + q[1])) === String(q[2]))); });
+    });
+    $('#t-amp').setAttribute('aria-pressed', String(s.show.amp)); $('#t-per').setAttribute('aria-pressed', String(s.show.per)); $('#t-frq').setAttribute('aria-pressed', String(s.show.frq)); $('#t-spd').setAttribute('aria-pressed', String(s.show.spd));
+    var pb = $('#play'); pb.textContent = s.play ? 'Pause' : 'Play'; pb.setAttribute('aria-pressed', String(s.play));
+    Array.prototype.forEach.call(document.querySelectorAll('#phipre .pb'), function (b) { b.setAttribute('aria-pressed', String(+b.getAttribute('data-v') === Math.round(s.phi))); });
+    Array.prototype.forEach.call(document.querySelectorAll('#lpseg button'), function (b) { b.setAttribute('aria-pressed', String(+b.getAttribute('data-v') === s.lis.p)); });
+    Array.prototype.forEach.call(document.querySelectorAll('#lqseg button'), function (b) { b.setAttribute('aria-pressed', String(+b.getAttribute('data-v') === s.lis.q)); });
+    $('#sl-d').value = s.lis.d; $('#sl-ar').value = s.lis.ar;
+  }
+  function timeSlider() { $('#sl-t').value = Math.round(s.t / TW() * 1000); }
+  function changed(resetT) {
+    if (resetT !== false) s.t = 0;
+    s.t = clamp(s.t, 0, TW());
+    syncControls(); updateInfo(); updateLisText(); renderAll(); timeSlider();
+  }
+  function bindNum(id, sl, key, lo, hi, dec) {
+    var inp = $('#' + id), slider = $('#' + sl);
+    function set(v) { if (!isFinite(v)) { syncControls(); return; } s[key] = clamp(Math.round(v * Math.pow(10, dec)) / Math.pow(10, dec), lo, hi); changed(key !== 'm'); }
+    inp.addEventListener('change', function () { set(num(inp.value)); });
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { set(num(inp.value)); inp.blur(); } });
+    slider.addEventListener('input', function () { set(num(slider.value)); });
+  }
+  bindNum('in-A', 'sl-A', 'A', 0.5, 5, 1); bindNum('in-phi', 'sl-phi', 'phi', 0, 360, 0); bindNum('in-w', 'sl-w', 'w', 0.4, 8, 1); bindNum('in-at', 'sl-at', 'at', -6, 6, 1);
+  $('#sl-m').addEventListener('input', function () { s.m = num(this.value); changed(false); });
+  $('#sseg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { s.sense = +b.getAttribute('data-s'); changed(); } });
+  $('#pseg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { s.proj = b.getAttribute('data-p'); if (s.proj !== 'both') s.eAxis = s.proj; changed(false); } });
+  $('#eseg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { s.eAxis = b.getAttribute('data-e'); changed(false); } });
+  $('#slowseg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { s.slow = +b.getAttribute('data-k'); syncControls(); } });
+  [['t-amp', 'amp'], ['t-per', 'per'], ['t-frq', 'frq'], ['t-spd', 'spd']].forEach(function (q) { $('#' + q[0]).addEventListener('click', function () { s.show[q[1]] = !s.show[q[1]]; changed(false); }); });
+  $('#play').addEventListener('click', function () { s.play = !s.play; syncControls(); ensureLoop(); });
+  $('#restart').addEventListener('click', function () { s.t = 0; changed(); });
+  $('#sl-t').addEventListener('input', function () { s.t = num(this.value) / 1000 * TW(); s.play = false; syncControls(); updateInfo(); renderAll(); });
+  (function () { var h = '', v; [0, 30, 45, 60, 90, 120, 180, 270].forEach(function (d) { h += '<button type="button" class="pb" data-v="' + d + '" aria-pressed="false">' + d + '°</button>'; }); $('#phipre').innerHTML = h; })();
+  $('#phipre').addEventListener('click', function (e) { var b = e.target.closest('.pb'); if (b) { s.phi = +b.getAttribute('data-v'); changed(); } });
+  (function () { var h1 = '', i; for (i = 1; i <= 6; i++) h1 += '<button type="button" data-v="' + i + '" aria-pressed="false">' + i + '</button>'; $('#lpseg').innerHTML = h1; $('#lqseg').innerHTML = h1; })();
+  $('#lpseg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { s.lis.p = +b.getAttribute('data-v'); changed(false); } });
+  $('#lqseg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { s.lis.q = +b.getAttribute('data-v'); changed(false); } });
+  $('#sl-d').addEventListener('input', function () { s.lis.d = Math.round(num(this.value)); changed(false); });
+  $('#sl-ar').addEventListener('input', function () { s.lis.ar = Math.round(num(this.value)); changed(false); });
+  var PRE = [['Line', 1, 1, 0], ['Circle', 1, 1, 90], ['Ellipse', 1, 1, 45], ['Figure eight', 1, 2, 0], ['Parabola arc', 1, 2, 135], ['2 : 3', 2, 3, 30], ['3 : 4', 3, 4, 30], ['1 : 3', 1, 3, 30]];
+  $('#lispre').innerHTML = PRE.map(function (r, i) { return '<button type="button" class="btn" data-i="' + i + '">' + r[0] + '</button>'; }).join('');
+  $('#lispre').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { var r = PRE[+b.getAttribute('data-i')]; s.lis.p = r[1]; s.lis.q = r[2]; s.lis.d = r[3]; s.lis.ar = 100; changed(false); } });
+  $('#lis-circ').addEventListener('click', function () { s.lis.p = 1; s.lis.q = 1; s.lis.ar = 100; s.lis.d = s.sense > 0 ? 90 : 270; changed(false); });
+
+  // drag the particle on the circle to set phi
+  function dragTo(e) {
+    var r = sceneCv.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+    var ang = Math.atan2(L.cy - py, px - L.cx) / D2R; ang = ((ang % 360) + 360) % 360;
+    s.phi = Math.round(ang); s.t = 0; s.play = false; changed();
+  }
+  sceneCv.addEventListener('pointerdown', function (e) {
+    var r = sceneCv.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+    if (Math.hypot(px - L.cx, py - L.cy) <= L.R + 34 && py < (L.horiz ? L.H : L.cy + L.R + 40)) { s.drag = true; try { sceneCv.setPointerCapture(e.pointerId); } catch (_) {} dragTo(e); e.preventDefault(); }
+  });
+  sceneCv.addEventListener('pointermove', function (e) { if (s.drag) dragTo(e); });
+  sceneCv.addEventListener('pointerup', function () { s.drag = false; });
+  sceneCv.addEventListener('pointercancel', function () { s.drag = false; });
+
+  /* ---------- loop ---------- */
+  var raf = 0, last = 0;
+  function renderAll() { drawScene(); drawEnergyT(); drawEnergyX(); drawLis(); updateLive(); }
+  function updateLive() { updateInfo(); }
+  function frame(now) {
+    raf = 0;
+    var dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (s.play) {
+      s.t += dt * s.slow; var tw = TW(); if (s.t >= tw) s.t -= tw;
+      s.lis.tau += dt * 1.3 * s.slow;
+      renderAll(); timeSlider();
+      if (!document.hidden) raf = requestAnimationFrame(frame);
+    }
+  }
+  function ensureLoop() { if (s.play && !raf) { last = performance.now(); raf = requestAnimationFrame(frame); } }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) ensureLoop(); });
+  if (window.ResizeObserver) { var ro = new ResizeObserver(function () { renderAll(); }); ro.observe(sceneCv.parentNode); ro.observe(etCv.parentNode); ro.observe(lisCv.parentNode); }
+
+  /* ---------- API for the problems ---------- */
+  window.Shm = {
+    pos: pos, vel: vel, acc: acc, theta: theta, energy: energy, series: series, TW: TW,
+    snapshot: function () { return { A: s.A, sense: s.sense, phi: s.phi, w: s.w, at: s.at, proj: s.proj, show: { amp: s.show.amp, per: s.show.per, frq: s.show.frq, spd: s.show.spd }, m: s.m, eAxis: s.eAxis, lis: { p: s.lis.p, q: s.lis.q, d: s.lis.d, ar: s.lis.ar }, t: s.t, play: s.play, T: Tper(), tw: TW() }; },
+    set: function (o) {
+      ['A', 'phi', 'w', 'at', 'm'].forEach(function (k) { if (o[k] != null) s[k] = o[k]; });
+      s.A = clamp(s.A, 0.5, 5); s.w = clamp(s.w, 0.4, 8); s.at = clamp(s.at, -6, 6); s.phi = ((s.phi % 360) + 360) % 360;
+      if (o.sense != null) s.sense = o.sense > 0 ? 1 : -1;
+      if (o.proj) s.proj = o.proj; if (o.eAxis) s.eAxis = o.eAxis;
+      if (o.show) Object.keys(o.show).forEach(function (k) { s.show[k] = !!o.show[k]; });
+      if (o.lis) Object.keys(o.lis).forEach(function (k) { s.lis[k] = o.lis[k]; });
+      if (o.play != null) s.play = !!o.play;
+      changed(o.t == null);
+      if (o.t != null) { s.t = clamp(o.t, 0, TW()); renderAll(); timeSlider(); }
+      ensureLoop();
+    }
+  };
+  syncControls(); changed();
+  ensureLoop();
+})();
+</script>
+
+<script>
+(function () {
+  'use strict';
+  var A = window.Atlas, S = window.Shm, MINUS = '−', PI = Math.PI;
+  A.top('shm', [['simulate', 'Simulate'], ['theory', 'Theory'], ['formulae', 'Formulae'], ['practice', 'Practice']]);
+  function g3(x) { return String(Number(x.toPrecision(3))).replace('-', MINUS); }
+  function close(a, b, tol) { return Math.abs(a - b) <= tol; }
+
+  var problems = [
+    { id: 't1', group: 'Theory', kind: 'mcq',
+      q: 'Which statement defines simple harmonic motion?',
+      options: ['The acceleration is proportional to the displacement from a fixed point and directed towards it', 'The speed is constant and the path is a circle', 'The displacement is proportional to the time', 'The velocity is proportional to the displacement'],
+      answer: 0,
+      explain: 'SHM means a = ' + MINUS + 'ω²y: the acceleration is proportional to the displacement and opposite to it. The sine and cosine functions are the solutions of this equation.' },
+
+    { id: 't2', group: 'Theory', random: true, make: function () {
+        var f = A.pick([0.5, 2, 5, 12, 50]), w = 2 * PI * f;
+        return { kind: 'num', unit: 'rad/s', answer: w, rel: 0.01,
+          q: 'A shadow oscillates 5 times in 1 second' .replace('5 times in 1 second', f + ' time' + (f === 1 ? '' : 's') + ' per second') + '. What is the angular frequency ω of the circular motion that produces it?',
+          hint: 'ω = 2πf.',
+          explain: 'ω = 2πf = 2π × ' + f + ' = <b>' + g3(w) + ' rad/s</b>.' };
+      } },
+
+    { id: 't3', group: 'Theory', random: true, make: function () {
+        var Am = A.pick([0.02, 0.05, 0.1, 0.5, 2]), T = A.pick([0.5, 2, 4, 10]), v = 2 * PI * Am / T;
+        return { kind: 'num', unit: 'm/s', answer: v, rel: 0.02,
+          q: 'A particle moves on a circle of radius ' + Am + ' m with time period ' + T + ' s. Find the maximum speed of its shadow on a diameter.',
+          hint: 'v<sub>max</sub> = ωA and ω = 2π/T.',
+          explain: 'ω = 2π/' + T + ' = ' + g3(2 * PI / T) + ' rad/s, so v<sub>max</sub> = ωA = <b>' + g3(v) + ' m/s</b>.' };
+      } },
+
+    { id: 't4', group: 'Theory', random: true, make: function () {
+        var c = A.pick([[0.1, 0.06], [0.1, 0.08], [0.05, 0.03], [0.2, 0.12], [0.5, 0.3]]), w = A.pick([5, 10, 20]), v = w * Math.sqrt(c[0] * c[0] - c[1] * c[1]);
+        return { kind: 'num', unit: 'm/s', answer: v, rel: 0.02,
+          q: 'An oscillator of amplitude ' + c[0] + ' m and angular frequency ' + w + ' rad/s is ' + c[1] + ' m from its centre. What is its speed there?',
+          hint: 'v = ω √(A² ' + MINUS + ' y²).',
+          explain: 'v = ' + w + ' √(' + c[0] + '² ' + MINUS + ' ' + c[1] + '²) = <b>' + g3(v) + ' m/s</b>.' };
+      } },
+
+    { id: 't5', group: 'Theory', kind: 'mcq',
+      q: 'For a shadow in SHM, where are the speed and the acceleration at their greatest?',
+      options: ['Speed greatest at the centre; acceleration greatest at the extremes', 'Both greatest at the centre', 'Both greatest at the extremes', 'Speed greatest at the extremes; acceleration greatest at the centre'],
+      answer: 0,
+      explain: 'v = ω√(A² ' + MINUS + ' y²) is greatest at y = 0 and zero at y = ±A. a = ' + MINUS + 'ω²y is greatest at y = ±A and zero at the centre. On the circle: at the centre the particle moves parallel to the diameter, at the ends it moves across it.' },
+
+    { id: 't6', group: 'Theory', random: true, make: function () {
+        var Am = A.pick([0.02, 0.05, 0.1, 0.5]), w = A.pick([4, 10, 20, 30]), a = w * w * Am;
+        return { kind: 'num', unit: 'm/s²', answer: a, rel: 0.02,
+          q: 'A shadow has amplitude ' + Am + ' m and angular frequency ' + w + ' rad/s. Find its greatest acceleration.',
+          hint: 'a<sub>max</sub> = ω²A, at the extremes.',
+          explain: 'a<sub>max</sub> = ' + w + '² × ' + Am + ' = <b>' + g3(a) + ' m/s²</b>.' };
+      } },
+
+    { id: 't7', group: 'Theory', kind: 'mcq',
+      q: 'A particle goes round anticlockwise. What is the phase relation between its x-shadow, A cos θ, and its y-shadow, A sin θ?',
+      options: ['The x-shadow leads the y-shadow by 90°', 'The y-shadow leads the x-shadow by 90°', 'They are in phase', 'They are 180° out of phase'],
+      answer: 0,
+      explain: 'A cos θ = A sin(θ + 90°), so x is a quarter cycle ahead of y for anticlockwise motion. For clockwise motion the order reverses.' },
+
+    { id: 't8', group: 'Theory', random: true, make: function () {
+        var w = A.pick([2, 3, 4]), ph = A.pick([0, 30, 60, 90, 150]), t = A.pick([0.5, 1, 1.5]), Am = A.pick([2, 3, 4]), y = Am * Math.sin(w * t + ph * PI / 180);
+        return { kind: 'num', unit: 'm', answer: y, rel: 0.02, abs: 0.03,
+          q: 'A particle goes anticlockwise on a circle of radius ' + Am + ' m with ω = ' + w + ' rad/s, starting at ' + ph + '° from the +x axis. Find the y-coordinate of its shadow at t = ' + t + ' s. (Use radians for ωt.)',
+          hint: 'y = A sin(ωt + φ). Convert φ to radians, or ωt to degrees, before adding.',
+          explain: 'ωt = ' + g3(w * t) + ' rad = ' + g3(w * t * 180 / PI) + '°, so the angle is ' + g3(w * t * 180 / PI + ph) + '° and y = ' + Am + ' sin(' + g3(w * t * 180 / PI + ph) + '°) = <b>' + g3(y) + ' m</b>.' };
+      } },
+
+    { id: 't9', group: 'Theory', random: true, make: function () {
+        var m = A.pick([0.5, 1, 2, 4]), w = A.pick([2, 3, 5, 10]), k = m * w * w;
+        return { kind: 'num', unit: 'N/m', answer: k, rel: 0.01,
+          q: 'A mass of ' + m + ' kg oscillates in SHM with ω = ' + w + ' rad/s. What is the force constant k of the restoring force F = ' + MINUS + 'ky?',
+          hint: 'ω² = k/m.',
+          explain: 'k = mω² = ' + m + ' × ' + w + '² = <b>' + g3(k) + ' N/m</b>.' };
+      } },
+
+    { id: 't10', group: 'Theory', random: true, make: function () {
+        var m = A.pick([0.5, 1, 2]), w = A.pick([2, 3, 4]), Am = A.pick([0.5, 1, 2]), E = 0.5 * m * w * w * Am * Am;
+        return { kind: 'num', unit: 'J', answer: E, rel: 0.01,
+          q: 'Find the total mechanical energy of a ' + m + ' kg oscillator with amplitude ' + Am + ' m and ω = ' + w + ' rad/s.',
+          hint: 'ME = ½ m ω² A².',
+          explain: 'ME = ½ × ' + m + ' × ' + w + '² × ' + Am + '² = <b>' + g3(E) + ' J</b>.' };
+      } },
+
+    { id: 't11', group: 'Theory', kind: 'mcq',
+      q: 'A shadow completes 3 oscillations per second. How many times per second does its kinetic energy reach a maximum?',
+      options: ['6 times', '3 times', '1.5 times', '12 times'],
+      answer: 0,
+      explain: 'KE = ¼mω²A²(1 + cos 2θ) has twice the frequency of the motion. KE is greatest every time the shadow passes the centre, and it does so twice per cycle (once in each direction), so 2 × 3 = 6 times per second.' },
+
+    { id: 't12', group: 'Theory', random: true, make: function () {
+        var r = A.pick([0.3, 0.5, 0.6, 0.8]), f = 1 - r * r;
+        return { kind: 'num', unit: '', answer: f, rel: 0.02,
+          q: 'At a displacement y = ' + r + ' A, what fraction of the total energy of an SHM oscillator is kinetic? (Give a number between 0 and 1.)',
+          hint: 'PE/ME = y²/A². Then KE/ME = 1 ' + MINUS + ' PE/ME.',
+          explain: 'PE/ME = ' + r + '² = ' + g3(r * r) + ', so KE/ME = 1 ' + MINUS + ' ' + g3(r * r) + ' = <b>' + g3(f) + '</b>.' };
+      } },
+
+    { id: 't13', group: 'Theory', random: true, make: function () {
+        var Am = A.pick([1, 2, 4]), at = A.pick([1, 2, 3]), w0 = A.pick([2, 3, 4]), t = A.pick([2, 3, 4]), w = w0 + at / Am * t;
+        return { kind: 'num', unit: 'rad/s', answer: w, rel: 0.01,
+          q: 'A particle goes anticlockwise on a circle of radius ' + Am + ' m. It starts with ω = ' + w0 + ' rad/s and has a tangential acceleration of +' + at + ' m/s² (also anticlockwise). Find its angular speed after ' + t + ' s.',
+          hint: 'α = a<sub>t</sub>/A, then ω = ω₀ + αt.',
+          explain: 'α = ' + at + '/' + Am + ' = ' + g3(at / Am) + ' rad/s². ω = ' + w0 + ' + ' + g3(at / Am) + ' × ' + t + ' = <b>' + g3(w) + ' rad/s</b>. The signs agree, so it speeds up.' };
+      } },
+
+    { id: 't14', group: 'Theory', random: true, make: function () {
+        var Am = A.pick([1, 2, 4]), w0 = A.pick([2, 3, 4]), at = A.pick([1, 2, 3]), ts = w0 * Am / at;
+        return { kind: 'num', unit: 's', answer: ts, rel: 0.02,
+          q: 'A particle goes anticlockwise on a circle of radius ' + Am + ' m with ω = ' + w0 + ' rad/s. A tangential acceleration of ' + MINUS + at + ' m/s² (clockwise) acts on it. After how long does it stop for an instant?',
+          hint: 'α = a<sub>t</sub>/A is negative. ω = ω₀ + αt = 0.',
+          explain: 'α = ' + MINUS + at + '/' + Am + ' = ' + MINUS + g3(at / Am) + ' rad/s². t = ' + MINUS + 'ω₀/α = ' + w0 + '/' + g3(at / Am) + ' = <b>' + g3(ts) + ' s</b>. After that it turns round.' };
+      } },
+
+    { id: 't15', group: 'Theory', kind: 'mcq',
+      q: 'The particle on the circle has a constant tangential acceleration. What can you say about the shadow?',
+      options: ['It is not in SHM: its angular frequency changes and a = ' + MINUS + 'ω²y no longer holds', 'It is still in SHM, but with a larger amplitude', 'It is still in SHM, but with a shorter period', 'It stops oscillating'],
+      answer: 0,
+      explain: 'With α ≠ 0, a<sub>y</sub> = ' + MINUS + 'ω²y + αx, and ω keeps changing. The graph is a sine-like wave with a changing frequency, so there is no single period. The amplitude (the radius) is unchanged.' },
+
+    { id: 't16', group: 'Theory', kind: 'mcq',
+      q: 'Two perpendicular SHMs have equal amplitudes and equal frequencies, and a phase difference of 90°. What path does the combined motion trace?',
+      options: ['A circle', 'A straight line', 'A figure eight', 'A parabola'],
+      answer: 0,
+      explain: 'x = A sin(ωt + 90°) = A cos ωt and y = A sin ωt give x² + y² = A²: a circle. This is exactly the uniform circular motion of the reference circle.' },
+
+    { id: 't17', group: 'Theory', random: true, make: function () {
+        var c = A.pick([[3, 2, 90], [2, 3, 60], [1, 2, 40], [3, 4, 80], [4, 3, 120]]), wy = c[0] === 0 ? 0 : c[2] * c[1] / c[0];
+        return { kind: 'num', unit: 'rad/s', answer: wy, rel: 0.01,
+          q: 'A Lissajous figure touches a vertical edge of its box ' + c[0] + ' times and a horizontal edge ' + c[1] + ' times. If the x-frequency is ' + c[2] + ' rad/s, find the y-frequency.',
+          hint: 'ω<sub>x</sub> : ω<sub>y</sub> = (touches of a vertical edge) : (touches of a horizontal edge).',
+          explain: 'ω<sub>x</sub> : ω<sub>y</sub> = ' + c[0] + ' : ' + c[1] + ', so ω<sub>y</sub> = ' + c[2] + ' × ' + c[1] + '/' + c[0] + ' = <b>' + g3(wy) + ' rad/s</b>.' };
+      } },
+
+    { id: 't18', group: 'Theory', kind: 'order',
+      q: 'Put the steps that show the shadow of uniform circular motion is SHM in order.',
+      steps: [
+        'Let the particle move on a circle of radius A at angle θ = ωt + φ, so that y = A sin(ωt + φ)',
+        'Differentiate to get the velocity of the shadow: dy/dt = ωA cos(ωt + φ)',
+        'Differentiate again: d²y/dt² = ' + MINUS + 'ω²A sin(ωt + φ)',
+        'Recognise A sin(ωt + φ) as y, so d²y/dt² = ' + MINUS + 'ω²y',
+        'Conclude that the acceleration is proportional to the displacement and opposite to it: simple harmonic motion with angular frequency ω'
+      ],
+      explain: 'Position, first derivative, second derivative, recognise y, conclude. The radius becomes the amplitude and the angular speed of the particle becomes the angular frequency of the oscillation.' },
+
+    /* ---------- practical ---------- */
+    { id: 'p1', group: 'Practical', kind: 'task',
+      q: 'Show an anticlockwise particle on a circle of radius 3 m, ω = 2 rad/s, starting at φ = 90°, with the y-shadow.',
+      setupLabel: 'Load the default circle',
+      setup: function () { S.set({ A: 2, sense: 1, phi: 30, w: 3, at: 0, proj: 'both' }); },
+      hint: 'Use the radius, rotation, initial angle and ω controls, and choose the y-diameter.',
+      check: function () {
+        var s = S.snapshot();
+        if (!close(s.A, 3, 0.05)) return { ok: false, msg: 'The radius is ' + s.A.toFixed(1) + ' m. It should be 3 m.' };
+        if (s.sense !== 1) return { ok: false, msg: 'Choose the anticlockwise sense.' };
+        if (!close(s.phi, 90, 0.5)) return { ok: false, msg: 'The initial angle is ' + Math.round(s.phi) + '°. It should be 90°.' };
+        if (!close(s.w, 2, 0.05)) return { ok: false, msg: 'ω is ' + s.w.toFixed(1) + ' rad/s. It should be 2.' };
+        if (Math.abs(s.at) > 1e-9) return { ok: false, msg: 'Set the tangential acceleration to zero.' };
+        if (s.proj !== 'y') return { ok: false, msg: 'Show the shadow on the y-diameter only.' };
+        return { ok: true, msg: 'With φ = 90° the y-shadow starts at its highest point, y = +A = 3 m, at rest.' };
+      },
+      explain: 'y = 3 sin(2t + 90°) = 3 cos 2t, which starts at +3 m with zero velocity.' },
+
+    { id: 'p2', group: 'Practical', kind: 'num', unit: 's', rel: 0.01,
+      q: 'Set ω = 2.5 rad/s (uniform motion). Read the time period from the simulation.',
+      setupLabel: 'Load ω = 3',
+      setup: function () { S.set({ w: 3, at: 0 }); },
+      answer: 2 * PI / 2.5,
+      hint: 'The chips above the picture show T. Or use T = 2π/ω.',
+      explain: 'T = 2π/2.5 = <b>2.51 s</b>.' },
+
+    { id: 'p3', group: 'Practical', kind: 'task',
+      q: 'Show both shadows for a clockwise particle, with the Speed marks switched on, and note which graph leads.',
+      setupLabel: 'Load anticlockwise, y only',
+      setup: function () { S.set({ sense: 1, proj: 'y', show: { spd: false } }); },
+      hint: 'Choose Clockwise, projection "Both", and press Speed under "Mark on the graph".',
+      check: function () {
+        var s = S.snapshot();
+        if (s.sense !== -1) return { ok: false, msg: 'Choose the clockwise sense.' };
+        if (s.proj !== 'both') return { ok: false, msg: 'Show both projections.' };
+        if (!s.show.spd) return { ok: false, msg: 'Switch on the Speed marks.' };
+        return { ok: true, msg: 'For clockwise motion the y-graph leads the x-graph by 90°. For anticlockwise motion the x-graph leads.' };
+      },
+      explain: 'Clockwise: θ = φ ' + MINUS + ' ωt, so x = A cos(ωt ' + MINUS + ' φ) and y = ' + MINUS + 'A sin(ωt ' + MINUS + ' φ) = A cos(ωt ' + MINUS + ' φ + 90°): y leads x by 90°.' },
+
+    { id: 'p4', group: 'Practical', kind: 'num', unit: 'm/s', rel: 0.01,
+      q: 'Set A = 3 m and ω = 4 rad/s (uniform motion). Find the maximum speed of the y-shadow.',
+      setupLabel: 'Load A = 2, ω = 3',
+      setup: function () { S.set({ A: 2, w: 3, at: 0, proj: 'y', show: { spd: true } }); },
+      answer: 12,
+      hint: 'v<sub>max</sub> = ωA. The chips show it when you set the controls.',
+      explain: 'v<sub>max</sub> = ωA = 4 × 3 = <b>12 m/s</b>, reached each time the shadow passes the centre.' },
+
+    { id: 'p5', group: 'Practical', kind: 'task',
+      q: 'Make an anticlockwise particle (ω = 3 rad/s) slow down, stop, and turn round.',
+      setupLabel: 'Load uniform motion',
+      setup: function () { S.set({ sense: 1, w: 3, at: 0 }); },
+      hint: 'The tangential acceleration must oppose the velocity, so it must be negative for an anticlockwise particle.',
+      check: function () {
+        var s = S.snapshot();
+        if (s.sense !== 1) return { ok: false, msg: 'Use the anticlockwise sense.' };
+        if (s.at >= -0.05) return { ok: false, msg: s.at > 0.05 ? 'A positive a<sub>t</sub> speeds an anticlockwise particle up. Make it negative.' : 'Give the particle a negative tangential acceleration.' };
+        var ts = s.w * s.A / (-s.at);
+        if (ts > s.tw) return { ok: false, msg: 'It would stop after ' + ts.toFixed(1) + ' s, outside the ' + s.tw + ' s window. Use a bigger |a<sub>t</sub>|.' };
+        return { ok: true, msg: 'The particle stops at t = ' + ts.toFixed(2) + ' s and then reverses.' };
+      },
+      explain: 'The velocity and the tangential acceleration have opposite signs, so |ω| falls to zero at t = ' + MINUS + 'ω₀/α and then grows in the opposite sense.' },
+
+    { id: 'p6', group: 'Practical', kind: 'task',
+      q: 'Pause the motion at an instant when the y-shadow is at its highest point (y = +A), using the time slider.',
+      setupLabel: 'Load the default circle',
+      setup: function () { S.set({ A: 2, sense: 1, phi: 30, w: 3, at: 0, proj: 'y', play: true }); },
+      hint: 'Drag the time slider until the amber dot is at the top of the circle. The simulation pauses when you drag it.',
+      check: function () {
+        var s = S.snapshot(), p = S.pos(s.t);
+        if (s.play) return { ok: false, msg: 'Pause the simulation first (dragging the time slider pauses it).' };
+        if (p.y < 0.97 * s.A) return { ok: false, msg: 'Now y = ' + p.y.toFixed(2) + ' m. It must be within 3% of +A = ' + s.A.toFixed(1) + ' m.' };
+        return { ok: true, msg: 'At y = +A the shadow is momentarily at rest: its velocity is ' + S.vel(s.t).y.toFixed(2) + ' m/s and its acceleration is the greatest, ' + S.acc(s.t).y.toFixed(1) + ' m/s².' };
+      },
+      explain: 'At the top, the particle moves horizontally, so the y-shadow has zero speed there, while a = ' + MINUS + 'ω²y is at its most negative.' },
+
+    { id: 'p7', group: 'Practical', kind: 'num', unit: 'J', rel: 0.01,
+      q: 'In the energy panel set m = 2 kg, and in the circle set A = 2 m and ω = 3 rad/s. Read the mechanical energy.',
+      setupLabel: 'Load m = 1, A = 2, ω = 3',
+      setup: function () { S.set({ m: 1, A: 2, w: 3, at: 0 }); },
+      answer: 36,
+      hint: 'ME = ½mω²A². It is the white line in the energy graphs.',
+      explain: 'ME = ½ × 2 × 3² × 2² = <b>36 J</b>.' },
+
+    { id: 'p8', group: 'Practical', kind: 'task',
+      q: 'In the Lissajous panel, show the figure eight (ω<sub>y</sub> = 2ω<sub>x</sub>, δ = 0).',
+      setupLabel: 'Load the circle',
+      setup: function () { S.set({ lis: { p: 1, q: 1, d: 90, ar: 100 } }); },
+      hint: 'Choose p = 1 and q = 2, and δ = 0° (or press the Figure eight button).',
+      check: function () {
+        var l = S.snapshot().lis;
+        if (l.p !== 1 || l.q !== 2) return { ok: false, msg: 'The ratio is ' + l.p + ' : ' + l.q + '. You need 1 : 2.' };
+        if (l.d % 180 !== 0) return { ok: false, msg: 'With δ = ' + l.d + '° the figure is not the figure eight. Try δ = 0°.' };
+        return { ok: true, msg: 'For 1 : 2 and δ = 0: y² = 4x²(1 ' + MINUS + ' x²), a figure eight.' };
+      },
+      explain: 'x = sin τ, y = sin 2τ = 2 sin τ cos τ, so y² = 4x²(1 ' + MINUS + ' x²).' },
+
+    { id: 'p9', group: 'Practical', kind: 'task',
+      q: 'Make the Lissajous panel draw a circle, and explain which of the two sense settings (δ = 90° or 270°) goes with an anticlockwise particle.',
+      setupLabel: 'Load a 1 : 2 figure',
+      setup: function () { S.set({ lis: { p: 1, q: 2, d: 0, ar: 100 } }); },
+      hint: 'Equal frequencies (1 : 1), equal amplitudes and δ = 90° (or 270°).',
+      check: function () {
+        var l = S.snapshot().lis;
+        if (l.p !== 1 || l.q !== 1) return { ok: false, msg: 'A circle needs equal frequencies: 1 : 1.' };
+        if (l.ar !== 100) return { ok: false, msg: 'A circle needs equal amplitudes: set the shape of the box to 1.00.' };
+        if (l.d !== 90 && l.d !== 270) return { ok: false, msg: 'With δ = ' + l.d + '° you get an ellipse or a line. A circle needs δ = 90° or 270°.' };
+        return { ok: true, msg: 'δ = 90° gives anticlockwise motion (x = cos τ, y = sin τ) and δ = 270° gives clockwise motion.' };
+      },
+      explain: 'δ = 90°: x = sin(τ + 90°) = cos τ, y = sin τ, anticlockwise. δ = 270°: x = ' + MINUS + 'cos τ, y = sin τ, clockwise.' },
+
+    { id: 'p10', group: 'Practical', kind: 'task',
+      q: 'Set ω = 2 rad/s and mark both the time period and the frequency on the graph. Then say T and f aloud.',
+      setupLabel: 'Load ω = 3, marks off',
+      setup: function () { S.set({ w: 3, at: 0, proj: 'y', show: { per: false, frq: false } }); },
+      hint: 'Use the Time period and Frequency buttons under "Mark on the graph".',
+      check: function () {
+        var s = S.snapshot();
+        if (!close(s.w, 2, 0.05)) return { ok: false, msg: 'ω is ' + s.w.toFixed(1) + ' rad/s. It should be 2.' };
+        if (Math.abs(s.at) > 1e-9) return { ok: false, msg: 'Set the tangential acceleration to zero. Otherwise there is no period.' };
+        if (!s.show.per) return { ok: false, msg: 'Switch on Time period.' };
+        if (!s.show.frq) return { ok: false, msg: 'Switch on Frequency.' };
+        return { ok: true, msg: 'T = 2π/2 = ' + s.T.toFixed(3) + ' s and f = 1/T = ' + (1 / s.T).toFixed(3) + ' Hz.' };
+      },
+      explain: 'T = 2π/ω = 3.14 s and f = 1/T = 0.318 Hz.' }
+  ];
+
+  A.quiz(document.getElementById('quiz'), { module: 'shm', problems: problems });
+})();
+</script>
+</body></html>

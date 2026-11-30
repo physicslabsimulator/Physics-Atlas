@@ -1,0 +1,1147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rotational motion</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="atlas.css">
+<style>
+.top { margin: 22px 0 18px; }
+.kicker { margin: 0 0 4px; font: 600 12px/1.4 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--disc); }
+h1 { margin: 0; font-family: var(--font-display); font-stretch: 85%; font-weight: 700; font-size: clamp(30px, 4.6vw, 46px); line-height: 1.05; letter-spacing: -0.01em; text-wrap: balance; }
+.lede { margin: 8px 0 0; max-width: 66ch; color: var(--ink-2); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 980px) {
+  .layout { grid-template-columns: 330px minmax(0, 1fr); align-items: start; }
+  .controls { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto; }
+}
+.stack { display: grid; gap: 16px; min-width: 0; }
+.duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.duo > * { min-width: 0; }
+.field { display: grid; gap: 6px; margin-bottom: 18px; }
+.field > label, .field > .lab { font-weight: 500; font-size: 14px; }
+.field .seg { width: 100%; }
+.field .seg button { flex: 1 1 0; }
+.hint { font-size: 12.5px; color: var(--ink-2); margin: 0; }
+select { width: 100%; font: 500 14px/1.3 var(--font-body); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.vrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; }
+.num { display: inline-flex; align-items: baseline; gap: 6px; }
+.num input { width: 70px; text-align: right; font: 500 14px/1.2 var(--font-mono); padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.slider { -webkit-appearance: none; appearance: none; grid-column: 1 / -1; width: 100%; height: 26px; background: transparent; margin: 0; cursor: pointer; display: block; }
+.slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; border-radius: 4px; }
+.vpre { display: flex; flex-wrap: wrap; gap: 6px; }
+.pb { flex: 1 1 52px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 4px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px/1.2 var(--font-body); }
+.pb small { font: 500 11px var(--font-mono); color: var(--ink-2); }
+.pb[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pb:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.togs { display: flex; flex-wrap: wrap; gap: 6px; }
+.togs .btn { flex: 1 1 130px; }
+.playrow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; }
+
+.stage { background: radial-gradient(ellipse 70% 95% at 50% 42%, #1c2d38 0, #070C10 100%); border-radius: 10px; border: 1px solid #1c2a33; overflow: hidden; }
+.stage svg, .plot svg { display: block; }
+.stage text, .plot text { font-family: var(--font-mono); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0 0 10px; }
+.chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; font: 500 12.5px/1.6 var(--font-mono); background: var(--panel-2); white-space: nowrap; }
+.chip b { font-weight: 600; color: var(--disc); }
+.kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 0 24px; margin: 10px 0 0; }
+.kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.kv dt { color: var(--ink-2); }
+.kv dd { margin: 0; font: 500 14px var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.sub-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 10px; }
+.sub-tools .field { margin: 0; flex: 1 1 200px; }
+.sub-tools .field.sm { flex: 0 1 120px; }
+.exp { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.exp li { padding-top: 14px; border-top: 1px solid var(--line); }
+.exp li:first-child { padding-top: 0; border-top: 0; }
+.exp p { margin: 0 0 4px; }
+.tablewrap table { min-width: 520px; }
+.tablewrap table.fsheet { min-width: 0; }
+tr.pick td { cursor: default; }
+tr.hl td { background: var(--accent-soft); }
+.theory .eq { overflow-x: auto; }
+.theory h3 small { font: 400 13px var(--font-body); color: var(--ink-2); }
+.warn { color: var(--vr); }
+.trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; }
+.trio > * { min-width: 0; }
+.cv { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: pan-y; }
+.cvwrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.cvwrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; font-size: 13px; color: var(--ink-2); align-items: center; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.legend .wheel { width: 90px; height: 12px; border-radius: 6px; display: inline-block; vertical-align: -2px; margin: 0 6px; background: linear-gradient(90deg, hsl(0,80%,60%), hsl(60,80%,55%), hsl(120,70%,50%), hsl(180,75%,50%), hsl(240,80%,65%), hsl(300,75%,60%), hsl(360,80%,60%)); }
+.eqline { margin: 12px 0 0; padding: 10px 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; font: 500 14px/1.6 var(--font-mono); text-align: center; overflow-x: auto; }
+.eqline b { color: var(--disc); }
+.mini { font-size: 12.5px; color: var(--ink-2); margin: 6px 0 0; text-align: center; }
+.mseg { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; width: 100%; }
+.mseg button { flex: 1 1 34px; font: 500 12px/1.2 var(--font-body); padding: 8px 4px; min-height: 36px; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; margin: 0 -1px -1px 0; }
+.mseg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.mseg button:focus-visible { outline: 2px solid var(--disc); outline-offset: -2px; }
+.tabrow { margin-bottom: 12px; }
+.trans td, .trans th { white-space: nowrap; }
+@media (max-width: 640px) { .fsheet td:last-child { white-space: normal; overflow-wrap: anywhere; } .fsheet td:first-child { width: 38%; } }
+
+.scene { width: 100%; display: block; border-radius: 10px; touch-action: pan-y; cursor: grab; }
+.scenewrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.scenewrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.ebar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); margin: 10px 0 4px; font: 600 12px/26px var(--font-mono); color: #07121a; }
+.ebar > div { white-space: nowrap; overflow: hidden; text-align: center; transition: none; }
+.lisgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start; }
+.lisgrid > * { min-width: 0; }
+.pillrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.pillrow .btn { padding: 6px 10px; min-height: 34px; font-size: 12.5px; }
+.state { margin: 6px 0 0; padding: 6px 10px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--line); font-size: 13px; }
+.medgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.medgrid .pb { flex: none; min-height: 52px; }
+.medgrid .pb[disabled] { opacity: 0.4; cursor: not-allowed; }
+.seg button[disabled] { opacity: 0.4; cursor: not-allowed; }
+.explain { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid var(--disc); background: var(--panel-2); border-radius: 0 8px 8px 0; font-size: 14px; }
+.sptab tr.sel td { background: var(--accent-soft); font-weight: 600; }
+.sptab { min-width: 640px; }
+.sptab td, .sptab th { text-align: left; vertical-align: top; }
+.sptab td:nth-child(3) { font-family: var(--font-mono); white-space: nowrap; }
+.sptab td:nth-child(1) { white-space: nowrap; }
+.sptab td:nth-child(2), .sptab td:nth-child(4) { white-space: normal; }
+
+.chk { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); color: var(--ink); }
+.phbox { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; margin: 0 0 10px; font: 500 13px/1.3 var(--font-mono); }
+.phbox > div { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); }
+.phbox > span { align-self: center; color: var(--ink-2); font-weight: 600; }
+.phbox b { display: block; font-size: 15px; }
+.phbox small { display: block; font: 500 11px var(--font-body); color: var(--ink-2); }
+.pb1 { border-left: 4px solid #FFB347 !important; } .pb2 { border-left: 4px solid #4FD1E0 !important; } .pb3 { border-left: 4px solid #FF86B4 !important; } .pb4 { border-left: 4px solid var(--disc) !important; }
+.phgrid { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 700px) { .phgrid { grid-template-columns: minmax(0, 1fr); } }
+.d3 { touch-action: pan-y; cursor: grab; }
+.togs .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pre { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.pre .btn { padding: 5px 10px; min-height: 32px; font-size: 12.5px; }
+
+.wsel { display: flex; flex-wrap: wrap; gap: 6px; }
+.wsel button { flex: 1 1 60px; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px var(--font-body); }
+.wsel button i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.wsel button.off i { opacity: 0.25; }
+.wsel button.off { color: var(--ink-2); font-weight: 500; }
+.wsel button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.wsel button:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.swrow { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.swrow input { width: 18px; height: 18px; accent-color: var(--disc); }
+.wlist { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font: 500 13px/1.5 var(--font-mono); }
+.wlist li { display: flex; gap: 8px; align-items: baseline; }
+.wlist i { flex: none; width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.wlist li.off { opacity: 0.4; }
+.cohgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px 18px; margin: 12px 0 0; }
+.cohgrid .field { margin: 0; }
+.bar2 { display: grid; gap: 6px; margin: 12px 0 0; font: 500 12.5px var(--font-mono); }
+.bar2 > div { display: grid; grid-template-columns: 150px minmax(0, 1fr) 70px; gap: 8px; align-items: center; }
+.bar2 .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.bar2 .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.bar2 .tr u { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ink); }
+@media (max-width: 520px) { .bar2 > div { grid-template-columns: 110px minmax(0, 1fr) 56px; } }
+
+details.grp { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 10px; }
+details.grp > summary { cursor: pointer; font: 600 12px var(--font-display); font-stretch: 90%; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); list-style: none; display: flex; justify-content: space-between; padding: 4px 0 10px; }
+details.grp > summary::after { content: '+'; font-weight: 700; }
+details.grp[open] > summary::after { content: '−'; }
+details.grp > summary::-webkit-details-marker { display: none; }
+.swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1px solid #0003; }
+.vb { display: grid; gap: 8px; margin: 6px 0 0; font: 500 13px var(--font-mono); }
+.vb > div { display: grid; grid-template-columns: 190px minmax(0, 1fr) 62px; gap: 8px; align-items: center; }
+.vb .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.vb .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.vb > div.tot { padding-top: 8px; border-top: 1px solid var(--line); font-weight: 600; }
+@media (max-width: 560px) { .vb > div { grid-template-columns: 120px minmax(0, 1fr) 54px; font-size: 12px; } }
+.mdl { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 0 0 10px; }
+.mdl .field { margin: 0; flex: 1 1 220px; }
+.phgrid.pg2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 700px) { .phgrid.pg2 { grid-template-columns: minmax(0, 1fr); } }
+
+.stages { margin: 0 0 16px; }
+.dsteps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.dstep { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: start; }
+.dn { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--disc); color: #fff; font: 700 13px var(--font-body); margin-top: 2px; }
+.dstep p { margin: 0 0 4px; }
+.dstep .eqline { text-align: left; margin: 6px 0 0; font-size: 13.5px; }
+.live { color: var(--disc); font-weight: 600; }
+.ok { color: var(--ok); font-weight: 600; }
+.predict { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.predict input { width: 110px; font: 500 14px/1.2 var(--font-mono); padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.sgn { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 8px 0 0; font-size: 13px; color: var(--ink-2); }
+.sgn b { color: var(--ink); }
+
+.brow { display: grid; grid-template-columns: 22px 1fr; gap: 6px 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.brow:first-child { border-top: 0; }
+.dotb { width: 18px; height: 18px; border-radius: 50%; display: inline-block; box-shadow: 0 0 8px currentColor; }
+.brow .num { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.brow .num input[type=text] { width: 86px; }
+.brow .rm { margin-left: auto; min-width: 32px; padding: 2px 8px; }
+.brow .slider { grid-column: 1 / -1; }
+.cvwrap canvas { touch-action: none; cursor: grab; }
+table.mini { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.mini th, table.mini td { padding: 6px 8px; border-top: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.mini th:first-child, table.mini td:first-child { text-align: left; }
+table.mini th { font: 600 11.5px var(--font-body); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); border-top: 0; }
+table.mini.lc th { text-transform: none; letter-spacing: 0; font-size: 12px; }
+table.mini td.mono { font-family: var(--font-mono); }
+.tw { overflow-x: auto; }
+.subh { margin: 14px 0 6px; font: 600 12px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.subh:first-child { margin-top: 0; }
+.gtools { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 10px; }
+.gtools .mseg { width: auto; flex: 1 1 260px; }
+.gtools select { width: auto; min-width: 110px; }
+.tmrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin: 6px 0 0; font-size: 14px; }
+.tmrow input { width: 80px; font: 500 14px var(--font-mono); padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.pre { margin: 0 0 14px; }
+@media (max-width: 560px) { table.mini { font-size: 11.5px; } table.mini th, table.mini td { padding: 5px 4px; white-space: normal; } }
+
+.cs { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line); padding: 0; cursor: pointer; position: relative; box-shadow: inset 0 -4px 6px rgba(0,0,0,.28), inset 0 3px 4px rgba(255,255,255,.35); }
+.cs[aria-pressed="true"] { border-color: var(--ink); outline: 2px solid var(--disc); outline-offset: 1px; }
+.cs:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.cs.nonec { background: repeating-linear-gradient(45deg, transparent 0 4px, var(--line) 4px 5px); box-shadow: none; }
+.bandrow { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 6px 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.bandrow:first-child { border-top: 0; }
+.bandrow > b { font-size: 13px; font-weight: 600; }
+.bandrow > b small { display: block; font: 500 11.5px var(--font-mono); color: var(--ink-2); }
+.swlist { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 560px) { .bandrow { grid-template-columns: minmax(0, 1fr); } }
+.inrow { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; margin: 0 0 12px; }
+.inrow .field { margin: 0; flex: 1 1 150px; }
+.inrow input[type=text] { width: 100%; font: 500 15px/1.2 var(--font-mono); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.bigval { font: 700 clamp(26px, 5vw, 38px)/1.1 var(--font-display); font-stretch: 85%; letter-spacing: -0.01em; }
+.bigval small { font: 500 clamp(14px, 2.4vw, 18px) var(--font-mono); color: var(--ink-2); margin-left: 8px; }
+.resrow { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: baseline; margin: 12px 0 4px; }
+.good { color: var(--ok); font-weight: 600; } .bad { color: var(--vr); font-weight: 600; }
+.stage svg text { font-family: var(--font-mono); }
+.stage > svg { max-width: 900px; margin: 0 auto; }
+.stage .key { color: #c6d6dd; }
+.explain:empty { display: none; }
+.kv.txt { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+.kv.txt > div { flex-direction: column; align-items: flex-start; gap: 2px; }
+.kv.txt dd { text-align: left; font: 400 14px/1.4 var(--font-body); }
+#btab th:nth-child(2), #btab td:nth-child(2), #btab th:nth-child(3), #btab td:nth-child(3) { text-align: left; }
+.key { margin: 10px 14px 12px; padding-left: 22px; font-size: 13.5px; color: var(--ink-2); } .key li { margin: 2px 0; } .key li::marker { color: var(--disc); font-weight: 700; }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); }
+
+.ctls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 10px 22px; margin: 0 0 10px; }
+.three { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 10px; margin: 10px 0; }
+.three > div { padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }
+.three small { display: block; font: 600 11px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.three b { display: block; font: 600 17px var(--font-display); font-stretch: 90%; margin-top: 2px; }
+.three i { display: block; font-style: normal; font-size: 12.5px; color: var(--ink-2); margin-top: 2px; }
+.sky { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: manipulation; }
+.tgl { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.cvwrap.scrollx { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.stage + .stage { margin-top: 10px; }
+.scrollnote { display: none; margin: 6px 0 0; }
+.tw { overflow-x: auto; }
+@media (max-width: 760px) {
+  #cv1, #cv2, #cv3, #cv4, #cv5, #cv6, #cv7 { width: 760px; max-width: none; }
+  .scrollnote { display: block; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="simulate" class="at-sec" style="margin-top:0">
+  <header class="top">
+    <p class="kicker">Classical Physics · Rotational motion</p>
+    <h1>Rotational motion</h1>
+    <p class="lede">Turning has its own versions of the quantities of straight-line motion: angle for position, angular speed for velocity, torque for force, the moment of inertia for mass and the angular momentum for momentum. Here you can spin a wheel with a push, shift an axis with the parallel-axis theorem, race a ring against a sphere down a slope, pull in the arms of a spinner, hang a mass from a heavy pulley, watch a gyroscope precess and lean a ladder against a wall. The drawings are to scale and the formula for each is in the boxes and in the Theory section.</p>
+  </header>
+
+  <div class="stack" style="margin-top:16px">
+
+    <section class="panel" aria-labelledby="h-1">
+      <div class="ph"><h2 id="h-1" class="eyebrow">1 · Torque and spinning up a body</h2></div>
+      <div class="gtools"><div class="mseg" id="k1sh" role="group" aria-label="Choose the shape" style="flex:1 1 420px"></div></div>
+      <div class="ctls" id="k1sl"></div>
+      <div class="gtools"><button type="button" class="btn primary" id="k1play">Play</button></div>
+      <div class="three" id="k1big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv1" aria-label="A wheel pushed at its rim by a force for a time, with graphs of the angular speed and the turns made against time"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv1"></dl>
+      <p class="explain">The turning counterpart of F = m a is <b>τ = I α</b>. The torque of a force is its size times the <b>perpendicular distance</b> from the axis to its line of action, τ = F r (r is the lever arm, so a push at the very axis, r = 0, does nothing). The moment of inertia I = Σ m r² says how hard a body is to spin: it depends on the mass <b>and on where the mass is</b>, so for the same M and R a ring (I = M R²) is twice as hard to spin as a solid disc (½ M R²), and the hollow sphere (⅔ M R²) is harder than the solid one (⅖ M R²). While the force acts, α = (τ − τ<sub>friction</sub>) ÷ I and ω grows in a straight line; afterwards only the friction acts and ω falls in a straight line to zero. The area under the ω line is the angle turned. The friction here is a <b>constant torque</b>, which is how a dry bearing behaves roughly; it is an assumption of the page, not a measured value. Notice that the kinetic energy ½ I ω² at the end of the push is exactly the work the torque did, τ θ, less what the friction used.</p>
+    </section>
+    <section class="panel" aria-labelledby="h-2">
+      <div class="ph"><h2 id="h-2" class="eyebrow">2 · Parallel-axis and perpendicular-axis theorems</h2></div>
+      <div class="gtools"><div class="mseg" id="k2sh" role="group" aria-label="Choose the shape and the axis" style="flex:1 1 420px"></div></div>
+      <div class="ctls" id="k2sl"></div>
+      <div class="three" id="k2big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv2" aria-label="A body with the axis through its centre of mass and a second parallel axis at distance d, with a graph of the moment of inertia against d"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv2"></dl>
+      <p class="explain">The tables give I about an axis through the centre of mass. For any other axis <b>parallel</b> to it, at a distance d, the <b>parallel-axis theorem</b> says <b>I = I<sub>cm</sub> + M d²</b>. So the centre-of-mass axis always gives the <b>smallest</b> I, and the graph is a parabola with its lowest point there. A rod about its end is ML²/12 + M (L/2)² = ML²/3, a disc about its rim is ½MR² + MR² = 3MR²/2. The <b>perpendicular-axis theorem</b> holds for a flat body only (a disc, ring or plate in a plane): the I about an axis at right angles to the plane is the sum of the I about two perpendicular axes <b>in the plane</b> meeting at it, I<sub>z</sub> = I<sub>x</sub> + I<sub>y</sub>. For a disc the two diameters are alike, so each is ½ of ½MR², which is MR²/4: pick “disc, axis along a diameter”. The <b>radius of gyration</b> k = √(I ÷ M) is the distance at which a single point of mass M would have the same I. The formulas for I<sub>cm</sub> are standard results; the page uses them as given.</p>
+    </section>
+    <section class="panel" aria-labelledby="h-3">
+      <div class="ph"><h2 id="h-3" class="eyebrow">3 · Rolling down an incline: a race</h2></div>
+      <div class="ctls" id="k3sl"></div>
+      <div class="gtools"><button type="button" class="btn primary" id="k3play">Play</button></div>
+      <div class="three" id="k3big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv3" aria-label="A ring, a hollow sphere, a solid cylinder, a solid sphere and a sliding block racing down a slope, with a bar chart of the times"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv3"></dl>
+      <p class="explain">A body that <b>rolls without slipping</b> down a slope has two kinds of energy to supply from the same loss of height, one of translation ½ M v² and one of rotation ½ I ω² = ½ M k² v². So v² = 2 g h ÷ (1 + k²) and the acceleration is <b>a = g sin θ ÷ (1 + k²)</b>, where k² = I ÷ M R² (the shape factor). The <b>smaller the k²</b>, the faster: the solid sphere (⅖) beats the solid cylinder (½), then the hollow sphere (⅔), then the ring (1), and the block that has no friction at all, k² = 0, wins by sliding at g sin θ. The race does <b>not</b> depend on the mass or on the radius. Friction does the rolling but, with no slipping, <b>does no work</b>, so the energy is conserved. The friction needed is f = M g sin θ × k² ÷ (1 + k²), and rolling is only possible if this is no more than μ M g cos θ, that is <b>μ ≥ tan θ × k² ÷ (1 + k²)</b>. If μ is lower the body <b>slips</b>: it then slides with a = g (sin θ − μ cos θ) while the friction spins it up, and the page shows that case too. The radius of the drawn wheels is for show.</p>
+    </section>
+    <section class="panel" aria-labelledby="h-4">
+      <div class="ph"><h2 id="h-4" class="eyebrow">4 · Conservation of angular momentum</h2></div>
+      <div class="ctls" id="k4sl"></div>
+      <div class="gtools"><button type="button" class="btn primary" id="k4play">Play</button></div>
+      <div class="three" id="k4big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv4" aria-label="A platform with two masses on a rod seen from above, with graphs of the angular speed and the kinetic energy against the distance of the masses from the axis"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv4"></dl>
+      <p class="explain">When no outside torque acts, the <b>angular momentum L = I ω</b> stays the same. Here the platform and two masses turn freely and the masses are drawn in, or let out, along the rod by forces that are all <b>internal</b> (and parallel to the rod, so they give no torque about the axis). Drawing the masses in cuts I = I<sub>platform</sub> + 2 m r², so ω must <b>rise</b> by ω₂ = ω₁ I₁ ÷ I₂. This is the skater who pulls her arms in. The kinetic energy K = L² ÷ 2I <b>rises</b> too: the extra energy is the work the puller does against the tendency of the masses to fly outward, and it equals the change in K exactly. Letting the masses out lowers the energy. The graph shows that ω changes steeply when r is small and the platform’s own I is not large, and hardly at all when the masses are light. The rod and the platform are assumed to be frictionless; the animation is slowed to a quarter of its real speed so that it can be followed.</p>
+    </section>
+    <section class="panel" aria-labelledby="h-5">
+      <div class="ph"><h2 id="h-5" class="eyebrow">5 · A massive pulley with a hanging mass</h2></div>
+      <div class="gtools"><div class="mseg" id="k5sh" role="group" aria-label="Choose the pulley" style="flex:1 1 420px"></div></div>
+      <div class="ctls" id="k5sl"></div>
+      <div class="gtools"><button type="button" class="btn primary" id="k5play">Play</button></div>
+      <div class="three" id="k5big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv5" aria-label="A pulley with a rope wound on it and a mass hanging from the rope, with graphs of the acceleration against the pulley mass and of the speed against time"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv5"></dl>
+      <p class="explain">In the Atwood-machine problems the pulley was massless. A real pulley must be <b>spun</b>, so the tension is what spins it: for the mass m g − T = m a, and for the pulley T R = I α = I a ÷ R (no slipping of the rope). Eliminating T: <b>a = m g ÷ (m + I ÷ R²)</b>, with I ÷ R² = ½ M for a disc and M for a ring. This is always <b>less than g</b>, and tends to g when the pulley is very light; the heavier or more “ring-like” the pulley, the slower the fall. The tension T = m (g − a) is <b>less than m g</b>. The rope is pulled at the rim, and it is the <b>torque</b> T R that spins the pulley. The energy check in the table is exact: m g d = ½ m v² + ½ I ω². The mass of the pulley matters but its <b>radius does not</b> (I ÷ R² has no R in it for a given shape), and you can see this with the radius slider.</p>
+    </section>
+    <section class="panel" aria-labelledby="h-6">
+      <div class="ph"><h2 id="h-6" class="eyebrow">6 · The gyroscope and precession</h2></div>
+      <div class="ctls" id="k6sl"></div>
+      <div class="gtools"><button type="button" class="btn primary" id="k6play">Play</button></div>
+      <div class="three" id="k6big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv6" aria-label="A spinning disc on a horizontal axle held at a pivot, seen from above and from the side, with a graph of the precession rate against the spin rate"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv6"></dl>
+      <p class="explain">A weight M g acting at a distance r from the pivot gives a torque τ = M g r, <b>horizontal and at right angles to the axle</b>. Torque is the rate of change of angular momentum, τ = dL ÷ dt. If the disc has a large spin angular momentum L = I ω<sub>s</sub> along the axle, this torque cannot tip the axle down; it only <b>turns L sideways</b>, so the axle swings round in a horizontal circle. In a time dt the direction of L turns by dφ = τ dt ÷ L, so the precession rate is <b>Ω = τ ÷ L = M g r ÷ (I ω<sub>s</sub>)</b>; for a disc, I = ½ M R², so Ω = 2 g r ÷ (R² ω<sub>s</sub>) and <b>the mass cancels</b>. A faster spin gives a <b>slower</b> precession, and with no spin (set it to zero) there is no L to turn and the disc simply falls. The formula is the approximation that the spin is much faster than the precession (the page flags the case where the ratio is below 10); a real gyroscope also nods up and down (nutation) while settling. In the top view the blue arrow is L and the red arrow dL is the small change in it that the torque produces in each moment: it is at right angles to L, so L keeps its size and only turns. The direction is the one given by the cross product r × W. The values are examples, not measurements of any instrument.</p>
+    </section>
+    <section class="panel" aria-labelledby="h-7">
+      <div class="ph"><h2 id="h-7" class="eyebrow">7 · A ladder against a smooth wall</h2></div>
+      <div class="ctls" id="k7sl"></div>
+      <div class="three" id="k7big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv7" aria-label="A ladder leaning on a smooth wall with a person on it, showing the weights, the normal forces and the friction at the foot, with graphs of the friction needed against the person’s position and against the angle"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv7"></dl>
+      <p class="explain">Three things must balance for a ladder in equilibrium: the forces horizontally, the forces vertically and the torques. The wall is smooth, so it pushes only at right angles to itself (horizontal), N<sub>w</sub>; the floor pushes up with N<sub>f</sub> and along the floor with friction f. Vertically N<sub>f</sub> = (m + M) g. Horizontally f = N<sub>w</sub>. Taking torques about the <b>foot</b>, which removes N<sub>f</sub> and f at one stroke, N<sub>w</sub> L sin θ = (m g ½ L + M g x L) cos θ, so <b>N<sub>w</sub> = (m ÷ 2 + M x) g ÷ tan θ</b> and this is also the friction needed. It must not exceed the limit μ N<sub>f</sub>. So the ladder is safer when it is <b>steeper</b> (larger tan θ makes N<sub>w</sub> smaller), when the person is <b>lower</b>, when the floor is rougher, and, for a given person, the safe positions end at x<sub>max</sub> = (μ (m + M) tan θ − m ÷ 2) ÷ M. A ladder with nobody on it is safe at any angle for which tan θ ≥ 1 ÷ 2μ; the mass cancels. The wall is taken as perfectly smooth, which is why it gives no friction: that is the usual textbook simplification and a real wall helps a little.</p>
+    </section>
+
+  </div>
+</section>
+
+
+<section id="theory" class="at-sec">
+  <div class="at-sec-h"><h2>Theory</h2><span>Torque and moment of inertia; the two axis theorems; rolling; angular momentum; the pulley; the gyroscope; the ladder</span></div>
+  <div class="panel theory"><div class="col">
+    <div class="callout" style="margin-top:0"><b>How to read this section.</b> Section 1 sets out the vocabulary of turning and how it mirrors straight-line motion. Sections 2 to 8 take the seven simulations in turn. <b>Sources.</b> The moments of inertia of the rod, disc, ring and spheres are standard results that I give as known; the masses, radii and friction coefficients that the sliders start at are <b>examples I chose</b>, not measurements of any real object. The value g = 9.80 m/s² is used throughout, and the answers to the numerical problems were recomputed independently of the page.</div>
+
+    <h3>1. The vocabulary of rotation</h3>
+    <p>For a body turning about a <b>fixed axis</b> every point goes round in a circle with the same angle θ, the same angular speed ω = dθ/dt and the same angular acceleration α = dω/dt. A point at distance r from the axis then has the speed v = ω r and the tangential acceleration a = α r. The equations for constant α are those of straight-line motion with the letters changed: ω = ω₀ + α t, θ = ω₀ t + ½ α t², ω² = ω₀² + 2 α θ.</p>
+    <p>The partner of force is <b>torque</b>, τ = r × F, whose size about an axis is <b>τ = F r<sub>⊥</sub></b>, the force times the perpendicular distance from the axis to its line of action. The partner of mass is the <b>moment of inertia</b> <b>I = Σ m r²</b>, which depends on how far the mass is from the axis. Newton’s second law becomes <b>τ = I α</b>; the kinetic energy of rotation is <b>K = ½ I ω²</b>; the work done by a torque is τ θ and its power is τ ω. Momentum has its partner too, the <b>angular momentum</b> <b>L = I ω</b>, and τ = dL/dt.</p>
+    <p>Standard moments of inertia about an axis through the centre of mass: a thin rod at right angles to its length M L² ÷ 12; a solid disc or cylinder about its axis ½ M R²; a ring or thin hollow cylinder M R²; a solid sphere ⅖ M R²; a thin hollow sphere ⅔ M R²; a disc about a diameter ¼ M R². It is common to write I = k² M R² (so k² = 1 for a ring, ½ for a disc, ⅖ and ⅔ for the spheres); this “shape factor” is what decides the races below.</p>
+
+    <h3>2. Torque and spinning up (panel 1)</h3>
+    <p>A force F at a lever arm r gives τ = F r only if it is at right angles to the radius; a force along the radius, or applied at the axis, gives no torque. If a constant friction torque τ<sub>f</sub> opposes the motion, then while the force acts α = (F r − τ<sub>f</sub>) ÷ I and ω = α t. After the force is removed only the friction acts: α′ = −τ<sub>f</sub> ÷ I, and the wheel stops after a further time ω<sub>max</sub> ÷ (τ<sub>f</sub> ÷ I). If F r is no larger than τ<sub>f</sub> nothing turns (static friction). The page treats the friction as a constant torque; this is an assumption.</p>
+    <p>The energy at the end of the push is ½ I ω², equal to the net work (F r − τ<sub>f</sub>) θ done on the wheel. Doubling the mass, or putting the same mass in a ring rather than a disc, doubles I and halves α for the same push.</p>
+
+    <h3>3. The parallel and perpendicular axis theorems (panel 2)</h3>
+    <p><b>Parallel axis.</b> If I<sub>cm</sub> is the moment of inertia about an axis through the centre of mass, the moment of inertia about a parallel axis at distance d is <b>I = I<sub>cm</sub> + M d²</b>. Proof: with the origin at the centre of mass, a particle at position r has distance |r − d| from the new axis, and I = Σ m |r − d|² = Σ m r² − 2 d · Σ m r + M d²; the middle term is zero because Σ m r = 0 about the centre of mass. It follows that, among parallel axes, the one through the centre of mass gives the least I. Examples: a rod about its end, ML²/12 + M (L/2)² = ML²/3; a disc about a point on its rim, ½MR² + MR² = 3MR²/2; a ring about a point on it, 2MR²; a solid sphere about a tangent, 7MR²/5.</p>
+    <p><b>Perpendicular axis.</b> For a body that is <b>flat</b> (all of the mass in a plane), the moment of inertia about an axis z at right angles to the plane is the sum of those about two perpendicular axes x and y in the plane that cross at the same point: <b>I<sub>z</sub> = I<sub>x</sub> + I<sub>y</sub></b>. Because x² + y² = r² for every particle in the plane. For a disc, symmetry gives I<sub>x</sub> = I<sub>y</sub>, so each diameter gives ½ × ½MR² = <b>¼MR²</b>. The theorem fails for a solid body such as a sphere. The <b>radius of gyration</b> k = √(I ÷ M) is the radius at which a ring of the same mass would have the same I.</p>
+
+    <h3>4. Rolling without slipping (panel 3)</h3>
+    <p>A wheel rolling without slipping has v<sub>cm</sub> = ω R, because the point touching the ground is momentarily at rest. Its kinetic energy is the sum ½ M v² + ½ I ω² = ½ M v² (1 + k²). Down a slope of height h, M g h = ½ M v² (1 + k²), so <b>v = √(2 g h ÷ (1 + k²))</b>, and the acceleration along the slope is <b>a = g sin θ ÷ (1 + k²)</b>. Nothing in this depends on M or R: a large ring and a small ring are equally fast. The order of finishing is by k²: the solid sphere (⅖), the solid cylinder (½), the hollow sphere (⅔), the ring (1), and a block sliding with no friction (k² = 0) wins outright. The kinetic energy is shared in the ratio k² : 1 between rotation and translation, so the fraction in rotation is k² ÷ (1 + k²).</p>
+    <p>The force that makes the wheel turn is static friction f, pointing up the slope. Newton’s laws give M g sin θ − f = M a and f R = I α = I a ÷ R, so <b>f = M g sin θ × k² ÷ (1 + k²)</b>. Friction cannot exceed μ N = μ M g cos θ, so rolling without slipping needs <b>μ ≥ tan θ × k² ÷ (1 + k²)</b>. At a steeper slope, or on a smoother one, the wheel <b>slips</b>: the friction is then kinetic, f = μ M g cos θ, so a = g (sin θ − μ cos θ) and α = μ g cos θ ÷ (k² R); the surface point slides down, the wheel turns more slowly than ω = v ÷ R, and the work of friction turns energy into heat. The page shows this for each body whose μ is too low.</p>
+
+    <h3>5. Conservation of angular momentum (panel 4)</h3>
+    <p>With no net external torque, <b>L = I ω is constant</b>. If the moment of inertia changes, the angular speed changes inversely: I₁ ω₁ = I₂ ω₂. In the panel the two masses are drawn in along the rod by internal forces, which give no torque about the axis, so ω₂ = ω₁ (I<sub>p</sub> + 2 m r₁²) ÷ (I<sub>p</sub> + 2 m r₂²). The kinetic energy K = L² ÷ 2I increases when I decreases, by exactly the work the puller does; the work is done against the outward pull that the masses need for their circular motion, m ω² r. The same law gives the skater who spins faster when she pulls in her arms, the diver who tucks, and the cat that turns in the air.</p>
+
+    <h3>6. A massive pulley (panel 5)</h3>
+    <p>For the falling mass m g − T = m a. For the pulley, the rope exerts the torque T R and the pulley turns with α = a ÷ R if the rope does not slip: T R = I α = I a ÷ R, so T = (I ÷ R²) a. Adding, <b>a = m g ÷ (m + I ÷ R²)</b>, and <b>T = m (g − a) = m g (I ÷ R²) ÷ (m + I ÷ R²)</b>. For a disc I ÷ R² = M ÷ 2, for a ring it is M. The pulley’s radius does not appear; its mass and shape do. With a massless pulley a = g and T = 0 for a single hanging mass, which is simply free fall. Energy check: m g d = ½ m v² + ½ I ω² with ω = v ÷ R, which leads to the same a. When there are masses on both sides (a real Atwood machine), the tensions on the two sides of a massive pulley are <b>different</b>, and their difference times R is the torque that turns it.</p>
+
+    <h3>7. The gyroscope (panel 6)</h3>
+    <p>A disc spinning fast about a horizontal axle has an angular momentum L = I ω<sub>s</sub> along the axle. The weight M g at a distance r from the pivot gives a torque τ = r × W of size M g r, horizontal and at right angles to both the axle and the vertical. Since τ = dL/dt, L does not move down; it moves <b>sideways</b>, by dL = τ dt, which turns the axle through dφ = dL ÷ L = τ dt ÷ L in a horizontal circle. The rate of precession is <b>Ω = τ ÷ L = M g r ÷ (I ω<sub>s</sub>)</b>, which for a disc (I = ½ M R²) is 2 g r ÷ (R² ω<sub>s</sub>); M cancels. The direction follows the torque: for L pointing outward from the pivot, the axle turns counter-clockwise as seen from above. This is the approximation of a fast spin (ω<sub>s</sub> much more than Ω; the page marks the ratio and warns below 10); the full motion has a gentle up-and-down nodding on top of it, and with no spin the disc simply falls.</p>
+
+    <h3>8. Equilibrium of a ladder (panel 7)</h3>
+    <p>A body at rest needs the net force and the net torque both to vanish. The ladder of mass m and length L leans against a <b>smooth</b> wall at angle θ with the floor; a person of mass M stands a fraction x of the way up from the foot. The wall pushes only horizontally (N<sub>w</sub>); the floor pushes up (N<sub>f</sub>) and, by friction, horizontally (f). Vertical: N<sub>f</sub> = (m + M) g. Horizontal: f = N<sub>w</sub>. Torque about the foot (which removes N<sub>f</sub> and f): N<sub>w</sub> L sin θ = m g (L ÷ 2) cos θ + M g (x L) cos θ, therefore <b>N<sub>w</sub> = (m ÷ 2 + M x) g ÷ tan θ</b>. The ladder holds if f = N<sub>w</sub> ≤ μ N<sub>f</sub>, that is <b>tan θ ≥ (m ÷ 2 + M x) ÷ (μ (m + M))</b>. Solved for the person’s position, the highest safe point is <b>x<sub>max</sub> = (μ (m + M) tan θ − m ÷ 2) ÷ M</b>. For an empty ladder the condition is tan θ ≥ 1 ÷ 2μ, whatever its mass. A wall that has friction as well would help; the page takes it as smooth, the usual textbook assumption.</p>
+  </div></div>
+</section>
+
+
+<section id="formulae" class="at-sec">
+  <div class="at-sec-h"><h2>Formulae</h2><span>Everything from the theory, ready for use</span></div>
+  <div class="panel"><div class="col">
+    <div class="tw">
+      <table class="fsheet">
+        <thead><tr><th>Quantity</th><th>Formula</th></tr></thead>
+        <tbody>
+          <tr class="grp"><td colspan="2">Kinematics of rotation</td></tr>
+          <tr><td>Linked to a point at radius r</td><td>v = ω r; &nbsp; a<sub>t</sub> = α r; &nbsp; a<sub>c</sub> = ω² r</td></tr>
+          <tr><td>Constant α</td><td>ω = ω₀ + α t; &nbsp; θ = ω₀ t + ½ α t²; &nbsp; ω² = ω₀² + 2 α θ</td></tr>
+          <tr class="grp"><td colspan="2">Dynamics</td></tr>
+          <tr><td>Torque</td><td>τ = F r<sub>⊥</sub> = F r sin φ</td></tr>
+          <tr><td>Second law of rotation</td><td>τ = I α = dL/dt</td></tr>
+          <tr><td>Kinetic energy, work, power</td><td>K = ½ I ω²; &nbsp; W = τ θ; &nbsp; P = τ ω</td></tr>
+          <tr><td>Angular momentum</td><td>L = I ω; &nbsp; constant when the net external torque is zero</td></tr>
+          <tr class="grp"><td colspan="2">Moments of inertia (axis through the centre of mass)</td></tr>
+          <tr><td>Thin rod, axis at right angles</td><td>M L² ÷ 12 (about an end: M L² ÷ 3)</td></tr>
+          <tr><td>Solid disc or cylinder, its axis</td><td>½ M R²</td></tr>
+          <tr><td>Ring or thin hollow cylinder, its axis</td><td>M R²</td></tr>
+          <tr><td>Solid sphere; thin hollow sphere</td><td>⅖ M R²; &nbsp; ⅔ M R²</td></tr>
+          <tr><td>Disc about a diameter</td><td>¼ M R²</td></tr>
+          <tr><td>Radius of gyration</td><td>k = √(I ÷ M); &nbsp; I = M k²</td></tr>
+          <tr class="grp"><td colspan="2">Axis theorems</td></tr>
+          <tr><td>Parallel axis</td><td>I = I<sub>cm</sub> + M d²</td></tr>
+          <tr><td>Perpendicular axis (flat bodies)</td><td>I<sub>z</sub> = I<sub>x</sub> + I<sub>y</sub></td></tr>
+          <tr class="grp"><td colspan="2">Rolling on a slope of angle θ</td></tr>
+          <tr><td>Without slipping (I = k² M R²)</td><td>a = g sin θ ÷ (1 + k²); &nbsp; v = √(2 g h ÷ (1 + k²)); &nbsp; f = M g sin θ × k² ÷ (1 + k²)</td></tr>
+          <tr><td>Condition for no slipping</td><td>μ ≥ tan θ × k² ÷ (1 + k²)</td></tr>
+          <tr><td>If it slips</td><td>a = g (sin θ − μ cos θ); &nbsp; α = μ g cos θ ÷ (k² R)</td></tr>
+          <tr><td>Share of the energy in rotation</td><td>k² ÷ (1 + k²)</td></tr>
+          <tr class="grp"><td colspan="2">Angular momentum conserved</td></tr>
+          <tr><td>Changing the moment of inertia</td><td>I₁ ω₁ = I₂ ω₂; &nbsp; K = L² ÷ 2I; &nbsp; work done = K₂ − K₁</td></tr>
+          <tr><td>Platform and two masses</td><td>I = I<sub>p</sub> + 2 m r²</td></tr>
+          <tr class="grp"><td colspan="2">Massive pulley with one hanging mass</td></tr>
+          <tr><td>Acceleration, tension</td><td>a = m g ÷ (m + I ÷ R²); &nbsp; T = m (g − a); &nbsp; α = a ÷ R</td></tr>
+          <tr><td>Disc; ring</td><td>I ÷ R² = M ÷ 2; &nbsp; I ÷ R² = M</td></tr>
+          <tr class="grp"><td colspan="2">Gyroscope</td></tr>
+          <tr><td>Precession rate</td><td>Ω = M g r ÷ (I ω<sub>s</sub>); &nbsp; for a disc Ω = 2 g r ÷ (R² ω<sub>s</sub>); &nbsp; valid for ω<sub>s</sub> ≫ Ω</td></tr>
+          <tr class="grp"><td colspan="2">Ladder against a smooth wall</td></tr>
+          <tr><td>Forces</td><td>N<sub>f</sub> = (m + M) g; &nbsp; f = N<sub>w</sub> = (m ÷ 2 + M x) g ÷ tan θ</td></tr>
+          <tr><td>Condition to stay up</td><td>N<sub>w</sub> ≤ μ N<sub>f</sub>; &nbsp; x<sub>max</sub> = (μ (m + M) tan θ − m ÷ 2) ÷ M; &nbsp; empty ladder: tan θ ≥ 1 ÷ 2μ</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div></div>
+</section>
+
+
+<section id="practice" class="at-sec">
+  <div class="at-sec-h"><h2>Practice</h2><span>Work them out, click the answer, or set the simulation above</span></div>
+  <div class="panel"><div id="quiz"></div></div>
+</section>
+
+<section id="credits" class="at-sec">
+  <div class="at-sec-h"><h2>Credits and sources</h2><span>What is used, where it comes from, and what is mine</span></div>
+  <div class="panel"><div class="col">
+    <ul>
+      <li><b>Moments of inertia.</b> The values for the rod, disc, ring, solid and hollow sphere, and the disc about a diameter, are standard results that I give <b>from memory</b> (they can be derived by integration, and the parallel- and perpendicular-axis theorems are proved in the Theory section). I did not look them up in this session.</li>
+      <li><b>Example values.</b> The masses, radii, forces, friction values, the ladder’s 15 kg and the person’s 70 kg, and the gyroscope’s disc and spin rates are <b>numbers I made up</b> to give workable pictures; none of them is a measurement of a real object. The simple gyroscope formula is an approximation that holds when the spin is much faster than the precession, and the page says when it is not.</li>
+      <li><b>Models.</b> The bearing friction in panel 1 is a constant torque (an assumption). The pulley rope does not slip and has no mass, the ladder is uniform, the wall is perfectly smooth, the wheels in the race are uniform and start from rest, and the platform and rod are frictionless. The speeds of the animations are chosen for viewing.</li>
+      <li><b>Equations.</b> Everything here is standard rotational mechanics. The equations as coded and all the practice problems were written for this atlas, and the numerical answers were recomputed independently, including by stepping the motions forward in small time steps.</li>
+    </ul>
+  </div></div>
+</section>
+
+</div>
+<script src="atlas.js"></script>
+<script>
+
+</script>
+<script>
+/* ui0.js: helpers for the Rotational motion page */
+(function () {
+  'use strict';
+  var MINUS = '−', PI = Math.PI, TAU = 2 * PI;
+  var $ = function (id) { return document.getElementById(id); };
+  var U = window.RTU = { panels: [], $: $ };
+  var FONT = '"IBM Plex Mono", ui-monospace, monospace';
+  var GRID = 'rgba(160,190,205,0.16)', TXT = 'rgba(160,190,205,0.85)', BG = '#070C10';
+  U.GRID = GRID; U.TXT = TXT; U.BG = BG;
+  function f(x, d) { var v = Math.abs(x) < 5e-13 ? 0 : x; return v.toFixed(d).replace('-', MINUS); }
+  U.f = f;
+  U.fh = function (x) { var a = Math.abs(x); return a >= 1e6 ? f(x / 1e6, a >= 1e7 ? 2 : 3) + ' MHz' : a >= 1e3 ? f(x / 1e3, a >= 1e4 ? 2 : 3) + ' kHz' : f(x, a >= 100 ? 1 : 2) + ' Hz'; };
+  U.si = function (x, unit) { var a = Math.abs(x), p = [[1e9, 'G'], [1e6, 'M'], [1e3, 'k'], [1, ''], [1e-3, 'm'], [1e-6, 'µ'], [1e-9, 'n'], [1e-12, 'p'], [1e-15, 'f']], i; for (i = 0; i < p.length; i++) if (a >= p[i][0] * 0.9995) return String(+(x / p[i][0]).toPrecision(3)).replace('-', MINUS) + ' ' + p[i][1] + unit; return String(+(x * 1e15).toPrecision(3)).replace('-', MINUS) + ' f' + unit; };
+  U.cvs = function (id, w, h) {
+    var c = $(id), dpr = Math.min(2, window.devicePixelRatio || 1);
+    c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); c.style.aspectRatio = w + ' / ' + h; c.style.maxWidth = w + 'px';
+    var g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { c: c, g: g, w: w, h: h };
+  };
+  U.txt = function (g, t, x, y, size, col, al, w) { g.font = (w || 500) + ' ' + size + 'px ' + FONT; g.fillStyle = col; g.textAlign = al || 'left'; g.textBaseline = 'middle'; g.fillText(t, x, y); };
+  U.three = function (id, rows) { $(id).innerHTML = rows.map(function (r) { return '<div><small>' + r[0] + '</small><b>' + r[1] + '</b><i>' + r[2] + '</i></div>'; }).join(''); };
+  U.kv = function (id, rows) { $(id).innerHTML = rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join(''); };
+  U.seg = function (host, items, cur, on) {
+    host.innerHTML = '';
+    items.forEach(function (it) { var b = document.createElement('button'); b.type = 'button'; b.textContent = it[1]; b.setAttribute('aria-pressed', it[0] === cur ? 'true' : 'false'); b.addEventListener('click', function () { on(it[0]); }); host.appendChild(b); });
+  };
+  U.segSet = function (host, items, cur) { Array.prototype.forEach.call(host.children, function (c, k) { c.setAttribute('aria-pressed', items[k][0] === cur ? 'true' : 'false'); }); };
+  U.ticks = function (lo, hi, n) {
+    var span = hi - lo, raw = span / n, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p, st = (m < 1.5 ? 1 : m < 3 ? 2 : m < 7 ? 5 : 10) * p, out = [];
+    for (var v = Math.ceil(lo / st - 1e-9) * st; v <= hi + 1e-9; v += st) out.push(+v.toPrecision(12));
+    return out;
+  };
+  var s = U.s = {
+    sh1: 'disc', M1: 2, R1: 0.3, F1: 5, r1: 0.3, tf1: 2, fr1: 0.2, t1: 1, play1: false,        // panel 1: torque and spin-up
+    sh2: 'rod', M2: 2, L2: 1.0, d2: 0.3,                                                        // panel 2: parallel axis
+    th3: 20, mu3: 0.5, t3: 0.5, play3: false,                                                   // panel 3: rolling race
+    Ip4: 0.5, m4: 1.5, r14: 0.8, r24: 0.2, w14: 2, p4: 0.5, play4: false,                        // panel 4: angular momentum
+    sh5: 'disc', Mp5: 4, R5: 0.2, m5: 1, t5: 0.5, play5: false,                                               // panel 5: massive pulley
+    Mg6: 0.5, Rg6: 0.05, rg6: 0.1, ws6: 150, t6: 0, play6: false,                              // panel 6: gyroscope
+    L7: 4, m7: 15, th7: 65, mu7: 0.4, M7: 70, x7: 0.5                                           // panel 7: ladder
+  };
+  U.sm = [];
+  /* sliders made from a list of specs; each writes s[k] (or s[a][b]) and redraws */
+  U.slider = function (host, spec) {
+    var id = 'sl_' + spec.id, wrap = document.createElement('div'); wrap.className = 'field'; wrap.style.margin = '0';
+    var lab = document.createElement('label'); lab.setAttribute('for', id); wrap.appendChild(lab);
+    var inp = document.createElement('input'); inp.type = 'range'; inp.className = 'slider'; inp.id = id; inp.style.gridColumn = 'auto';
+    var lg = !!spec.log; inp.min = lg ? Math.log10(spec.min) : spec.min; inp.max = lg ? Math.log10(spec.max) : spec.max; inp.step = lg ? 0.005 : spec.step; wrap.appendChild(inp);
+    function get() { var o = s; if (spec.o) o = s[spec.o]; return o[spec.k]; }
+    function set(v) { var o = s; if (spec.o) o = s[spec.o]; o[spec.k] = v; }
+    inp.addEventListener('input', function () { var v = lg ? Math.pow(10, +inp.value) : +inp.value; if (spec.round) v = Math.round(v / spec.round) * spec.round; set(v); U.draw(); });
+    host.appendChild(wrap);
+    var rec = { spec: spec, sync: function () { if (spec.maxf) inp.max = lg ? Math.log10(spec.maxf()) : spec.maxf(); var v = get(); inp.value = lg ? Math.log10(v) : v; lab.innerHTML = spec.lab + ': <b>' + spec.fmt(v) + '</b>'; } };
+    U.sliders.push(rec); return rec;
+  };
+  U.sliders = [];
+  U.frame = function (g, x0, y0, w, h, lo, hi, xlab, ylab, xlo, xhi, ytk, xtk, fy) {
+    g.strokeStyle = GRID; g.lineWidth = 1; g.strokeRect(x0 + 0.5, y0 + 0.5, w, h);
+    U.ticks(lo, hi, ytk || 4).forEach(function (v) { var y = y0 + h - (v - lo) / (hi - lo) * h; g.beginPath(); g.moveTo(x0, y); g.lineTo(x0 + w, y); g.stroke(); U.txt(g, fy ? fy(v) : f(v, Math.abs(v) < 10 && Math.abs(v % 1) > 1e-9 ? 1 : 0), x0 - 5, y, 10.5, TXT, 'right'); });
+    U.ticks(xlo, xhi, xtk || 5).forEach(function (t) { var x = x0 + (t - xlo) / (xhi - xlo) * w; g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y0 + h); g.stroke(); U.txt(g, f(t, Math.abs(t % 1) > 1e-9 ? 1 : 0), x, y0 + h + 12, 10.5, TXT, 'center'); });
+    if (lo < 0 && hi > 0) { var yz = y0 + h - (0 - lo) / (hi - lo) * h; g.strokeStyle = 'rgba(223,233,238,0.5)'; g.beginPath(); g.moveTo(x0, yz); g.lineTo(x0 + w, yz); g.stroke(); }
+    U.txt(g, ylab, x0, y0 - 9, 11.5, '#dfe9ee', 'left', 600); U.txt(g, xlab, x0 + w, y0 + h + 26, 10.5, TXT, 'right');
+  };
+  U.arrow = function (g, x0, y0, x1, y1, col, wd) {
+    var dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy); if (L < 1.5) return; var ux = dx / L, uy = dy / L, hs = Math.min(9, L * 0.5);
+    g.strokeStyle = col; g.fillStyle = col; g.lineWidth = wd || 2.4; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1 - ux * hs * 0.6, y1 - uy * hs * 0.6); g.stroke();
+    g.beginPath(); g.moveTo(x1, y1); g.lineTo(x1 - ux * hs - uy * hs * 0.5, y1 - uy * hs + ux * hs * 0.5); g.lineTo(x1 - ux * hs + uy * hs * 0.5, y1 - uy * hs - ux * hs * 0.5); g.closePath(); g.fill();
+  };
+})();
+
+/* ui1.js: models and panels 1 to 3 (torque and spin-up, parallel axis, rolling race) */
+(function () {
+  'use strict';
+  var U = window.RTU, s = U.s, $ = U.$, f = U.f, TAU = 2 * Math.PI, RAD = Math.PI / 180, BG = U.BG, GRID = U.GRID, TXT = U.TXT, G = 9.80;
+  var M = U.M = {};
+  M.k2 = { disc: 0.5, ring: 1, sph: 0.4, shell: 2 / 3 };
+  M.nm = { disc: 'Solid disc or cylinder', ring: 'Ring or hollow cylinder', sph: 'Solid sphere', shell: 'Hollow sphere (thin shell)' };
+  M.spin = function (shape, m, R, F, r, tf, fr, t) {
+    var I = M.k2[shape] * m * R * R, tau = F * r, a1 = tau > fr ? (tau - fr) / I : 0, a2 = fr > 0 ? -fr / I : 0, wm = a1 * tf, tstop = fr > 0 ? tf + wm / (fr / I) : Infinity, w, th;
+    if (t <= tf) { w = a1 * t; th = 0.5 * a1 * t * t; }
+    else { var u = t - tf; if (fr > 0 && u > wm / (fr / I)) { u = wm / (fr / I); } w = wm + a2 * u; if (fr <= 0) w = wm; th = 0.5 * a1 * tf * tf + wm * u + 0.5 * a2 * u * u; if (fr <= 0) th = 0.5 * a1 * tf * tf + wm * (t - tf); }
+    return { I: I, tau: tau, a1: a1, a2: a2, wm: wm, tstop: tstop, w: w, th: th, ke: 0.5 * I * w * w };
+  };
+  M.shp2 = { rod: ['Rod, axis through the centre at right angles', 'L'], disc: ['Disc, axis through the centre at right angles to it', 'R'], ring: ['Ring, axis through the centre at right angles to its plane', 'R'], sph: ['Solid sphere, axis through the centre', 'R'], ddia: ['Disc, axis along a diameter', 'R'] };
+  M.icm = function (shape, m, x) { return shape === 'rod' ? m * x * x / 12 : shape === 'disc' ? 0.5 * m * x * x : shape === 'ring' ? m * x * x : shape === 'sph' ? 0.4 * m * x * x : 0.25 * m * x * x; };
+  M.roll = function (k2, th, mu) { var need = Math.tan(th * RAD) * k2 / (1 + k2), rolls = mu >= need; return { need: need, rolls: rolls, a: rolls ? G * Math.sin(th * RAD) / (1 + k2) : G * (Math.sin(th * RAD) - mu * Math.cos(th * RAD)) }; };
+  M.race = [['block', 'Block on ice (no friction)', null, '#9fb3bd'], ['ring', 'Ring', 1, '#ff7a7a'], ['shell', 'Hollow sphere', 2 / 3, '#ff9f43'], ['disc', 'Solid cylinder', 0.5, '#5fd3a8'], ['sph', 'Solid sphere', 0.4, '#5fb0ff']];
+  M.raceA = function (k, th, mu) { if (k[2] === null) return { a: G * Math.sin(th * RAD), rolls: true, need: 0, slide: true }; return M.roll(k[2], th, mu); };
+  M.raceEnd = function (th, mu) { var mx = 0; M.race.forEach(function (k) { var a = M.raceA(k, th, mu).a; mx = Math.max(mx, Math.sqrt(2 * 3 / a)); }); return mx; };
+
+  /* ---------- panel 1: torque and spin-up ---------- */
+  var cv1, last1 = 0, run1 = false;
+  function draw1() {
+    var g = cv1.g, W = cv1.w, H = cv1.h, r = M.spin(s.sh1, s.M1, s.R1, s.F1, s.r1, s.tf1, s.fr1, s.t1), i, px = 190, py = 190, Rp = 40 + s.R1 * 140;
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    var th = r.th, ring = s.sh1 === 'ring' || s.sh1 === 'shell';
+    g.fillStyle = s.sh1 === 'disc' ? '#17303a' : s.sh1 === 'sph' ? '#1d3340' : '#101c24'; g.strokeStyle = '#5fb0ff'; g.lineWidth = s.sh1 === 'ring' ? 8 : 2.4; g.beginPath(); g.arc(px, py, Rp, 0, TAU); if (s.sh1 !== 'ring') g.fill(); g.stroke();
+    g.lineWidth = 2; for (i = 0; i < 4; i++) { var a = th + i * Math.PI / 2; g.strokeStyle = i === 0 ? '#ffd23f' : 'rgba(223,233,238,0.45)'; g.beginPath(); g.moveTo(px, py); g.lineTo(px + Rp * Math.cos(a), py - Rp * Math.sin(a)); g.stroke(); }
+    g.fillStyle = '#dfe9ee'; g.beginPath(); g.arc(px, py, 4, 0, TAU); g.fill();
+    var rr = s.r1 / s.R1 * Rp, ax = px + rr, k = 80 / Math.max(s.F1, 1) ; g.setLineDash([3, 3]); g.strokeStyle = GRID; g.beginPath(); g.moveTo(px, py); g.lineTo(ax, py); g.stroke(); g.setLineDash([]);
+    U.arrow(g, ax, py, ax, py - Math.min(110, s.F1 * k + 14), r.tau > 0 && s.t1 <= s.tf1 ? '#ff7a7a' : 'rgba(255,122,122,0.25)', 3); U.txt(g, 'F = ' + f(s.F1, 1) + ' N' + (s.t1 <= s.tf1 ? '' : ' (released)'), ax + 8, py - Math.min(110, s.F1 * k + 14) - 4, 11.5, '#ff7a7a', 'left', 600);
+    U.txt(g, 'lever arm r = ' + f(s.r1, 2) + ' m (dashed)', px, py + Rp + 20, 11, TXT, 'center');
+    U.txt(g, 'τ = F r = ' + f(r.tau, 2) + ' N m; friction torque ' + f(s.fr1, 2) + ' N m', 12, 18, 12, '#ffd23f', 'left', 600);
+    U.txt(g, 'I = ' + f(r.I, 4) + ' kg m²    ω = ' + f(r.w, 2) + ' rad/s    angle turned = ' + f(r.th / TAU, 2) + ' turns', 12, 36, 11.5, TXT, 'left');
+    // graphs
+    var Tm = 8, gx = 430, gw = 450, wmax = Math.max(r.wm, 1) * 1.15, N = 200;
+    U.frame(g, gx, 60, gw, 140, 0, wmax, 'time, s', 'angular speed ω, rad/s', 0, Tm, 4, 8);
+    g.fillStyle = 'rgba(255,122,122,0.10)'; g.fillRect(gx, 60, Math.min(s.tf1, Tm) / Tm * gw, 140);
+    g.strokeStyle = '#5fd3a8'; g.lineWidth = 2.6; g.beginPath(); for (i = 0; i <= N; i++) { var t = Tm * i / N, q = M.spin(s.sh1, s.M1, s.R1, s.F1, s.r1, s.tf1, s.fr1, t), x = gx + t / Tm * gw, y = 60 + 140 - q.w / wmax * 140; if (i === 0) g.moveTo(x, y); else g.lineTo(x, y); } g.stroke();
+    g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(gx + s.t1 / Tm * gw, 60 + 140 - r.w / wmax * 140, 5.5, 0, TAU); g.fill();
+    var end = M.spin(s.sh1, s.M1, s.R1, s.F1, s.r1, s.tf1, s.fr1, Tm), tmax = Math.max(end.th / TAU, 0.5) * 1.1;
+    U.frame(g, gx, 260, gw, 120, 0, tmax, 'time, s', 'turns made', 0, Tm, 4, 8);
+    g.strokeStyle = '#5fb0ff'; g.lineWidth = 2.6; g.beginPath(); for (i = 0; i <= N; i++) { var t2 = Tm * i / N, q2 = M.spin(s.sh1, s.M1, s.R1, s.F1, s.r1, s.tf1, s.fr1, t2), x2 = gx + t2 / Tm * gw, y2 = 260 + 120 - q2.th / TAU / tmax * 120; if (i === 0) g.moveTo(x2, y2); else g.lineTo(x2, y2); } g.stroke();
+    g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(gx + s.t1 / Tm * gw, 260 + 120 - r.th / TAU / tmax * 120, 5.5, 0, TAU); g.fill();
+    U.txt(g, 'shaded: the force acts', gx + 4, 60 + 140 - 8, 10.5, '#ff7a7a', 'left');
+  }
+  function info1() {
+    var r = M.spin(s.sh1, s.M1, s.R1, s.F1, s.r1, s.tf1, s.fr1, s.t1), k2 = M.k2[s.sh1];
+    U.three('k1big', [
+      ['Moment of inertia', f(r.I, 4) + ' kg m²', M.nm[s.sh1] + ': I = ' + f(k2, 3) + ' M R²'],
+      ['Torque of the force', f(r.tau, 3) + ' N m', 'τ = F r, with r the perpendicular distance from the axis'],
+      ['Angular acceleration', f(r.a1, 2) + ' rad/s²', r.tau > s.fr1 ? 'α = (τ − τ_friction) ÷ I while the force acts' : 'the torque does not overcome the friction: no rotation']
+    ]);
+    U.kv('kv1', [['Angular speed at the end of the push', f(r.wm, 2) + ' rad/s'], ['Deceleration after the push', r.a2 < 0 ? f(-r.a2, 3) + ' rad/s² (friction alone)' : 'none (no friction)'], ['Time at which it stops', isFinite(r.tstop) && r.wm > 0 ? f(r.tstop, 2) + ' s' : '—'], ['Kinetic energy now', f(r.ke, 3) + ' J']]);
+  }
+  function loop1(ts) { if (!s.play1) { run1 = false; return; } if (!last1) last1 = ts; var dt = Math.min(0.1, (ts - last1) / 1000); last1 = ts; s.t1 += dt; if (s.t1 > 8) s.t1 = 0; U.draw(); if (s.play1) requestAnimationFrame(loop1); else run1 = false; }
+  U.panels.push(function (light) {
+    if (!cv1) {
+      cv1 = U.cvs('cv1', 920, 410); var h = $('k1sl'), items = Object.keys(M.nm).map(function (k) { return [k, M.nm[k]]; });
+      U.seg($('k1sh'), items, s.sh1, function (k) { s.sh1 = k; U.draw(); });
+      U.slider(h, { id: 'M1', k: 'M1', lab: 'Mass M', min: 0.5, max: 20, step: 0.5, fmt: function (v) { return f(v, 1) + ' kg'; } });
+      U.slider(h, { id: 'R1', k: 'R1', lab: 'Radius R', min: 0.1, max: 0.6, step: 0.01, fmt: function (v) { return f(v, 2) + ' m'; } });
+      U.slider(h, { id: 'F1', k: 'F1', lab: 'Force F (at right angles to the radius)', min: 0, max: 50, step: 0.5, fmt: function (v) { return f(v, 1) + ' N'; } });
+      U.slider(h, { id: 'r1', k: 'r1', lab: 'Where the force acts, r (not beyond the rim)', min: 0.05, max: 0.6, step: 0.01, maxf: function () { return s.R1; }, fmt: function (v) { return f(v, 2) + ' m'; } });
+      U.slider(h, { id: 'tf1', k: 'tf1', lab: 'How long the force acts', min: 0.5, max: 6, step: 0.5, fmt: function (v) { return f(v, 1) + ' s'; } });
+      U.slider(h, { id: 'fr1', k: 'fr1', lab: 'Friction torque in the bearing', min: 0, max: 2, step: 0.01, fmt: function (v) { return f(v, 2) + ' N m'; } });
+      U.slider(h, { id: 't1', k: 't1', lab: 'Time', min: 0, max: 8, step: 0.01, fmt: function (v) { return f(v, 2) + ' s'; } });
+      $('k1play').addEventListener('click', function () { s.play1 = !s.play1; if (s.play1) { last1 = 0; if (!run1) { run1 = true; requestAnimationFrame(loop1); } } U.draw(); });
+    }
+    $('k1play').textContent = s.play1 ? 'Pause' : 'Play'; U.segSet($('k1sh'), Object.keys(M.nm).map(function (k) { return [k]; }), s.sh1); draw1(); if (!light) info1();
+  });
+
+  /* ---------- panel 2: parallel axis ---------- */
+  var cv2;
+  function draw2() {
+    var g = cv2.g, W = cv2.w, H = cv2.h, sh = s.sh2, x = s.L2, d = s.d2, Icm = M.icm(sh, s.M2, x), I = Icm + s.M2 * d * d, i;
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    var sc = 150, cx = 240, cy = 170;
+    if (sh === 'rod') { g.fillStyle = '#1d3340'; g.strokeStyle = '#5fb0ff'; g.lineWidth = 2; g.fillRect(cx - x / 2 * sc, cy - 7, x * sc, 14); g.strokeRect(cx - x / 2 * sc, cy - 7, x * sc, 14); }
+    else if (sh === 'ddia') { g.fillStyle = '#17303a'; g.strokeStyle = '#5fb0ff'; g.lineWidth = 2; g.beginPath(); g.ellipse(cx, cy, x * sc, Math.max(6, x * sc * 0.28), 0, 0, TAU); g.fill(); g.stroke(); }
+    else { g.fillStyle = sh === 'ring' ? 'rgba(0,0,0,0)' : '#17303a'; g.strokeStyle = '#5fb0ff'; g.lineWidth = sh === 'ring' ? 7 : 2; g.beginPath(); g.arc(cx, cy, x * sc, 0, TAU); g.fill(); g.stroke(); }
+    g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(cx + d * sc, cy, 6, 0, TAU); g.fill(); U.txt(g, 'axis', cx + d * sc, cy - 16, 11, '#ffd23f', 'center', 600);
+    g.fillStyle = '#ff7a7a'; g.beginPath(); g.arc(cx, cy, 4, 0, TAU); g.fill(); U.txt(g, 'centre of mass', cx, cy + 22, 10.5, '#ff7a7a', 'center');
+    if (d > 0.01) { U.arrow(g, cx, cy + 40, cx + d * sc, cy + 40, '#ff9f43', 2.2); U.txt(g, 'd = ' + f(d, 2) + ' m', cx + d * sc / 2, cy + 56, 11, '#ff9f43', 'center', 600); }
+    U.txt(g, M.shp2[sh][0], 12, 18, 12, '#ffd23f', 'left', 600);
+    U.txt(g, 'I about the axis = I_cm + M d² = ' + f(Icm, 4) + ' + ' + f(s.M2 * d * d, 4) + ' = ' + f(I, 4) + ' kg m²', 12, 36, 11.5, TXT, 'left');
+    // graph I against d
+    var gx = 560, gw = 320, gy = 70, gh = 250, dm = 1.5, Imax = M.icm(sh, s.M2, x) + s.M2 * dm * dm;
+    U.frame(g, gx, gy, gw, gh, 0, Imax * 1.05, 'distance d of the axis from the centre of mass, m', 'moment of inertia, kg m²', 0, dm, 4, 5);
+    g.strokeStyle = '#5fd3a8'; g.lineWidth = 2.6; g.beginPath(); for (i = 0; i <= 100; i++) { var dd = dm * i / 100, v = Icm + s.M2 * dd * dd, xx = gx + dd / dm * gw, yy = gy + gh - v / (Imax * 1.05) * gh; if (i === 0) g.moveTo(xx, yy); else g.lineTo(xx, yy); } g.stroke();
+    g.setLineDash([4, 4]); g.strokeStyle = 'rgba(255,122,122,0.7)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(gx, gy + gh - Icm / (Imax * 1.05) * gh); g.lineTo(gx + gw, gy + gh - Icm / (Imax * 1.05) * gh); g.stroke(); g.setLineDash([]);
+    U.txt(g, 'I_cm: the least value', gx + gw - 4, gy + gh - Icm / (Imax * 1.05) * gh - 8, 10.5, '#ff7a7a', 'right');
+    g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(gx + d / dm * gw, gy + gh - I / (Imax * 1.05) * gh, 5.5, 0, TAU); g.fill();
+  }
+  function info2() {
+    var sh = s.sh2, x = s.L2, Icm = M.icm(sh, s.M2, x), I = Icm + s.M2 * s.d2 * s.d2, kg = Math.sqrt(I / s.M2), note = sh === 'rod' ? 'about one end (d = L ÷ 2): M L² ÷ 3 = ' + f(s.M2 * x * x / 3, 4) : sh === 'disc' ? 'about the rim (d = R): 3 M R² ÷ 2 = ' + f(1.5 * s.M2 * x * x, 4) : sh === 'ring' ? 'about a point on the ring (d = R): 2 M R² = ' + f(2 * s.M2 * x * x, 4) : sh === 'sph' ? 'about a tangent (d = R): 7 M R² ÷ 5 = ' + f(1.4 * s.M2 * x * x, 4) : 'about a tangent in the plane (d = R): 5 M R² ÷ 4 = ' + f(1.25 * s.M2 * x * x, 4);
+    U.three('k2big', [
+      ['Through the centre of mass', f(Icm, 4) + ' kg m²', 'the smallest value for parallel axes'],
+      ['Parallel-axis term', f(s.M2 * s.d2 * s.d2, 4) + ' kg m²', 'M d², added as if all the mass were at the centre of mass'],
+      ['About the chosen axis', f(I, 4) + ' kg m²', 'radius of gyration k = √(I ÷ M) = ' + f(kg, 3) + ' m']
+    ]);
+    U.kv('kv2', [['A known case', note], ['Perpendicular-axis theorem', sh === 'ddia' ? 'for a flat disc, I_z = I_x + I_y: ' + f(2 * M.icm('ddia', s.M2, x), 4) + ' = ' + f(M.icm('disc', s.M2, x), 4) + ' kg m² (two diameters give the axis through the centre)' : 'choose “disc, axis along a diameter” to see I_x = I_y = M R² ÷ 4 and I_z = M R² ÷ 2'], ['Check', 'the page uses I_cm: rod M L² ÷ 12, disc M R² ÷ 2, ring M R², sphere 2 M R² ÷ 5, disc diameter M R² ÷ 4']]);
+  }
+  U.panels.push(function (light) {
+    if (!cv2) {
+      cv2 = U.cvs('cv2', 920, 400); var h = $('k2sl'), items = Object.keys(M.shp2).map(function (k) { return [k, M.shp2[k][0]]; });
+      U.seg($('k2sh'), items, s.sh2, function (k) { s.sh2 = k; U.draw(); });
+      U.slider(h, { id: 'M2', k: 'M2', lab: 'Mass M', min: 0.5, max: 20, step: 0.5, fmt: function (v) { return f(v, 1) + ' kg'; } });
+      U.slider(h, { id: 'L2', k: 'L2', lab: 'Size: the length of the rod, or the radius', min: 0.1, max: 1.2, step: 0.01, fmt: function (v) { return f(v, 2) + ' m'; } });
+      U.slider(h, { id: 'd2', k: 'd2', lab: 'Distance d of the axis from the centre of mass', min: 0, max: 1.5, step: 0.01, fmt: function (v) { return f(v, 2) + ' m'; } });
+    }
+    U.segSet($('k2sh'), Object.keys(M.shp2).map(function (k) { return [k]; }), s.sh2); draw2(); if (!light) info2();
+  });
+
+  /* ---------- panel 3: rolling race ---------- */
+  var cv3, last3 = 0, run3 = false;
+  function draw3() {
+    var g = cv3.g, W = cv3.w, H = cv3.h, t = s.t3, S = 3, i;
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    var x0 = 150, x1 = 620, y0 = 70, dy = 62;
+    U.txt(g, 'Slope ' + f(s.th3, 1) + '° · friction coefficient ' + f(s.mu3, 2) + ' · distance 3.0 m along the slope (drawn straight)', 12, 18, 11.5, TXT, 'left');
+    g.strokeStyle = 'rgba(223,233,238,0.5)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x1 + 20, y0 - 30); g.lineTo(x1 + 20, y0 + dy * 4 + 30); g.stroke(); U.txt(g, 'finish', x1 + 24, y0 - 34, 10.5, TXT, 'left');
+    var times = [];
+    M.race.forEach(function (k, j) {
+      var y = y0 + j * dy, r = M.raceA(k, s.th3, s.mu3), a = r.a, T = Math.sqrt(2 * S / a), tt = Math.min(t, T), d = 0.5 * a * tt * tt; times.push(T);
+      g.strokeStyle = GRID; g.lineWidth = 1; g.beginPath(); g.moveTo(x0, y + 22); g.lineTo(x1 + 20, y + 22); g.stroke(); U.txt(g, k[1], 12, y, 11.5, k[3], 'left', 600);
+      var px = x0 + d / S * (x1 - x0), rad = 18;
+      if (k[2] === null) { g.fillStyle = '#1d2a31'; g.strokeStyle = k[3]; g.lineWidth = 2; g.fillRect(px - rad, y + 22 - 2 * rad, 2 * rad, 2 * rad); g.strokeRect(px - rad, y + 22 - 2 * rad, 2 * rad, 2 * rad); }
+      else { var ang = r.rolls ? d / 0.1 : 0.5 * (s.mu3 * G * Math.cos(s.th3 * RAD) / (k[2] * 0.1)) * tt * tt; g.fillStyle = k[0] === 'ring' || k[0] === 'shell' ? 'rgba(0,0,0,0)' : '#17303a'; g.strokeStyle = k[3]; g.lineWidth = k[0] === 'ring' ? 5 : 2.4; g.beginPath(); g.arc(px, y + 22 - rad, rad, 0, TAU); g.fill(); g.stroke(); g.strokeStyle = '#ffd23f'; g.lineWidth = 2; g.beginPath(); g.moveTo(px, y + 22 - rad); g.lineTo(px + rad * Math.cos(ang), y + 22 - rad + rad * Math.sin(ang)); g.stroke(); }
+      if (k[2] !== null && !r.rolls) U.txt(g, 'slips', x1 + 30, y + 4, 10.5, '#ff7a7a', 'left', 600);
+    });
+    // finish times bars
+    var gx = 700, gw = 190, tmax = Math.max.apply(null, times) * 1.1;
+    U.txt(g, 'time to cover 3.0 m, s', gx, 56, 11.5, '#dfe9ee', 'left', 600);
+    M.race.forEach(function (k, j) { var y = 70 + j * 46, w = times[j] / tmax * gw; g.fillStyle = k[3]; g.fillRect(gx, y, w, 20); U.txt(g, f(times[j], 3), gx + w + 4, y + 10, 11, '#dfe9ee', 'left', 600); });
+    U.txt(g, 'only the shape matters (and, if it slips, μ): the mass and the radius of the wheels do not', 12, 380, 10.5, TXT, 'left');
+  }
+  function info3() {
+    var th = s.th3, rows = M.race.map(function (k) { return M.raceA(k, th, s.mu3); });
+    U.three('k3big', [
+      ['Rolling without slipping', 'a = g sin θ ÷ (1 + k²)', 'k² = I ÷ (M R²): ring 1, hollow sphere 2/3, disc 1/2, solid sphere 2/5'],
+      ['Acceleration of the sphere, cylinder', f(rows[4].a, 3) + ', ' + f(rows[3].a, 3) + ' m/s²', 'the block slides at g sin θ = ' + f(G * Math.sin(th * RAD), 3) + ' m/s²'],
+      ['Fraction of the energy in rotation', 'k² ÷ (1 + k²)', 'ring ' + f(50, 0) + ' %, hollow sphere ' + f(100 * (2 / 3) / (5 / 3), 0) + ' %, cylinder ' + f(100 * 0.5 / 1.5, 0) + ' %, sphere ' + f(100 * 0.4 / 1.4, 0) + ' %']
+    ]);
+    U.kv('kv3', [['Friction needed to roll without slipping, ring', f(rows[1].need, 3) + (rows[1].rolls ? ' (enough)' : ' (more than μ: it slips)')], ['… hollow sphere', f(rows[2].need, 3) + (rows[2].rolls ? ' (enough)' : ' (it slips)')], ['… solid cylinder', f(rows[3].need, 3) + (rows[3].rolls ? ' (enough)' : ' (it slips)')], ['… solid sphere', f(rows[4].need, 3) + (rows[4].rolls ? ' (enough)' : ' (it slips)')], ['The rule', 'μ ≥ tan θ × k² ÷ (1 + k²)']]);
+  }
+  function loop3(ts) { if (!s.play3) { run3 = false; return; } if (!last3) last3 = ts; var dt = Math.min(0.1, (ts - last3) / 1000); last3 = ts; s.t3 += dt * 0.6; if (s.t3 > M.raceEnd(s.th3, s.mu3)) s.t3 = 0; U.draw(); if (s.play3) requestAnimationFrame(loop3); else run3 = false; }
+  U.panels.push(function (light) {
+    if (!cv3) {
+      cv3 = U.cvs('cv3', 920, 400); var h = $('k3sl');
+      U.slider(h, { id: 'th3', k: 'th3', lab: 'Angle of the slope θ', min: 2, max: 60, step: 0.5, fmt: function (v) { return f(v, 1) + '°'; } });
+      U.slider(h, { id: 'mu3', k: 'mu3', lab: 'Coefficient of friction μ (rolling bodies)', min: 0.02, max: 1, step: 0.01, fmt: function (v) { return f(v, 2); } });
+      U.slider(h, { id: 't3', k: 't3', lab: 'Time since release', min: 0, max: 5, step: 0.01, maxf: function () { return M.raceEnd(s.th3, s.mu3); }, fmt: function (v) { return f(v, 2) + ' s'; } });
+      $('k3play').addEventListener('click', function () { s.play3 = !s.play3; if (s.play3) { last3 = 0; if (!run3) { run3 = true; requestAnimationFrame(loop3); } } U.draw(); });
+    }
+    $('k3play').textContent = s.play3 ? 'Pause' : 'Play'; draw3(); if (!light) info3();
+  });
+})();
+
+/* ui2.js: panels 4 to 7 (angular momentum, massive pulley, gyroscope, ladder) */
+(function () {
+  'use strict';
+  var U = window.RTU, s = U.s, M = U.M, $ = U.$, f = U.f, TAU = 2 * Math.PI, RAD = Math.PI / 180, BG = U.BG, GRID = U.GRID, TXT = U.TXT, G = 9.80;
+
+  /* ---------- models ---------- */
+  M.am = function (Ip, m, r1, r2, w1, p) {
+    var r = r1 + (r2 - r1) * p, I1 = Ip + 2 * m * r1 * r1, I = Ip + 2 * m * r * r, L = I1 * w1, w = L / I, ke1 = 0.5 * I1 * w1 * w1, ke = 0.5 * I * w * w;
+    return { r: r, I1: I1, I: I, L: L, w: w, ke1: ke1, ke: ke, work: ke - ke1 };
+  };
+  M.pul = function (shape, Mp, R, m) { var k2 = M.k2[shape], I = k2 * Mp * R * R, a = m * G / (m + k2 * Mp), T = m * (G - a); return { k2: k2, I: I, a: a, T: T, alpha: a / R, tau: T * R }; };
+  M.pulH = 1.5;
+  M.pulEnd = function () { var r = M.pul(s.sh5, s.Mp5, s.R5, s.m5); return Math.sqrt(2 * M.pulH / r.a); };
+  M.gyro = function (Mg, R, r, ws) { var I = 0.5 * Mg * R * R, tau = Mg * G * r, L = I * ws, Om = ws > 0 ? tau / L : Infinity; return { I: I, tau: tau, L: L, Om: Om, ratio: ws / Om, ok: ws > 0 && ws / Om >= 10 }; };
+  M.lad = function (L, m, th, mu, Mm, x) {
+    var t = Math.tan(th * RAD), Nf = (m + Mm) * G, Nw = (m / 2 + Mm * x) * G / t, lim = mu * Nf, xmax = (mu * (m + Mm) * t - m / 2) / Mm, thmin = Math.atan((m / 2 + Mm * x) / (mu * (m + Mm))) / RAD;
+    return { Nf: Nf, Nw: Nw, fneed: Nw, lim: lim, safe: Nw <= lim + 1e-9, xmax: xmax, thmin: thmin, tan: t };
+  };
+
+  /* ---------- panel 4: conservation of angular momentum ---------- */
+  var cv4, last4 = 0, run4 = false, ang4 = 0;
+  function draw4() {
+    var g = cv4.g, W = cv4.w, H = cv4.h, a = M.am(s.Ip4, s.m4, s.r14, s.r24, s.w14, s.p4), cx = 190, cy = 200, sc = 165, i;
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#12232b'; g.strokeStyle = '#5fb0ff'; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, 175, 0, TAU); g.fill(); g.stroke();
+    [s.r14, s.r24].forEach(function (rr, j) { g.setLineDash([4, 4]); g.strokeStyle = j ? 'rgba(255,159,67,0.8)' : 'rgba(95,211,168,0.8)'; g.lineWidth = 1.3; g.beginPath(); g.arc(cx, cy, rr * sc, 0, TAU); g.stroke(); });
+    g.setLineDash([]);
+    g.strokeStyle = 'rgba(223,233,238,0.45)'; g.lineWidth = 2; for (i = 0; i < 4; i++) { var b = ang4 + i * Math.PI / 2; g.beginPath(); g.moveTo(cx + 150 * Math.cos(b), cy - 150 * Math.sin(b)); g.lineTo(cx + 172 * Math.cos(b), cy - 172 * Math.sin(b)); g.stroke(); }
+    g.strokeStyle = '#dfe9ee'; g.lineWidth = 3; g.beginPath(); g.moveTo(cx - a.r * sc * Math.cos(ang4), cy + a.r * sc * Math.sin(ang4)); g.lineTo(cx + a.r * sc * Math.cos(ang4), cy - a.r * sc * Math.sin(ang4)); g.stroke();
+    [1, -1].forEach(function (sg) { g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(cx + sg * a.r * sc * Math.cos(ang4), cy - sg * a.r * sc * Math.sin(ang4), 9 + s.m4 * 1.5, 0, TAU); g.fill(); });
+    g.fillStyle = '#dfe9ee'; g.beginPath(); g.arc(cx, cy, 4, 0, TAU); g.fill();
+    U.txt(g, 'seen from above; drawn at a quarter of the real speed', 12, 16, 10.5, TXT, 'left');
+    U.txt(g, 'r = ' + f(a.r, 2) + ' m   (yellow: now)', 12, 34, 11.5, '#ffd23f', 'left', 600);
+    U.txt(g, 'dashed rings: start r = ' + f(s.r14, 2) + ' m;  orange ring: end r = ' + f(s.r24, 2) + ' m', 12, 396, 10.5, TXT, 'left');
+    U.txt(g, 'grey dot: start   orange dot: end   yellow dot: now', 470, 38, 10.5, TXT, 'left');
+    var gx = 470, gw = 410, rmax = 1.0, N = 120;
+    var wmax = a.L / (s.Ip4 + 0.0) * 1.0; wmax = Math.max(M.am(s.Ip4, s.m4, s.r14, 0.0, s.w14, 1).w, s.w14) * 1.08;
+    U.frame(g, gx, 56, gw, 140, 0, wmax, 'distance r of each mass from the axis, m', 'angular speed ω, rad/s', 0, rmax, 4, 5);
+    g.strokeStyle = '#5fd3a8'; g.lineWidth = 2.6; g.beginPath(); for (i = 0; i <= N; i++) { var r = rmax * i / N, w = a.L / (s.Ip4 + 2 * s.m4 * r * r), x = gx + r / rmax * gw, y = 56 + 140 - w / wmax * 140; if (i === 0) g.moveTo(x, y); else g.lineTo(x, y); } g.stroke();
+    function dot(r, col, lab) { var w = a.L / (s.Ip4 + 2 * s.m4 * r * r); g.fillStyle = col; g.beginPath(); g.arc(gx + r / rmax * gw, 56 + 140 - w / wmax * 140, 5.5, 0, TAU); g.fill(); }
+    dot(s.r14, '#9fb3bd'); dot(s.r24, '#ff9f43'); dot(a.r, '#ffd23f');
+    var kmax = Math.max(M.am(s.Ip4, s.m4, s.r14, 0.0, s.w14, 1).ke, a.ke1) * 1.08;
+    U.frame(g, gx, 262, gw, 110, 0, kmax, 'distance r of each mass from the axis, m', 'kinetic energy, J', 0, rmax, 3, 5);
+    g.strokeStyle = '#ff7a7a'; g.lineWidth = 2.6; g.beginPath(); for (i = 0; i <= N; i++) { var r2 = rmax * i / N, w2 = a.L / (s.Ip4 + 2 * s.m4 * r2 * r2), k = 0.5 * a.L * w2, x2 = gx + r2 / rmax * gw, y2 = 262 + 110 - k / kmax * 110; if (i === 0) g.moveTo(x2, y2); else g.lineTo(x2, y2); } g.stroke();
+    g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(gx + a.r / rmax * gw, 262 + 110 - a.ke / kmax * 110, 5.5, 0, TAU); g.fill();
+    g.fillStyle = '#9fb3bd'; g.beginPath(); g.arc(gx + s.r14 / rmax * gw, 262 + 110 - a.ke1 / kmax * 110, 5, 0, TAU); g.fill();
+  }
+  function info4() {
+    var a = M.am(s.Ip4, s.m4, s.r14, s.r24, s.w14, s.p4), fin = M.am(s.Ip4, s.m4, s.r14, s.r24, s.w14, 1);
+    U.three('k4big', [
+      ['Angular momentum', f(a.L, 3) + ' kg m²/s', 'L = I ω, the same at every stage: nothing outside twists the platform'],
+      ['Angular speed now', f(a.w, 3) + ' rad/s', 'ω = L ÷ I, with I = I_platform + 2 m r² = ' + f(a.I, 3) + ' kg m²'],
+      ['Energy added by the pull', f(a.work, 3) + ' J', 'the work done against the outward (centrifugal) tendency; K = L² ÷ 2I']
+    ]);
+    U.kv('kv4', [['Start: I and ω', f(a.I1, 3) + ' kg m², ' + f(s.w14, 3) + ' rad/s'], ['End (masses at the orange ring): I and ω', f(fin.I, 3) + ' kg m², ' + f(fin.w, 3) + ' rad/s'], ['Kinetic energy, start → end', f(a.ke1, 3) + ' → ' + f(fin.ke, 3) + ' J'], ['Work the hands must do, start → end', f(fin.work, 3) + ' J'], ['Rotations per minute now', f(a.w * 60 / TAU, 1)]]);
+  }
+  function loop4(ts) { if (!s.play4) { run4 = false; return; } if (!last4) last4 = ts; var dt = Math.min(0.1, (ts - last4) / 1000); last4 = ts; ang4 += M.am(s.Ip4, s.m4, s.r14, s.r24, s.w14, s.p4).w * dt * 0.25; ang4 %= TAU; U.draw(true); if (s.play4) requestAnimationFrame(loop4); else run4 = false; }
+  U.panels.push(function (light) {
+    if (!cv4) {
+      cv4 = U.cvs('cv4', 920, 410); var h = $('k4sl');
+      U.slider(h, { id: 'Ip4', k: 'Ip4', lab: 'Moment of inertia of the platform alone', min: 0.1, max: 2, step: 0.05, fmt: function (v) { return f(v, 2) + ' kg m²'; } });
+      U.slider(h, { id: 'm4', k: 'm4', lab: 'Each of the two masses', min: 0.2, max: 4, step: 0.1, fmt: function (v) { return f(v, 1) + ' kg'; } });
+      U.slider(h, { id: 'r14', k: 'r14', lab: 'Starting distance r₁ of the masses', min: 0.05, max: 1, step: 0.01, fmt: function (v) { return f(v, 2) + ' m'; } });
+      U.slider(h, { id: 'r24', k: 'r24', lab: 'Final distance r₂ of the masses', min: 0.05, max: 1, step: 0.01, fmt: function (v) { return f(v, 2) + ' m'; } });
+      U.slider(h, { id: 'w14', k: 'w14', lab: 'Starting angular speed ω₁', min: 0.2, max: 10, step: 0.1, fmt: function (v) { return f(v, 1) + ' rad/s'; } });
+      U.slider(h, { id: 'p4', k: 'p4', lab: 'How far the masses have been pulled (0 = start, 1 = end)', min: 0, max: 1, step: 0.01, fmt: function (v) { return f(v, 2); } });
+      $('k4play').addEventListener('click', function () { s.play4 = !s.play4; if (s.play4) { last4 = 0; if (!run4) { run4 = true; requestAnimationFrame(loop4); } } U.draw(); });
+    }
+    $('k4play').textContent = s.play4 ? 'Stop the spinning' : 'Spin'; draw4(); if (!light) info4();
+  });
+
+  /* ---------- panel 5: massive pulley ---------- */
+  var cv5, last5 = 0, run5 = false;
+  function draw5() {
+    var g = cv5.g, W = cv5.w, H = cv5.h, p = M.pul(s.sh5, s.Mp5, s.R5, s.m5), t = s.t5, d = 0.5 * p.a * t * t, v = p.a * t, cx = 230, cy = 125, Rp = 25 + s.R5 * 150, sc = 150, i;
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    g.strokeStyle = 'rgba(223,233,238,0.5)'; g.lineWidth = 3; g.beginPath(); g.moveTo(cx - 60, 52); g.lineTo(cx + 60, 52); g.moveTo(cx, 52); g.lineTo(cx, cy); g.stroke();
+    var ring = s.sh5 === 'ring' || s.sh5 === 'shell';
+    g.fillStyle = ring ? 'rgba(0,0,0,0)' : '#17303a'; g.strokeStyle = '#5fb0ff'; g.lineWidth = ring ? 7 : 2.4; g.beginPath(); g.arc(cx, cy, Rp, 0, TAU); g.fill(); g.stroke();
+    var th = d / s.R5; g.lineWidth = 2; for (i = 0; i < 4; i++) { var b = -th + i * Math.PI / 2; g.strokeStyle = i === 0 ? '#ffd23f' : 'rgba(223,233,238,0.45)'; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Rp * Math.cos(b), cy + Rp * Math.sin(b)); g.stroke(); }
+    g.fillStyle = '#dfe9ee'; g.beginPath(); g.arc(cx, cy, 4, 0, TAU); g.fill();
+    var ytop = cy + 50 + d * sc, bx = cx + Rp, bw = 48 + s.m5 * 3;
+    g.strokeStyle = '#ffd23f'; g.lineWidth = 2; g.beginPath(); g.moveTo(bx, cy); g.lineTo(bx, ytop); g.stroke();
+    g.fillStyle = '#1d2a31'; g.strokeStyle = '#ff9f43'; g.lineWidth = 2.4; g.fillRect(bx - bw / 2, ytop, bw, 34); g.strokeRect(bx - bw / 2, ytop, bw, 34); U.txt(g, f(s.m5, 1) + ' kg', bx, ytop + 17, 11, '#ff9f43', 'center', 600);
+    U.arrow(g, bx + bw / 2 + 14, ytop + 17, bx + bw / 2 + 14, ytop + 17 + s.m5 * G * 2.2 / 1, '#ff7a7a', 2.6); U.txt(g, 'm g', bx + bw / 2 + 22, ytop + 17 + s.m5 * G * 1.1, 11, '#ff7a7a', 'left');
+    U.arrow(g, bx - bw / 2 - 14, ytop + 17, bx - bw / 2 - 14, ytop + 17 - p.T * 2.2, '#5fd3a8', 2.6); U.txt(g, 'T', bx - bw / 2 - 20, ytop + 17 - p.T * 1.1, 11, '#5fd3a8', 'right', 600);
+    g.strokeStyle = GRID; g.lineWidth = 1; for (i = 0; i <= 3; i++) { var yy = cy + 50 + i * 0.5 * sc; g.beginPath(); g.moveTo(100, yy); g.lineTo(120, yy); g.stroke(); U.txt(g, f(i * 0.5, 1) + ' m', 96, yy, 10, TXT, 'right'); }
+    U.txt(g, 'fall d = ' + f(d, 3) + ' m    v = ' + f(v, 3) + ' m/s', 12, 16, 11.5, '#ffd23f', 'left', 600);
+    U.txt(g, 'a = ' + f(p.a, 3) + ' m/s²   T = ' + f(p.T, 3) + ' N   (free fall would be 9.80)', 12, 34, 11.5, TXT, 'left');
+    // graphs
+    var gx = 520, gw = 360, Mx = 20, N = 100;
+    U.frame(g, gx, 60, gw, 150, 0, G * 1.05, 'mass of the pulley, kg', 'acceleration a, m/s²', 0, Mx, 4, 5);
+    ['disc', 'ring'].forEach(function (sh, j) { g.strokeStyle = j ? '#ff7a7a' : '#5fd3a8'; g.lineWidth = 2.4; g.beginPath(); for (i = 0; i <= N; i++) { var mp = Mx * i / N, a = s.m5 * G / (s.m5 + M.k2[sh] * mp), x = gx + mp / Mx * gw, y = 60 + 150 - a / (G * 1.05) * 150; if (i === 0) g.moveTo(x, y); else g.lineTo(x, y); } g.stroke(); });
+    U.txt(g, 'solid disc', gx + gw - 4, 60 + 150 - (s.m5 * G / (s.m5 + 0.5 * Mx)) / (G * 1.05) * 150 - 8, 10.5, '#5fd3a8', 'right'); U.txt(g, 'ring', gx + gw - 4, 60 + 150 - (s.m5 * G / (s.m5 + Mx)) / (G * 1.05) * 150 + 10, 10.5, '#ff7a7a', 'right');
+    g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(gx + s.Mp5 / Mx * gw, 60 + 150 - p.a / (G * 1.05) * 150, 5.5, 0, TAU); g.fill();
+    var Tend = M.pulEnd(), vmax = p.a * Tend * 1.08;
+    U.frame(g, gx, 280, gw, 100, 0, vmax, 'time, s', 'speed v, m/s', 0, Tend, 3, 5);
+    g.strokeStyle = '#5fb0ff'; g.lineWidth = 2.6; g.beginPath(); g.moveTo(gx, 280 + 100); g.lineTo(gx + gw, 280 + 100 - p.a * Tend / vmax * 100); g.stroke();
+    g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(gx + t / Tend * gw, 280 + 100 - v / vmax * 100, 5.5, 0, TAU); g.fill();
+  }
+  function info5() {
+    var p = M.pul(s.sh5, s.Mp5, s.R5, s.m5), t = s.t5, d = 0.5 * p.a * t * t, v = p.a * t, wp = v / s.R5;
+    U.three('k5big', [
+      ['Acceleration', f(p.a, 3) + ' m/s²', 'a = m g ÷ (m + I ÷ R²), I = ' + f(p.k2, 3) + ' M R² = ' + f(p.I, 4) + ' kg m²'],
+      ['Tension in the rope', f(p.T, 3) + ' N', 'T = m (g − a): less than m g = ' + f(s.m5 * G, 2) + ' N'],
+      ['Angular acceleration', f(p.alpha, 2) + ' rad/s²', 'α = a ÷ R (no slipping), and torque T R = I α = ' + f(p.tau, 3) + ' N m']
+    ]);
+    U.kv('kv5', [['Kinetic energy of the falling mass', f(0.5 * s.m5 * v * v, 3) + ' J'], ['Kinetic energy of the pulley', f(0.5 * p.I * wp * wp, 3) + ' J'], ['Energy lost by gravity, m g d', f(s.m5 * G * d, 3) + ' J'], ['Pulley turning at', f(wp, 2) + ' rad/s'], ['Time to fall ' + f(M.pulH, 1) + ' m', f(M.pulEnd(), 3) + ' s']]);
+  }
+  function loop5(ts) { if (!s.play5) { run5 = false; return; } if (!last5) last5 = ts; var dt = Math.min(0.1, (ts - last5) / 1000); last5 = ts; s.t5 += dt; if (s.t5 > M.pulEnd()) s.t5 = 0; U.draw(); if (s.play5) requestAnimationFrame(loop5); else run5 = false; }
+  U.panels.push(function (light) {
+    if (!cv5) {
+      cv5 = U.cvs('cv5', 920, 450); var h = $('k5sl'), items = [['disc', 'Solid disc'], ['ring', 'Ring (spokes ignored)']];
+      U.seg($('k5sh'), items, s.sh5, function (k) { s.sh5 = k; U.draw(); });
+      U.slider(h, { id: 'Mp5', k: 'Mp5', lab: 'Mass of the pulley M', min: 0, max: 20, step: 0.5, fmt: function (v) { return f(v, 1) + ' kg'; } });
+      U.slider(h, { id: 'R5', k: 'R5', lab: 'Radius of the pulley R', min: 0.05, max: 0.4, step: 0.01, fmt: function (v) { return f(v, 2) + ' m'; } });
+      U.slider(h, { id: 'm5', k: 'm5', lab: 'Hanging mass m', min: 0.1, max: 5, step: 0.1, fmt: function (v) { return f(v, 1) + ' kg'; } });
+      U.slider(h, { id: 't5', k: 't5', lab: 'Time since release', min: 0, max: 2, step: 0.005, maxf: function () { return M.pulEnd(); }, fmt: function (v) { return f(v, 3) + ' s'; } });
+      $('k5play').addEventListener('click', function () { s.play5 = !s.play5; if (s.play5) { last5 = 0; if (!run5) { run5 = true; requestAnimationFrame(loop5); } } U.draw(); });
+    }
+    $('k5play').textContent = s.play5 ? 'Pause' : 'Play'; U.segSet($('k5sh'), [['disc'], ['ring']], s.sh5); draw5(); if (!light) info5();
+  });
+
+  /* ---------- panel 6: gyroscope ---------- */
+  var cv6, last6 = 0, run6 = false;
+  function draw6() {
+    var g = cv6.g, W = cv6.w, H = cv6.h, q = M.gyro(s.Mg6, s.Rg6, s.rg6, s.ws6), cx = 190, cy = 205, Rr = 120, i;
+    var phi = isFinite(q.Om) ? q.Om * s.t6 : 0;
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    g.setLineDash([4, 4]); g.strokeStyle = GRID; g.lineWidth = 1.2; g.beginPath(); g.arc(cx, cy, Rr, 0, TAU); g.stroke(); g.setLineDash([]);
+    if (isFinite(q.Om)) { g.strokeStyle = 'rgba(95,211,168,0.8)'; g.lineWidth = 2.4; g.beginPath(); g.arc(cx, cy, Rr, 0, -phi, true); g.stroke(); }
+    var ux = Math.cos(phi), uy = -Math.sin(phi), tx = Math.sin(phi) * -1, ty = -Math.cos(phi);
+    g.strokeStyle = '#dfe9ee'; g.lineWidth = 4; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Rr * ux, cy + Rr * uy); g.stroke();
+    g.strokeStyle = '#5fb0ff'; g.lineWidth = 5; g.beginPath(); g.moveTo(cx + Rr * ux - 15 * uy * -1, cy + Rr * uy - 15 * ux); g.lineTo(cx + Rr * ux + 15 * uy * -1, cy + Rr * uy + 15 * ux); g.stroke();
+    g.fillStyle = '#dfe9ee'; g.beginPath(); g.arc(cx, cy, 5, 0, TAU); g.fill();
+    if (s.ws6 > 0) { U.arrow(g, cx + (Rr + 18) * ux, cy + (Rr + 18) * uy, cx + (Rr + 62) * ux, cy + (Rr + 62) * uy, '#5fb0ff', 3); U.txt(g, 'L', cx + (Rr + 76) * ux, cy + (Rr + 76) * uy, 12, '#5fb0ff', 'center', 600);
+      var ex = cx + (Rr + 62) * ux, ey = cy + (Rr + 62) * uy; U.arrow(g, ex, ey, ex + 42 * tx, ey + 42 * ty, '#ff7a7a', 3); U.txt(g, 'dL', ex + 54 * tx, ey + 54 * ty, 11, '#ff7a7a', 'center', 600); }
+    U.txt(g, 'seen from above (dashed: the path of the disc)', 12, 16, 10.5, TXT, 'left');
+    U.txt(g, isFinite(q.Om) ? 'turned through ' + f(phi / TAU, 2) + ' revolutions' : 'not spinning: it just falls', 12, 396, 11, '#ffd23f', 'left', 600);
+    // side view
+    var px = 470, py = 120, sc = 500, rr = s.rg6 * sc, Rd = s.Rg6 * sc;
+    U.txt(g, 'side view (disc spinning about the axle)', 410, 16, 10.5, TXT, 'left');
+    g.strokeStyle = 'rgba(223,233,238,0.55)'; g.lineWidth = 4; g.beginPath(); g.moveTo(px, py); g.lineTo(px, py + 72); g.moveTo(px - 28, py + 72); g.lineTo(px + 28, py + 72); g.stroke();
+    g.strokeStyle = '#dfe9ee'; g.lineWidth = 3; g.beginPath(); g.moveTo(px - 40, py); g.lineTo(px + rr + 22, py); g.stroke();
+    g.fillStyle = '#17303a'; g.strokeStyle = '#5fb0ff'; g.lineWidth = 2.4; g.beginPath(); g.ellipse(px + rr, py, 7, Math.max(6, Rd), 0, 0, TAU); g.fill(); g.stroke();
+    g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(px, py, 5, 0, TAU); g.fill(); U.txt(g, 'pivot', px, py + 90, 10.5, '#ffd23f', 'center');
+    U.arrow(g, px + rr, py + 4, px + rr, py + 4 + 52, '#ff7a7a', 3); U.txt(g, 'M g', px + rr + 10, py + 48, 11, '#ff7a7a', 'left', 600);
+    g.setLineDash([3, 3]); g.strokeStyle = GRID; g.beginPath(); g.moveTo(px, py - 30 - Rd); g.lineTo(px, py - Rd - 6); g.moveTo(px + rr, py - 30 - Rd); g.lineTo(px + rr, py - Rd - 6); g.stroke(); g.setLineDash([]);
+    U.arrow(g, px, py - 30 - Rd, px + rr, py - 30 - Rd, '#ff9f43', 2); U.txt(g, 'r = ' + f(s.rg6, 2) + ' m', px + rr / 2, py - 42 - Rd, 10.5, '#ff9f43', 'center', 600);
+    // graph Omega against spin
+    var gx = 470, gw = 410, gy = 250, gh = 120, wsx = 300, Omx = Math.max(q.tau / (q.I * 20), 0.5) * 1.0; Omx = Math.max(M.gyro(s.Mg6, s.Rg6, s.rg6, 20).Om, 1) * 1.05;
+    U.frame(g, gx, gy, gw, gh, 0, Omx, 'spin rate ωs of the disc, rad/s', 'precession Ω, rad/s', 0, wsx, 3, 6);
+    g.strokeStyle = '#5fd3a8'; g.lineWidth = 2.6; g.beginPath(); var first = true; for (i = 0; i <= 150; i++) { var w = 20 + (wsx - 20) * i / 150, om = M.gyro(s.Mg6, s.Rg6, s.rg6, w).Om, x = gx + w / wsx * gw, y = gy + gh - Math.min(om / Omx, 1) * gh; if (om > Omx * 1.0) { first = true; continue; } if (first) { g.moveTo(x, y); first = false; } else g.lineTo(x, y); } g.stroke();
+    if (isFinite(q.Om) && s.ws6 <= wsx) { var yy = gy + gh - Math.min(q.Om / Omx, 1) * gh; g.fillStyle = q.ok ? '#ffd23f' : '#ff7a7a'; g.beginPath(); g.arc(gx + s.ws6 / wsx * gw, yy, 5.5, 0, TAU); g.fill(); }
+    var wmin = 10 * q.Om; U.txt(g, 'a faster spin gives a slower precession', gx + gw - 6, gy + 12, 10.5, TXT, 'right');
+  }
+  function info6() {
+    var q = M.gyro(s.Mg6, s.Rg6, s.rg6, s.ws6);
+    U.three('k6big', [
+      ['Torque of the weight', f(q.tau, 4) + ' N m', 'τ = M g r about the pivot, horizontal and at right angles to the axle'],
+      ['Spin angular momentum', f(q.L, 4) + ' kg m²/s', 'L = I ωs, with I = ½ M R² = ' + f(q.I, 5) + ' kg m²'],
+      ['Precession rate', isFinite(q.Om) ? f(q.Om, 3) + ' rad/s' : 'no steady precession', isFinite(q.Om) ? 'Ω = τ ÷ L = M g r ÷ (I ωs) = 2 g r ÷ (R² ωs)' : 'with no spin, the weight just swings the disc down']
+    ]);
+    U.kv('kv6', [['One precession takes', isFinite(q.Om) ? f(TAU / q.Om, 2) + ' s' : '—'], ['Spin rate in rev/min', f(s.ws6 * 60 / TAU, 0)], ['Ratio ωs ÷ Ω', isFinite(q.Om) ? f(q.ratio, 1) + (q.ok ? ' (the formula is good)' : ' (too slow: the simple formula is not reliable; the real motion nods up and down)') : '—'], ['Mass M', 'does not appear in Ω: M cancels, because both the torque and L are proportional to it']]);
+  }
+  function loop6(ts) { if (!s.play6) { run6 = false; return; } if (!last6) last6 = ts; var dt = Math.min(0.1, (ts - last6) / 1000); last6 = ts; s.t6 += dt; if (s.t6 > 10) s.t6 = 0; U.draw(); if (s.play6) requestAnimationFrame(loop6); else run6 = false; }
+  U.panels.push(function (light) {
+    if (!cv6) {
+      cv6 = U.cvs('cv6', 920, 410); var h = $('k6sl');
+      U.slider(h, { id: 'Mg6', k: 'Mg6', lab: 'Mass of the disc M', min: 0.1, max: 2, step: 0.05, fmt: function (v) { return f(v, 2) + ' kg'; } });
+      U.slider(h, { id: 'Rg6', k: 'Rg6', lab: 'Radius of the disc R', min: 0.02, max: 0.1, step: 0.005, fmt: function (v) { return f(v, 3) + ' m'; } });
+      U.slider(h, { id: 'rg6', k: 'rg6', lab: 'Distance r of the disc from the pivot', min: 0.05, max: 0.3, step: 0.01, fmt: function (v) { return f(v, 2) + ' m'; } });
+      U.slider(h, { id: 'ws6', k: 'ws6', lab: 'Spin rate ωs', min: 0, max: 300, step: 5, fmt: function (v) { return f(v, 0) + ' rad/s'; } });
+      U.slider(h, { id: 't6', k: 't6', lab: 'Time', min: 0, max: 10, step: 0.01, fmt: function (v) { return f(v, 2) + ' s'; } });
+      $('k6play').addEventListener('click', function () { s.play6 = !s.play6; if (s.play6) { last6 = 0; if (!run6) { run6 = true; requestAnimationFrame(loop6); } } U.draw(); });
+    }
+    $('k6play').textContent = s.play6 ? 'Pause' : 'Play'; draw6(); if (!light) info6();
+  });
+
+  /* ---------- panel 7: ladder ---------- */
+  var cv7;
+  function draw7() {
+    var g = cv7.g, W = cv7.w, H = cv7.h, q = M.lad(s.L7, s.m7, s.th7, s.mu7, s.M7, s.x7), sc = 70, wx = 120, fy = 360, th = s.th7 * RAD, i;
+    var tx = wx, ty = fy - s.L7 * Math.sin(th) * sc, bx = wx + s.L7 * Math.cos(th) * sc, by = fy;
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#12232b'; g.fillRect(0, fy, 460, 14); g.fillStyle = '#1b2d36'; g.fillRect(wx - 16, 30, 16, fy - 30);
+    U.txt(g, 'smooth wall', wx - 8, 22, 10.5, TXT, 'center'); U.txt(g, 'rough floor, μ = ' + f(s.mu7, 2), 405, fy + 7, 10.5, TXT, 'center');
+    g.strokeStyle = '#c9a063'; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath(); g.moveTo(bx, by); g.lineTo(tx, ty); g.stroke(); g.lineCap = 'butt';
+    var px = bx + s.x7 * (tx - bx), py = by + s.x7 * (ty - by);
+    g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(px + 10, py - 14, 8, 0, TAU); g.fill(); g.strokeStyle = '#ffd23f'; g.lineWidth = 3; g.beginPath(); g.moveTo(px + 10, py - 6); g.lineTo(px + 4, py + 2); g.stroke();
+    var k = 120 / ((s.m7 + s.M7) * G), mx = (bx + tx) / 2, my = (by + ty) / 2;
+    U.arrow(g, mx, my, mx, my + s.m7 * G * k, '#ff7a7a', 2.6); U.txt(g, 'm g', mx - 6, my + s.m7 * G * k * 0.5, 10.5, '#ff7a7a', 'right', 600);
+    U.arrow(g, px + 14, py, px + 14, py + s.M7 * G * k, '#ff9f43', 2.6); U.txt(g, 'M g', px + 20, py + s.M7 * G * k * 0.5 + 8, 10.5, '#ff9f43', 'left', 600);
+    U.arrow(g, bx, by, bx, by - q.Nf * k, '#5fd3a8', 3); U.txt(g, 'N_floor = ' + f(q.Nf, 0) + ' N', bx + 8, by - q.Nf * k * 0.6, 10.5, '#5fd3a8', 'left', 600);
+    U.arrow(g, bx, by + 7, bx - q.fneed * k, by + 7, q.safe ? '#5fb0ff' : '#ff7a7a', 3);
+    U.txt(g, 'friction needed ' + f(q.fneed, 0) + ' N (limit ' + f(q.lim, 0) + ' N)', wx + 10, fy + 28, 10.5, q.safe ? '#5fb0ff' : '#ff7a7a', 'left', 600);
+    U.arrow(g, tx, ty, tx + q.Nw * k, ty, '#b58cff', 3); U.txt(g, 'N_wall = ' + f(q.Nw, 0) + ' N', tx + q.Nw * k + 6, ty - 10, 10.5, '#b58cff', 'left', 600);
+    U.txt(g, 'θ = ' + f(s.th7, 1) + '°', bx - 56, by - 10, 11, TXT, 'right');
+    U.txt(g, q.safe ? 'Stays up' : 'Slips!', 200, 22, 14, q.safe ? '#5fd3a8' : '#ff7a7a', 'left', 700);
+    // graph 1: friction needed vs person position
+    var gx = 540, gw = 340, fm = Math.max(q.lim * 1.6, M.lad(s.L7, s.m7, s.th7, s.mu7, s.M7, 1).fneed * 1.1, 50);
+    U.frame(g, gx, 56, gw, 120, 0, fm, 'position of the person, as a fraction of the ladder from the foot', 'friction needed, N', 0, 1, 3, 5);
+    g.strokeStyle = '#5fd3a8'; g.lineWidth = 2.6; g.beginPath(); g.moveTo(gx, 56 + 120 - M.lad(s.L7, s.m7, s.th7, s.mu7, s.M7, 0).fneed / fm * 120); g.lineTo(gx + gw, 56 + 120 - M.lad(s.L7, s.m7, s.th7, s.mu7, s.M7, 1).fneed / fm * 120); g.stroke();
+    g.setLineDash([5, 4]); g.strokeStyle = '#ff7a7a'; g.lineWidth = 1.8; g.beginPath(); g.moveTo(gx, 56 + 120 - q.lim / fm * 120); g.lineTo(gx + gw, 56 + 120 - q.lim / fm * 120); g.stroke(); g.setLineDash([]);
+    U.txt(g, 'limit μ N_floor', gx + 4, 56 + 120 - q.lim / fm * 120 - 8, 10.5, '#ff7a7a', 'left');
+    g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(gx + s.x7 * gw, 56 + 120 - q.fneed / fm * 120, 5.5, 0, TAU); g.fill();
+    // graph 2: friction needed vs angle
+    var fa = M.lad(s.L7, s.m7, 30, s.mu7, s.M7, s.x7).fneed, fm2 = Math.max(fa * 1.05, q.lim * 1.4);
+    U.frame(g, gx, 250, gw, 120, 0, fm2, 'angle of the ladder with the floor, degrees', 'friction needed, N', 30, 85, 3, 5);
+    g.strokeStyle = '#5fb0ff'; g.lineWidth = 2.6; g.beginPath(); for (i = 0; i <= 100; i++) { var a = 30 + 55 * i / 100, fn = M.lad(s.L7, s.m7, a, s.mu7, s.M7, s.x7).fneed, x = gx + (a - 30) / 55 * gw, y = 250 + 120 - fn / fm2 * 120; if (i === 0) g.moveTo(x, y); else g.lineTo(x, y); } g.stroke();
+    g.setLineDash([5, 4]); g.strokeStyle = '#ff7a7a'; g.lineWidth = 1.8; g.beginPath(); g.moveTo(gx, 250 + 120 - q.lim / fm2 * 120); g.lineTo(gx + gw, 250 + 120 - q.lim / fm2 * 120); g.stroke(); g.setLineDash([]);
+    g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(gx + (s.th7 - 30) / 55 * gw, 250 + 120 - q.fneed / fm2 * 120, 5.5, 0, TAU); g.fill();
+  }
+  function info7() {
+    var q = M.lad(s.L7, s.m7, s.th7, s.mu7, s.M7, s.x7), xm = q.xmax;
+    U.three('k7big', [
+      ['Normal force from the wall', f(q.Nw, 1) + ' N', 'torques about the foot: N_wall L sin θ = (m g ½ + M g x) L cos θ'],
+      ['Friction needed at the foot', f(q.fneed, 1) + ' N', 'the floor must balance the wall’s push: f = N_wall'],
+      ['Most friction the floor gives', f(q.lim, 1) + ' N', 'μ N_floor, with N_floor = (m + M) g = ' + f(q.Nf, 1) + ' N']
+    ]);
+    U.kv('kv7', [['Verdict', q.safe ? 'the ladder stays up (' + f(q.fneed / q.lim * 100, 0) + ' % of the friction limit used)' : 'the ladder slips (it would need ' + f(q.fneed / q.lim * 100, 0) + ' % of the friction available)'], ['Highest safe position of the person', xm >= 1 ? 'anywhere, even the top' : xm < 0 ? 'none: the empty ladder already slips at this angle' : f(xm, 3) + ' of the way up (' + f(xm * s.L7, 2) + ' m along the ladder)'], ['Smallest safe angle with this person here', f(q.thmin, 1) + '°'], ['Smallest angle for the empty ladder', f(Math.atan(1 / (2 * s.mu7)) / RAD, 1) + '° (tan θ = 1 ÷ 2μ; the mass of the ladder cancels)']]);
+  }
+  U.panels.push(function (light) {
+    if (!cv7) {
+      cv7 = U.cvs('cv7', 920, 410); var h = $('k7sl');
+      U.slider(h, { id: 'L7', k: 'L7', lab: 'Length of the ladder L', min: 2, max: 5, step: 0.1, fmt: function (v) { return f(v, 1) + ' m'; } });
+      U.slider(h, { id: 'm7', k: 'm7', lab: 'Mass of the ladder m', min: 5, max: 40, step: 1, fmt: function (v) { return f(v, 0) + ' kg'; } });
+      U.slider(h, { id: 'th7', k: 'th7', lab: 'Angle with the floor θ', min: 30, max: 85, step: 0.5, fmt: function (v) { return f(v, 1) + '°'; } });
+      U.slider(h, { id: 'mu7', k: 'mu7', lab: 'Friction coefficient of the floor μ', min: 0.1, max: 1, step: 0.01, fmt: function (v) { return f(v, 2); } });
+      U.slider(h, { id: 'M7', k: 'M7', lab: 'Mass of the person M', min: 0, max: 120, step: 1, fmt: function (v) { return f(v, 0) + ' kg'; } });
+      U.slider(h, { id: 'x7', k: 'x7', lab: 'Where the person stands (0 foot, 1 top)', min: 0, max: 1, step: 0.01, fmt: function (v) { return f(v, 2); } });
+    }
+    draw7(); if (!light) info7();
+  });
+})();
+
+/* ui3.js: start-up and the handle used by the problems */
+(function () {
+  'use strict';
+  var U = window.RTU, s = U.s, M = U.M;
+  U.draw = function (light) {
+    s.r1 = Math.min(s.r1, s.R1);
+    if (s.t3 > M.raceEnd(s.th3, s.mu3)) s.t3 = M.raceEnd(s.th3, s.mu3);
+    var e5 = M.pulEnd(); if (s.t5 > e5) s.t5 = e5;
+    U.sliders.forEach(function (r) { r.sync(); }); U.panels.forEach(function (fn) { fn(light); }); U.sliders.forEach(function (r) { r.sync(); });
+  };
+  U.draw();
+  window.RT = {
+    set: function (o) { Object.keys(o).forEach(function (k) { s[k] = o[k]; }); U.draw(); },
+    snap: function () { return JSON.parse(JSON.stringify(s)); },
+    U: U, M: M
+  };
+})();
+
+
+</script>
+
+<script>
+(function () {
+  'use strict';
+  var RT = window.RT, U = RT.U, M = U.M, MINUS = '−', G = 9.80, RAD = Math.PI / 180, TAU = 2 * Math.PI;
+  function f(x, d) { return (Math.abs(x) < 5e-13 ? 0 : x).toFixed(d).replace('-', MINUS); }
+  var BASE = RT.snap();
+  function go(o) { RT.set(Object.assign({}, BASE, o || {})); }
+  var sin = function (d) { return Math.sin(d * RAD); }, cos = function (d) { return Math.cos(d * RAD); }, tan = function (d) { return Math.tan(d * RAD); };
+  var aSph = G * sin(30) / 1.4, aRing = G * sin(25) / 2, vCyl = Math.sqrt(2 * G * 1.2 / 1.5), aSlip = G * (sin(40) - 0.3 * cos(40)), tSph = Math.sqrt(2 * 3 / (G * sin(20) / 1.4));
+  var pl = M.pul('disc', 4, 0.2, 1), plR = M.pul('ring', 4, 0.2, 1), am = M.am(0.5, 1.5, 0.8, 0.2, 2, 1), am0 = M.am(0.5, 1.5, 0.8, 0.2, 2, 0);
+  var gy = M.gyro(0.5, 0.05, 0.1, 150), ld = M.lad(4, 15, 65, 0.4, 70, 0.5), ldx = M.lad(4, 15, 65, 0.4, 70, 0.5).xmax;
+  var P = [
+    /* ---------- Theory: choose ---------- */
+    { id: 'm1', group: 'Theory', kind: 'mcq', q: "The torque of a force about an axis is the force times:", options: ["The perpendicular distance from the axis to the line of action of the force", "The distance from the axis to the point where the force is applied, whatever the direction", "The angle at which the force acts", "The speed of the point where the force is applied"], answer: 0,
+      explain: "τ = F r<sub>⊥</sub> = F r sin φ. A force along the radius, or one applied at the axis, has no lever arm and no torque. In panel 1 the force is at right angles to the radius, so r is the lever arm." },
+    { id: 'm2', group: 'Theory', kind: 'mcq', q: "A solid disc and a thin ring have the same mass and radius. Which is harder to set spinning about its axis?", options: ["The ring, whose I = M R² is twice that of the disc", "The disc, whose I = M R²", "Neither: they have the same I", "The disc, because it has more mass near the centre"], answer: 0,
+      explain: "I = Σ m r². All of the ring’s mass is at the full radius R, so I = M R²; the disc’s mass is spread inwards and I = ½ M R². For the same torque the ring has half the angular acceleration; try both in panel 1." },
+    { id: 'm3', group: 'Theory', kind: 'mcq', q: "The parallel-axis theorem I = I<sub>cm</sub> + M d² shows that, of all parallel axes, the smallest moment of inertia is about the one:", options: ["Through the centre of mass", "Through the edge of the body", "Furthest from the centre of mass", "No axis is the smallest: it depends on the shape"], answer: 0,
+      explain: "M d² is never negative, so I ≥ I<sub>cm</sub> with equality only at d = 0. The graph in panel 2 is a parabola whose lowest point is at the centre of mass." },
+    { id: 'm4', group: 'Theory', kind: 'mcq', q: "The perpendicular-axis theorem I<sub>z</sub> = I<sub>x</sub> + I<sub>y</sub> applies to:", options: ["Flat (plane) bodies, with z at right angles to the plane", "Any solid body", "Only bodies with a hole", "Only rods"], answer: 0,
+      explain: "It comes from x² + y² = r² for every particle <i>in the plane</i>. For a solid sphere, a particle is not in the plane, so it fails." },
+    { id: 'm5', group: 'Theory', kind: 'mcq', q: "A disc has I = ½ M R² about its axis. The moment of inertia about a diameter is:", options: ["¼ M R²", "½ M R²", "M R²", "⅛ M R²"], answer: 0,
+      explain: "The two diameters at right angles are alike, so I<sub>x</sub> = I<sub>y</sub> and I<sub>x</sub> + I<sub>y</sub> = ½ M R², hence I<sub>x</sub> = ¼ M R²." },
+    { id: 'm6', group: 'Theory', kind: 'mcq', q: "A ring, a solid cylinder, a solid sphere and a hollow sphere roll down the same slope from rest without slipping. Which arrives first?", options: ["The solid sphere", "The ring", "The solid cylinder", "The hollow sphere"], answer: 0,
+      explain: "a = g sin θ ÷ (1 + k²), and the solid sphere has the smallest k² (⅖) of the four, so the least energy goes into rotation. Panel 3 shows the order: sphere, cylinder, hollow sphere, ring." },
+    { id: 'm7', group: 'Theory', kind: 'mcq', q: "Two solid spheres, one large and heavy, one small and light, roll down the same slope without slipping. Which is faster?", options: ["They arrive together", "The heavy one", "The light one", "The large one"], answer: 0,
+      explain: "a = g sin θ ÷ (1 + k²), and k² = ⅖ for both. Mass and radius cancel. This is the same cancellation as in free fall." },
+    { id: 'm8', group: 'Theory', kind: 'mcq', q: "A wheel rolls along the ground without slipping. The point of the wheel touching the ground is, at that instant:", options: ["At rest relative to the ground", "Moving forward at 2 v", "Moving backward at v", "Moving forward at v"], answer: 0,
+      explain: "The centre moves forward at v and the rim turns backward relative to the centre at ω R = v, so the contact point has velocity v − v = 0. This is why static friction at the contact point does no work." },
+    { id: 'm9', group: 'Theory', kind: 'mcq', q: "A ball rolls down a slope without slipping. The work done by the friction on it is:", options: ["Zero, so the mechanical energy is conserved", "Negative, and equal to the heat produced", "Positive, because it makes the ball turn", "Equal to the loss of potential energy"], answer: 0,
+      explain: "Static friction acts at a point which is momentarily at rest, so it does no work; it only moves energy from translation into rotation. In the panel 3 race, M g h = ½ M v² + ½ I ω² exactly." },
+    { id: 'm10', group: 'Theory', kind: 'mcq', q: "On a very smooth slope, a ring is released and slips down while spinning slowly. How does the acceleration of its centre compare with that of a solid sphere that also slips (same slope, same μ)?", options: ["They are equal", "The ring is slower", "The sphere is slower", "The ring is faster"], answer: 0,
+      explain: "When a body slips, the force along the slope is M g sin θ − μ M g cos θ, which does not involve the shape. In panel 3 set a low μ: all four rolling bodies finish together (only the rate at which they spin differs)." },
+    { id: 'm11', group: 'Theory', kind: 'mcq', q: "A skater spinning with her arms out pulls them in. Which statement is correct?", options: ["Her angular momentum is unchanged and her angular speed rises", "Her angular momentum and her angular speed rise", "Her angular momentum rises and her angular speed is unchanged", "Her angular momentum falls and her angular speed rises"], answer: 0,
+      explain: "No outside torque acts, so L = I ω is constant. Pulling in the arms lowers I, so ω must increase (panel 4)." },
+    { id: 'm12', group: 'Theory', kind: 'mcq', q: "When the skater pulls her arms in, her kinetic energy:", options: ["Increases, by the work her muscles do", "Stays constant, since angular momentum is conserved", "Decreases, because I falls", "Is lost as heat"], answer: 0,
+      explain: "K = L² ÷ 2I, and L is fixed, so K rises as I falls. The extra energy comes from the work done by the arms against the outward motion that the arms would otherwise have. The graph in panel 4 shows it." },
+    { id: 'm13', group: 'Theory', kind: 'mcq', q: "A body that is turning has no net external torque on it. Its angular momentum is:", options: ["Constant", "Increasing", "Decreasing", "Zero"], answer: 0,
+      explain: "τ = dL/dt. If τ = 0, L is constant (in direction as well as in size). This is the conservation law that panel 4 relies on." },
+    { id: 'm14', group: 'Theory', kind: 'mcq', q: "A mass hangs from a rope wound on a pulley that has mass. Its acceleration is:", options: ["Less than g", "Equal to g", "Greater than g", "Zero"], answer: 0,
+      explain: "The tension T must spin the pulley and so is not zero; the net downward force is m g − T, less than m g. a = m g ÷ (m + I/R²) is below g, and approaches g only as I tends to zero (panel 5)." },
+    { id: 'm15', group: 'Theory', kind: 'mcq', q: "In the same case, the tension in the rope is:", options: ["Less than m g", "Equal to m g", "Greater than m g", "Equal to ½ m g in every case"], answer: 0,
+      explain: "T = m (g − a), and a is positive, so T < m g. Only when the mass is at rest or moving steadily is T = m g." },
+    { id: 'm16', group: 'Theory', kind: 'mcq', q: "Two solid-disc pulleys have the same mass but different radii. The same mass hangs from each. Which gives the larger acceleration?", options: ["They give the same acceleration", "The larger pulley", "The smaller pulley", "It depends on the rope"], answer: 0,
+      explain: "a = m g ÷ (m + ½ M), with no R in it: I ÷ R² = ½ M. Move the radius slider in panel 5: the pulley picture changes and the numbers do not." },
+    { id: 'm17', group: 'Theory', kind: 'mcq', q: "The spin of a gyroscope disc is made faster, all else unchanged. The precession becomes:", options: ["Slower", "Faster", "Unchanged", "Faster at first and then slower"], answer: 0,
+      explain: "Ω = M g r ÷ (I ω<sub>s</sub>). The torque is the same, but L = I ω<sub>s</sub> is larger, so the same torque turns it through a smaller angle in a given time (panel 6)." },
+    { id: 'm18', group: 'Theory', kind: 'mcq', q: "A gyroscope disc is held with its axle horizontal on a pivot and is not spinning. When released it:", options: ["Falls, turning about the pivot", "Precesses", "Stays horizontal", "Rises"], answer: 0,
+      explain: "With L = 0 there is no angular momentum for the torque to turn sideways, so the torque M g r just gives angular acceleration about the pivot in its own direction: the axle swings down." },
+    { id: 'm19', group: 'Theory', kind: 'mcq', q: "For a uniform disc on a horizontal axle at distance r from the pivot, the precession rate Ω = 2 g r ÷ (R² ω<sub>s</sub>) does <b>not</b> depend on:", options: ["The mass of the disc", "The radius R", "The distance r", "The spin rate ω<sub>s</sub>"], answer: 0,
+      explain: "M appears in both the torque (M g r) and in I = ½ M R², and it cancels." },
+    { id: 'm20', group: 'Theory', kind: 'mcq', q: "To make a ladder against a smooth wall less likely to slip, which change helps?", options: ["Place it at a steeper angle", "Make it longer at the same angle", "Ask the person to climb higher", "Make the wall rougher and the floor smoother"], answer: 0,
+      explain: "The friction needed is N<sub>w</sub> = (m ÷ 2 + M x) g ÷ tan θ, which falls when tan θ rises. Length cancels, and a higher person raises it. (Making the floor smoother would of course make it worse.)" },
+    { id: 'm21', group: 'Theory', kind: 'mcq', q: "In the ladder problem, taking torques about the foot of the ladder is convenient because:", options: ["The floor forces N<sub>f</sub> and f have no torque about it, so only N<sub>w</sub> and the weights remain", "The foot does not move", "The weights then have no torque", "It is the centre of mass"], answer: 0,
+      explain: "A force through the chosen point has no torque about it. Choosing the foot removes the two unknown floor forces from the torque equation, leaving one unknown, N<sub>w</sub>." },
+    { id: 'm22', group: 'Theory', kind: 'mcq', q: "The SI unit of the moment of inertia is:", options: ["kg m²", "kg m", "kg m² s⁻¹", "N m"], answer: 0,
+      explain: "I = Σ m r². (kg m² s⁻¹ is the unit of angular momentum, and N m that of torque.)" },
+    /* ---------- Theory: numbers ---------- */
+    { id: 'n1', group: 'Theory', kind: 'num', unit: 'N m', answer: 40 * 0.35, rel: 0.01, abs: 0,
+      q: "A force of 40 N is applied at right angles to a spanner at 0.35 m from the nut. What is the torque about the nut?", hint: "τ = F r when F is at right angles to r.", explain: "40 × 0.35 = <b>14 N m</b>." },
+    { id: 'n2', group: 'Theory', kind: 'num', unit: 'N m', answer: 50 * 0.4 * sin(30), rel: 0.01, abs: 0,
+      q: "A force of 50 N acts at 0.40 m from an axis, at 30° to the line from the axis to the point of application. What is the torque?", hint: "Only the component at right angles to the radius counts: τ = F r sin φ.", explain: "50 × 0.40 × sin 30° = <b>10 N m</b>." },
+    { id: 'n3', group: 'Theory', kind: 'num', unit: 'kg m²', answer: 0.5 * 6 * 0.25 * 0.25, rel: 0.01, abs: 0,
+      q: "A solid disc of mass 6.0 kg and radius 0.25 m turns about its own axis. What is its moment of inertia?", hint: "I = ½ M R².", explain: "½ × 6 × 0.0625 = <b>0.1875 kg m²</b>." },
+    { id: 'n4', group: 'Theory', kind: 'num', unit: 'rad/s²', answer: 12 / 0.6, rel: 0.01, abs: 0,
+      q: "A net torque of 12 N m acts on a wheel whose moment of inertia is 0.60 kg m². What is its angular acceleration?", hint: "τ = I α.", explain: "12 ÷ 0.60 = <b>20 rad/s²</b>." },
+    { id: 'n5', group: 'Theory', kind: 'num', unit: 'rad', answer: 0.5 * 4 * 25, rel: 0.01, abs: 0,
+      q: "A wheel starts from rest and has a steady angular acceleration of 4.0 rad/s². Through what angle does it turn in 5.0 s?", hint: "θ = ½ α t².", explain: "½ × 4 × 25 = <b>50 rad</b> (about 8 turns)." },
+    { id: 'n6', group: 'Theory', kind: 'num', unit: 'J', answer: 0.5 * 2.5 * 40 * 40, rel: 0.01, abs: 0,
+      q: "A flywheel has I = 2.5 kg m² and turns at 40 rad/s. What is its kinetic energy?", hint: "K = ½ I ω².", explain: "½ × 2.5 × 1600 = <b>2000 J</b>." },
+    { id: 'n7', group: 'Theory', kind: 'num', unit: 'kg m²', answer: 3 * 1.2 * 1.2 / 3, rel: 0.01, abs: 0,
+      q: "A uniform rod of mass 3.0 kg and length 1.2 m turns about an axis at one end, at right angles to the rod. What is I?", hint: "I<sub>cm</sub> = M L² ÷ 12; add M d² with d = L ÷ 2.", explain: "M L² ÷ 12 + M (L ÷ 2)² = M L² ÷ 3 = 3 × 1.44 ÷ 3 = <b>1.44 kg m²</b>." },
+    { id: 'n8', group: 'Theory', kind: 'num', unit: 'kg m²', answer: 1.5 * 4 * 0.25, rel: 0.01, abs: 0,
+      q: "A uniform disc of mass 4.0 kg and radius 0.50 m turns about an axis through a point of its rim, at right angles to the disc. What is I?", hint: "I<sub>cm</sub> = ½ M R², then add M d² with d = R.", explain: "½ × 4 × 0.25 + 4 × 0.25 = 0.5 + 1.0 = <b>1.5 kg m²</b>." },
+    { id: 'n9', group: 'Theory', kind: 'num', unit: 'kg m²', answer: 0.25 * 8 * 0.09, rel: 0.01, abs: 0,
+      q: "A thin disc of mass 8.0 kg and radius 0.30 m turns about a diameter. What is I?", hint: "Use the perpendicular-axis theorem on two perpendicular diameters.", explain: "I<sub>x</sub> + I<sub>y</sub> = ½ M R², so I<sub>x</sub> = ¼ M R² = ¼ × 8 × 0.09 = <b>0.18 kg m²</b>." },
+    { id: 'n10', group: 'Theory', kind: 'num', unit: 'kg m²', answer: (2 / 3 + 1) * 3 * 0.04, rel: 0.01, abs: 0,
+      q: "A thin hollow sphere of mass 3.0 kg and radius 0.20 m turns about a tangent to its surface. What is I? (I<sub>cm</sub> = ⅔ M R²)", hint: "The tangent is a distance R from the centre.", explain: "⅔ M R² + M R² = 5/3 M R² = 5/3 × 3 × 0.04 = <b>0.20 kg m²</b>." },
+    { id: 'n11', group: 'Theory', kind: 'num', unit: 'm', answer: Math.sqrt(0.4) * 0.5, rel: 0.01, abs: 0,
+      q: "What is the radius of gyration of a solid sphere of radius 0.50 m about a diameter? (I = ⅖ M R²)", hint: "k = √(I ÷ M).", explain: "k² = ⅖ R² = 0.4 × 0.25 = 0.10, so k = <b>0.316 m</b>." },
+    { id: 'n12', group: 'Theory', kind: 'num', unit: 'W', answer: 20 * 150, rel: 0.01, abs: 0,
+      q: "A motor delivers a torque of 20 N m to a shaft turning at 150 rad/s. What power is it delivering?", hint: "P = τ ω.", explain: "20 × 150 = <b>3000 W</b>." },
+    { id: 'n13', group: 'Theory', kind: 'num', unit: 's', answer: 0.12 * 50 / 0.5, rel: 0.01, abs: 0,
+      q: "A wheel with I = 0.12 kg m² turns at 50 rad/s. Only a friction torque of 0.50 N m acts on it. How long does it take to stop?", hint: "α = τ ÷ I, then t = ω ÷ α.", explain: "α = 0.50 ÷ 0.12 = 4.17 rad/s²; t = 50 ÷ 4.17 = <b>12 s</b>." },
+    { id: 'n14', group: 'Theory', kind: 'num', unit: 'm/s²', answer: aSph, rel: 0.01, abs: 0,
+      q: "A solid sphere rolls without slipping down a slope of 30°. What is the acceleration of its centre? (I = ⅖ M R², g = 9.80 m/s²)", hint: "a = g sin θ ÷ (1 + k²).", explain: "a = 9.80 × 0.5 ÷ 1.4 = <b>" + f(aSph, 2) + " m/s²</b>." },
+    { id: 'n15', group: 'Theory', kind: 'num', unit: 'm/s²', answer: aRing, rel: 0.01, abs: 0,
+      q: "A ring rolls without slipping down a slope of 25°. What is its acceleration?", hint: "For a ring k² = 1, so a = ½ g sin θ.", explain: "a = ½ × 9.80 × sin 25° = <b>" + f(aRing, 3) + " m/s²</b>." },
+    { id: 'n16', group: 'Theory', kind: 'num', unit: 'm/s', answer: vCyl, rel: 0.01, abs: 0,
+      q: "A solid cylinder rolls without slipping from rest down a slope, falling through a height of 1.2 m. What is its speed at the bottom?", hint: "M g h = ½ M v² (1 + k²), with k² = ½.", explain: "v = √(2 g h ÷ 1.5) = √(2 × 9.8 × 1.2 ÷ 1.5) = <b>" + f(vCyl, 2) + " m/s</b>." },
+    { id: 'n17', group: 'Theory', kind: 'num', unit: '', answer: tan(30) / 3, rel: 0.01, abs: 0,
+      q: "What is the smallest coefficient of friction that lets a solid cylinder roll without slipping down a 30° slope?", hint: "μ ≥ tan θ × k² ÷ (1 + k²), with k² = ½.", explain: "tan 30° × (½ ÷ 1.5) = 0.5774 ÷ 3 = <b>" + f(tan(30) / 3, 3) + "</b>." },
+    { id: 'n18', group: 'Theory', kind: 'num', unit: 'm/s²', answer: aSlip, rel: 0.01, abs: 0,
+      q: "A ring is on a 40° slope where μ = 0.30. Will it roll without slipping? If not, find the acceleration of its centre.", hint: "It needs μ ≥ tan 40° × ½ = 0.42, which is more than 0.30, so it slips. Then a = g (sin θ − μ cos θ).", explain: "It needs 0.42 and has 0.30, so it slips. a = 9.80 × (0.6428 − 0.30 × 0.7660) = <b>" + f(aSlip, 2) + " m/s²</b>." },
+    { id: 'n19', group: 'Theory', kind: 'num', unit: '%', answer: 100 * 0.4 / 1.4, rel: 0.01, abs: 0,
+      q: "What percentage of the kinetic energy of a solid sphere rolling without slipping is in the rotation about its centre?", hint: "The fraction is k² ÷ (1 + k²).", explain: "0.4 ÷ 1.4 = <b>28.6 %</b>." },
+    { id: 'n20', group: 'Theory', kind: 'num', unit: 's', answer: tSph, rel: 0.01, abs: 0,
+      q: "A solid sphere is released from rest and rolls without slipping down 3.0 m of a 20° slope. How long does it take?", hint: "a = g sin θ ÷ 1.4, then s = ½ a t².", explain: "a = 9.80 × 0.3420 ÷ 1.4 = " + f(G * sin(20) / 1.4, 3) + " m/s²; t = √(2 × 3 ÷ a) = <b>" + f(tSph, 3) + " s</b>." },
+    { id: 'n21', group: 'Theory', kind: 'num', unit: 'J', answer: 0.5 * 2 * 9 * 1.5, rel: 0.01, abs: 0,
+      q: "A uniform disc of mass 2.0 kg rolls without slipping at 3.0 m/s on a level road. What is its total kinetic energy?", hint: "K = ½ M v² (1 + k²), with k² = ½.", explain: "½ × 2 × 9 × 1.5 = <b>13.5 J</b>." },
+    { id: 'n22', group: 'Theory', kind: 'num', unit: 'rad/s', answer: 4 * 3.6 / 1.8, rel: 0.01, abs: 0,
+      q: "A skater spins at 4.0 rad/s with I = 3.6 kg m². She pulls in her arms, and I falls to 1.8 kg m². What is her new angular speed?", hint: "I₁ ω₁ = I₂ ω₂.", explain: "ω₂ = 4.0 × 3.6 ÷ 1.8 = <b>8.0 rad/s</b>." },
+    { id: 'n23', group: 'Theory', kind: 'num', unit: 'rad/s', answer: 200 * 1.2 / (200 + 30 * 4), rel: 0.01, abs: 0,
+      q: "A merry-go-round with I = 200 kg m² turns at 1.2 rad/s. A child of mass 30 kg, at rest, steps on at the rim, 2.0 m from the axis. What is the new angular speed?", hint: "Conserve angular momentum; the child adds m r² to the moment of inertia.", explain: "ω = 200 × 1.2 ÷ (200 + 30 × 4) = 240 ÷ 320 = <b>0.75 rad/s</b>." },
+    { id: 'n24', group: 'Theory', kind: 'num', unit: 'rad/s', answer: 0.4 * 20 / (0.4 + 0.6), rel: 0.01, abs: 0,
+      q: "A disc with I = 0.40 kg m² spins at 20 rad/s and is dropped on a second disc, I = 0.60 kg m², at rest on the same axis. They then turn together. What is their angular speed?", hint: "Angular momentum is conserved: I₁ ω₁ = (I₁ + I₂) ω.", explain: "ω = 0.40 × 20 ÷ 1.0 = <b>8.0 rad/s</b>. (Energy is lost as heat in the slipping.)" },
+    { id: 'n25', group: 'Theory', kind: 'num', unit: 'rad/s', answer: am.w, rel: 0.01, abs: 0,
+      q: "A platform with I = 0.50 kg m² carries two masses of 1.5 kg each at 0.80 m from the axis, turning at 2.0 rad/s. The masses are pulled in to 0.20 m. What is the new angular speed?", hint: "I = 0.50 + 2 m r² in each case.", explain: "I₁ = 0.50 + 3 × 0.64 = 2.42; I₂ = 0.50 + 3 × 0.04 = 0.62 kg m². ω₂ = 2.0 × 2.42 ÷ 0.62 = <b>" + f(am.w, 2) + " rad/s</b>." },
+    { id: 'n26', group: 'Theory', kind: 'num', unit: 'J', answer: am.work, rel: 0.01, abs: 0,
+      q: "For the platform in the last problem, how much work is done in pulling the masses in?", hint: "The work equals the gain in kinetic energy, ½ I₂ ω₂² − ½ I₁ ω₁².", explain: "K₁ = ½ × 2.42 × 4 = 4.84 J; K₂ = ½ × 0.62 × " + f(am.w, 3) + "² = " + f(am.ke, 2) + " J. The work is <b>" + f(am.work, 2) + " J</b>." },
+    { id: 'n27', group: 'Theory', kind: 'num', unit: 'm/s²', answer: pl.a, rel: 0.01, abs: 0,
+      q: "A 1.0 kg mass hangs from a rope wound on a solid disc pulley of mass 4.0 kg and radius 0.20 m. What is the acceleration of the mass?", hint: "a = m g ÷ (m + I ÷ R²), with I ÷ R² = ½ M.", explain: "I ÷ R² = 2.0 kg, so a = 9.80 ÷ 3.0 = <b>" + f(pl.a, 3) + " m/s²</b>." },
+    { id: 'n28', group: 'Theory', kind: 'num', unit: 'N', answer: pl.T, rel: 0.01, abs: 0,
+      q: "What is the tension in the rope in the last problem?", hint: "T = m (g − a).", explain: "T = 1.0 × (9.80 − " + f(pl.a, 3) + ") = <b>" + f(pl.T, 3) + " N</b>." },
+    { id: 'n29', group: 'Theory', kind: 'num', unit: 'm/s²', answer: plR.a, rel: 0.01, abs: 0,
+      q: "The pulley of the problem before last is changed for a ring of the same mass and radius (4.0 kg, 0.20 m). What is the acceleration now?", hint: "For a ring I ÷ R² = M.", explain: "a = 9.80 ÷ (1 + 4) = <b>" + f(plR.a, 3) + " m/s²</b>." },
+    { id: 'n30', group: 'Theory', kind: 'num', unit: 's', answer: Math.sqrt(2 * 1.5 / pl.a), rel: 0.01, abs: 0,
+      q: "How long does the 1.0 kg mass of the disc-pulley problem take to fall 1.5 m from rest?", hint: "s = ½ a t².", explain: "t = √(2 × 1.5 ÷ " + f(pl.a, 3) + ") = <b>" + f(Math.sqrt(2 * 1.5 / pl.a), 3) + " s</b>." },
+    { id: 'n31', group: 'Theory', kind: 'num', unit: 'rad/s', answer: gy.Om, rel: 0.01, abs: 0,
+      q: "A gyroscope disc of mass 0.50 kg and radius 0.050 m spins at 150 rad/s on a horizontal axle. Its centre is 0.10 m from the pivot. What is the precession rate? (I = ½ M R²)", hint: "Ω = M g r ÷ (I ω<sub>s</sub>).", explain: "I = ½ × 0.5 × 0.0025 = 6.25 × 10⁻⁴ kg m²; τ = 0.5 × 9.8 × 0.1 = 0.49 N m; L = I ω<sub>s</sub> = 0.09375. Ω = 0.49 ÷ 0.09375 = <b>" + f(gy.Om, 3) + " rad/s</b>." },
+    { id: 'n32', group: 'Theory', kind: 'num', unit: 'rad/s', answer: 2 * G * 0.1 / (0.0025 * 2), rel: 0.01, abs: 0,
+      q: "For the same disc (R = 0.050 m, r = 0.10 m), what spin rate gives a precession of 2.0 rad/s?", hint: "Ω = 2 g r ÷ (R² ω<sub>s</sub>), so ω<sub>s</sub> = 2 g r ÷ (R² Ω).", explain: "ω<sub>s</sub> = 2 × 9.8 × 0.1 ÷ (0.0025 × 2) = <b>392 rad/s</b>, about 3700 rev/min." },
+    { id: 'n33', group: 'Theory', kind: 'num', unit: 'N', answer: ld.Nw, rel: 0.01, abs: 0,
+      q: "A uniform ladder of mass 15 kg leans against a smooth wall at 65° to the floor. A person of mass 70 kg stands half-way up. What force does the wall exert on the ladder? (g = 9.80 m/s²)", hint: "Torques about the foot: N<sub>w</sub> L sin θ = (m g ½ + M g x) L cos θ.", explain: "N<sub>w</sub> = (7.5 + 35) × 9.8 ÷ tan 65° = 416.5 ÷ 2.1445 = <b>" + f(ld.Nw, 1) + " N</b>." },
+    { id: 'n34', group: 'Theory', kind: 'num', unit: '', answer: ldx, rel: 0.01, abs: 0,
+      q: "The floor in the last problem has μ = 0.40. What fraction of the way up the ladder (from the foot) can the person go before it slips?", hint: "x<sub>max</sub> = (μ (m + M) tan θ − m ÷ 2) ÷ M.", explain: "x<sub>max</sub> = (0.4 × 85 × 2.1445 − 7.5) ÷ 70 = (72.91 − 7.5) ÷ 70 = <b>" + f(ldx, 3) + "</b>." },
+    { id: 'n35', group: 'Theory', kind: 'num', unit: '°', answer: Math.atan(1 / 0.8) / RAD, rel: 0.01, abs: 0,
+      q: "An empty ladder leans on a smooth wall, with μ = 0.40 at the floor. What is the smallest angle with the floor at which it stays up?", hint: "tan θ ≥ 1 ÷ 2μ; the mass of the ladder cancels.", explain: "tan θ = 1 ÷ 0.8 = 1.25, so θ = <b>" + f(Math.atan(1.25) / RAD, 1) + "°</b>." },
+    /* ---------- Practical: tasks ---------- */
+    { id: 'p1', group: 'Practical', kind: 'task', q: "In panel 1 keep the disc (M = 2 kg, R = 0.30 m), pushing at the rim, with a bearing friction of 0.20 N m. Choose F so that the angular acceleration <b>during the push</b> is 10 rad/s² (within 1.5).",
+      setupLabel: 'Set up the simulation', setup: function () { go({ sh1: 'disc', M1: 2, R1: 0.3, r1: 0.3, fr1: 0.2, F1: 5, tf1: 2, t1: 1 }); },
+      hint: "I = ½ M R² = 0.09 kg m². α = (F r − 0.20) ÷ I = 10 means F r = 1.1 N m, so F = 3.7 N.",
+      check: function () { var q = RT.snap(); if (q.sh1 !== 'disc' || q.M1 !== 2 || q.R1 !== 0.3 || q.r1 !== 0.3 || Math.abs(q.fr1 - 0.2) > 1e-9) return { ok: false, msg: 'Keep the disc, 2 kg, 0.30 m, pushed at the rim, with friction 0.20 N m.' }; var r = M.spin(q.sh1, q.M1, q.R1, q.F1, q.r1, q.tf1, q.fr1, 0); if (Math.abs(r.a1 - 10) > 1.5) return { ok: false, msg: 'α = ' + f(r.a1, 2) + ' rad/s²; it should be within 1.5 of 10.' }; return { ok: true, msg: 'F = ' + f(q.F1, 1) + ' N gives α = ' + f(r.a1, 2) + ' rad/s².' }; } },
+    { id: 'p2', group: 'Practical', kind: 'task', q: "In panel 1, with the same disc (2 kg, 0.30 m, pushed at the rim, friction 0.20 N m, push lasting 2.0 s), choose F so that the wheel <b>comes to rest between 4.0 s and 6.0 s</b> after the start.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ sh1: 'disc', M1: 2, R1: 0.3, r1: 0.3, fr1: 0.2, F1: 5, tf1: 2, t1: 1 }); },
+      hint: "It must reach ω<sub>max</sub> = α × 2 s and then lose it at 0.20 ÷ 0.09 = 2.22 rad/s². Try a force of about 1.5 N.",
+      check: function () { var q = RT.snap(); if (q.sh1 !== 'disc' || q.M1 !== 2 || q.R1 !== 0.3 || q.r1 !== 0.3 || q.tf1 !== 2 || Math.abs(q.fr1 - 0.2) > 1e-9) return { ok: false, msg: 'Keep the disc, 2 kg, 0.30 m, pushed at the rim, 2.0 s of push, friction 0.20 N m.' }; var r = M.spin(q.sh1, q.M1, q.R1, q.F1, q.r1, q.tf1, q.fr1, 0); if (!(r.wm > 0)) return { ok: false, msg: 'The wheel does not turn at all with this force.' }; if (r.tstop < 4 || r.tstop > 6) return { ok: false, msg: 'It stops at ' + f(r.tstop, 2) + ' s; it should be between 4 and 6 s.' }; return { ok: true, msg: 'F = ' + f(q.F1, 1) + ' N: the wheel stops at ' + f(r.tstop, 2) + ' s.' }; } },
+    { id: 'p3', group: 'Practical', kind: 'task', q: "In panel 2 take the rod of length 1.0 m. Choose the distance d of the axis so that the moment of inertia is <b>three times</b> its value through the centre of mass (within 3 %).",
+      setupLabel: 'Set up the simulation', setup: function () { go({ sh2: 'rod', L2: 1, d2: 0.3, M2: 2 }); },
+      hint: "I = I<sub>cm</sub> + M d² = 3 I<sub>cm</sub> means M d² = 2 M L² ÷ 12, so d = L ÷ √6.",
+      check: function () { var q = RT.snap(); if (q.sh2 !== 'rod' || q.L2 !== 1) return { ok: false, msg: 'Keep the rod of length 1.0 m.' }; var icm = M.icm('rod', q.M2, q.L2), r = (icm + q.M2 * q.d2 * q.d2) / icm; if (Math.abs(r - 3) > 0.09) return { ok: false, msg: 'I is ' + f(r, 2) + ' times I_cm; it should be 3.00 (within 3 %).' }; return { ok: true, msg: 'd = ' + f(q.d2, 2) + ' m gives I = ' + f(r, 3) + ' I_cm.' }; } },
+    { id: 'p4', group: 'Practical', kind: 'task', q: "In panel 2 take the disc with R = 0.60 m. Choose the distance d of the axis so that this disc has the same moment of inertia as a ring of the same mass and radius turning about its own centre (M R²), to within 2 %.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ sh2: 'disc', L2: 0.6, d2: 0.1, M2: 2 }); },
+      hint: "½ M R² + M d² = M R² gives d = R ÷ √2.",
+      check: function () { var q = RT.snap(); if (q.sh2 !== 'disc' || q.L2 !== 0.6) return { ok: false, msg: 'Keep the disc with R = 0.60 m.' }; var I = M.icm('disc', q.M2, q.L2) + q.M2 * q.d2 * q.d2, ring = q.M2 * q.L2 * q.L2; if (Math.abs(I - ring) / ring > 0.02) return { ok: false, msg: 'I = ' + f(I, 4) + ' kg m²; the ring has ' + f(ring, 4) + '. Get within 2 %.' }; return { ok: true, msg: 'd = ' + f(q.d2, 2) + ' m gives I = ' + f(I, 4) + ' kg m², against ' + f(ring, 4) + ' for the ring.' }; } },
+    { id: 'p5', group: 'Practical', kind: 'task', q: "In panel 3 the friction coefficient is 0.30. Choose the angle of the slope so that <b>only the solid sphere</b> rolls without slipping, while the ring, the hollow sphere and the solid cylinder all slip.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ th3: 20, mu3: 0.3, t3: 0.5 }); },
+      hint: "Each body needs μ ≥ tan θ × k² ÷ (1 + k²). The factors are ½ (ring), ⅖ (hollow sphere), ⅓ (cylinder) and 2/7 (sphere). Find the angles where each needs more than 0.30.",
+      check: function () { var q = RT.snap(); if (q.mu3 !== 0.3) return { ok: false, msg: 'Keep μ = 0.30.' }; var rolls = M.race.filter(function (k) { return k[2] !== null; }).map(function (k) { return M.raceA(k, q.th3, q.mu3).rolls; }); if (!rolls[3]) return { ok: false, msg: 'The sphere slips at ' + f(q.th3, 1) + '°; make the slope gentler.' }; if (rolls[0] || rolls[1] || rolls[2]) return { ok: false, msg: 'Some of the others still roll without slipping; make the slope steeper.' }; return { ok: true, msg: 'At ' + f(q.th3, 1) + '° only the solid sphere rolls cleanly: the limit for the sphere is ' + f(Math.atan(0.3 * 3.5) / RAD, 1) + '°.' }; } },
+    { id: 'p6', group: 'Practical', kind: 'task', q: "In panel 3 choose the angle and the friction coefficient so that the ring, the hollow sphere, the solid cylinder and the solid sphere all <b>finish together</b> (within 0.01 s), though the slope is not frictionless.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ th3: 20, mu3: 0.5, t3: 0.5 }); },
+      hint: "They tie only if every one of them slips, because then a = g (sin θ − μ cos θ) for all four. That needs μ below tan θ × 2/7, the smallest of the four limits.",
+      check: function () { var q = RT.snap(), ts = M.race.filter(function (k) { return k[2] !== null; }).map(function (k) { return Math.sqrt(2 * 3 / M.raceA(k, q.th3, q.mu3).a); }), sp = Math.max.apply(null, ts) - Math.min.apply(null, ts); if (!(q.th3 > 0) || q.mu3 < 0.02) return { ok: false, msg: 'Keep a real slope and a friction above zero.' }; if (sp > 0.01) return { ok: false, msg: 'The finishing times differ by ' + f(sp, 3) + ' s; lower μ or steepen the slope so that all four slip.' }; return { ok: true, msg: 'At ' + f(q.th3, 1) + '° with μ = ' + f(q.mu3, 2) + ' all four finish within ' + f(sp, 3) + ' s: they all slip, so the shape no longer matters.' }; } },
+    { id: 'p7', group: 'Practical', kind: 'task', q: "In panel 3 keep the slope at 25°. Choose μ so that the solid cylinder <b>just</b> rolls without slipping: it rolls, but μ is no more than 0.02 above the least value needed.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ th3: 25, mu3: 0.5, t3: 0.5 }); },
+      hint: "μ<sub>min</sub> = tan 25° × (½ ÷ 1.5) = 0.155.",
+      check: function () { var q = RT.snap(); if (q.th3 !== 25) return { ok: false, msg: 'Keep the slope at 25°.' }; var r = M.roll(0.5, q.th3, q.mu3); if (!r.rolls) return { ok: false, msg: 'The cylinder slips: it needs at least ' + f(r.need, 3) + '.' }; if (q.mu3 - r.need > 0.02) return { ok: false, msg: 'μ = ' + f(q.mu3, 2) + ' is more than 0.02 above the least value, ' + f(r.need, 3) + '.' }; return { ok: true, msg: 'μ = ' + f(q.mu3, 2) + ' against the minimum ' + f(r.need, 3) + '.' }; } },
+    { id: 'p8', group: 'Practical', kind: 'task', q: "In panel 4 keep the platform at 0.50 kg m² with two 1.5 kg masses starting at r₁ = 0.80 m. Choose the final distance r₂ so that the angular speed <b>doubles</b> (within 3 %).",
+      setupLabel: 'Set up the simulation', setup: function () { go({ Ip4: 0.5, m4: 1.5, r14: 0.8, r24: 0.2, w14: 2, p4: 0.5 }); },
+      hint: "I₁ = 2.42 kg m². ω doubles when I₂ = 1.21, so 2 m r₂² = 0.71.",
+      check: function () { var q = RT.snap(); if (q.Ip4 !== 0.5 || q.m4 !== 1.5 || q.r14 !== 0.8) return { ok: false, msg: 'Keep I = 0.50, the masses at 1.5 kg and r₁ = 0.80 m.' }; var a = M.am(q.Ip4, q.m4, q.r14, q.r24, q.w14, 1), r = a.w / q.w14; if (Math.abs(r - 2) > 0.06) return { ok: false, msg: 'ω₂ ÷ ω₁ = ' + f(r, 3) + '; it should be 2.00 (within 3 %).' }; return { ok: true, msg: 'r₂ = ' + f(q.r24, 2) + ' m gives ω₂ = ' + f(a.w, 2) + ' rad/s, a ratio of ' + f(r, 3) + '.' }; } },
+    { id: 'p9', group: 'Practical', kind: 'task', q: "In panel 4 let the masses move from r₁ = 1.0 m to r₂ = 0.10 m with the platform at 0.50 kg m². Choose the mass of each to make the final angular speed about <b>five times</b> the first (between 4.6 and 5.4).",
+      setupLabel: 'Set up the simulation', setup: function () { go({ Ip4: 0.5, m4: 1.5, r14: 1.0, r24: 0.1, w14: 2, p4: 0.5 }); },
+      hint: "(0.50 + 2 m) ÷ (0.50 + 0.02 m) = 5 gives m ≈ 1.05 kg.",
+      check: function () { var q = RT.snap(); if (q.Ip4 !== 0.5 || q.r14 !== 1 || q.r24 !== 0.1) return { ok: false, msg: 'Keep I = 0.50, r₁ = 1.0 m and r₂ = 0.10 m.' }; var a = M.am(q.Ip4, q.m4, q.r14, q.r24, q.w14, 1), r = a.w / q.w14; if (r < 4.6 || r > 5.4) return { ok: false, msg: 'ω₂ ÷ ω₁ = ' + f(r, 2) + '; it should be between 4.6 and 5.4.' }; return { ok: true, msg: 'm = ' + f(q.m4, 1) + ' kg gives ω₂ ÷ ω₁ = ' + f(r, 2) + '.' }; } },
+    { id: 'p10', group: 'Practical', kind: 'task', q: "In panel 5 use the solid disc pulley of mass 4.0 kg. Choose the hanging mass so that its acceleration is <b>g ÷ 2 = 4.9 m/s²</b> (between 4.7 and 5.1).",
+      setupLabel: 'Set up the simulation', setup: function () { go({ sh5: 'disc', Mp5: 4, R5: 0.2, m5: 1, t5: 0.5 }); },
+      hint: "a = m g ÷ (m + 2) = g ÷ 2 gives m = 2 kg: the hanging mass equals ½ M.",
+      check: function () { var q = RT.snap(); if (q.sh5 !== 'disc' || q.Mp5 !== 4) return { ok: false, msg: 'Keep the solid disc pulley of 4.0 kg.' }; var p = M.pul(q.sh5, q.Mp5, q.R5, q.m5); if (p.a < 4.7 || p.a > 5.1) return { ok: false, msg: 'a = ' + f(p.a, 3) + ' m/s²; it should be between 4.7 and 5.1.' }; return { ok: true, msg: 'm = ' + f(q.m5, 1) + ' kg gives a = ' + f(p.a, 3) + ' m/s².' }; } },
+    { id: 'p11', group: 'Practical', kind: 'task', q: "In panel 5 use the <b>ring</b> pulley of mass 4.0 kg. Choose the hanging mass so that the tension in the rope is about <b>20 N</b> (between 19 and 21).",
+      setupLabel: 'Set up the simulation', setup: function () { go({ sh5: 'ring', Mp5: 4, R5: 0.2, m5: 1, t5: 0.5 }); },
+      hint: "T = m g M ÷ (m + M) for the ring. Setting this to 20 N gives m ≈ 4.2 kg.",
+      check: function () { var q = RT.snap(); if (q.sh5 !== 'ring' || q.Mp5 !== 4) return { ok: false, msg: 'Keep the ring pulley of 4.0 kg.' }; var p = M.pul(q.sh5, q.Mp5, q.R5, q.m5); if (p.T < 19 || p.T > 21) return { ok: false, msg: 'T = ' + f(p.T, 2) + ' N; it should be between 19 and 21.' }; return { ok: true, msg: 'm = ' + f(q.m5, 1) + ' kg gives T = ' + f(p.T, 2) + ' N, just below m g = ' + f(q.m5 * G, 1) + ' N.' }; } },
+    { id: 'p12', group: 'Practical', kind: 'task', q: "In panel 5 keep the 1.0 kg hanging mass and a disc pulley. Choose the pulley’s mass so that the hanging mass falls <b>1.5 m in 1.0 s</b> (between 0.95 s and 1.05 s).",
+      setupLabel: 'Set up the simulation', setup: function () { go({ sh5: 'disc', Mp5: 2, R5: 0.2, m5: 1, t5: 0.5 }); },
+      hint: "1.5 m in 1.0 s needs a = 3.0 m/s², so 9.8 ÷ (1 + ½ M) = 3.0 and M ≈ 4.5 kg.",
+      check: function () { var q = RT.snap(); if (q.sh5 !== 'disc' || q.m5 !== 1) return { ok: false, msg: 'Keep the disc pulley and the 1.0 kg hanging mass.' }; var p = M.pul(q.sh5, q.Mp5, q.R5, q.m5), t = Math.sqrt(2 * 1.5 / p.a); if (t < 0.95 || t > 1.05) return { ok: false, msg: 'It falls 1.5 m in ' + f(t, 3) + ' s; it should be between 0.95 and 1.05 s.' }; return { ok: true, msg: 'M = ' + f(q.Mp5, 1) + ' kg: it falls 1.5 m in ' + f(t, 3) + ' s.' }; } },
+    { id: 'p13', group: 'Practical', kind: 'task', q: "In panel 6 keep the disc as it is (0.50 kg, R = 0.050 m, r = 0.10 m). Choose the spin rate so that one complete precession takes <b>2 s</b> (between 1.9 s and 2.1 s).",
+      setupLabel: 'Set up the simulation', setup: function () { go({ Mg6: 0.5, Rg6: 0.05, rg6: 0.1, ws6: 150, t6: 0 }); },
+      hint: "Ω = 2π ÷ 2 = 3.14 rad/s, so ω<sub>s</sub> = 2 g r ÷ (R² Ω) ≈ 250 rad/s.",
+      check: function () { var q = RT.snap(); if (q.Mg6 !== 0.5 || q.Rg6 !== 0.05 || q.rg6 !== 0.1) return { ok: false, msg: 'Keep M = 0.50 kg, R = 0.050 m and r = 0.10 m.' }; var g = M.gyro(q.Mg6, q.Rg6, q.rg6, q.ws6), T = TAU / g.Om; if (!(T >= 1.9 && T <= 2.1)) return { ok: false, msg: 'One precession takes ' + f(T, 3) + ' s; it should be 1.9 to 2.1 s.' }; return { ok: true, msg: 'ωs = ' + f(q.ws6, 0) + ' rad/s gives a period of ' + f(T, 3) + ' s.' }; } },
+    { id: 'p14', group: 'Practical', kind: 'task', q: "In panel 6 set the spin rate to 200 rad/s and keep R = 0.050 m. Choose the distance r from the pivot so that the precession rate is <b>3 rad/s</b> (between 2.7 and 3.3).",
+      setupLabel: 'Set up the simulation', setup: function () { go({ Mg6: 0.5, Rg6: 0.05, rg6: 0.2, ws6: 200, t6: 0 }); },
+      hint: "r = Ω R² ω<sub>s</sub> ÷ (2 g) = 3 × 0.0025 × 200 ÷ 19.6 ≈ 0.077 m.",
+      check: function () { var q = RT.snap(); if (q.ws6 !== 200 || q.Rg6 !== 0.05) return { ok: false, msg: 'Keep the spin rate 200 rad/s and R = 0.050 m.' }; var g = M.gyro(q.Mg6, q.Rg6, q.rg6, q.ws6); if (g.Om < 2.7 || g.Om > 3.3) return { ok: false, msg: 'Ω = ' + f(g.Om, 3) + ' rad/s; it should be between 2.7 and 3.3.' }; return { ok: true, msg: 'r = ' + f(q.rg6, 2) + ' m gives Ω = ' + f(g.Om, 3) + ' rad/s.' }; } },
+    { id: 'p15', group: 'Practical', kind: 'task', q: "In panel 6 (disc 0.50 kg, R = 0.050 m, r = 0.10 m) find the lowest spin rate for which the page stops warning that the simple formula is unreliable: the ratio ω<sub>s</sub> ÷ Ω should be between <b>10 and 11</b>.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ Mg6: 0.5, Rg6: 0.05, rg6: 0.1, ws6: 40, t6: 0 }); },
+      hint: "ω<sub>s</sub> ÷ Ω = ω<sub>s</sub>² R² ÷ (2 g r). Setting it to 10 gives ω<sub>s</sub> = 88.5 rad/s.",
+      check: function () { var q = RT.snap(); if (q.Mg6 !== 0.5 || q.Rg6 !== 0.05 || q.rg6 !== 0.1) return { ok: false, msg: 'Keep M = 0.50 kg, R = 0.050 m and r = 0.10 m.' }; var g = M.gyro(q.Mg6, q.Rg6, q.rg6, q.ws6); if (!(g.ratio >= 10 && g.ratio <= 11)) return { ok: false, msg: 'The ratio is ' + f(g.ratio, 2) + '; it should be between 10 and 11.' }; return { ok: true, msg: 'ωs = ' + f(q.ws6, 0) + ' rad/s gives a ratio of ' + f(g.ratio, 2) + ': the formula is just reliable.' }; } },
+    { id: 'p16', group: 'Practical', kind: 'task', q: "In panel 7 (ladder 15 kg, person 70 kg, 65°, μ = 0.40) put the person as high as the ladder allows: it must <b>stay up</b>, with the position within 0.05 of the highest safe one.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ m7: 15, M7: 70, th7: 65, mu7: 0.4, x7: 0.3 }); },
+      hint: "x<sub>max</sub> = (μ (m + M) tan θ − m ÷ 2) ÷ M = 0.934.",
+      check: function () { var q = RT.snap(); if (q.m7 !== 15 || q.M7 !== 70 || q.th7 !== 65 || q.mu7 !== 0.4) return { ok: false, msg: 'Keep 15 kg, 70 kg, 65° and μ = 0.40.' }; var l = M.lad(q.L7, q.m7, q.th7, q.mu7, q.M7, q.x7); if (!l.safe) return { ok: false, msg: 'The ladder slips: the highest safe position is ' + f(l.xmax, 3) + '.' }; if (l.xmax - q.x7 > 0.05) return { ok: false, msg: 'x = ' + f(q.x7, 2) + ' is more than 0.05 below the limit ' + f(l.xmax, 3) + '.' }; return { ok: true, msg: 'x = ' + f(q.x7, 2) + ' against the limit ' + f(l.xmax, 3) + '.' }; } },
+    { id: 'p17', group: 'Practical', kind: 'task', q: "In panel 7 put the person at the very top (x = 1.0, 70 kg, ladder 15 kg, μ = 0.40). Choose the smallest angle (to within 1°) at which the ladder stays up.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ m7: 15, M7: 70, th7: 50, mu7: 0.4, x7: 1 }); },
+      hint: "tan θ ≥ (m ÷ 2 + M) ÷ (μ (m + M)) = 77.5 ÷ 34 = 2.28, so θ ≥ 66.3°.",
+      check: function () { var q = RT.snap(); if (q.m7 !== 15 || q.M7 !== 70 || q.x7 !== 1 || q.mu7 !== 0.4) return { ok: false, msg: 'Keep 15 kg, 70 kg, x = 1.0 and μ = 0.40.' }; var l = M.lad(q.L7, q.m7, q.th7, q.mu7, q.M7, q.x7); if (!l.safe) return { ok: false, msg: 'The ladder slips at ' + f(q.th7, 1) + '°; the least safe angle is ' + f(l.thmin, 1) + '°.' }; if (q.th7 - l.thmin > 1) return { ok: false, msg: 'The ladder holds, but ' + f(q.th7, 1) + '° is more than 1° above the least safe angle ' + f(l.thmin, 1) + '°.' }; return { ok: true, msg: θtxt(q, l) }; } },
+    { id: 'p18', group: 'Practical', kind: 'task', q: "In panel 7 take the empty ladder (person 0 kg, 60° with the floor). Choose the smallest μ (to within 0.02) at which it stays up.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ m7: 15, M7: 0, th7: 60, mu7: 0.5, x7: 0.5 }); },
+      hint: "μ ≥ 1 ÷ (2 tan θ) = 1 ÷ (2 × 1.732) = 0.289.",
+      check: function () { var q = RT.snap(); if (q.M7 !== 0 || q.th7 !== 60) return { ok: false, msg: 'Keep the person at 0 kg and the angle at 60°.' }; var l = M.lad(q.L7, q.m7, q.th7, q.mu7, q.M7, q.x7), need = 1 / (2 * tan(60)); if (!l.safe) return { ok: false, msg: 'The ladder slips: it needs μ of at least ' + f(need, 3) + '.' }; if (q.mu7 - need > 0.02) return { ok: false, msg: 'μ = ' + f(q.mu7, 2) + ' is more than 0.02 above the least value ' + f(need, 3) + '.' }; return { ok: true, msg: 'μ = ' + f(q.mu7, 2) + ' against the least value ' + f(need, 3) + '; it does not depend on the ladder’s mass.' }; } }
+  ];
+  function θtxt(q, l) { return 'θ = ' + f(q.th7, 1) + '° against the least safe angle ' + f(l.thmin, 1) + '°.'; }
+  window.RTP = (window.RTP || []).concat(P);
+})();
+
+</script>
+<script>
+(function () {
+  'use strict';
+  var A = window.Atlas;
+  A.top('rot1', [['simulate', 'Simulate'], ['theory', 'Theory'], ['formulae', 'Formulae'], ['practice', 'Practice']]);
+  A.quiz(document.getElementById('quiz'), { module: 'rot1', problems: window.RTP });
+})();
+</script>
+</body></html>

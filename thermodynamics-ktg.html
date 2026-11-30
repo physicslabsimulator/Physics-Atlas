@@ -1,0 +1,1394 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Thermodynamics and KTG</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="atlas.css">
+<style>
+.top { margin: 22px 0 18px; }
+.kicker { margin: 0 0 4px; font: 600 12px/1.4 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--disc); }
+h1 { margin: 0; font-family: var(--font-display); font-stretch: 85%; font-weight: 700; font-size: clamp(30px, 4.6vw, 46px); line-height: 1.05; letter-spacing: -0.01em; text-wrap: balance; }
+.lede { margin: 8px 0 0; max-width: 66ch; color: var(--ink-2); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 980px) {
+  .layout { grid-template-columns: 330px minmax(0, 1fr); align-items: start; }
+  .controls { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto; }
+}
+.stack { display: grid; gap: 16px; min-width: 0; }
+.duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.duo > * { min-width: 0; }
+.field { display: grid; gap: 6px; margin-bottom: 18px; }
+.field > label, .field > .lab { font-weight: 500; font-size: 14px; }
+.field .seg { width: 100%; }
+.field .seg button { flex: 1 1 0; }
+.hint { font-size: 12.5px; color: var(--ink-2); margin: 0; }
+select { width: 100%; font: 500 14px/1.3 var(--font-body); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.vrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; }
+.num { display: inline-flex; align-items: baseline; gap: 6px; }
+.num input { width: 70px; text-align: right; font: 500 14px/1.2 var(--font-mono); padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.slider { -webkit-appearance: none; appearance: none; grid-column: 1 / -1; width: 100%; height: 26px; background: transparent; margin: 0; cursor: pointer; display: block; }
+.slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; border-radius: 4px; }
+.vpre { display: flex; flex-wrap: wrap; gap: 6px; }
+.pb { flex: 1 1 52px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 4px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px/1.2 var(--font-body); }
+.pb small { font: 500 11px var(--font-mono); color: var(--ink-2); }
+.pb[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pb:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.togs { display: flex; flex-wrap: wrap; gap: 6px; }
+.togs .btn { flex: 1 1 130px; }
+.playrow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; }
+
+.stage { background: radial-gradient(ellipse 70% 95% at 50% 42%, #1c2d38 0, #070C10 100%); border-radius: 10px; border: 1px solid #1c2a33; overflow: hidden; }
+.stage svg, .plot svg { display: block; }
+.stage text, .plot text { font-family: var(--font-mono); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0 0 10px; }
+.chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; font: 500 12.5px/1.6 var(--font-mono); background: var(--panel-2); white-space: nowrap; }
+.chip b { font-weight: 600; color: var(--disc); }
+.kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 0 24px; margin: 10px 0 0; }
+.kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.kv dt { color: var(--ink-2); }
+.kv dd { margin: 0; font: 500 14px var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.sub-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 10px; }
+.sub-tools .field { margin: 0; flex: 1 1 200px; }
+.sub-tools .field.sm { flex: 0 1 120px; }
+.exp { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.exp li { padding-top: 14px; border-top: 1px solid var(--line); }
+.exp li:first-child { padding-top: 0; border-top: 0; }
+.exp p { margin: 0 0 4px; }
+.tablewrap table { min-width: 520px; }
+.tablewrap table.fsheet { min-width: 0; }
+tr.pick td { cursor: default; }
+tr.hl td { background: var(--accent-soft); }
+.theory .eq { overflow-x: auto; }
+.theory h3 small { font: 400 13px var(--font-body); color: var(--ink-2); }
+.warn { color: var(--vr); }
+.trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; }
+.trio > * { min-width: 0; }
+.cv { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: pan-y; }
+.cvwrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.cvwrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; font-size: 13px; color: var(--ink-2); align-items: center; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.legend .wheel { width: 90px; height: 12px; border-radius: 6px; display: inline-block; vertical-align: -2px; margin: 0 6px; background: linear-gradient(90deg, hsl(0,80%,60%), hsl(60,80%,55%), hsl(120,70%,50%), hsl(180,75%,50%), hsl(240,80%,65%), hsl(300,75%,60%), hsl(360,80%,60%)); }
+.eqline { margin: 12px 0 0; padding: 10px 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; font: 500 14px/1.6 var(--font-mono); text-align: center; overflow-x: auto; }
+.eqline b { color: var(--disc); }
+.mini { font-size: 12.5px; color: var(--ink-2); margin: 6px 0 0; text-align: center; }
+.mseg { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; width: 100%; }
+.mseg button { flex: 1 1 34px; font: 500 12px/1.2 var(--font-body); padding: 8px 4px; min-height: 36px; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; margin: 0 -1px -1px 0; }
+.mseg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.mseg button:focus-visible { outline: 2px solid var(--disc); outline-offset: -2px; }
+.tabrow { margin-bottom: 12px; }
+.trans td, .trans th { white-space: nowrap; }
+@media (max-width: 640px) { .fsheet td:last-child { white-space: normal; overflow-wrap: anywhere; } .fsheet td:first-child { width: 38%; } }
+
+.scene { width: 100%; display: block; border-radius: 10px; touch-action: pan-y; cursor: grab; }
+.scenewrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.scenewrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.ebar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); margin: 10px 0 4px; font: 600 12px/26px var(--font-mono); color: #07121a; }
+.ebar > div { white-space: nowrap; overflow: hidden; text-align: center; transition: none; }
+.lisgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start; }
+.lisgrid > * { min-width: 0; }
+.pillrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.pillrow .btn { padding: 6px 10px; min-height: 34px; font-size: 12.5px; }
+.state { margin: 6px 0 0; padding: 6px 10px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--line); font-size: 13px; }
+.medgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.medgrid .pb { flex: none; min-height: 52px; }
+.medgrid .pb[disabled] { opacity: 0.4; cursor: not-allowed; }
+.seg button[disabled] { opacity: 0.4; cursor: not-allowed; }
+.explain { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid var(--disc); background: var(--panel-2); border-radius: 0 8px 8px 0; font-size: 14px; }
+.sptab tr.sel td { background: var(--accent-soft); font-weight: 600; }
+.sptab { min-width: 640px; }
+.sptab td, .sptab th { text-align: left; vertical-align: top; }
+.sptab td:nth-child(3) { font-family: var(--font-mono); white-space: nowrap; }
+.sptab td:nth-child(1) { white-space: nowrap; }
+.sptab td:nth-child(2), .sptab td:nth-child(4) { white-space: normal; }
+
+.chk { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); color: var(--ink); }
+.phbox { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; margin: 0 0 10px; font: 500 13px/1.3 var(--font-mono); }
+.phbox > div { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); }
+.phbox > span { align-self: center; color: var(--ink-2); font-weight: 600; }
+.phbox b { display: block; font-size: 15px; }
+.phbox small { display: block; font: 500 11px var(--font-body); color: var(--ink-2); }
+.pb1 { border-left: 4px solid #FFB347 !important; } .pb2 { border-left: 4px solid #4FD1E0 !important; } .pb3 { border-left: 4px solid #FF86B4 !important; } .pb4 { border-left: 4px solid var(--disc) !important; }
+.phgrid { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 700px) { .phgrid { grid-template-columns: minmax(0, 1fr); } }
+.d3 { touch-action: pan-y; cursor: grab; }
+.togs .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pre { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.pre .btn { padding: 5px 10px; min-height: 32px; font-size: 12.5px; }
+
+.wsel { display: flex; flex-wrap: wrap; gap: 6px; }
+.wsel button { flex: 1 1 60px; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px var(--font-body); }
+.wsel button i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.wsel button.off i { opacity: 0.25; }
+.wsel button.off { color: var(--ink-2); font-weight: 500; }
+.wsel button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.wsel button:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.swrow { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.swrow input { width: 18px; height: 18px; accent-color: var(--disc); }
+.wlist { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font: 500 13px/1.5 var(--font-mono); }
+.wlist li { display: flex; gap: 8px; align-items: baseline; }
+.wlist i { flex: none; width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.wlist li.off { opacity: 0.4; }
+.cohgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px 18px; margin: 12px 0 0; }
+.cohgrid .field { margin: 0; }
+.bar2 { display: grid; gap: 6px; margin: 12px 0 0; font: 500 12.5px var(--font-mono); }
+.bar2 > div { display: grid; grid-template-columns: 150px minmax(0, 1fr) 70px; gap: 8px; align-items: center; }
+.bar2 .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.bar2 .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.bar2 .tr u { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ink); }
+@media (max-width: 520px) { .bar2 > div { grid-template-columns: 110px minmax(0, 1fr) 56px; } }
+
+details.grp { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 10px; }
+details.grp > summary { cursor: pointer; font: 600 12px var(--font-display); font-stretch: 90%; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); list-style: none; display: flex; justify-content: space-between; padding: 4px 0 10px; }
+details.grp > summary::after { content: '+'; font-weight: 700; }
+details.grp[open] > summary::after { content: '−'; }
+details.grp > summary::-webkit-details-marker { display: none; }
+.swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1px solid #0003; }
+.vb { display: grid; gap: 8px; margin: 6px 0 0; font: 500 13px var(--font-mono); }
+.vb > div { display: grid; grid-template-columns: 190px minmax(0, 1fr) 62px; gap: 8px; align-items: center; }
+.vb .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.vb .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.vb > div.tot { padding-top: 8px; border-top: 1px solid var(--line); font-weight: 600; }
+@media (max-width: 560px) { .vb > div { grid-template-columns: 120px minmax(0, 1fr) 54px; font-size: 12px; } }
+.mdl { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 0 0 10px; }
+.mdl .field { margin: 0; flex: 1 1 220px; }
+.phgrid.pg2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 700px) { .phgrid.pg2 { grid-template-columns: minmax(0, 1fr); } }
+
+.stages { margin: 0 0 16px; }
+.dsteps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.dstep { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: start; }
+.dn { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--disc); color: #fff; font: 700 13px var(--font-body); margin-top: 2px; }
+.dstep p { margin: 0 0 4px; }
+.dstep .eqline { text-align: left; margin: 6px 0 0; font-size: 13.5px; }
+.live { color: var(--disc); font-weight: 600; }
+.ok { color: var(--ok); font-weight: 600; }
+.predict { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.predict input { width: 110px; font: 500 14px/1.2 var(--font-mono); padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.sgn { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 8px 0 0; font-size: 13px; color: var(--ink-2); }
+.sgn b { color: var(--ink); }
+
+.brow { display: grid; grid-template-columns: 22px 1fr; gap: 6px 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.brow:first-child { border-top: 0; }
+.dotb { width: 18px; height: 18px; border-radius: 50%; display: inline-block; box-shadow: 0 0 8px currentColor; }
+.brow .num { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.brow .num input[type=text] { width: 86px; }
+.brow .rm { margin-left: auto; min-width: 32px; padding: 2px 8px; }
+.brow .slider { grid-column: 1 / -1; }
+.cvwrap canvas { touch-action: none; cursor: grab; }
+table.mini { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.mini th, table.mini td { padding: 6px 8px; border-top: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.mini th:first-child, table.mini td:first-child { text-align: left; }
+table.mini th { font: 600 11.5px var(--font-body); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); border-top: 0; }
+table.mini.lc th { text-transform: none; letter-spacing: 0; font-size: 12px; }
+table.mini td.mono { font-family: var(--font-mono); }
+.tw { overflow-x: auto; }
+.subh { margin: 14px 0 6px; font: 600 12px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.subh:first-child { margin-top: 0; }
+.gtools { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 10px; }
+.gtools .mseg { width: auto; flex: 1 1 260px; }
+.gtools select { width: auto; min-width: 110px; }
+.tmrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin: 6px 0 0; font-size: 14px; }
+.tmrow input { width: 80px; font: 500 14px var(--font-mono); padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.pre { margin: 0 0 14px; }
+@media (max-width: 560px) { table.mini { font-size: 11.5px; } table.mini th, table.mini td { padding: 5px 4px; white-space: normal; } }
+
+.cs { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line); padding: 0; cursor: pointer; position: relative; box-shadow: inset 0 -4px 6px rgba(0,0,0,.28), inset 0 3px 4px rgba(255,255,255,.35); }
+.cs[aria-pressed="true"] { border-color: var(--ink); outline: 2px solid var(--disc); outline-offset: 1px; }
+.cs:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.cs.nonec { background: repeating-linear-gradient(45deg, transparent 0 4px, var(--line) 4px 5px); box-shadow: none; }
+.bandrow { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 6px 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.bandrow:first-child { border-top: 0; }
+.bandrow > b { font-size: 13px; font-weight: 600; }
+.bandrow > b small { display: block; font: 500 11.5px var(--font-mono); color: var(--ink-2); }
+.swlist { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 560px) { .bandrow { grid-template-columns: minmax(0, 1fr); } }
+.inrow { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; margin: 0 0 12px; }
+.inrow .field { margin: 0; flex: 1 1 150px; }
+.inrow input[type=text] { width: 100%; font: 500 15px/1.2 var(--font-mono); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.bigval { font: 700 clamp(26px, 5vw, 38px)/1.1 var(--font-display); font-stretch: 85%; letter-spacing: -0.01em; }
+.bigval small { font: 500 clamp(14px, 2.4vw, 18px) var(--font-mono); color: var(--ink-2); margin-left: 8px; }
+.resrow { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: baseline; margin: 12px 0 4px; }
+.good { color: var(--ok); font-weight: 600; } .bad { color: var(--vr); font-weight: 600; }
+.stage svg text { font-family: var(--font-mono); }
+.stage > svg { max-width: 900px; margin: 0 auto; }
+.stage .key { color: #c6d6dd; }
+.explain:empty { display: none; }
+.kv.txt { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+.kv.txt > div { flex-direction: column; align-items: flex-start; gap: 2px; }
+.kv.txt dd { text-align: left; font: 400 14px/1.4 var(--font-body); }
+#btab th:nth-child(2), #btab td:nth-child(2), #btab th:nth-child(3), #btab td:nth-child(3) { text-align: left; }
+.key { margin: 10px 14px 12px; padding-left: 22px; font-size: 13.5px; color: var(--ink-2); } .key li { margin: 2px 0; } .key li::marker { color: var(--disc); font-weight: 700; }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); }
+
+.ctls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 10px 22px; margin: 0 0 10px; }
+.three { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 10px; margin: 10px 0; }
+.three > div { padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }
+.three small { display: block; font: 600 11px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.three b { display: block; font: 600 17px var(--font-display); font-stretch: 90%; margin-top: 2px; }
+.three i { display: block; font-style: normal; font-size: 12.5px; color: var(--ink-2); margin-top: 2px; }
+.sky { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: manipulation; }
+.tgl { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.cvwrap.scrollx { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.stage + .stage { margin-top: 10px; }
+.scrollnote { display: none; margin: 6px 0 0; }
+.tw { overflow-x: auto; }
+@media (max-width: 760px) {
+  #cv1, #cv2, #cv3, #cv4, #cv5, #cv6, #cv7, #cv8 { width: 760px; max-width: none; }
+  .scrollnote { display: block; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="simulate" class="at-sec" style="margin-top:0">
+  <header class="top">
+    <p class="kicker">Classical Physics · Thermodynamics and KTG</p>
+    <h1>Thermodynamics and the kinetic theory of gases</h1>
+    <p class="lede">Heat is energy on the move, and a gas is a crowd of molecules whose motion is the temperature. Here you can compress and heat a gas and see Boyle’s, Charles’s and Gay-Lussac’s laws appear together, spread the molecules over their speeds with Maxwell’s curve, count the impacts that make the pressure, share the energy among the degrees of freedom, take a gas around the four basic processes, run Carnot and Otto engines and a refrigerator, send heat through two slabs in series, and see how a hot body glows. The boxes give the answers with their formulas, and the Theory section derives them.</p>
+  </header>
+
+  <div class="stack" style="margin-top:16px">
+
+    <section class="panel" aria-labelledby="h-1">
+      <div class="ph"><h2 id="h-1" class="eyebrow">1 · The gas laws</h2></div>
+      <div class="ctls" id="k1sl"></div>
+      <div class="three" id="k1big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv1" aria-label="A cylinder with a piston and a gas, with graphs of the pressure against the volume for three temperatures and of the volume against the temperature at constant pressure"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv1"></dl>
+      <p class="explain">The state of a gas is described by its pressure P, volume V, temperature T and amount n. For a dilute gas they are linked by the <b>ideal gas equation PV = nRT</b>, where R = 8.314 J/(mol K); with N molecules it reads <b>PV = N k T</b>, where k = R ÷ N_A = 1.381 × 10⁻²³ J/K is Boltzmann’s constant. Four older laws are special cases. <b>Boyle</b>: at constant n and T, PV is constant, so the graph of P against V is a hyperbola (an isotherm); a higher T gives a hyperbola farther from the axes. <b>Charles</b>: at constant n and P, V is proportional to T, and the straight line of the right-hand graph, extended backwards, reaches zero volume at −273.15 °C: this is the idea behind the <b>absolute zero</b> and the kelvin scale (a real gas turns to a liquid first, so the line is only extended in imagination). <b>Gay-Lussac</b>: at constant n and V, P is proportional to T. <b>Avogadro</b>: equal volumes of gases at the same P and T contain equal numbers of molecules, so 1 mol (6.022 × 10²³ molecules) takes up about 24.5 L at 25 °C and 101.3 kPa. The model fails when the gas is compressed so much, or cooled so near to liquefaction, that the sizes of the molecules and the forces between them matter. The dots in the cylinder are only a picture.</p>
+    </section>
+    <section class="panel" aria-labelledby="h-2">
+      <div class="ph"><h2 id="h-2" class="eyebrow">2 · The Maxwell distribution of molecular speeds</h2></div>
+      <div class="gtools"><div class="mseg" id="k2g" role="group" aria-label="Choose the gas" style="flex:1 1 420px"></div></div>
+      <div class="gtools"><div class="mseg" id="k2b" role="group" aria-label="Compare with a second gas" style="flex:1 1 420px"></div></div>
+      <div class="ctls" id="k2sl"></div>
+      <div class="three" id="k2big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv2" aria-label="Curves of the fraction of molecules at each speed for one or two gases, with the most probable, average and root-mean-square speeds marked"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv2"></dl>
+      <p class="explain">The molecules of a gas do not all move at the same speed: collisions keep sharing the energy among them. In 1860 Maxwell showed that, for a gas in equilibrium, the fraction of molecules with speeds between v and v + dv is <b>f(v) dv</b>, where <b>f(v) = 4π (m ÷ 2πkT)^(3/2) v² e^(−m v² ÷ 2kT)</b>. The curve rises as v² for small v (few molecules are nearly at rest), reaches a peak at the <b>most probable speed v_mp = √(2kT ÷ m)</b>, and falls off with a long tail. The mean of the speeds is <b>v_avg = √(8kT ÷ πm)</b> and the root of the mean of the squares is <b>v_rms = √(3kT ÷ m)</b>, so v_mp : v_avg : v_rms = 1 : 1.128 : 1.225. A higher temperature moves the peak to the right and flattens the curve (the area under it is always 1); a heavier molecule has a narrower curve at lower speeds, so hydrogen at the same T is about 3.7 times faster than nitrogen. The shaded <b>tail</b> shows how sensitive the fast molecules are to the temperature: it is the fast few that evaporate from a liquid, that cross an energy barrier in a chemical reaction, and that escape from the top of a planet’s atmosphere (which is why the Earth keeps its nitrogen but not its hydrogen or helium). The molar masses are values I give from memory.</p>
+    </section>
+    <section class="panel" aria-labelledby="h-3">
+      <div class="ph"><h2 id="h-3" class="eyebrow">3 · Molecules, pressure and temperature; the mean free path</h2></div>
+      <div class="gtools"><div class="mseg" id="k3g" role="group" aria-label="Choose the gas" style="flex:1 1 420px"></div></div>
+      <div class="ctls" id="k3sl"></div>
+      <div class="gtools"><button type="button" class="btn primary" id="k3play">Run</button></div>
+      <div class="three" id="k3big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv3" aria-label="A box of moving molecules with graphs of the root-mean-square speed of six gases against the temperature and of the average kinetic energy of a molecule against the temperature"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv3"></dl>
+      <p class="explain"><b>Pressure from impacts.</b> A molecule of mass m moving at v_x towards a wall rebounds with −v_x, so the wall gives it the momentum 2 m v_x and receives the same. It returns after a time 2L ÷ v_x, so it gives a force 2 m v_x ÷ (2L ÷ v_x) = m v_x² ÷ L. For N molecules in a box of volume V = L³, with v_x² on average ⅓ of v² (the motion has no preferred direction), <b>P = ⅓ (N ÷ V) m v_rms²</b> = ⅔ (N ÷ V) × (½ m v_rms²). Compare this with PV = NkT and the result is the central one of the kinetic theory: <b>½ m v_rms² = (3 ⁄ 2) k T</b>. The temperature is a measure of the <b>average translational kinetic energy</b> of a molecule, and that is the same for every gas at the same T (the lower graph is a single line); the lighter molecules get the same energy by moving faster (v_rms = √(3kT ÷ m), the upper graph). The <b>mean free path</b>, the average distance between collisions, is <b>λ = kT ÷ (√2 π d² P)</b>: with d the diameter of a molecule, the factor √2 is for the motion of the other molecules, and for nitrogen at 300 K and 101 kPa it comes out near 70 nm, about 200 diameters, with some 7 billion collisions per second. The diameters I use are values from memory and the model treats molecules as hard spheres. Run the animation to see the motion: only 40 molecules are drawn, and the speeds are in proportion but slowed down.</p>
+    </section>
+    <section class="panel" aria-labelledby="h-4">
+      <div class="ph"><h2 id="h-4" class="eyebrow">4 · Degrees of freedom and the specific heats of a gas</h2></div>
+      <div class="gtools"><div class="mseg" id="k4f" role="group" aria-label="Choose the kind of molecule (for the bars and the boxes)" style="flex:1 1 420px"></div></div>
+      <div class="gtools"><div class="mseg" id="k4m" role="group" aria-label="Choose the diatomic gas (for the curve)" style="flex:1 1 420px"></div></div>
+      <div class="ctls" id="k4sl"></div>
+      <div class="three" id="k4big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv4" aria-label="Bars of the molar heat capacities C_v, C_p and R for a gas of chosen degrees of freedom, and a graph of C_v against the temperature for a diatomic gas"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv4"></dl>
+      <p class="explain">A <b>degree of freedom</b>, here, is a way in which a molecule can hold energy as a square term: ½mv_x², ½I ω² or ½kx². The <b>law of equipartition of energy</b> says that in equilibrium each has the average energy <b>½ k T</b> per molecule (½ R T per mole). A monatomic molecule has 3 (translation, f = 3); a diatomic molecule adds 2 rotations about the two axes across the bond (f = 5; the rotation along the axis counts for almost nothing), and, when the temperature is high enough for the bond to vibrate, 2 more, the kinetic and the potential energy of the vibration (f = 7); a non-linear polyatomic molecule has 3 rotations (f = 6 before any vibration). So <b>U = (f ⁄ 2) n R T</b>, <b>C_v = (f ⁄ 2) R</b>, and since at constant pressure the gas must also do work, <b>C_p = C_v + R</b> (Mayer’s relation) and <b>γ = C_p ÷ C_v = 1 + 2 ÷ f</b>: 5/3 for monatomic and 7/5 for diatomic gases. The graph shows what the equipartition law alone cannot explain. At ordinary temperatures a diatomic gas has C_v = 5R ÷ 2, not 7R ÷ 2: the vibration is <b>frozen out</b>, as quantum mechanics requires, and it comes in only gradually, over a range of hundreds to thousands of kelvins. The curve is C_v ÷ R = 5 ÷ 2 + the Einstein function x² eˣ ÷ (eˣ − 1)², with x = θ ÷ T, for a harmonic oscillator of characteristic temperature θ. The values of θ for N₂, O₂ and H₂ are numbers I give from memory. The curve starts at 100 K; for H₂ the rotation itself freezes out below about that temperature, which the page does not show.</p>
+    </section>
+    <section class="panel" aria-labelledby="h-5">
+      <div class="ph"><h2 id="h-5" class="eyebrow">5 · The first law and four thermodynamic processes</h2></div>
+      <div class="gtools"><div class="mseg" id="k5p" role="group" aria-label="Choose the process" style="flex:1 1 420px"></div></div>
+      <div class="gtools"><div class="mseg" id="k5g" role="group" aria-label="Choose the gas" style="flex:1 1 420px"></div></div>
+      <div class="ctls" id="k5sl"></div>
+      <div class="gtools"><button type="button" class="btn primary" id="k5play">Run</button></div>
+      <div class="three" id="k5big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv5" aria-label="A pressure–volume diagram of the chosen process with the work shaded, a cylinder with a piston, and bars for the heat, the change of internal energy and the work"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv5"></dl>
+      <p class="explain">The <b>first law of thermodynamics</b> is the law of conservation of energy for a gas: the heat Q taken in goes partly into raising the internal energy and partly into the work W that the gas does on the surroundings, <b>Q = ΔU + W</b>. For an ideal gas U depends on T only, so <b>ΔU = n C_v ΔT</b> in every process. The work of a small expansion is P dV, so in a pressure–volume diagram the <b>work is the area under the path</b>, positive for an expansion and negative for a compression. In an <b>isothermal</b> process (T constant, the gas is in contact with a reservoir) PV is constant, ΔU = 0 and Q = W = nRT ln(V₂ ÷ V₁). In an <b>adiabatic</b> process (no heat flows) <b>PV^γ = constant</b> and <b>TV^(γ−1) = constant</b>; the work comes from the internal energy, W = −ΔU = n C_v (T₁ − T₂), so an expanding gas cools. The adiabat is steeper than the isotherm because the gas not only gets less dense but also colder. In an <b>isobaric</b> process W = PΔV and Q = n C_p ΔT. In an <b>isochoric</b> process W = 0 and Q = n C_v ΔT. The page assumes an ideal gas with the equipartition values C_v = 3R ⁄ 2 or 5R ⁄ 2 (no vibration), and every process slow enough to be reversible. Use the sliders to compress as well as expand.</p>
+    </section>
+    <section class="panel" aria-labelledby="h-6">
+      <div class="ph"><h2 id="h-6" class="eyebrow">6 · Heat engines, the Carnot cycle, the Otto cycle and the refrigerator</h2></div>
+      <div class="gtools"><div class="mseg" id="k6m" role="group" aria-label="Choose the cycle" style="flex:1 1 420px"></div></div>
+      <div class="gtools"><div class="mseg" id="k6g" role="group" aria-label="Choose the gas" style="flex:1 1 420px"></div></div>
+      <div class="ctls" id="k6sl"></div>
+      <div class="three" id="k6big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv6" aria-label="A pressure–volume diagram of a complete cycle, bars of the heat taken in, the work and the heat rejected, and a graph of the efficiency"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv6"></dl>
+      <p class="explain">A <b>heat engine</b> takes the heat Q_in from a hot body, turns some of it to work W and gives the rest, Q_out, to a cold body; its <b>efficiency</b> is η = W ÷ Q_in = 1 − Q_out ÷ Q_in. By the second law no cyclic engine can turn all the heat into work, so η is below 1. The <b>Carnot cycle</b> uses two isotherms and two adiabats, all reversible: the heat goes in on the hot isotherm and out on the cold one, Q = nRT ln(V₂ ÷ V₁) on each with the same volume ratio, so Q_in ÷ Q_out = T_h ÷ T_c and <b>η = 1 − T_c ÷ T_h</b>. <b>Carnot’s theorem</b>: no engine working between the same two temperatures can do better. The <b>Otto cycle</b> is the ideal model of a petrol engine: an adiabatic compression (1 → 2), a heating at constant volume (2 → 3, the burning of the fuel), an adiabatic expansion (3 → 4, the power stroke) and a cooling at constant volume (4 → 1, the exhaust). Its efficiency depends only on the <b>compression ratio r</b>: <b>η = 1 − r^(1−γ)</b>. A higher r gives a higher η, which is why high-compression engines save fuel (the limit is that the fuel would then ignite too early), and η is always below the Carnot value for the highest and lowest temperatures of the cycle. Run backwards, the Carnot cycle is a <b>refrigerator</b> (or heat pump): the work W takes Q_c from the cold side and gives Q_h = Q_c + W to the hot side, and the <b>coefficient of performance</b> is COP = Q_c ÷ W = T_c ÷ (T_h − T_c), which gets better as the two temperatures get closer. Real engines have friction, heat losses and a finite speed, and fall well below these limits. The page uses constant heat capacities (no vibration).</p>
+    </section>
+    <section class="panel" aria-labelledby="h-7">
+      <div class="ph"><h2 id="h-7" class="eyebrow">7 · Conduction of heat through two slabs in series</h2></div>
+      <div class="gtools"><div class="mseg" id="k7a" role="group" aria-label="Choose the material of slab 1 (hot side)" style="flex:1 1 420px"></div></div>
+      <div class="gtools"><div class="mseg" id="k7b" role="group" aria-label="Choose the material of slab 2 (cold side)" style="flex:1 1 420px"></div></div>
+      <div class="ctls" id="k7sl"></div>
+      <div class="three" id="k7big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv7" aria-label="Two slabs of different materials joined face to face, coloured by temperature, with a graph of temperature against distance and bars of thermal resistance"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv7"></dl>
+      <p class="explain">Heat flows through a solid, from hot to cold, by <b>conduction</b>: the molecules and electrons pass their energy on to their neighbours. For a slab of area A and thickness L with its faces at T_h and T_c, in the steady state, the rate of flow is <b>P = k A (T_h − T_c) ÷ L</b>, where k is the <b>thermal conductivity</b> of the material, in W/(m K): large for metals (copper about 400), small for glass, brick and wood, and very small for foam and for still air, which is why they insulate. Writing <b>R = L ÷ (k A)</b> for the thermal resistance, this is P = ΔT ÷ R, the same form as Ohm’s law with temperature difference for voltage and heat current for current. When two slabs are in <b>series</b> the same heat current passes through both and the resistances add, P = (T_h − T_c) ÷ (R₁ + R₂); the temperature drop across each slab is P R, so the slab with the larger resistance takes most of the drop, and the temperature at the joint is T_h − P R₁. A thin layer of still air between two panes (double glazing) or the pores of foam, with a k a hundred times lower than glass, has the resistance of a much thicker layer of glass. The thermal conductivities are values at about room temperature that I give from memory, and they vary with the sample. The page assumes a steady state, flow at right angles to the faces and perfect contact at the joint (no extra resistance), and it ignores convection and radiation.</p>
+    </section>
+    <section class="panel" aria-labelledby="h-8">
+      <div class="ph"><h2 id="h-8" class="eyebrow">8 · Thermal radiation: the Stefan–Boltzmann and Wien laws</h2></div>
+      <div class="ctls" id="k8sl"></div>
+      <div class="three" id="k8big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv8" aria-label="The Planck spectrum of a hot body on a logarithmic scale of wavelength with the visible band marked, and a graph of the power radiated per unit area against the temperature"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv8"></dl>
+      <p class="explain">Every body emits electromagnetic radiation, and the amount and colour depend on its temperature. A perfect radiator and absorber, a <b>black body</b>, emits the power per unit area <b>σ T⁴</b> (the <b>Stefan–Boltzmann law</b>), where σ = 5.670 × 10⁻⁸ W/(m² K⁴). A real surface emits e σ T⁴ and absorbs the fraction e of what falls on it, where e is its <b>emissivity</b> (between 0 and 1); a body at T in surroundings at T_s therefore loses the net power <b>e σ A (T⁴ − T_s⁴)</b>. Doubling the temperature raises the output sixteen-fold, which is why a glowing object cools so quickly. The spread of the radiation over the wavelengths is given by <b>Planck’s law</b>, B(λ) ∝ 1 ÷ (λ⁵ (e^(hc ÷ λkT) − 1)), the first formula in the history of quantum theory. Its peak moves with the temperature as <b>λ_max T = b</b> (<b>Wien’s displacement law</b>), with b = 2.898 × 10⁻³ m K: a body at room temperature radiates mostly in the infrared, near 10 µm; a metal at 1000 K is still mostly infrared, with only the red tail visible; the surface of the Sun, at about 5772 K (a value I give from memory) peaks near 500 nm in the middle of the visible band. The page takes e to be the same at all wavelengths and calculates the constant b, and the share of the power that is visible, from Planck’s formula with the exact SI values of h, c and k.</p>
+    </section>
+
+  </div>
+</section>
+
+
+<section id="theory" class="at-sec">
+  <div class="at-sec-h"><h2>Theory</h2><span>The gas laws; Maxwell’s distribution; the kinetic theory of pressure; equipartition; the first law; engines; conduction; radiation</span></div>
+  <div class="panel theory"><div class="col">
+    <div class="callout" style="margin-top:0"><b>How to read this section.</b> Section 1 sets out temperature and the model of an ideal gas. Sections 2 to 9 take the eight simulations in turn, with the derivations. <b>Sources.</b> The constants k, N_A, R, h, c and σ are exact SI values (σ is calculated from them). The <b>molar masses and the molecular diameters</b> of the six gases, the <b>characteristic vibration temperatures</b> of N₂, O₂ and H₂, the <b>thermal conductivities</b> of the seven materials, the temperature of the surface of the Sun (5772 K) and the limits of the visible band (380 to 750 nm) are values <b>I give from memory</b>; I did not look them up in this session, and the thermal conductivities in particular differ from sample to sample. The numerical answers to the practice problems were recomputed independently, by numerical integration and by stepping the equations in small steps.</div>
+
+    <h3>1. Temperature and the ideal gas</h3>
+    <p>Two bodies in contact exchange heat until they are at the same <b>temperature</b>; if A and B are each in equilibrium with C, then A and B are in equilibrium with each other (the zeroth law), and this is what makes a thermometer possible. The kelvin scale puts its zero at the lowest temperature that the gas laws point to, and T (in K) = t (in °C) + 273.15. An <b>ideal gas</b> is a model of a very dilute gas: the molecules are points (or small hard spheres) that exert forces only in the collisions with each other and with the walls, and the collisions are elastic. The amount of gas is measured in moles: one mole holds N_A = 6.022 × 10²³ molecules, and the mass of a mole in grams is the molar mass M (28.0 g for nitrogen). The gas constant R = 8.314 J/(mol K) is N_A multiplied by Boltzmann’s constant k = 1.381 × 10⁻²³ J/K.</p>
+
+    <h3>2. The gas laws (panel 1)</h3>
+    <p>Experiments on real gases at low density show that P V ÷ (n T) has the same value for all of them, R, so <b>P V = n R T = N k T</b>. The older laws follow when two of the quantities are held fixed. <b>Boyle’s law</b> (n, T constant): P V = constant, a hyperbola in the P–V graph, one for each T (an <b>isotherm</b>). <b>Charles’s law</b> (n, P constant): V ÷ T = nR ÷ P is constant, so V rises in proportion to T; the line cuts the V = 0 axis at T = 0, that is −273.15 °C. <b>Gay-Lussac’s law</b> (n, V constant): P ÷ T = nR ÷ V is constant. <b>Avogadro’s law</b>: for the same P and T, V is proportional to n, whatever the gas. The volume of one mole is RT ÷ P: 22.41 L at 0 °C and 101.325 kPa, and 24.47 L at 25 °C and the same pressure. <b>Limits.</b> The equation describes real gases well when they are far from condensing. At high pressures the volume of the molecules themselves is not negligible, and at low temperatures the attraction between them lowers the pressure; the van der Waals equation (P + a n² ÷ V²)(V − n b) = n R T includes both effects (it is not simulated here).</p>
+
+    <h3>3. The Maxwell distribution of speeds (panel 2)</h3>
+    <p>The molecules of a gas are always colliding and exchanging energy, so their speeds are spread. In equilibrium the chance of finding a molecule with a given velocity vector falls with its kinetic energy as the Boltzmann factor e^(−m v² ÷ 2kT). The number of velocity vectors with speeds between v and v + dv is proportional to the volume of a spherical shell, 4π v² dv, so <b>f(v) = 4π (m ÷ 2πkT)^(3/2) v² e^(−m v² ÷ 2kT)</b>, where the constant makes the total probability ∫ f dv equal to 1. Three speeds characterize it. Setting df ÷ dv = 0 gives the peak, the <b>most probable speed v_mp = √(2kT ÷ m)</b>. The integrals of v f and v² f give the <b>average speed v_avg = √(8kT ÷ πm)</b> and the <b>root-mean-square speed v_rms = √(3kT ÷ m)</b>, so v_mp : v_avg : v_rms = 1 : 2 ÷ √π : √(3 ÷ 2) = 1 : 1.128 : 1.225. For nitrogen at 300 K these are 422, 476 and 517 m/s. All three are proportional to √(T ÷ m): a gas four times hotter, or a molecule four times lighter, has speeds twice as great. The fraction of molecules faster than a speed v₀ is 1 − erf(x) + (2 ÷ √π) x e^(−x²), with x = v₀ ÷ v_mp; the tail falls off as e^(−x²) and is so sensitive to T that a small rise in temperature multiplies it many times (this controls the rate of evaporation and of chemical reactions, and the escape of light molecules from the top of an atmosphere).</p>
+
+    <h3>4. The pressure of a gas, kinetic energy and the mean free path (panel 3)</h3>
+    <p>Take N molecules in a cube of side L. A molecule with velocity component v_x towards a wall changes its momentum by 2 m v_x at each impact and returns after the time 2L ÷ v_x, so the average force it exerts is 2 m v_x ÷ (2L ÷ v_x) = m v_x² ÷ L. Summing over the molecules, F = N m ⟨v_x²⟩ ÷ L; there is no preferred direction, so ⟨v_x²⟩ = ⅓ ⟨v²⟩ = ⅓ v_rms², and with the area L²: <b>P = ⅓ (N ÷ V) m v_rms² = ⅔ (N ÷ V) ⟨½ m v²⟩</b>. Comparing with PV = NkT: <b>⟨½ m v²⟩ = 3kT ÷ 2</b>. The temperature is, in this model, a measure of the average translational kinetic energy of a molecule; it does not depend on what the gas is, nor on the pressure. The internal energy of a monatomic gas is therefore U = N × (3kT ÷ 2) = (3 ÷ 2) n R T. Other results: <b>Dalton’s law</b> (the pressure of a mixture is the sum of the pressures each gas would have alone, since the molecules act independently) and <b>Graham’s law</b> (the rate at which gases escape through a small hole is proportional to the average speed, so to 1 ÷ √M). <b>Mean free path.</b> Treat the molecules as spheres of diameter d. A molecule collides with any other whose centre comes within d of its path, so it sweeps out a cylinder of cross-section π d²; allowing for the motion of the others (which brings the factor √2, since the relative speed is √2 times the speed) the mean free path is <b>λ = 1 ÷ (√2 π d² N ÷ V) = kT ÷ (√2 π d² P)</b>. For nitrogen at 300 K and 101.3 kPa, with d = 3.64 × 10⁻¹⁰ m, λ = 69 nm and the collision frequency v_avg ÷ λ is about 7 × 10⁹ per second. At a pressure a million times lower, λ is about 7 cm.</p>
+
+    <h3>5. Degrees of freedom and the specific heats (panel 4)</h3>
+    <p>The <b>equipartition theorem</b> of classical statistical mechanics says that, in equilibrium at temperature T, each independent way in which a molecule can hold energy as a square term (½mv_x², ½Iω², ½kx², and so on) has the average energy ½ k T. A molecule with f such terms has the average energy f k T ÷ 2, so <b>U = (f ⁄ 2) n R T</b> for the gas. At constant volume the heat goes entirely into U, so <b>C_v = (f ⁄ 2) R</b>. At constant pressure, a rise of temperature ΔT also makes the gas do work P ΔV = n R ΔT, so C_p ΔT = C_v ΔT + R ΔT: <b>C_p = C_v + R</b> (Mayer’s relation), and <b>γ = C_p ÷ C_v = 1 + 2 ÷ f</b>. For a monatomic gas f = 3, C_v = 12.47 J/(mol K), γ = 5/3 = 1.667; for a diatomic gas with rotation f = 5, C_v = 20.79, γ = 7/5 = 1.400; with vibration, f = 7 and γ = 9/7 = 1.286; a non-linear polyatomic molecule with rotation has f = 6, C_v = 3R and γ = 4/3. Measured values for helium and argon, and for nitrogen and oxygen near room temperature, agree well with 3R ⁄ 2 and 5R ⁄ 2. Classical theory cannot say why the vibration of N₂ does not count at room temperature: energy comes in quanta, and a motion whose first energy step is much greater than kT cannot take part. For a harmonic oscillator of characteristic temperature θ = hν ÷ k, the contribution to C_v ÷ R is <b>x² eˣ ÷ (eˣ − 1)²</b>, with x = θ ÷ T; it is nearly 0 for T well below θ and rises to 1 for T well above it. The same argument freezes the rotation of H₂ below about 100 K, and makes the molar heat capacity of a solid fall below the Dulong–Petit value of 3R at low temperatures.</p>
+
+    <h3>6. The first law and the four processes (panel 5)</h3>
+    <p>The <b>first law</b>, for the heat Q taken in by the gas and the work W done by it, is <b>ΔU = Q − W</b>, or Q = ΔU + W. For a small expansion dV at pressure P the work is P dV, and for a finite one <b>W = ∫ P dV</b>, the area under the path in the P–V diagram. For an ideal gas U depends on T only (the molecules do not attract each other), so ΔU = n C_v ΔT in <i>every</i> process. <b>Isothermal</b>: T constant, ΔU = 0, P = nRT ÷ V, and W = ∫ nRT dV ÷ V = <b>nRT ln(V₂ ÷ V₁)</b> = Q. <b>Isobaric</b>: W = P (V₂ − V₁) = nR ΔT, Q = n C_p ΔT. <b>Isochoric</b>: W = 0, Q = ΔU = n C_v ΔT. <b>Adiabatic</b>: Q = 0, so n C_v dT = −P dV = −(nRT ÷ V) dV; dividing by nT C_v gives dT ÷ T = −(R ÷ C_v) dV ÷ V = −(γ − 1) dV ÷ V, which integrates to <b>T V^(γ−1) = constant</b>, and with P = nRT ÷ V, <b>P V^γ = constant</b>. The work is W = −ΔU = n C_v (T₁ − T₂) = <b>(P₁V₁ − P₂V₂) ÷ (γ − 1)</b>. Since γ > 1, the adiabat is steeper than the isotherm through the same point: on expanding, the gas loses the energy of the work from its own store and cools, so its pressure falls more steeply. In the free expansion of a gas into a vacuum, Q = 0 and W = 0, so ΔU = 0 and the temperature of an ideal gas does not change (this process is not reversible and has no path in the diagram). All the processes in the page are reversible (slow enough that the gas is always in equilibrium) and use C_v = 3R ⁄ 2 or 5R ⁄ 2.</p>
+
+    <h3>7. The second law, engines and refrigerators (panel 6)</h3>
+    <p>The first law allows a process in which heat is turned wholly into work; nature does not. The <b>second law</b> says, in the form of Kelvin and Planck, that no engine working in a cycle can take heat from one reservoir and turn all of it into work; in the form of Clausius, that heat does not flow by itself from a colder to a hotter body. A <b>heat engine</b> takes Q_in from the hot reservoir, gives Q_out to the cold one and does the work W = Q_in − Q_out (the internal energy is the same after a complete cycle), with <b>efficiency η = W ÷ Q_in = 1 − Q_out ÷ Q_in</b>. In the <b>Carnot cycle</b> the gas expands isothermally at T_h (1 → 2), then adiabatically to T_c (2 → 3), is compressed isothermally at T_c (3 → 4) and adiabatically back (4 → 1). Then Q_in = nRT_h ln(V₂ ÷ V₁) and Q_out = nRT_c ln(V₃ ÷ V₄). The adiabats give T_h V₂^(γ−1) = T_c V₃^(γ−1) and T_h V₁^(γ−1) = T_c V₄^(γ−1), so V₂ ÷ V₁ = V₃ ÷ V₄, the logarithms are equal, Q_in ÷ Q_out = T_h ÷ T_c and <b>η = 1 − T_c ÷ T_h</b>. <b>Carnot’s theorem</b>: no engine between the same two reservoirs can be more efficient, and all reversible ones have this η; it follows because a better engine, run with a Carnot refrigerator, would break the Clausius form of the second law. The <b>Otto cycle</b> has adiabats 1 → 2 (compression, V₁ to V₂ = V₁ ÷ r) and 3 → 4 (expansion), and isochores 2 → 3 (heating, Q_in = n C_v (T₃ − T₂)) and 4 → 1 (cooling, Q_out = n C_v (T₄ − T₁)). So η = 1 − (T₄ − T₁) ÷ (T₃ − T₂); the adiabats give T₂ = T₁ r^(γ−1) and T₃ = T₄ r^(γ−1), so the numerator and the denominator are in the ratio r^(1−γ), and <b>η = 1 − r^(1−γ)</b> = 1 − 1 ÷ r^(γ−1). For r = 8 and γ = 1.4 this is 56.5 %. Real petrol engines get 25 to 35 % (a figure I give from memory) since the air–fuel mixture is not an ideal gas, there is friction, and heat is lost to the walls. The <b>refrigerator</b> is a heat engine run backwards: the work W takes Q_c from the cold space and gives Q_h = Q_c + W to the hot one. Its <b>coefficient of performance</b> is COP = Q_c ÷ W, and for the Carnot refrigerator COP = Q_c ÷ (Q_h − Q_c) = <b>T_c ÷ (T_h − T_c)</b>. A heat pump, which is used for the heat Q_h given to the hot space, has COP_hp = Q_h ÷ W = T_h ÷ (T_h − T_c) = COP + 1. Finally, for a reversible cycle Q_h ÷ T_h = Q_c ÷ T_c, so the sum of Q ÷ T round the cycle is zero; this leads to the <b>entropy</b>, with dS = dQ_rev ÷ T, and the second law in the form that the entropy of an isolated system never decreases (the page does not simulate it).</p>
+
+    <h3>8. Conduction of heat (panel 7)</h3>
+    <p>In steady conduction through a slab of thickness L and area A, with the faces at T_h and T_c, the rate of flow of heat is <b>P = k A (T_h − T_c) ÷ L</b>, where k is the thermal conductivity (W/(m K)). The ratio P ÷ A is the heat flux, and the law in differential form is P ÷ A = −k dT ÷ dx (Fourier’s law). The thermal resistance <b>R_th = L ÷ (k A)</b> gives P = ΔT ÷ R_th, in analogy with I = V ÷ R. <b>In series</b> the heat current P is the same in every layer (nothing builds up in the steady state), the temperature drops add up, P R₁ + P R₂ = T_h − T_c, and so <b>P = (T_h − T_c) ÷ (R₁ + R₂)</b>; the equivalent conductivity of the pair is k = (L₁ + L₂) ÷ (A (R₁ + R₂)) = (L₁ + L₂) ÷ (L₁ ÷ k₁ + L₂ ÷ k₂). The temperature of the joint is T_h − P R₁; the profile in each layer is a straight line, steeper in the poorer conductor. <b>In parallel</b> (side by side, between the same faces) the heat currents add: P = ΔT (1 ÷ R₁ + 1 ÷ R₂), and the better conductor carries most (this case is not in the page). With a typical k of about 400 W/(m K) for copper, 1 for glass, 0.15 for wood, 0.033 for foam and 0.026 for still air (from memory), 1 cm of foam resists the flow of heat as much as about 120 m of copper. Insulation works by trapping air in small pockets so that it cannot circulate: a layer of moving air would also carry heat by <b>convection</b>, which the page does not include, nor the radiation between the faces.</p>
+
+    <h3>9. Thermal radiation (panel 8)</h3>
+    <p>A body at temperature T emits electromagnetic radiation. A <b>black body</b> (one that absorbs all that falls on it) emits the power per unit area <b>σ T⁴</b> (Stefan–Boltzmann law); the constant, σ = 2π⁵k⁴ ÷ (15 h³c²) = 5.670 × 10⁻⁸ W/(m² K⁴), follows from Planck’s law. A surface of <b>emissivity e</b> emits e σ T⁴ and absorbs the fraction e of the radiation that arrives (Kirchhoff: a good absorber is a good emitter at the same wavelength), so a body of area A at T in surroundings at T_s has a net loss <b>P = e σ A (T⁴ − T_s⁴)</b>. <b>Planck’s law</b> gives the power per unit area, wavelength and solid angle of a black body: B(λ) = (2hc² ÷ λ⁵) ÷ (e^(hc ÷ λkT) − 1), and the power per unit area in a band is π ∫ B dλ over the band; in the page the visible share is found by integrating this numerically over the band 380 to 750 nm (the limits are conventional and from memory). Setting dB ÷ dλ = 0, with x = hc ÷ (λkT), gives x = 5 (1 − e^(−x)), whose solution is x = 4.9651, so <b>λ_max T = hc ÷ (4.9651 k) = b = 2.898 × 10⁻³ m K</b> (Wien’s displacement law). A body at 300 K has its peak near 9.7 µm (the infrared that a thermal camera records), a lamp filament at 3000 K near 970 nm (mostly infrared, which is why filament lamps are inefficient), and the Sun, with a surface at about 5772 K (from memory), near 502 nm; for the Sun about 44 % of the black-body power falls in 380 to 750 nm. The real Sun is not exactly a black body, and e in the page is the same for all wavelengths.</p>
+  </div></div>
+</section>
+
+
+<section id="formulae" class="at-sec">
+  <div class="at-sec-h"><h2>Formulae</h2><span>Everything from the theory, ready for use</span></div>
+  <div class="panel"><div class="col">
+    <div class="tw">
+      <table class="fsheet">
+        <thead><tr><th>Quantity</th><th>Formula</th></tr></thead>
+        <tbody>
+          <tr class="grp"><td colspan="2">Gas laws</td></tr>
+          <tr><td>Ideal gas</td><td>P V = n R T = N k T; &nbsp; R = 8.314 J/(mol K); &nbsp; k = R ÷ N_A = 1.381 × 10⁻²³ J/K; &nbsp; N_A = 6.022 × 10²³ per mol</td></tr>
+          <tr><td>Special cases</td><td>Boyle: P V constant; &nbsp; Charles: V ÷ T constant; &nbsp; Gay-Lussac: P ÷ T constant; &nbsp; T (K) = t (°C) + 273.15</td></tr>
+          <tr><td>Volume of 1 mol</td><td>R T ÷ P: 22.41 L at 0 °C and 101.325 kPa</td></tr>
+          <tr class="grp"><td colspan="2">Kinetic theory</td></tr>
+          <tr><td>Pressure</td><td>P = ⅓ (N ÷ V) m v_rms² = ⅔ (N ÷ V) ⟨½ m v²⟩</td></tr>
+          <tr><td>Kinetic energy and temperature</td><td>⟨½ m v²⟩ = 3 k T ÷ 2; &nbsp; U (monatomic) = 3 n R T ÷ 2</td></tr>
+          <tr><td>Speeds</td><td>v_mp = √(2kT ÷ m); &nbsp; v_avg = √(8kT ÷ πm); &nbsp; v_rms = √(3kT ÷ m) = √(3RT ÷ M)</td></tr>
+          <tr><td>Maxwell distribution</td><td>f(v) = 4π (m ÷ 2πkT)^(3/2) v² e^(−m v² ÷ 2kT)</td></tr>
+          <tr><td>Fraction faster than v₀</td><td>1 − erf(x) + (2 ÷ √π) x e^(−x²), &nbsp; x = v₀ ÷ v_mp</td></tr>
+          <tr><td>Mean free path; collision rate</td><td>λ = k T ÷ (√2 π d² P); &nbsp; z = v_avg ÷ λ</td></tr>
+          <tr><td>Graham, Dalton</td><td>rate of effusion proportional to 1 ÷ √M; &nbsp; P = P₁ + P₂ + …</td></tr>
+          <tr class="grp"><td colspan="2">Specific heats</td></tr>
+          <tr><td>Equipartition</td><td>⟨E⟩ = f k T ÷ 2; &nbsp; U = f n R T ÷ 2; &nbsp; C_v = f R ÷ 2; &nbsp; C_p = C_v + R; &nbsp; γ = 1 + 2 ÷ f</td></tr>
+          <tr><td>Values of f</td><td>monatomic 3 (γ = 5/3); diatomic 5 (7/5); diatomic with vibration 7 (9/7); non-linear polyatomic 6 (4/3)</td></tr>
+          <tr><td>Vibration (Einstein)</td><td>ΔC_v ÷ R = x² eˣ ÷ (eˣ − 1)², &nbsp; x = θ ÷ T</td></tr>
+          <tr class="grp"><td colspan="2">The first law and the processes</td></tr>
+          <tr><td>First law; work</td><td>Q = ΔU + W; &nbsp; W = ∫ P dV; &nbsp; ΔU = n C_v ΔT</td></tr>
+          <tr><td>Isothermal</td><td>P V constant; &nbsp; ΔU = 0; &nbsp; W = Q = n R T ln(V₂ ÷ V₁)</td></tr>
+          <tr><td>Adiabatic</td><td>P V^γ = constant; &nbsp; T V^(γ−1) = constant; &nbsp; T₂ = T₁ (V₁ ÷ V₂)^(γ−1); &nbsp; Q = 0; &nbsp; W = n C_v (T₁ − T₂) = (P₁V₁ − P₂V₂) ÷ (γ − 1)</td></tr>
+          <tr><td>Isobaric</td><td>W = P (V₂ − V₁) = n R ΔT; &nbsp; Q = n C_p ΔT</td></tr>
+          <tr><td>Isochoric</td><td>W = 0; &nbsp; Q = ΔU = n C_v ΔT</td></tr>
+          <tr class="grp"><td colspan="2">Engines</td></tr>
+          <tr><td>Efficiency</td><td>η = W ÷ Q_in = 1 − Q_out ÷ Q_in</td></tr>
+          <tr><td>Carnot</td><td>Q_in ÷ Q_out = T_h ÷ T_c; &nbsp; η = 1 − T_c ÷ T_h; &nbsp; Q = n R T ln(V₂ ÷ V₁) on each isotherm</td></tr>
+          <tr><td>Otto</td><td>η = 1 − r^(1−γ), &nbsp; r = V₁ ÷ V₂; &nbsp; T₂ = T₁ r^(γ−1)</td></tr>
+          <tr><td>Refrigerator; heat pump</td><td>COP = Q_c ÷ W = T_c ÷ (T_h − T_c) (Carnot); &nbsp; COP_hp = T_h ÷ (T_h − T_c) = COP + 1</td></tr>
+          <tr class="grp"><td colspan="2">Conduction</td></tr>
+          <tr><td>One slab</td><td>P = k A ΔT ÷ L; &nbsp; R_th = L ÷ (k A); &nbsp; P = ΔT ÷ R_th</td></tr>
+          <tr><td>In series; in parallel</td><td>R = R₁ + R₂, &nbsp; P the same; &nbsp; 1 ÷ R = 1 ÷ R₁ + 1 ÷ R₂, &nbsp; ΔT the same</td></tr>
+          <tr><td>Joint of two slabs</td><td>T_joint = T_h − P R₁</td></tr>
+          <tr class="grp"><td colspan="2">Radiation</td></tr>
+          <tr><td>Stefan–Boltzmann</td><td>P = e σ A T⁴; &nbsp; net P = e σ A (T⁴ − T_s⁴); &nbsp; σ = 5.670 × 10⁻⁸ W/(m² K⁴)</td></tr>
+          <tr><td>Wien</td><td>λ_max T = b = 2.898 × 10⁻³ m K</td></tr>
+          <tr><td>Planck</td><td>B(λ) = (2hc² ÷ λ⁵) ÷ (e^(hc ÷ λkT) − 1)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div></div>
+</section>
+
+
+<section id="practice" class="at-sec">
+  <div class="at-sec-h"><h2>Practice</h2><span>Work them out, click the answer, or set the simulation above</span></div>
+  <div class="panel"><div id="quiz"></div></div>
+</section>
+
+<section id="credits" class="at-sec">
+  <div class="at-sec-h"><h2>Credits and sources</h2><span>What is used, where it comes from, and what is mine</span></div>
+  <div class="panel"><div class="col">
+    <ul>
+      <li><b>Constants.</b> k = 1.380649 × 10⁻²³ J/K, N_A = 6.02214076 × 10²³ per mole, h = 6.62607015 × 10⁻³⁴ J s and c = 299 792 458 m/s are exact in the SI. R = N_A k, σ = 2π⁵k⁴ ÷ (15h³c²) = 5.670374 × 10⁻⁸ W/(m² K⁴) and Wien’s constant b = hc ÷ (4.96511 k) are calculated from them in the page (the 4.96511 is found by the iteration x = 5(1 − e⁻ˣ)); one atmosphere is 101 325 Pa.</li>
+      <li><b>Properties of the gases.</b> The molar masses (H₂ 2.016, He 4.003, N₂ 28.01, O₂ 32.00, Ar 39.95, CO₂ 44.01 g/mol) and the molecular diameters used for the mean free path (H₂ 2.89, He 2.60, N₂ 3.64, O₂ 3.46, Ar 3.40, CO₂ 3.30, in 10⁻¹⁰ m, the “kinetic diameters” of the kind found in tables) are values that I give <b>from memory</b>. I did not look them up in this session. The different tables give different diameters, depending on how they are measured, and the mean free path is only as good as the diameter.</li>
+      <li><b>Vibration temperatures</b> (N₂ 3370 K, O₂ 2270 K, H₂ 6330 K) are rounded values that I give <b>from memory</b>; the Einstein function that uses them is the standard result for a harmonic oscillator. The rotation of H₂ freezes out below about 100 K (also from memory); the curve in panel 4 begins at 100 K for that reason.</li>
+      <li><b>Thermal conductivities</b> (copper 400, aluminium 237, glass 1.0, brick 0.7, wood 0.15, foam 0.033, still air 0.026 W/(m K)) are typical values near room temperature that I give <b>from memory</b>; the real ones differ with the alloy, the kind of wood or glass, the density of the foam and the temperature.</li>
+      <li><b>Other figures from memory.</b> The surface temperature of the Sun (5772 K), the limits of the visible band (380 and 750 nm), the efficiency of petrol engines (25 to 35 %), the Dulong–Petit value 3R for solids and the date of Maxwell’s paper (1860).</li>
+      <li><b>Example values.</b> The amounts of gas, volumes, temperatures, sizes of slabs and bodies on the sliders were chosen by me to give clear pictures; none of them is a measurement.</li>
+      <li><b>Models.</b> The gas is ideal throughout (no condensation, no van der Waals forces); heat capacities are the equipartition values (3R ⁄ 2 and 5R ⁄ 2, or the f of the buttons) except in the curve of panel 4; all processes and cycles are reversible; the heat engines have no friction or losses; conduction is steady, one-dimensional and with perfect contact; the radiating body has the same emissivity at all wavelengths. The molecules in the animation are only 40, move in two dimensions and are slowed down, with the speeds in proportion; they do not collide with each other.</li>
+      <li><b>Equations.</b> Everything here is standard thermal physics. The equations as coded and all the practice problems were written for this atlas, and the numerical answers were recomputed independently, by numerical integration (the work as an area, the Maxwell fractions, the Planck integrals) and by stepping the equations forward in small steps.</li>
+    </ul>
+  </div></div>
+</section>
+
+</div>
+<script src="atlas.js"></script>
+<script>
+
+</script>
+<script>
+/* ui0.js: helpers, constants and the shared models for the Thermodynamics and KTG page */
+(function () {
+  'use strict';
+  var MINUS = '−', PI = Math.PI, TAU = 2 * PI;
+  var $ = function (id) { return document.getElementById(id); };
+  var U = window.THU = { panels: [], $: $ };
+  var FONT = '"IBM Plex Mono", ui-monospace, monospace';
+  var GRID = 'rgba(160,190,205,0.16)', TXT = 'rgba(160,190,205,0.85)', BG = '#070C10';
+  U.GRID = GRID; U.TXT = TXT; U.BG = BG;
+  function f(x, d) { var v = Math.abs(x) < 5e-13 ? 0 : x; return v.toFixed(d).replace('-', MINUS); }
+  U.f = f;
+  /* a number with a power of ten, as text: 6.02 × 10²³ */
+  var SUP = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻' };
+  U.sci = function (x, d) { if (x === 0) return '0'; var e = Math.floor(Math.log10(Math.abs(x))), m = x / Math.pow(10, e); if (+m.toFixed(d) >= 10) { m /= 10; e += 1; } return f(m, d) + ' × 10' + String(e).split('').map(function (c) { return SUP[c]; }).join(''); };
+  U.cvs = function (id, w, h) {
+    var c = $(id), dpr = Math.min(2, window.devicePixelRatio || 1);
+    c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); c.style.aspectRatio = w + ' / ' + h; c.style.maxWidth = w + 'px';
+    var g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { c: c, g: g, w: w, h: h };
+  };
+  U.txt = function (g, t, x, y, size, col, al, w) { g.font = (w || 500) + ' ' + size + 'px ' + FONT; g.fillStyle = col; g.textAlign = al || 'left'; g.textBaseline = 'middle'; g.fillText(t, x, y); };
+  U.three = function (id, rows) { $(id).innerHTML = rows.map(function (r) { return '<div><small>' + r[0] + '</small><b>' + r[1] + '</b><i>' + r[2] + '</i></div>'; }).join(''); };
+  U.kv = function (id, rows) { $(id).innerHTML = rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join(''); };
+  U.seg = function (host, items, cur, on) {
+    host.innerHTML = '';
+    items.forEach(function (it) { var b = document.createElement('button'); b.type = 'button'; b.textContent = it[1]; b.setAttribute('aria-pressed', it[0] === cur ? 'true' : 'false'); b.addEventListener('click', function () { on(it[0]); }); host.appendChild(b); });
+  };
+  U.segSet = function (host, items, cur) { Array.prototype.forEach.call(host.children, function (c, k) { c.setAttribute('aria-pressed', items[k][0] === cur ? 'true' : 'false'); }); };
+  U.ticks = function (lo, hi, n) {
+    var span = hi - lo, raw = span / n, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p, st = (m < 1.5 ? 1 : m < 3 ? 2 : m < 7 ? 5 : 10) * p, out = [];
+    for (var v = Math.ceil(lo / st - 1e-9) * st; v <= hi + 1e-9; v += st) out.push(+v.toPrecision(12));
+    return out;
+  };
+  U.tk = function (v) { var a = Math.abs(v); if (a >= 1e5 || (a > 0 && a < 1e-2)) return U.sci(v, 0); return f(v, Math.abs(v % 1) > 1e-9 ? (a < 10 ? 1 : 0) : 0); };
+  U.frame = function (g, x0, y0, w, h, lo, hi, xlab, ylab, xlo, xhi, ytk, xtk, fy, fx) {
+    g.strokeStyle = GRID; g.lineWidth = 1; g.strokeRect(x0 + 0.5, y0 + 0.5, w, h);
+    U.ticks(lo, hi, ytk || 4).forEach(function (v) { var y = y0 + h - (v - lo) / (hi - lo) * h; g.beginPath(); g.moveTo(x0, y); g.lineTo(x0 + w, y); g.stroke(); U.txt(g, fy ? fy(v) : U.tk(v), x0 - 5, y, 10.5, TXT, 'right'); });
+    U.ticks(xlo, xhi, xtk || 5).forEach(function (t) { var x = x0 + (t - xlo) / (xhi - xlo) * w; g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y0 + h); g.stroke(); U.txt(g, fx ? fx(t) : U.tk(t), x, y0 + h + 12, 10.5, TXT, 'center'); });
+    if (lo < 0 && hi > 0) { var yz = y0 + h - (0 - lo) / (hi - lo) * h; g.strokeStyle = 'rgba(223,233,238,0.5)'; g.beginPath(); g.moveTo(x0, yz); g.lineTo(x0 + w, yz); g.stroke(); }
+    U.txt(g, ylab, x0, y0 - 9, 11.5, '#dfe9ee', 'left', 600); U.txt(g, xlab, x0 + w, y0 + h + 26, 10.5, TXT, 'right');
+  };
+  /* a mapping from data to pixels, and a polyline of a function */
+  U.map = function (x0, y0, w, h, xlo, xhi, ylo, yhi) { return { X: function (x) { return x0 + (x - xlo) / (xhi - xlo) * w; }, Y: function (y) { return y0 + h - (y - ylo) / (yhi - ylo) * h; } }; };
+  U.curve = function (g, m, fn, a, b, n, col, lw, clip) {
+    g.strokeStyle = col; g.lineWidth = lw || 2.4; g.beginPath(); var go = false, i;
+    for (i = 0; i <= n; i++) { var x = a + (b - a) * i / n, y = fn(x); if (!isFinite(y)) { go = false; continue; } var px = m.X(x), py = m.Y(y); if (go) g.lineTo(px, py); else { g.moveTo(px, py); go = true; } }
+    g.stroke();
+  };
+  U.dot = function (g, x, y, col, r) { g.fillStyle = col || '#ffd23f'; g.beginPath(); g.arc(x, y, r || 5.5, 0, TAU); g.fill(); };
+  U.arrow = function (g, x0, y0, x1, y1, col, wd) {
+    var dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy); if (L < 1.5) return; var ux = dx / L, uy = dy / L, hs = Math.min(9, L * 0.5);
+    g.strokeStyle = col; g.fillStyle = col; g.lineWidth = wd || 2.4; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1 - ux * hs * 0.6, y1 - uy * hs * 0.6); g.stroke();
+    g.beginPath(); g.moveTo(x1, y1); g.lineTo(x1 - ux * hs - uy * hs * 0.5, y1 - uy * hs + ux * hs * 0.5); g.lineTo(x1 - ux * hs + uy * hs * 0.5, y1 - uy * hs - ux * hs * 0.5); g.closePath(); g.fill();
+  };
+
+  /* ---------- constants (SI exact values) and special functions ---------- */
+  var K = U.K = { R: 8.314462618, kB: 1.380649e-23, NA: 6.02214076e23, atm: 101325, sigma: 5.670374419e-8, h: 6.62607015e-34, c: 299792458, eV: 1.602176634e-19 };
+  (function () { var x = 5; for (var i = 0; i < 100; i++) x = 5 * (1 - Math.exp(-x)); K.xw = x; K.bw = K.h * K.c / (K.xw * K.kB); })();   // Wien constant from x = 5 (1 - e^-x)
+  U.erf = function (x) { var a = Math.abs(x), r; if (a > 6) r = 1; else { var t = a, sum = a, n; for (n = 1; n < 200; n++) { t *= -a * a / n; var term = t / (2 * n + 1); sum += term; if (Math.abs(term) < 1e-17) break; } r = 2 / Math.sqrt(PI) * sum; } return x < 0 ? -r : r; };
+
+  /* the gases (molar masses in g/mol, molecular diameters in 1e-10 m): given from memory, see the credits */
+  U.gas = {
+    h2: { n: 'Hydrogen', sym: 'H₂', M: 2.016, d: 2.89 },
+    he: { n: 'Helium', sym: 'He', M: 4.003, d: 2.60 },
+    n2: { n: 'Nitrogen', sym: 'N₂', M: 28.01, d: 3.64 },
+    o2: { n: 'Oxygen', sym: 'O₂', M: 32.00, d: 3.46 },
+    ar: { n: 'Argon', sym: 'Ar', M: 39.95, d: 3.40 },
+    co2: { n: 'Carbon dioxide', sym: 'CO₂', M: 44.01, d: 3.30 }
+  };
+  U.gkeys = ['h2', 'he', 'n2', 'o2', 'ar', 'co2'];
+  U.gitems = function (keys) { return (keys || U.gkeys).map(function (k) { return [k, U.gas[k].sym]; }); };
+  /* materials for conduction: k in W/(m K), from memory */
+  U.mat = {
+    cu: { n: 'Copper', k: 400 }, al: { n: 'Aluminium', k: 237 }, gl: { n: 'Glass', k: 1.0 }, br: { n: 'Brick', k: 0.7 }, wd: { n: 'Wood', k: 0.15 }, fo: { n: 'Foam', k: 0.033 }, air: { n: 'Still air', k: 0.026 }
+  };
+  U.mkeys = ['cu', 'al', 'gl', 'br', 'wd', 'fo', 'air'];
+  /* characteristic vibration temperatures in K, from memory */
+  U.vib = { n2: 3370, o2: 2270, h2: 6330 };
+
+  var s = U.s = {
+    n1: 1, T1: 300, V1: 24.9,                                                       // panel 1: gas laws (V in litres)
+    g2: 'n2', g2b: 'h2', T2: 300, v02: 1000, cmp2: true,                             // panel 2: Maxwell distribution
+    g3: 'n2', T3: 300, n3: 0.5, V3: 20, play3: false, t3: 0,                         // panel 3: molecules, pressure, mean free path
+    f4: 5, mol4: 'n2', n4: 1, T4: 300, dT4: 50,                                      // panel 4: degrees of freedom and specific heats
+    pr5: 'isot', gs5: 'di', n5: 1, T5: 300, V5: 10, V5b: 20, T5b: 450, u5: 1, play5: false,   // panel 5: processes
+    md6: 'carnot', gs6: 'di', n6: 1, Th6: 600, Tc6: 300, rv6: 2, rc6: 8, Va6: 5,     // panel 6: engines
+    m17: 'cu', m27: 'gl', Th7: 100, Tc7: 20, A7: 1, L17: 10, L27: 10,                // panel 7: conduction (L in cm)
+    T8: 5772, e8: 1, A8: 1, Te8: 300                                                 // panel 8: radiation
+  };
+
+  /* ---------- the models ---------- */
+  var M = U.M = {};
+  var R = K.R;
+  M.gasP = function (n, T, Vl) { return n * R * T / (Vl / 1000); };                    // Pa; V in litres
+  M.maxw = function (m, T, v) { var a = m / (2 * K.kB * T); return 4 * PI * Math.pow(a / PI, 1.5) * v * v * Math.exp(-a * v * v); };
+  M.speeds = function (gk, T) { var m = U.gas[gk].M / 1000 / K.NA; return { m: m, vmp: Math.sqrt(2 * K.kB * T / m), vavg: Math.sqrt(8 * K.kB * T / (PI * m)), vrms: Math.sqrt(3 * K.kB * T / m) }; };
+  M.fracBelow = function (gk, T, v) { var q = M.speeds(gk, T), x = v / q.vmp; return U.erf(x) - 2 * x * Math.exp(-x * x) / Math.sqrt(PI); };
+  M.mol = function (gk, T, n, Vl) {
+    var q = M.speeds(gk, T), N = n * K.NA, V = Vl / 1000, nd = N / V, P = nd * K.kB * T, Pk = nd * q.m * q.vrms * q.vrms / 3, ke = 1.5 * K.kB * T, d = U.gas[gk].d * 1e-10, lam = K.kB * T / (Math.SQRT2 * PI * d * d * P);
+    return { m: q.m, vrms: q.vrms, vavg: q.vavg, N: N, nd: nd, P: P, Pk: Pk, ke: ke, lam: lam, z: q.vavg / lam, rho: nd * q.m, d: d };
+  };
+  M.cv = function (f) { return f / 2 * R; };
+  M.spec = function (f, n, dT) { var cv = f / 2 * R, cp = cv + R; return { cv: cv, cp: cp, gam: cp / cv, U: function (T) { return f / 2 * n * R * T; }, Qv: n * cv * dT, Qp: n * cp * dT, dU: n * cv * dT, Wp: n * R * dT }; };
+  /* heat capacity of a diatomic gas with rotation fully active and an Einstein vibration term: Cv/R */
+  M.cvT = function (T, th) { var x = th / T, e = Math.exp(x); return 2.5 + x * x * e / ((e - 1) * (e - 1)); };
+  var GAM = { mono: 5 / 3, di: 7 / 5 }, CVR = { mono: 1.5, di: 2.5 };
+  U.GAM = GAM; U.CVR = CVR;
+  M.proc = function (pr, gs, n, T1, V1, V2, T2) {
+    var g = GAM[gs], cv = CVR[gs] * R, cp = cv + R, P1 = n * R * T1 / (V1 / 1000), W, T2o, V2o, P2, Q, dU;
+    if (pr === 'isot') { V2o = V2; T2o = T1; P2 = P1 * V1 / V2; W = n * R * T1 * Math.log(V2 / V1); dU = 0; Q = W; }
+    else if (pr === 'adia') { V2o = V2; T2o = T1 * Math.pow(V1 / V2, g - 1); P2 = P1 * Math.pow(V1 / V2, g); dU = n * cv * (T2o - T1); W = -dU; Q = 0; }
+    else if (pr === 'isob') { V2o = V2; T2o = T1 * V2 / V1; P2 = P1; W = P1 * (V2 - V1) / 1000; dU = n * cv * (T2o - T1); Q = n * cp * (T2o - T1); }
+    else { V2o = V1; T2o = T2; P2 = P1 * T2 / T1; W = 0; dU = n * cv * (T2 - T1); Q = dU; }
+    return { P1: P1, P2: P2, V1: V1, V2: V2o, T1: T1, T2: T2o, W: W, dU: dU, Q: Q, gam: g, cv: cv, cp: cp };
+  };
+  /* (V, P) along a process, u from 0 to 1; V in litres, P in Pa */
+  M.pathPt = function (q, pr, u) {
+    var V, P;
+    if (pr === 'isot') { V = q.V1 + u * (q.V2 - q.V1); P = q.P1 * q.V1 / V; }
+    else if (pr === 'adia') { V = q.V1 + u * (q.V2 - q.V1); P = q.P1 * Math.pow(q.V1 / V, q.gam); }
+    else if (pr === 'isob') { V = q.V1 + u * (q.V2 - q.V1); P = q.P1; }
+    else { V = q.V1; P = q.P1 + u * (q.P2 - q.P1); }
+    return [V, P];
+  };
+  /* heat engines and the refrigerator: each returns the four corners and the energies */
+  M.eng = function (md, gs, n, Th, Tc, rv, rc, Va) {
+    var g = GAM[gs], cv = CVR[gs] * R, o = { md: md, g: g, cv: cv }, e = 1 / (g - 1);
+    if (md === 'carnot' || md === 'fridge') {
+      var Tlo = Math.min(Th, Tc), Thi = Math.max(Th, Tc), k = Math.pow(Thi / Tlo, e);
+      if (md === 'carnot') {
+        var a = [Va, Thi], b = [Va * rv, Thi], c = [Va * rv * k, Tlo], d = [Va * k, Tlo];
+        o.pts = [a, b, c, d]; o.Qin = n * R * Thi * Math.log(rv); o.Qout = n * R * Tlo * Math.log(rv); o.W = o.Qin - o.Qout; o.eta = o.W / o.Qin; o.etaC = 1 - Tlo / Thi; o.Thi = Thi; o.Tlo = Tlo;
+      } else {
+        var a2 = [Va, Tlo], b2 = [Va * rv, Tlo], c2 = [Va * rv / k, Thi], d2 = [Va / k, Thi];
+        o.pts = [a2, b2, c2, d2]; o.Qc = n * R * Tlo * Math.log(rv); o.Qh = n * R * Thi * Math.log(rv); o.W = o.Qh - o.Qc; o.cop = o.Qc / o.W; o.copC = Tlo / (Thi - Tlo); o.Thi = Thi; o.Tlo = Tlo;
+      }
+      o.pts = o.pts.map(function (p) { return [p[0], n * R * p[1] / (p[0] / 1000), p[1]]; });
+      o.valid = Thi > Tlo * 1.0001 && isFinite(o.W);
+    } else {
+      var V1 = Va * rc, V2 = Va, T1 = Tc, T2 = Tc * Math.pow(rc, g - 1), T3 = Th, T4 = Th * Math.pow(rc, 1 - g);
+      o.pts = [[V1, T1], [V2, T2], [V2, T3], [V1, T4]].map(function (p) { return [p[0], n * R * p[1] / (p[0] / 1000), p[1]]; });
+      o.Qin = n * cv * (T3 - T2); o.Qout = n * cv * (T4 - T1); o.W = o.Qin - o.Qout; o.eta = o.Qin > 0 ? o.W / o.Qin : NaN; o.etaO = 1 - Math.pow(rc, 1 - g); o.etaC = 1 - Tc / Th; o.T2 = T2; o.T4 = T4; o.Thi = Th; o.Tlo = Tc;
+      o.valid = T3 > T2 * 1.0001;
+    }
+    return o;
+  };
+  M.cond = function (k1, k2, L1cm, L2cm, A, Th, Tc) {
+    var L1 = L1cm / 100, L2 = L2cm / 100, R1 = L1 / (k1 * A), R2 = L2 / (k2 * A), Rt = R1 + R2, P = (Th - Tc) / Rt, Ti = Th - P * R1;
+    return { R1: R1, R2: R2, Rt: Rt, P: P, Ti: Ti, keq: (L1 + L2) / (Rt * A), q: P / A, L1: L1, L2: L2 };
+  };
+  M.planck = function (lam, T) { var x = K.h * K.c / (lam * K.kB * T); if (x > 700) return 0; return 2 * K.h * K.c * K.c / Math.pow(lam, 5) / (Math.exp(x) - 1); };
+  M.rad = function (T, e, A, Te) {
+    var Pe = e * K.sigma * A * Math.pow(T, 4), Pa = e * K.sigma * A * Math.pow(Te, 4), lam = K.bw / T, tot = K.sigma * Math.pow(T, 4);
+    /* fraction of the power between 380 nm and 750 nm, by Simpson's rule on lam*B_lam in ln(lam) */
+    var a = Math.log(380e-9), b = Math.log(750e-9), n = 400, h = (b - a) / n, sum = 0, i;
+    for (i = 0; i <= n; i++) { var L = Math.exp(a + i * h), y = M.planck(L, T) * L * PI; sum += y * (i === 0 || i === n ? 1 : i % 2 ? 4 : 2); }
+    return { Pe: Pe, Pa: Pa, Pnet: Pe - Pa, lam: lam, vis: sum * h / 3 / tot, flux: tot, nuPeak: K.c / lam };
+  };
+  U.sliders = [];
+  U.slider = function (host, spec) {
+    var id = 'sl_' + spec.id, wrap = document.createElement('div'); wrap.className = 'field'; wrap.style.margin = '0';
+    var lab = document.createElement('label'); lab.setAttribute('for', id); wrap.appendChild(lab);
+    var inp = document.createElement('input'); inp.type = 'range'; inp.className = 'slider'; inp.id = id; inp.style.gridColumn = 'auto';
+    var lg = !!spec.log; inp.min = lg ? Math.log10(spec.min) : spec.min; inp.max = lg ? Math.log10(spec.max) : spec.max; inp.step = lg ? 0.005 : spec.step; wrap.appendChild(inp);
+    inp.addEventListener('input', function () { var v = lg ? Math.pow(10, +inp.value) : +inp.value; if (spec.round) v = Math.round(v / spec.round) * spec.round; s[spec.k] = v; U.draw(); });
+    host.appendChild(wrap);
+    var rec = { spec: spec, wrap: wrap, sync: function () { if (spec.maxf) inp.max = lg ? Math.log10(spec.maxf()) : spec.maxf(); var v = s[spec.k]; inp.value = lg ? Math.log10(v) : v; lab.innerHTML = spec.lab + ': <b>' + spec.fmt(v) + '</b>'; } };
+    U.sliders.push(rec); return rec;
+  };
+})();
+
+/* ui1.js: panels 1 and 2 (the gas laws, the Maxwell speed distribution) */
+(function () {
+  'use strict';
+  var U = window.THU, s = U.s, $ = U.$, f = U.f, M = U.M, K = U.K, TAU = 2 * Math.PI, BG = U.BG, TXT = U.TXT, GAS = U.gas;
+  var fmtP = function (pa) { var a = Math.abs(pa); return a >= 1e6 ? f(pa / 1e6, 3) + ' MPa' : f(pa / 1e3, a >= 1e5 ? 1 : 2) + ' kPa'; };
+  U.fmtP = fmtP;
+  function rnd(seed) { var x = seed; return function () { x = (x * 16807) % 2147483647; return x / 2147483647; }; }
+
+  /* ---------- panel 1: the gas laws ---------- */
+  var cv1;
+  function draw1() {
+    var g = cv1.g, W = cv1.w, H = cv1.h, P = M.gasP(s.n1, s.T1, s.V1), i;
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    var cx0 = 40, cx1 = 230, yb = 380, ht = 300, hv = ht * s.V1 / 100, yp = yb - hv;
+    g.strokeStyle = '#9fb3bd'; g.lineWidth = 3; g.beginPath(); g.moveTo(cx0, 60); g.lineTo(cx0, yb); g.lineTo(cx1, yb); g.lineTo(cx1, 60); g.stroke();
+    g.fillStyle = 'rgba(95,176,255,0.10)'; g.fillRect(cx0 + 2, yp, cx1 - cx0 - 4, hv);
+    g.fillStyle = '#c8d6dd'; g.fillRect(cx0 + 1, yp - 12, cx1 - cx0 - 2, 12); g.fillStyle = '#9fb3bd'; g.fillRect(cx0 + 1, yp - 12, cx1 - cx0 - 2, 3);
+    g.strokeStyle = '#c8d6dd'; g.lineWidth = 4; g.beginPath(); g.moveTo((cx0 + cx1) / 2, yp - 12); g.lineTo((cx0 + cx1) / 2, 40); g.stroke();
+    var cnt = Math.min(70, Math.max(2, Math.round(s.n1 * 14))), r = rnd(7), sp = Math.sqrt(s.T1 / 300);
+    for (i = 0; i < cnt; i++) {
+      var x = cx0 + 10 + r() * (cx1 - cx0 - 20), y = yp + 8 + r() * Math.max(2, hv - 16), a = r() * TAU, L = 5 + 9 * sp;
+      g.fillStyle = '#5fd3a8'; g.beginPath(); g.arc(x, y, 3.2, 0, TAU); g.fill();
+      g.strokeStyle = 'rgba(95,211,168,0.55)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x, y); g.lineTo(x - Math.cos(a) * L, y - Math.sin(a) * L); g.stroke();
+    }
+    var al = 22 + 70 * Math.min(1, P / 400000); U.arrow(g, 135, yp - 16 - al, 135, yp - 16, '#ff7a7a', 3.4); U.txt(g, 'P', 150, yp - 16 - al / 2, 13, '#ff7a7a', 'left', 600);
+    U.arrow(g, cx1 + 14, yb, cx1 + 14, yp, '#ffd23f', 2); U.arrow(g, cx1 + 14, yp, cx1 + 14, yb, '#ffd23f', 2); U.txt(g, 'V = ' + f(s.V1, 1) + ' L', cx1 + 22, (yb + yp) / 2, 11.5, '#ffd23f', 'left', 600);
+    U.txt(g, 'a gas of ' + f(s.n1, 2) + ' mol at ' + f(s.T1, 0) + ' K', 12, 18, 12, '#ffd23f', 'left', 600);
+    U.txt(g, 'The dots are only a picture: their number and speed grow with n and T.', 12, 36, 10.5, TXT, 'left');
+    /* graph 1: P-V isotherms */
+    var gx = 350, gw = 240, gy = 70, gh = 270, pmax = Math.max(P * 1.7, 1000), m = U.map(gx, gy, gw, gh, 0, 100, 0, pmax / 1000);
+    U.frame(g, gx, gy, gw, gh, 0, pmax / 1000, 'volume V, L', 'pressure P, kPa', 0, 100, 4, 5);
+    g.save(); g.beginPath(); g.rect(gx, gy, gw, gh); g.clip();
+    [[0.5, 'rgba(95,176,255,0.9)'], [2, 'rgba(255,159,67,0.9)'], [1, '#5fd3a8']].forEach(function (c) { U.curve(g, m, function (V) { return M.gasP(s.n1, s.T1 * c[0], V) / 1000; }, 0.6, 100, 300, c[1], c[0] === 1 ? 2.8 : 1.6); });
+    g.restore();
+    U.txt(g, '2T', gx + gw - 6, gy + 14, 10.5, '#ff9f43', 'right', 600); U.txt(g, 'T', gx + gw - 6, gy + gh - 12 - 10, 10.5, '#5fd3a8', 'right', 600); U.txt(g, 'T ÷ 2', gx + gw - 6, gy + gh - 8, 10.5, '#5fb0ff', 'right', 600);
+    U.dot(g, m.X(s.V1), m.Y(P / 1000));
+    /* graph 2: V-T at constant P, with the extrapolation to absolute zero */
+    var hx = 650, hw = 240, vmax = Math.max(s.V1 * 2.2, 20), m2 = U.map(hx, gy, hw, gh, -300, 700, 0, vmax);
+    U.frame(g, hx, gy, hw, gh, 0, vmax, 'temperature, °C', 'volume V, L (at this P)', -300, 700, 4, 5);
+    g.save(); g.beginPath(); g.rect(hx, gy, hw, gh); g.clip(); U.curve(g, m2, function (t) { return s.V1 * (t + 273.15) / s.T1; }, -273.15, 700, 80, '#5fd3a8', 2.8); g.restore();
+    g.setLineDash([4, 4]); g.strokeStyle = 'rgba(255,122,122,0.9)'; g.lineWidth = 1.3; g.beginPath(); g.moveTo(m2.X(-273.15), gy); g.lineTo(m2.X(-273.15), gy + gh); g.stroke(); g.setLineDash([]);
+    U.txt(g, '−273.15 °C', m2.X(-273.15) + 5, gy + 12, 10.5, '#ff7a7a', 'left', 600);
+    U.dot(g, m2.X(s.T1 - 273.15), m2.Y(s.V1));
+  }
+  function info1() {
+    var P = M.gasP(s.n1, s.T1, s.V1), N = s.n1 * K.NA;
+    U.three('k1big', [
+      ['Pressure', fmtP(P), 'P = n R T ÷ V, with V = ' + f(s.V1, 1) + ' L = ' + f(s.V1 / 1000, 4) + ' m³'],
+      ['In atmospheres', f(P / K.atm, 3) + ' atm', '1 atm = 101 325 Pa; the pressure is ' + f(P / 1e5, 3) + ' bar'],
+      ['Number of molecules', U.sci(N, 3), 'N = n N_A, with N_A = 6.022 × 10²³ per mole']
+    ]);
+    U.kv('kv1', [['P V (Boyle: constant when n and T are)', f(P * s.V1 / 1000, 1) + ' J'], ['V ÷ T (Charles: constant when n and P are)', f(s.V1 / s.T1, 4) + ' L/K'], ['P ÷ T (Gay-Lussac: constant when n and V are)', f(P / s.T1, 1) + ' Pa/K'], ['Volume of 1 mol at this P and T', f(K.R * s.T1 / P * 1000, 2) + ' L'], ['Temperature in °C', f(s.T1 - 273.15, 2) + ' °C']]);
+  }
+  U.panels.push(function (light) {
+    if (!cv1) {
+      cv1 = U.cvs('cv1', 920, 410); var h = $('k1sl');
+      U.slider(h, { id: 'n1', k: 'n1', lab: 'Amount of gas n', min: 0.1, max: 5, step: 0.05, fmt: function (v) { return f(v, 2) + ' mol'; } });
+      U.slider(h, { id: 'T1', k: 'T1', lab: 'Temperature T', min: 100, max: 1000, step: 5, fmt: function (v) { return f(v, 0) + ' K'; } });
+      U.slider(h, { id: 'V1', k: 'V1', lab: 'Volume V', min: 5, max: 100, step: 0.5, fmt: function (v) { return f(v, 1) + ' L'; } });
+    }
+    draw1(); if (!light) info1();
+  });
+
+  /* ---------- panel 2: the Maxwell speed distribution ---------- */
+  var cv2;
+  var cmpItems = [['none', 'none']].concat(U.gitems());
+  function xmax2() { var a = M.speeds(s.g2, s.T2).vrms, b = s.g2b === 'none' ? 0 : M.speeds(s.g2b, s.T2).vrms; var m = Math.max(a, b) * 3.4, st = m > 5000 ? 1000 : m > 2000 ? 500 : 250; return Math.max(1000, Math.ceil(m / st) * st); }
+  function draw2() {
+    var g = cv2.g, W = cv2.w, H = cv2.h, q = M.speeds(s.g2, s.T2), xm = xmax2(), x0 = 62, y0 = 64, w = 830, h = 290, i;
+    var pk = M.maxw(q.m, s.T2, q.vmp), qb = s.g2b === 'none' ? null : M.speeds(s.g2b, s.T2); if (qb) pk = Math.max(pk, M.maxw(qb.m, s.T2, qb.vmp));
+    var ym = pk * 1.18 * 1000, m = U.map(x0, y0, w, h, 0, xm, 0, ym);
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    U.frame(g, x0, y0, w, h, 0, ym, 'speed v, m/s', 'f(v), in 10⁻³ per (m/s)', 0, xm, 4, 8, function (v) { return f(v, v < 1 ? 2 : v < 10 ? 1 : 0); });
+    var v0 = Math.min(s.v02, xm);
+    g.fillStyle = 'rgba(255,210,63,0.16)'; g.beginPath(); g.moveTo(m.X(v0), m.Y(0)); for (i = 0; i <= 120; i++) { var v = v0 + (xm - v0) * i / 120; g.lineTo(m.X(v), m.Y(M.maxw(q.m, s.T2, v) * 1000)); } g.lineTo(m.X(xm), m.Y(0)); g.closePath(); g.fill();
+    g.setLineDash([5, 4]); g.strokeStyle = '#ffd23f'; g.lineWidth = 1.3; g.beginPath(); g.moveTo(m.X(v0), y0); g.lineTo(m.X(v0), y0 + h); g.stroke(); g.setLineDash([]);
+    if (qb) U.curve(g, m, function (v) { return M.maxw(qb.m, s.T2, v) * 1000; }, 0, xm, 400, '#5fb0ff', 2.2);
+    U.curve(g, m, function (v) { return M.maxw(q.m, s.T2, v) * 1000; }, 0, xm, 400, '#5fd3a8', 3);
+    [[q.vmp, 'v_mp', '#ffd23f', 0], [q.vavg, 'v_avg', '#ff9f43', 1], [q.vrms, 'v_rms', '#ff7a7a', 2]].forEach(function (c) {
+      g.strokeStyle = c[2]; g.lineWidth = 1.4; g.beginPath(); g.moveTo(m.X(c[0]), m.Y(M.maxw(q.m, s.T2, c[0]) * 1000)); g.lineTo(m.X(c[0]), y0 + h); g.stroke();
+      U.txt(g, c[1] + ' = ' + f(c[0], 0) + ' m/s', m.X(q.vrms) + 70, y0 + 40 + c[3] * 18, 11.5, c[2], 'left', 600);
+    });
+    U.txt(g, GAS[s.g2].n + ' at ' + f(s.T2, 0) + ' K' + (qb ? ' (green), ' + GAS[s.g2b].n.toLowerCase() + ' (blue)' : ''), 12, 18, 12, '#5fd3a8', 'left', 600);
+    U.txt(g, 'the shaded area is the fraction of the molecules faster than ' + f(v0, 0) + ' m/s: ' + f(100 * (1 - M.fracBelow(s.g2, s.T2, s.v02)), 2) + ' %', 12, 38, 11, '#ffd23f', 'left');
+  }
+  function info2() {
+    var q = M.speeds(s.g2, s.T2), fr = 1 - M.fracBelow(s.g2, s.T2, s.v02), frac = f(100 * fr, fr < 1e-4 ? 6 : 3);
+    U.three('k2big', [
+      ['Most probable speed', f(q.vmp, 1) + ' m/s', 'v_mp = √(2 k T ÷ m): the peak of the curve'],
+      ['Average speed', f(q.vavg, 1) + ' m/s', 'v_avg = √(8 k T ÷ π m)'],
+      ['Root-mean-square speed', f(q.vrms, 1) + ' m/s', 'v_rms = √(3 k T ÷ m): the one in the pressure formula']
+    ]);
+    U.kv('kv2', [['Mass of one molecule', U.sci(q.m, 3) + ' kg (M = ' + GAS[s.g2].M + ' g/mol, from memory)'], ['Fraction faster than ' + f(s.v02, 0) + ' m/s', frac + ' %'], ['Ratios v_mp : v_avg : v_rms', '1 : ' + f(q.vavg / q.vmp, 4) + ' : ' + f(q.vrms / q.vmp, 4)], ['½ m v_rms² (average kinetic energy)', U.sci(0.5 * q.m * q.vrms * q.vrms, 3) + ' J = ' + f(1.5 * K.kB * s.T2 / K.eV, 4) + ' eV, the same for every gas']]);
+  }
+  U.panels.push(function (light) {
+    if (!cv2) {
+      cv2 = U.cvs('cv2', 920, 410); var h = $('k2sl');
+      U.seg($('k2g'), U.gitems(), s.g2, function (k) { s.g2 = k; U.draw(); });
+      U.seg($('k2b'), cmpItems, s.g2b, function (k) { s.g2b = k; U.draw(); });
+      U.slider(h, { id: 'T2', k: 'T2', lab: 'Temperature T', min: 50, max: 2500, step: 5, fmt: function (v) { return f(v, 0) + ' K'; } });
+      U.slider(h, { id: 'v02', k: 'v02', lab: 'Speed v₀ for the shaded tail', min: 100, max: 6000, step: 50, fmt: function (v) { return f(v, 0) + ' m/s'; } });
+    }
+    U.segSet($('k2g'), U.gitems(), s.g2); U.segSet($('k2b'), cmpItems, s.g2b); draw2(); if (!light) info2();
+  });
+})();
+
+/* ui2.js: panels 3 and 4 (molecules, pressure and mean free path; degrees of freedom and specific heats) */
+(function () {
+  'use strict';
+  var U = window.THU, s = U.s, $ = U.$, f = U.f, M = U.M, K = U.K, TAU = 2 * Math.PI, BG = U.BG, TXT = U.TXT, GAS = U.gas, R = K.R;
+  var fmtP = U.fmtP;
+  function rng(seed) { var x = seed; return function () { x = (x * 16807) % 2147483647; return x / 2147483647; }; }
+  function gauss(r) { var a = Math.max(1e-9, r()), b = r(); return Math.sqrt(-2 * Math.log(a)) * Math.cos(TAU * b); }
+  var fmtL = function (m) { var a = Math.abs(m); return a >= 1e-3 ? f(m * 1000, 2) + ' mm' : a >= 1e-6 ? f(m * 1e6, 2) + ' µm' : f(m * 1e9, 2) + ' nm'; };
+  U.fmtL = fmtL;
+
+  /* ---------- panel 3: molecules, pressure and mean free path ---------- */
+  var cv3, last3 = 0, run3 = false, parts = [];
+  (function () { var r = rng(11), i; for (i = 0; i < 40; i++) parts.push({ x: 8 + r() * 284, y: 8 + r() * 284, gx: gauss(r), gy: gauss(r) }); })();
+  function refl(x, L) { var m = ((x % (2 * L)) + 2 * L) % (2 * L); return m > L ? 2 * L - m : m; }
+  function draw3() {
+    var g = cv3.g, W = cv3.w, H = cv3.h, q = M.mol(s.g3, s.T3, s.n3, s.V3), bx = 36, by = 64, L = 300, i;
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    g.fillStyle = 'rgba(95,176,255,0.06)'; g.fillRect(bx, by, L, L); g.strokeStyle = '#9fb3bd'; g.lineWidth = 2.4; g.strokeRect(bx, by, L, L);
+    var sig = q.vrms / Math.sqrt(3), kpx = 0.11, cnt = parts.length;
+    for (i = 0; i < cnt; i++) {
+      var p = parts[i], x = refl(p.x + p.gx * sig * kpx * s.t3, L - 8), y = refl(p.y + p.gy * sig * kpx * s.t3, L - 8), vx = p.gx * sig, vy = p.gy * sig;
+      g.fillStyle = '#5fd3a8'; g.beginPath(); g.arc(bx + 4 + x, by + 4 + y, 4.2, 0, TAU); g.fill();
+      g.strokeStyle = 'rgba(255,210,63,0.5)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(bx + 4 + x, by + 4 + y); g.lineTo(bx + 4 + x + vx * kpx * 0.18, by + 4 + y + vy * kpx * 0.18); g.stroke();
+    }
+    U.txt(g, GAS[s.g3].n + ': ' + f(s.n3, 2) + ' mol in ' + f(s.V3, 1) + ' L at ' + f(s.T3, 0) + ' K', 12, 18, 12, '#5fd3a8', 'left', 600);
+    U.txt(g, 'Only 40 of the ' + U.sci(q.N, 2) + ' molecules are drawn; the speeds are in proportion, the picture is slowed down.', 12, 38, 10.5, TXT, 'left');
+    U.txt(g, 'average speed ' + f(q.vavg, 0) + ' m/s', bx + L / 2, by + L + 20, 11, TXT, 'center');
+    /* graphs */
+    var gx = 450, gw = 420, tmax = 2000, m = U.map(gx, 64, gw, 130, 0, tmax, 0, 5000);
+    U.frame(g, gx, 64, gw, 130, 0, 5000, 'temperature T, K', 'v_rms, m/s', 0, tmax, 4, 5);
+    var labs = [];
+    U.gkeys.forEach(function (k) { var on = k === s.g3; U.curve(g, m, function (T) { return M.speeds(k, T).vrms; }, 1, tmax, 100, on ? '#5fd3a8' : 'rgba(160,190,205,0.5)', on ? 3 : 1.3); labs.push({ k: k, y: m.Y(Math.min(5000, M.speeds(k, tmax).vrms)), on: on }); });
+    labs.sort(function (a, b) { return a.y - b.y; }); for (i = 1; i < labs.length; i++) if (labs[i].y - labs[i - 1].y < 11) labs[i].y = labs[i - 1].y + 11;
+    labs.forEach(function (l) { U.txt(g, GAS[l.k].sym, gx + gw + 4, l.y, 10, l.on ? '#5fd3a8' : TXT, 'left', l.on ? 700 : 500); });
+    U.dot(g, m.X(s.T3), m.Y(q.vrms));
+    var m2 = U.map(gx, 262, gw, 100, 0, tmax, 0, 1.5 * K.kB * tmax * 1e21);
+    U.frame(g, gx, 262, gw, 100, 0, 1.5 * K.kB * tmax * 1e21, 'temperature T, K', 'average kinetic energy ½ m v² of a molecule, 10⁻²¹ J', 0, tmax, 3, 5);
+    U.curve(g, m2, function (T) { return 1.5 * K.kB * T * 1e21; }, 0, tmax, 20, '#ffd23f', 3); U.dot(g, m2.X(s.T3), m2.Y(q.ke * 1e21));
+    U.txt(g, 'the same line for every gas: 3 k T ÷ 2', gx + 8, 262 + 12, 10.5, '#ffd23f', 'left', 600);
+  }
+  function info3() {
+    var q = M.mol(s.g3, s.T3, s.n3, s.V3);
+    U.three('k3big', [
+      ['Pressure from the molecules', fmtP(q.Pk), 'P = ⅓ (N ÷ V) m v_rms², from the impacts on the walls'],
+      ['Average kinetic energy', U.sci(q.ke, 3) + ' J', '3 k T ÷ 2 = ' + f(q.ke / K.eV, 4) + ' eV for any gas; it depends on T only'],
+      ['Root-mean-square speed', f(q.vrms, 1) + ' m/s', 'v_rms = √(3 k T ÷ m), with m = ' + U.sci(q.m, 3) + ' kg']
+    ]);
+    U.kv('kv3', [['P from n R T ÷ V, for a check', fmtP(M.gasP(s.n3, s.T3, s.V3)) + ' (equal to the line above)'], ['Number of molecules N', U.sci(q.N, 3)], ['Number density N ÷ V', U.sci(q.nd, 3) + ' per m³; density ' + f(q.rho, 4) + ' kg/m³'], ['Molecular diameter d (from memory)', f(q.d * 1e10, 2) + ' × 10⁻¹⁰ m'], ['Mean free path λ = k T ÷ (√2 π d² P)', fmtL(q.lam) + ' (' + f(q.lam / q.d, 0) + ' diameters)'], ['Collisions per molecule per second', U.sci(q.z, 3)]]);
+  }
+  function loop3(ts) { if (!s.play3) { run3 = false; return; } if (!last3) last3 = ts; var dt = Math.min(0.1, (ts - last3) / 1000); last3 = ts; s.t3 += dt; U.draw(true); if (s.play3) requestAnimationFrame(loop3); else run3 = false; }
+  U.panels.push(function (light) {
+    if (!cv3) {
+      cv3 = U.cvs('cv3', 920, 410); var h = $('k3sl');
+      U.seg($('k3g'), U.gitems(), s.g3, function (k) { s.g3 = k; U.draw(); });
+      U.slider(h, { id: 'T3', k: 'T3', lab: 'Temperature T', min: 50, max: 2000, step: 5, fmt: function (v) { return f(v, 0) + ' K'; } });
+      U.slider(h, { id: 'n3', k: 'n3', lab: 'Amount of gas n', min: 0.001, max: 5, step: 0.001, log: true, fmt: function (v) { return f(v, v < 0.1 ? 3 : 2) + ' mol'; } });
+      U.slider(h, { id: 'V3', k: 'V3', lab: 'Volume V', min: 1, max: 100, step: 0.5, fmt: function (v) { return f(v, 1) + ' L'; } });
+      $('k3play').addEventListener('click', function () { s.play3 = !s.play3; if (s.play3) { last3 = 0; if (!run3) { run3 = true; requestAnimationFrame(loop3); } } U.draw(); });
+    }
+    U.segSet($('k3g'), U.gitems(), s.g3); $('k3play').textContent = s.play3 ? 'Pause' : 'Run'; draw3(); if (!light) info3();
+  });
+
+  /* ---------- panel 4: degrees of freedom and specific heats ---------- */
+  var cv4;
+  var fItems = [[3, 'Monatomic, f = 3'], [5, 'Diatomic, rigid, f = 5'], [6, 'Non-linear polyatomic, f = 6'], [7, 'Diatomic with vibration, f = 7']];
+  var mItems = [['n2', 'N₂'], ['o2', 'O₂'], ['h2', 'H₂']];
+  function draw4() {
+    var g = cv4.g, W = cv4.w, H = cv4.h, sp = M.spec(s.f4, s.n4, s.dT4), i;
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    var bx = 50, by = 80, bh = 250, bw = 70, top = 4.2 * R;
+    U.txt(g, 'molar heat capacities, J/(mol K)', 12, 18, 12, '#ffd23f', 'left', 600);
+    [[sp.cv, 'C_v', '#5fb0ff'], [sp.cp, 'C_p', '#ff9f43'], [R, 'R', '#5fd3a8']].forEach(function (c, k) {
+      var x = bx + k * 120, hh = c[0] / top * bh; g.fillStyle = c[2]; g.globalAlpha = 0.85; g.fillRect(x, by + bh - hh, bw, hh); g.globalAlpha = 1;
+      U.txt(g, f(c[0], 2), x + bw / 2, by + bh - hh - 10, 12, c[2], 'center', 600); U.txt(g, c[1], x + bw / 2, by + bh + 16, 12, '#dfe9ee', 'center', 600);
+    });
+    g.strokeStyle = 'rgba(223,233,238,0.5)'; g.lineWidth = 1; g.beginPath(); g.moveTo(bx - 8, by + bh + 0.5); g.lineTo(bx + 340, by + bh + 0.5); g.stroke();
+    U.txt(g, 'C_p − C_v = R', bx + 120 + bw / 2, by + bh + 40, 11, TXT, 'center');
+    var tr = 3, ro = s.f4 === 3 ? 0 : s.f4 === 5 || s.f4 === 7 ? 2 : 3, vi = s.f4 === 7 ? 2 : 0;
+    U.txt(g, 'translation ' + tr + ' + rotation ' + ro + ' + vibration ' + vi + ' = ' + s.f4 + ' quadratic terms', 12, 38, 11, TXT, 'left');
+    /* the curve of Cv/R against T for the chosen diatomic molecule */
+    var gx = 470, gw = 420, gy = 64, gh = 280, th = U.vib[s.mol4], m = U.map(gx, gy, gw, gh, 0, 3000, 2, 4);
+    U.frame(g, gx, gy, gw, gh, 2, 4, 'temperature T, K', 'C_v ÷ R of a diatomic gas', 0, 3000, 4, 6, function (v) { return f(v, 1); });
+    [[2.5, '5 ÷ 2: rotation on'], [3.5, '7 ÷ 2: vibration on']].forEach(function (c) { g.setLineDash([4, 4]); g.strokeStyle = 'rgba(255,159,67,0.8)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(gx, m.Y(c[0])); g.lineTo(gx + gw, m.Y(c[0])); g.stroke(); g.setLineDash([]); U.txt(g, c[1], gx + gw - 4, m.Y(c[0]) - 8, 10.5, '#ff9f43', 'right', 600); });
+    U.curve(g, m, function (T) { return M.cvT(T, th); }, 100, 3000, 200, '#5fd3a8', 3);
+    var Tm = Math.min(3000, Math.max(100, s.T4)); U.dot(g, m.X(Tm), m.Y(M.cvT(Tm, th)));
+    U.txt(g, U.gas[s.mol4].sym + ': θ_vib = ' + f(th, 0) + ' K (from memory); the curve starts at 100 K', gx + 8, gy + 14, 10.5, '#5fd3a8', 'left', 600);
+  }
+  function info4() {
+    var sp = M.spec(s.f4, s.n4, s.dT4), th = U.vib[s.mol4], cvT = M.cvT(Math.max(100, s.T4), th) * R;
+    U.three('k4big', [
+      ['Molar heat capacity at constant volume', f(sp.cv, 3) + ' J/(mol K)', 'C_v = f R ÷ 2 = ' + f(s.f4 / 2, 1) + ' R'],
+      ['At constant pressure', f(sp.cp, 3) + ' J/(mol K)', 'C_p = C_v + R = ' + f(s.f4 / 2 + 1, 1) + ' R'],
+      ['Ratio of the heat capacities', f(sp.gam, 4), 'γ = C_p ÷ C_v = 1 + 2 ÷ f']
+    ]);
+    U.kv('kv4', [['Internal energy of ' + f(s.n4, 2) + ' mol at ' + f(s.T4, 0) + ' K', f(sp.U(s.T4) / 1000, 3) + ' kJ (U = f n R T ÷ 2)'], ['Heat to warm it by ' + f(s.dT4, 0) + ' K at constant volume', f(sp.Qv, 1) + ' J (all of it becomes internal energy)'], ['Heat to warm it by ' + f(s.dT4, 0) + ' K at constant pressure', f(sp.Qp, 1) + ' J, of which ' + f(sp.Wp, 1) + ' J is the work of expansion'], ['The curve at ' + f(Math.max(100, s.T4), 0) + ' K for ' + U.gas[s.mol4].sym, 'C_v = ' + f(cvT, 2) + ' J/(mol K), that is ' + f(cvT / R, 3) + ' R, an effective f = ' + f(2 * cvT / R, 2)]]);
+  }
+  U.panels.push(function (light) {
+    if (!cv4) {
+      cv4 = U.cvs('cv4', 920, 410); var h = $('k4sl');
+      U.seg($('k4f'), fItems, s.f4, function (k) { s.f4 = k; U.draw(); });
+      U.seg($('k4m'), mItems, s.mol4, function (k) { s.mol4 = k; U.draw(); });
+      U.slider(h, { id: 'n4', k: 'n4', lab: 'Amount of gas n', min: 0.1, max: 5, step: 0.05, fmt: function (v) { return f(v, 2) + ' mol'; } });
+      U.slider(h, { id: 'T4', k: 'T4', lab: 'Temperature T', min: 100, max: 3000, step: 10, fmt: function (v) { return f(v, 0) + ' K'; } });
+      U.slider(h, { id: 'dT4', k: 'dT4', lab: 'Rise of temperature ΔT', min: 1, max: 200, step: 1, fmt: function (v) { return f(v, 0) + ' K'; } });
+    }
+    U.segSet($('k4f'), fItems, s.f4); U.segSet($('k4m'), mItems, s.mol4); draw4(); if (!light) info4();
+  });
+})();
+
+/* ui3.js: panels 5 and 6 (thermodynamic processes, heat engines and the refrigerator) */
+(function () {
+  'use strict';
+  var U = window.THU, s = U.s, $ = U.$, f = U.f, M = U.M, K = U.K, TAU = 2 * Math.PI, BG = U.BG, TXT = U.TXT, R = K.R;
+  var prItems = [['isot', 'Isothermal'], ['adia', 'Adiabatic'], ['isob', 'Isobaric'], ['isoc', 'Isochoric']];
+  var gsItems = [['mono', 'Monatomic (γ = 5 ÷ 3)'], ['di', 'Diatomic (γ = 7 ÷ 5)']];
+  var fmtJ = function (j) { var a = Math.abs(j); return a >= 1e5 ? f(j / 1000, 1) + ' kJ' : a >= 1e3 ? f(j / 1000, 3) + ' kJ' : f(j, 1) + ' J'; };
+  U.fmtJ = fmtJ;
+
+  /* ---------- panel 5: the processes ---------- */
+  var cv5, last5 = 0, run5 = false;
+  function state5(q, u) { var p = M.pathPt(q, s.pr5, u), V = p[0], P = p[1]; return { V: V, P: P, T: P * V / 1000 / (s.n5 * R) }; }
+  function draw5() {
+    var g = cv5.g, W = cv5.w, H = cv5.h, q = M.proc(s.pr5, s.gs5, s.n5, s.T5, s.V5, s.V5b, s.T5b), i, N = 80;
+    var pts = [], vmax = Math.max(q.V1, q.V2), pmax = 0;
+    for (i = 0; i <= N; i++) { var p = M.pathPt(q, s.pr5, i / N); pts.push(p); pmax = Math.max(pmax, p[1]); }
+    var isoT = function (V) { return q.P1 * q.V1 / V; }, adi = function (V) { return q.P1 * Math.pow(q.V1 / V, q.gam); };
+    vmax = Math.ceil(vmax * 1.3 / 10) * 10; pmax = Math.max(pmax, q.P1) * 1.15 / 1000;
+    var x0 = 70, y0 = 62, w = 410, h = 288, m = U.map(x0, y0, w, h, 0, vmax, 0, pmax);
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    U.frame(g, x0, y0, w, h, 0, pmax, 'volume V, L', 'pressure P, kPa', 0, vmax, 4, 5);
+    g.save(); g.beginPath(); g.rect(x0, y0, w, h); g.clip();
+    g.setLineDash([5, 4]); U.curve(g, m, function (V) { return isoT(V) / 1000; }, 0.5, vmax, 200, 'rgba(95,176,255,0.55)', 1.3); U.curve(g, m, function (V) { return adi(V) / 1000; }, 0.5, vmax, 200, 'rgba(255,159,67,0.55)', 1.3); g.setLineDash([]);
+    g.fillStyle = 'rgba(255,210,63,0.20)'; g.beginPath(); g.moveTo(m.X(pts[0][0]), m.Y(0)); pts.forEach(function (p) { g.lineTo(m.X(p[0]), m.Y(p[1] / 1000)); }); g.lineTo(m.X(pts[N][0]), m.Y(0)); g.closePath(); g.fill();
+    g.strokeStyle = '#ffd23f'; g.lineWidth = 3.2; g.beginPath(); pts.forEach(function (p, k) { if (k === 0) g.moveTo(m.X(p[0]), m.Y(p[1] / 1000)); else g.lineTo(m.X(p[0]), m.Y(p[1] / 1000)); }); g.stroke();
+    g.restore();
+    var mid = pts[Math.round(N * 0.5)], mid2 = pts[Math.round(N * 0.5) + 2]; U.arrow(g, m.X(mid[0]), m.Y(mid[1] / 1000), m.X(mid2[0]) + (mid2[0] === mid[0] ? 0 : 0), m.Y(mid2[1] / 1000), '#ffd23f', 2.6);
+    U.dot(g, m.X(q.V1), m.Y(q.P1 / 1000), '#5fb0ff', 5); U.txt(g, '1', m.X(q.V1) + 9, m.Y(q.P1 / 1000) - 10, 12, '#5fb0ff', 'left', 700);
+    U.dot(g, m.X(q.V2), m.Y(q.P2 / 1000), '#ff9f43', 5); U.txt(g, '2', m.X(q.V2) + 9, m.Y(q.P2 / 1000) - 10, 12, '#ff9f43', 'left', 700);
+    var st = state5(q, s.u5); U.dot(g, m.X(st.V), m.Y(st.P / 1000));
+    U.txt(g, 'dashed: the isotherm (blue) and the adiabat (orange) through point 1', 12, 18, 11, TXT, 'left'); U.txt(g, 'shaded: the work done by the gas, the area under the path', 12, 36, 11, '#ffd23f', 'left');
+    /* the cylinder */
+    var cx0 = 530, cx1 = 610, yb = 340, ht = 250, hv = ht * st.V / vmax, yp = yb - hv;
+    g.strokeStyle = '#9fb3bd'; g.lineWidth = 3; g.beginPath(); g.moveTo(cx0, 80); g.lineTo(cx0, yb); g.lineTo(cx1, yb); g.lineTo(cx1, 80); g.stroke();
+    var hot = Math.min(1, Math.max(0, (st.T - 100) / 900)); g.fillStyle = 'rgba(' + Math.round(95 + 160 * hot) + ',' + Math.round(176 - 60 * hot) + ',' + Math.round(255 - 200 * hot) + ',0.3)'; g.fillRect(cx0 + 2, yp, cx1 - cx0 - 4, hv);
+    g.fillStyle = '#c8d6dd'; g.fillRect(cx0 + 1, yp - 10, cx1 - cx0 - 2, 10); g.strokeStyle = '#c8d6dd'; g.lineWidth = 4; g.beginPath(); g.moveTo((cx0 + cx1) / 2, yp - 10); g.lineTo((cx0 + cx1) / 2, 70); g.stroke();
+    U.txt(g, f(st.T, 0) + ' K', (cx0 + cx1) / 2, yb + 18, 11.5, '#ffd23f', 'center', 600); U.txt(g, f(st.V, 1) + ' L', (cx0 + cx1) / 2, yb + 34, 10.5, TXT, 'center');
+    /* energies */
+    var bx = 700, bw = 190, by0 = 110, mx = Math.max(Math.abs(q.W), Math.abs(q.dU), Math.abs(q.Q), 1e-9);
+    U.txt(g, 'energy, for the whole process', bx, 62, 11.5, '#dfe9ee', 'left', 600);
+    var cz = bx + bw / 2; g.strokeStyle = 'rgba(223,233,238,0.5)'; g.lineWidth = 1; g.beginPath(); g.moveTo(cz, by0 - 20); g.lineTo(cz, by0 + 170); g.stroke();
+    [['Q  heat in', q.Q, '#ff9f43'], ['ΔU  internal', q.dU, '#5fb0ff'], ['W  work by gas', q.W, '#5fd3a8']].forEach(function (c, k) {
+      var y = by0 + k * 58, L = c[1] / mx * (bw / 2 - 6); g.fillStyle = c[2]; g.globalAlpha = 0.85; g.fillRect(Math.min(cz, cz + L), y, Math.abs(L), 20); g.globalAlpha = 1;
+      U.txt(g, c[0] + ':  ' + fmtJ(c[1]), bx, y - 8, 10.5, c[2], 'left', 600);
+    });
+  }
+  function info5() {
+    var q = M.proc(s.pr5, s.gs5, s.n5, s.T5, s.V5, s.V5b, s.T5b), st = state5(q, s.u5);
+    U.three('k5big', [
+      ['Work done by the gas', fmtJ(q.W), s.pr5 === 'isot' ? 'W = n R T ln(V₂ ÷ V₁)' : s.pr5 === 'adia' ? 'W = n C_v (T₁ − T₂) = −ΔU' : s.pr5 === 'isob' ? 'W = P (V₂ − V₁)' : 'W = 0: the volume does not change'],
+      ['Change of internal energy', fmtJ(q.dU), 'ΔU = n C_v (T₂ − T₁); T₂ = ' + f(q.T2, 1) + ' K'],
+      ['Heat taken in', fmtJ(q.Q), 'Q = ΔU + W (the first law)' + (Math.abs(q.Q) < 1e-6 ? '; none, in an adiabatic process' : '')]
+    ]);
+    U.kv('kv5', [['Point 1', f(q.P1 / 1000, 2) + ' kPa, ' + f(q.V1, 1) + ' L, ' + f(q.T1, 1) + ' K'], ['Point 2', f(q.P2 / 1000, 2) + ' kPa, ' + f(q.V2, 1) + ' L, ' + f(q.T2, 1) + ' K'], ['The moving point', f(st.P / 1000, 2) + ' kPa, ' + f(st.V, 2) + ' L, ' + f(st.T, 1) + ' K'], ['C_v and C_p of this gas', f(q.cv, 2) + ' and ' + f(q.cp, 2) + ' J/(mol K); γ = ' + f(q.gam, 3)], ['Check: Q − ΔU − W', f(q.Q - q.dU - q.W, 6) + ' J']]);
+  }
+  function loop5(ts) { if (!s.play5) { run5 = false; return; } if (!last5) last5 = ts; var dt = Math.min(0.1, (ts - last5) / 1000); last5 = ts; s.u5 += dt / 4; if (s.u5 > 1) s.u5 = 0; U.draw(true); if (s.play5) requestAnimationFrame(loop5); else run5 = false; }
+  U.panels.push(function (light) {
+    if (!cv5) {
+      cv5 = U.cvs('cv5', 920, 410); var h = $('k5sl');
+      U.seg($('k5p'), prItems, s.pr5, function (k) { s.pr5 = k; U.draw(); });
+      U.seg($('k5g'), gsItems, s.gs5, function (k) { s.gs5 = k; U.draw(); });
+      U.slider(h, { id: 'n5', k: 'n5', lab: 'Amount of gas n', min: 0.1, max: 5, step: 0.05, fmt: function (v) { return f(v, 2) + ' mol'; } });
+      U.slider(h, { id: 'T5', k: 'T5', lab: 'Starting temperature T₁', min: 100, max: 1000, step: 5, fmt: function (v) { return f(v, 0) + ' K'; } });
+      U.slider(h, { id: 'V5', k: 'V5', lab: 'Starting volume V₁', min: 3, max: 50, step: 0.5, fmt: function (v) { return f(v, 1) + ' L'; } });
+      U.slider(h, { id: 'V5b', k: 'V5b', lab: 'Final volume V₂ (not used in the isochoric process)', min: 3, max: 60, step: 0.5, fmt: function (v) { return f(v, 1) + ' L'; } });
+      U.slider(h, { id: 'T5b', k: 'T5b', lab: 'Final temperature T₂ (used only in the isochoric process)', min: 50, max: 1500, step: 5, fmt: function (v) { return f(v, 0) + ' K'; } });
+      U.slider(h, { id: 'u5', k: 'u5', lab: 'How far along the path', min: 0, max: 1, step: 0.01, fmt: function (v) { return f(v * 100, 0) + ' %'; } });
+      $('k5play').addEventListener('click', function () { s.play5 = !s.play5; if (s.play5) { last5 = 0; if (!run5) { run5 = true; requestAnimationFrame(loop5); } } U.draw(); });
+    }
+    U.segSet($('k5p'), prItems, s.pr5); U.segSet($('k5g'), gsItems, s.gs5); $('k5play').textContent = s.play5 ? 'Pause' : 'Run'; draw5(); if (!light) info5();
+  });
+
+  /* ---------- panel 6: engines and the refrigerator ---------- */
+  var cv6;
+  var mdItems = [['carnot', 'Carnot engine'], ['otto', 'Otto engine (petrol)'], ['fridge', 'Carnot refrigerator']];
+  function legs(o) {
+    var out = [], types = o.md === 'otto' ? ['adia', 'isoc', 'adia', 'isoc'] : ['iso', 'adia', 'iso', 'adia'], n = 60, k, i;
+    for (k = 0; k < 4; k++) {
+      var A = o.pts[k], B = o.pts[(k + 1) % 4], t = types[k], arr = [];
+      for (i = 0; i <= n; i++) {
+        var u = i / n, V, P;
+        if (t === 'iso') { V = A[0] + u * (B[0] - A[0]); P = A[1] * A[0] / V; }
+        else if (t === 'adia') { V = A[0] + u * (B[0] - A[0]); P = A[1] * Math.pow(A[0] / V, o.g); }
+        else { V = A[0]; P = A[1] + u * (B[1] - A[1]); }
+        arr.push([V, P]);
+      }
+      out.push(arr);
+    }
+    return out;
+  }
+  U.legs = legs;
+  function draw6() {
+    var g = cv6.g, W = cv6.w, H = cv6.h, o = M.eng(s.md6, s.gs6, s.n6, s.Th6, s.Tc6, s.rv6, s.rc6, s.Va6), i, k;
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    var L = legs(o), vmax = 0, pmax = 0; L.forEach(function (a) { a.forEach(function (p) { vmax = Math.max(vmax, p[0]); pmax = Math.max(pmax, p[1]); }); });
+    vmax = vmax * 1.12; pmax = pmax * 1.12 / 1000;
+    var x0 = 70, y0 = 62, w = 400, h = 288, m = U.map(x0, y0, w, h, 0, vmax, 0, pmax);
+    U.frame(g, x0, y0, w, h, 0, pmax, 'volume V, L', 'pressure P, kPa', 0, vmax, 4, 5);
+    var fridge = o.md === 'fridge', col = fridge ? '#ff9f43' : '#5fd3a8';
+    g.fillStyle = fridge ? 'rgba(255,159,67,0.16)' : 'rgba(95,211,168,0.18)'; g.beginPath(); L.forEach(function (a) { a.forEach(function (p, j) { var X = m.X(p[0]), Y = m.Y(p[1] / 1000); if (j === 0 && a === L[0]) g.moveTo(X, Y); else g.lineTo(X, Y); }); }); g.closePath(); g.fill();
+    var cols = ['#ff7a7a', '#ffd23f', '#5fb0ff', '#ffd23f'];
+    L.forEach(function (a, j) { g.strokeStyle = (o.md === 'otto') ? (j === 1 ? '#ff7a7a' : j === 3 ? '#5fb0ff' : '#ffd23f') : (j === 0 ? (fridge ? '#5fb0ff' : '#ff7a7a') : j === 2 ? (fridge ? '#ff7a7a' : '#5fb0ff') : '#ffd23f'); g.lineWidth = 3; g.beginPath(); a.forEach(function (p, q) { if (q === 0) g.moveTo(m.X(p[0]), m.Y(p[1] / 1000)); else g.lineTo(m.X(p[0]), m.Y(p[1] / 1000)); }); g.stroke(); var p1 = a[28], p2 = a[32]; U.arrow(g, m.X(p1[0]), m.Y(p1[1] / 1000), m.X(p2[0]), m.Y(p2[1] / 1000), g.strokeStyle, 2.4); });
+    o.pts.forEach(function (p, j) { U.dot(g, m.X(p[0]), m.Y(p[1] / 1000), '#dfe9ee', 4.5); U.txt(g, String(j + 1), m.X(p[0]) + (j === 0 || j === 3 ? -12 : 12), m.Y(p[1] / 1000) + (j < 2 ? -9 : 9), 12, '#dfe9ee', 'center', 700); });
+    U.txt(g, 'one cycle: the shaded area is the net work' + (fridge ? ' put in' : ' done'), 12, 36, 11, col, 'left', 600);
+    if (!o.valid) { U.txt(g, o.md === 'otto' ? 'no heat is added: T₃ must be above T₂ = ' + f(o.T2, 0) + ' K' : 'the two temperatures must differ', 12, 18, 11.5, '#ff7a7a', 'left', 600); }
+    /* energy bars */
+    var bx = 540, bw = 350, bmax = fridge ? Math.max(o.Qh || 0, 1) : Math.max(o.Qin || 0, 1), rows = fridge ? [['Q_c  heat taken from the cold side', o.Qc, '#5fb0ff'], ['W  work put in', o.W, '#5fd3a8'], ['Q_h  heat given to the hot side', o.Qh, '#ff7a7a']] : [['Q_in  heat taken from the hot side', o.Qin, '#ff7a7a'], ['W  net work done', o.W, '#5fd3a8'], ['Q_out  heat given to the cold side', o.Qout, '#5fb0ff']];
+    U.txt(g, 'energy in one cycle', bx, 62, 11.5, '#dfe9ee', 'left', 600);
+    rows.forEach(function (r, j) { var y = 88 + j * 40, Lb = Math.max(0, r[1] / bmax * (bw - 90)); g.fillStyle = r[2]; g.globalAlpha = 0.85; g.fillRect(bx, y + 14, Lb, 14); g.globalAlpha = 1; U.txt(g, r[0], bx, y + 4, 10.5, r[2], 'left', 600); U.txt(g, fmtJ(r[1]), bx + Lb + 6, y + 21, 10.5, '#dfe9ee', 'left', 600); });
+    /* the efficiency graph */
+    var gx = 560, gw = 330, gy = 262, gh = 88, m2, xr;
+    if (o.md === 'otto') {
+      m2 = U.map(gx, gy, gw, gh, 2, 16, 0, 1); U.frame(g, gx, gy, gw, gh, 0, 1, 'compression ratio r', 'efficiency η', 2, 16, 2, 7, function (v) { return f(v, 1); });
+      U.curve(g, m2, function (r) { return 1 - Math.pow(r, 1 - o.g); }, 2, 16, 60, '#5fd3a8', 2.8); g.setLineDash([4, 4]); U.curve(g, m2, function () { return o.etaC; }, 2, 16, 2, '#ff9f43', 1.4); g.setLineDash([]);
+      U.txt(g, 'η = 1 − r^(1−γ)', gx + gw - 4, gy + gh - 12, 10.5, '#5fd3a8', 'right', 600); U.txt(g, 'Carnot limit for T_c and T_h', gx + 6, m2.Y(o.etaC) - 8, 10, '#ff9f43', 'left');
+      U.dot(g, m2.X(Math.min(16, Math.max(2, s.rc6))), m2.Y(o.etaO));
+    } else if (o.md === 'carnot') {
+      m2 = U.map(gx, gy, gw, gh, 0, 1, 0, 1); U.frame(g, gx, gy, gw, gh, 0, 1, 'T_c ÷ T_h', 'efficiency η', 0, 1, 2, 5, function (v) { return f(v, 1); });
+      U.curve(g, m2, function (x) { return 1 - x; }, 0, 1, 2, '#5fd3a8', 2.8); U.dot(g, m2.X(Math.min(1, o.Tlo / o.Thi)), m2.Y(o.etaC));
+      U.txt(g, 'η = 1 − T_c ÷ T_h, the greatest possible', gx + gw - 4, gy + 12, 10.5, '#5fd3a8', 'right', 600);
+    } else {
+      m2 = U.map(gx, gy, gw, gh, 0, 1, 0, 10); U.frame(g, gx, gy, gw, gh, 0, 10, 'T_c ÷ T_h', 'COP = Q_c ÷ W', 0, 1, 2, 5, function (v) { return f(v, 0); });
+      U.curve(g, m2, function (x) { return Math.min(10, x / (1 - x)); }, 0, 0.9, 120, '#ff9f43', 2.8); U.dot(g, m2.X(Math.min(0.99, o.Tlo / o.Thi)), m2.Y(Math.min(10, o.copC)));
+      U.txt(g, 'COP = T_c ÷ (T_h − T_c), the greatest possible', gx + 6, gy + 12, 10.5, '#ff9f43', 'left', 600);
+    }
+  }
+  function info6() {
+    var o = M.eng(s.md6, s.gs6, s.n6, s.Th6, s.Tc6, s.rv6, s.rc6, s.Va6);
+    if (o.md === 'fridge') {
+      U.three('k6big', [['Coefficient of performance', f(o.cop, 3), 'COP = Q_c ÷ W: heat taken from the cold side per unit of work'], ['Greatest possible COP', f(o.copC, 3), 'T_c ÷ (T_h − T_c) = ' + f(o.Tlo, 0) + ' ÷ ' + f(o.Thi - o.Tlo, 0)], ['Heat given to the hot side', fmtJ(o.Qh), 'Q_h = Q_c + W, so the room warms up']]);
+      U.kv('kv6', [['Q_c and Q_h', fmtJ(o.Qc) + ' and ' + fmtJ(o.Qh) + ' (ratio ' + f(o.Qh / o.Qc, 4) + ' = T_h ÷ T_c = ' + f(o.Thi / o.Tlo, 4) + ')'], ['Work put in per cycle', fmtJ(o.W)], ['Corners', o.pts.map(function (p, j) { return (j + 1) + ': ' + f(p[2], 0) + ' K'; }).join(', ')]]);
+    } else if (o.md === 'carnot') {
+      U.three('k6big', [['Efficiency', f(o.eta * 100, 2) + ' %', 'η = W ÷ Q_in, from the areas'], ['Carnot limit', f(o.etaC * 100, 2) + ' %', '1 − T_c ÷ T_h = 1 − ' + f(o.Tlo, 0) + ' ÷ ' + f(o.Thi, 0)], ['Net work per cycle', fmtJ(o.W), 'W = Q_in − Q_out']]);
+      U.kv('kv6', [['Q_in and Q_out', fmtJ(o.Qin) + ' and ' + fmtJ(o.Qout) + ' (ratio ' + f(o.Qin / o.Qout, 4) + ' = T_h ÷ T_c = ' + f(o.Thi / o.Tlo, 4) + ')'], ['Heat is exchanged only on the two isothermal steps', 'Q = n R T ln(V₂ ÷ V₁) on each'], ['Corners', o.pts.map(function (p, j) { return (j + 1) + ': ' + f(p[0], 1) + ' L, ' + f(p[2], 0) + ' K'; }).join('; ')]]);
+    } else {
+      U.three('k6big', [['Efficiency', o.valid ? f(o.eta * 100, 2) + ' %' : '—', 'η = W ÷ Q_in = 1 − r^(1−γ), with r = ' + f(s.rc6, 1) + ' and γ = ' + f(o.g, 3)], ['Carnot limit for the same extremes', f(o.etaC * 100, 2) + ' %', '1 − T_c ÷ T_h = 1 − ' + f(s.Tc6, 0) + ' ÷ ' + f(s.Th6, 0) + ': the Otto cycle always falls short'], ['Net work per cycle', o.valid ? fmtJ(o.W) : '—', 'W = Q_in − Q_out']]);
+      U.kv('kv6', [['Heat in (step 2 → 3) and out (step 4 → 1)', o.valid ? fmtJ(o.Qin) + ' and ' + fmtJ(o.Qout) : '—'], ['Temperature after the compression, T₂', f(o.T2, 1) + ' K; after the expansion, T₄ = ' + f(o.T4, 1) + ' K'], ['Check: W ÷ Q_in and 1 − r^(1−γ)', o.valid ? f(o.eta, 5) + ' and ' + f(o.etaO, 5) : '—'], ['Volumes', 'V₁ = ' + f(s.Va6 * s.rc6, 1) + ' L before the compression, V₂ = ' + f(s.Va6, 1) + ' L after it']]);
+    }
+  }
+  U.panels.push(function (light) {
+    if (!cv6) {
+      cv6 = U.cvs('cv6', 920, 410); var h = $('k6sl');
+      U.seg($('k6m'), mdItems, s.md6, function (k) { s.md6 = k; if (k === 'otto' && s.Th6 < 1500) s.Th6 = 1800; if (k !== 'otto' && s.Th6 > 1000) s.Th6 = 600; U.draw(); });
+      U.seg($('k6g'), gsItems, s.gs6, function (k) { s.gs6 = k; U.draw(); });
+      U.slider(h, { id: 'n6', k: 'n6', lab: 'Amount of gas n', min: 0.1, max: 5, step: 0.05, fmt: function (v) { return f(v, 2) + ' mol'; } });
+      U.slider(h, { id: 'Th6', k: 'Th6', lab: 'Higher temperature T_h (the peak of the Otto cycle)', min: 350, max: 2500, step: 10, fmt: function (v) { return f(v, 0) + ' K'; } });
+      U.slider(h, { id: 'Tc6', k: 'Tc6', lab: 'Lower temperature T_c (the intake of the Otto cycle)', min: 100, max: 340, step: 5, fmt: function (v) { return f(v, 0) + ' K'; } });
+      U.slider(h, { id: 'rv6', k: 'rv6', lab: 'Volume ratio of the isothermal step (Carnot and refrigerator)', min: 1.2, max: 6, step: 0.05, fmt: function (v) { return f(v, 2); } });
+      U.slider(h, { id: 'rc6', k: 'rc6', lab: 'Compression ratio r (Otto)', min: 3, max: 14, step: 0.5, fmt: function (v) { return f(v, 1); } });
+      U.slider(h, { id: 'Va6', k: 'Va6', lab: 'Volume V₁ (Carnot, refrigerator) or the smallest volume (Otto)', min: 2, max: 20, step: 0.5, fmt: function (v) { return f(v, 1) + ' L'; } });
+    }
+    U.segSet($('k6m'), mdItems, s.md6); U.segSet($('k6g'), gsItems, s.gs6); draw6(); if (!light) info6();
+  });
+})();
+
+/* ui4.js: panels 7 and 8 (conduction through two slabs in series, thermal radiation) */
+(function () {
+  'use strict';
+  var U = window.THU, s = U.s, $ = U.$, f = U.f, M = U.M, K = U.K, TAU = 2 * Math.PI, BG = U.BG, TXT = U.TXT, MAT = U.mat;
+  var mItems = U.mkeys.map(function (k) { return [k, MAT[k].n]; });
+  var pct = function (v) { var p = v * 100; return p < 0.01 && p > 0 ? U.sci(p, 2) + ' %' : f(p, p < 1 ? 3 : 2) + ' %'; };
+  var fmtW = function (w) { var a = Math.abs(w); return a >= 1e9 ? f(w / 1e9, 3) + ' GW' : a >= 1e6 ? f(w / 1e6, 3) + ' MW' : a >= 1e3 ? f(w / 1e3, 3) + ' kW' : a >= 1 ? f(w, 2) + ' W' : f(w * 1000, 2) + ' mW'; };
+  U.fmtW = fmtW;
+  function heat(T, lo, hi) { var u = Math.min(1, Math.max(0, (T - lo) / Math.max(1e-9, hi - lo))); return 'hsl(' + Math.round(235 - 235 * u) + ',80%,' + Math.round(48 + 6 * u) + '%)'; }
+
+  /* ---------- panel 7: conduction ---------- */
+  var cv7;
+  function draw7() {
+    var g = cv7.g, W = cv7.w, H = cv7.h, q = M.cond(MAT[s.m17].k, MAT[s.m27].k, s.L17, s.L27, s.A7, s.Th7, s.Tc7), i;
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    var x0 = 50, tw = 420, minw = 28, w1 = Math.max(minw, (tw - 2 * minw) * s.L17 / (s.L17 + s.L27) + minw), w2 = Math.max(minw, tw - w1 + 0 * minw); w1 = tw * s.L17 / (s.L17 + s.L27); w2 = tw - w1; if (w1 < minw) { w1 = minw; w2 = tw - minw; } if (w2 < minw) { w2 = minw; w1 = tw - minw; }
+    var y0 = 110, hh = 150, xi = x0 + w1;
+    [[x0, w1, s.Th7, q.Ti, MAT[s.m17].n, s.L17], [xi, w2, q.Ti, s.Tc7, MAT[s.m27].n, s.L27]].forEach(function (c) {
+      var gr = g.createLinearGradient(c[0], 0, c[0] + c[1], 0); gr.addColorStop(0, heat(c[2], s.Tc7, s.Th7)); gr.addColorStop(1, heat(c[3], s.Tc7, s.Th7));
+      g.fillStyle = gr; g.fillRect(c[0], y0, c[1], hh); g.strokeStyle = '#9fb3bd'; g.lineWidth = 2.2; g.strokeRect(c[0], y0, c[1], hh);
+      U.txt(g, c[4], c[0] + c[1] / 2, y0 + hh / 2 - 8, 12, '#0b1217', 'center', 700); U.txt(g, f(c[5], 1) + ' cm', c[0] + c[1] / 2, y0 + hh / 2 + 10, 11, '#0b1217', 'center', 600);
+    });
+    U.txt(g, 'hot face ' + f(s.Th7, 1) + ' °C', x0, y0 - 12, 12, '#ff7a7a', 'left', 700); U.txt(g, 'cold face ' + f(s.Tc7, 1) + ' °C', x0 + tw, y0 - 12, 12, '#5fb0ff', 'right', 700); U.txt(g, f(q.Ti, 1) + ' °C', xi, y0 + hh + 16, 11.5, '#ffd23f', 'center', 700);
+    g.setLineDash([3, 3]); g.strokeStyle = '#ffd23f'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(xi, y0 - 6); g.lineTo(xi, y0 + hh + 6); g.stroke(); g.setLineDash([]);
+    U.arrow(g, x0 + 4, y0 + hh + 46, x0 + tw - 4, y0 + hh + 46, '#ff9f43', 3.4); U.txt(g, 'heat flow ' + fmtW(q.P) + ' (the same in both)', x0 + tw / 2, y0 + hh + 66, 11.5, '#ff9f43', 'center', 600);
+    U.txt(g, 'two slabs of the same area A = ' + f(s.A7, 2) + ' m², joined face to face', 12, 18, 12, '#ffd23f', 'left', 600); U.txt(g, 'The slabs are drawn with their widths in proportion to their thicknesses (not less than a minimum).', 12, 38, 10.5, TXT, 'left');
+    /* temperature against distance */
+    var gx = 560, gw = 330, gy = 62, gh = 150, Lt = s.L17 + s.L27, m = U.map(gx, gy, gw, gh, 0, Lt, Math.min(s.Tc7, s.Tc7) - 5, s.Th7 + 5);
+    U.frame(g, gx, gy, gw, gh, s.Tc7 - 5, s.Th7 + 5, 'distance from the hot face, cm', 'temperature, °C', 0, Lt, 4, 5);
+    g.strokeStyle = '#ff9f43'; g.lineWidth = 3; g.beginPath(); g.moveTo(m.X(0), m.Y(s.Th7)); g.lineTo(m.X(s.L17), m.Y(q.Ti)); g.lineTo(m.X(Lt), m.Y(s.Tc7)); g.stroke(); U.dot(g, m.X(s.L17), m.Y(q.Ti));
+    g.setLineDash([4, 4]); g.strokeStyle = 'rgba(160,190,205,0.6)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(m.X(0), m.Y(s.Th7)); g.lineTo(m.X(Lt), m.Y(s.Tc7)); g.stroke(); g.setLineDash([]); U.txt(g, 'dashed: one uniform slab', gx + gw - 4, gy + 12, 10, TXT, 'right');
+    /* the resistances */
+    var bx = 560, bw = 330, by = 290, tot = q.Rt; U.txt(g, 'thermal resistances in series add', bx, by - 22, 11.5, '#dfe9ee', 'left', 600);
+    g.fillStyle = '#ff9f43'; g.globalAlpha = 0.85; g.fillRect(bx, by, bw * q.R1 / tot, 26); g.fillStyle = '#5fb0ff'; g.fillRect(bx + bw * q.R1 / tot, by, bw * q.R2 / tot, 26); g.globalAlpha = 1;
+    U.txt(g, f(q.R1 * 1000, q.R1 < 1 ? 3 : 1) + ' mK/W', bx, by + 42, 10.5, '#ff9f43', 'left', 600); U.txt(g, f(q.R2 * 1000, q.R2 < 1 ? 3 : 1) + ' mK/W', bx + bw, by + 42, 10.5, '#5fb0ff', 'right', 600);
+    U.txt(g, 'total ' + f(q.Rt * 1000, q.Rt < 1 ? 3 : 1) + ' mK/W', bx + bw / 2, by + 62, 10.5, TXT, 'center');
+  }
+  function info7() {
+    var q = M.cond(MAT[s.m17].k, MAT[s.m27].k, s.L17, s.L27, s.A7, s.Th7, s.Tc7), kv = U.kv;
+    U.three('k7big', [['Rate of flow of heat', fmtW(q.P), 'P = (T_h − T_c) ÷ (R₁ + R₂), the same through each slab'], ['Temperature at the joint', f(q.Ti, 2) + ' °C', 'T_h − P R₁: the slab with the greater R takes the greater drop'], ['Equivalent conductivity of the pair', f(q.keq, 4) + ' W/(m K)', 'k = (L₁ + L₂) ÷ (R₁ + R₂) A, between the two k']]);
+    kv('kv7', [['Drops of temperature, slab 1 and slab 2', f(s.Th7 - q.Ti, 2) + ' K and ' + f(q.Ti - s.Tc7, 2) + ' K'], ['k of the two materials (from memory)', MAT[s.m17].n + ' ' + MAT[s.m17].k + ', ' + MAT[s.m27].n + ' ' + MAT[s.m27].k + ' W/(m K)'], ['Heat per second and per m²', f(q.q, 2) + ' W/m²'], ['Heat in one hour', f(q.P * 3600 / 1000, 1) + ' kJ']]);
+  }
+  U.panels.push(function (light) {
+    if (!cv7) {
+      cv7 = U.cvs('cv7', 920, 410); var h = $('k7sl');
+      U.seg($('k7a'), mItems, s.m17, function (k) { s.m17 = k; U.draw(); }); U.seg($('k7b'), mItems, s.m27, function (k) { s.m27 = k; U.draw(); });
+      U.slider(h, { id: 'Th7', k: 'Th7', lab: 'Temperature of the hot face T_h', min: 30, max: 300, step: 1, fmt: function (v) { return f(v, 0) + ' °C'; } });
+      U.slider(h, { id: 'Tc7', k: 'Tc7', lab: 'Temperature of the cold face T_c', min: -30, max: 25, step: 1, fmt: function (v) { return f(v, 0) + ' °C'; } });
+      U.slider(h, { id: 'A7', k: 'A7', lab: 'Area A of the slabs', min: 0.1, max: 5, step: 0.05, fmt: function (v) { return f(v, 2) + ' m²'; } });
+      U.slider(h, { id: 'L17', k: 'L17', lab: 'Thickness L₁ of slab 1 (hot side)', min: 0.5, max: 50, step: 0.5, fmt: function (v) { return f(v, 1) + ' cm'; } });
+      U.slider(h, { id: 'L27', k: 'L27', lab: 'Thickness L₂ of slab 2 (cold side)', min: 0.5, max: 50, step: 0.5, fmt: function (v) { return f(v, 1) + ' cm'; } });
+    }
+    U.segSet($('k7a'), mItems, s.m17); U.segSet($('k7b'), mItems, s.m27); draw7(); if (!light) info7();
+  });
+
+  /* ---------- panel 8: thermal radiation ---------- */
+  var cv8;
+  function logFrame(g, x0, y0, w, h, xl, xh, yl, yh, xlab, ylab, xt, yt, fx, fy) {
+    g.strokeStyle = U.GRID; g.lineWidth = 1; g.strokeRect(x0 + 0.5, y0 + 0.5, w, h);
+    xt.forEach(function (v) { var x = x0 + (Math.log10(v) - xl) / (xh - xl) * w; g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y0 + h); g.stroke(); U.txt(g, fx(v), x, y0 + h + 12, 10.5, TXT, 'center'); });
+    yt.forEach(function (v) { var y = y0 + h - (Math.log10(v) - yl) / (yh - yl) * h; g.beginPath(); g.moveTo(x0, y); g.lineTo(x0 + w, y); g.stroke(); U.txt(g, fy(v), x0 - 5, y, 10.5, TXT, 'right'); });
+    U.txt(g, ylab, x0, y0 - 9, 11.5, '#dfe9ee', 'left', 600); U.txt(g, xlab, x0 + w, y0 + h + 26, 10.5, TXT, 'right');
+  }
+  function draw8() {
+    var g = cv8.g, W = cv8.w, H = cv8.h, q = M.rad(s.T8, s.e8, s.A8, s.Te8), i;
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    var x0 = 62, y0 = 62, w = 520, h = 290, xl = -1, xh = 2, mx = function (lam) { return x0 + (Math.log10(lam * 1e6) - xl) / (xh - xl) * w; };
+    logFrame(g, x0, y0, w, h, xl, xh, 0, 1, 'wavelength, µm', 'relative spectral intensity', [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100], [], function (v) { return String(v); }, function () { return ''; });
+    var vg = g.createLinearGradient(mx(380e-9), 0, mx(750e-9), 0); ['#7a3cff', '#3c6bff', '#3cd0ff', '#3cff7a', '#ffe53c', '#ff9a3c', '#ff3c3c'].forEach(function (c, k) { vg.addColorStop(k / 6, c); });
+    g.globalAlpha = 0.28; g.fillStyle = vg; g.fillRect(mx(380e-9), y0, mx(750e-9) - mx(380e-9), h); g.globalAlpha = 1; U.txt(g, 'visible', (mx(380e-9) + mx(750e-9)) / 2, y0 + h - 10, 10.5, '#dfe9ee', 'center', 600);
+    var pk = M.planck(q.lam, s.T8), Y = function (lam) { return y0 + h - M.planck(lam, s.T8) / pk * (h - 24); };
+    g.fillStyle = 'rgba(255,159,67,0.14)'; g.beginPath(); g.moveTo(mx(1e-7), y0 + h); for (i = 0; i <= 300; i++) { var lam = Math.pow(10, -7 + 3 * i / 300); g.lineTo(mx(lam), Y(lam)); } g.lineTo(mx(1e-4), y0 + h); g.closePath(); g.fill();
+    g.strokeStyle = '#ffd23f'; g.lineWidth = 3; g.beginPath(); for (i = 0; i <= 300; i++) { var l2 = Math.pow(10, -7 + 3 * i / 300); if (i === 0) g.moveTo(mx(l2), Y(l2)); else g.lineTo(mx(l2), Y(l2)); } g.stroke();
+    g.setLineDash([4, 4]); g.strokeStyle = '#ff7a7a'; g.lineWidth = 1.3; g.beginPath(); g.moveTo(mx(q.lam), Y(q.lam)); g.lineTo(mx(q.lam), y0 + h); g.stroke(); g.setLineDash([]); U.dot(g, mx(q.lam), Y(q.lam), '#ff7a7a', 5);
+    var lt = q.lam < 1e-6 ? f(q.lam * 1e9, 0) + ' nm' : f(q.lam * 1e6, 2) + ' µm';
+    U.txt(g, 'a body at ' + f(s.T8, 0) + ' K (' + f(s.T8 - 273.15, 0) + ' °C): the curve is the Planck spectrum, scaled so that its peak has height 1', 12, 18, 11.5, '#ffd23f', 'left', 600);
+    U.txt(g, 'peak (red dot) at λ_max = b ÷ T = ' + lt + '; ' + pct(q.vis) + ' of the power is in the visible band', 12, 38, 11, TXT, 'left');
+    /* flux against temperature, log-log */
+    var gx = 650, gw = 240, gy = 74, gh = 270, tl = 2, th = 4.3, fl = -1, fh = 10;
+    logFrame(g, gx, gy, gw, gh, tl, th, fl, fh, 'temperature T, K', 'σ T⁴, W/m²', [100, 300, 1000, 3000, 10000], [1e-1, 1e1, 1e3, 1e5, 1e7, 1e9], function (v) { return String(v); }, function (v) { return U.sci(v, 0).replace('1 × ', ''); });
+    g.strokeStyle = '#5fd3a8'; g.lineWidth = 3; g.beginPath(); g.moveTo(gx, gy + gh - (Math.log10(K.sigma * Math.pow(100, 4)) - fl) / (fh - fl) * gh); g.lineTo(gx + gw, gy + gh - (Math.log10(K.sigma * Math.pow(Math.pow(10, th), 4)) - fl) / (fh - fl) * gh); g.stroke();
+    U.dot(g, gx + (Math.log10(s.T8) - tl) / (th - tl) * gw, gy + gh - (Math.log10(q.flux) - fl) / (fh - fl) * gh);
+    U.txt(g, 'slope 4: 2 × T gives 16 × σT⁴', gx + 6, gy + 12, 10.5, '#5fd3a8', 'left', 600);
+  }
+  function info8() {
+    var q = M.rad(s.T8, s.e8, s.A8, s.Te8), band = q.lam < 380e-9 ? 'ultraviolet' : q.lam < 750e-9 ? 'visible' : 'infrared';
+    U.three('k8big', [['Power radiated', fmtW(q.Pe), 'P = e σ A T⁴, with σ = 5.670 × 10⁻⁸ W/(m² K⁴)'], ['Peak wavelength', (q.lam < 1e-6 ? f(q.lam * 1e9, 0) + ' nm' : f(q.lam * 1e6, 2) + ' µm') + ' (' + band + ')', 'λ_max T = b = ' + f(K.bw * 1000, 4) + ' × 10⁻³ m K (Wien)'], ['Net loss to the surroundings', fmtW(q.Pnet), 'e σ A (T⁴ − T_s⁴), with T_s = ' + f(s.Te8, 0) + ' K']]);
+    U.kv('kv8', [['Power per unit area, e σ T⁴', U.sci(s.e8 * q.flux, 3) + ' W/m²'], ['Fraction of the power in the visible band (380 to 750 nm)', pct(q.vis)], ['Power absorbed from the surroundings', fmtW(q.Pa)], ['Frequency of the peak of the curve per unit wavelength, c ÷ λ_max', U.sci(q.nuPeak, 3) + ' Hz']]);
+  }
+  U.panels.push(function (light) {
+    if (!cv8) {
+      cv8 = U.cvs('cv8', 920, 410); var h = $('k8sl');
+      U.slider(h, { id: 'T8', k: 'T8', lab: 'Temperature T of the body', min: 100, max: 20000, step: 1, log: true, fmt: function (v) { return f(v, v < 1000 ? 0 : 0) + ' K'; } });
+      U.slider(h, { id: 'e8', k: 'e8', lab: 'Emissivity e', min: 0.01, max: 1, step: 0.01, fmt: function (v) { return f(v, 2); } });
+      U.slider(h, { id: 'A8', k: 'A8', lab: 'Area A of the surface', min: 0.01, max: 100, step: 0.01, log: true, fmt: function (v) { return f(v, v < 1 ? 2 : 1) + ' m²'; } });
+      U.slider(h, { id: 'Te8', k: 'Te8', lab: 'Temperature T_s of the surroundings', min: 3, max: 1000, step: 1, log: true, fmt: function (v) { return f(v, 0) + ' K'; } });
+    }
+    draw8(); if (!light) info8();
+  });
+})();
+
+/* ui5.js: start-up and the handle used by the problems */
+(function () {
+  'use strict';
+  var U = window.THU, s = U.s, M = U.M;
+  U.draw = function (light) {
+    s.Tc7 = Math.min(s.Tc7, s.Th7 - 1);
+    U.sliders.forEach(function (r) { r.sync(); }); U.panels.forEach(function (fn) { fn(light); }); U.sliders.forEach(function (r) { r.sync(); });
+  };
+  U.draw();
+  window.TH = {
+    set: function (o) { Object.keys(o).forEach(function (k) { s[k] = o[k]; }); U.draw(); },
+    snap: function () { return JSON.parse(JSON.stringify(s)); },
+    U: U, M: M
+  };
+})();
+
+
+</script>
+
+<script>
+(function () {
+  'use strict';
+  var TH = window.TH, U = TH.U, M = U.M, K = U.K, GAS = U.gas, MAT = U.mat, R = K.R, kB = K.kB, NA = K.NA, MINUS = '−';
+  function f(x, d) { return (Math.abs(x) < 5e-13 ? 0 : x).toFixed(d).replace('-', MINUS); }
+  var BASE = TH.snap();
+  function go(o) { TH.set(Object.assign({}, BASE, o || {})); }
+  function near(a, b, t) { return Math.abs(a - b) <= t; }
+  var vrmsM = function (Mg, T) { return Math.sqrt(3 * R * T / (Mg / 1000)); };
+  var cvN2 = R * M.cvT(2000, U.vib.n2), fastN2 = 100 * (1 - M.fracBelow('n2', 300, 1000));
+  var lamN2 = M.mol('n2', 300, 1, 24.6).lam, N2 = M.mol('n2', 300, 1, 1);
+  var P0 = 101325, lam1 = kB * 300 / (Math.SQRT2 * Math.PI * Math.pow(3.64e-10, 2) * P0);
+  var zN2 = M.speeds('n2', 300).vavg / lam1;
+  var kBrick = MAT.br.k, kFoam = MAT.fo.k, Rb = 0.2 / kBrick, Rf = 0.05 / kFoam, Pser = 60 / (Rb + Rf), Tjoint = 60 - Pser * Rb;
+  var skinP = 0.97 * K.sigma * 1.5 * (Math.pow(306.15, 4) - Math.pow(293.15, 4));
+  var P = [
+    /* ---------- Theory: choose ---------- */
+    { id: 'm1', group: 'Theory', kind: 'mcq', q: "In the equation of state P V = n R T, the temperature T must be given in:", options: ["Kelvin", "Degrees Celsius", "Degrees Fahrenheit", "Any of these, if R is changed to match"], answer: 0,
+      explain: "The law is built on the absolute scale, on which T = 0 is the lowest temperature the gas laws point to. In °C the equation would give a pressure of zero at 0 °C, which is false. (R in the table, 8.314 J/(mol K), belongs with kelvins.)" },
+    { id: 'm2', group: 'Theory', kind: 'mcq', q: "A fixed amount of gas is compressed slowly at a constant temperature to half its volume. Its pressure:", options: ["Doubles", "Halves", "Stays the same", "Rises by a factor of √2"], answer: 0,
+      explain: "Boyle’s law: P V is constant at constant n and T. Panel 1 shows the point moving along one hyperbola." },
+    { id: 'm3', group: 'Theory', kind: 'mcq', q: "A graph of the volume of a gas against its temperature in °C, at constant pressure, is a straight line. Extended backwards it meets the V = 0 axis at:", options: ["−273.15 °C", "0 °C", "−100 °C", "At a value that depends on the gas"], answer: 0,
+      explain: "V is proportional to T in kelvins, so V is zero at T = 0, that is −273.15 °C, for any gas (a real gas liquefies first, so it is an extrapolation)." },
+    { id: 'm4', group: 'Theory', kind: 'mcq', q: "The pressure of a gas in a closed container rises when it is heated because:", options: ["The molecules move faster, hit the walls harder and more often", "The molecules get bigger", "There are more molecules in the container", "The molecules attract each other more"], answer: 0,
+      explain: "The container is closed, so N is the same, and the molecules are not bigger. Each impact gives a larger change of momentum, and impacts are more frequent: P is proportional to T at constant V." },
+    { id: 'm5', group: 'Theory', kind: 'mcq', q: "Hydrogen and oxygen are at the same temperature. Which statement is correct?", options: ["The average kinetic energy of a molecule is the same; the hydrogen molecules are faster", "The hydrogen molecules have more kinetic energy and are faster", "The speeds are the same; the oxygen molecules have more kinetic energy", "The average kinetic energy and the speed are the same"], answer: 0,
+      explain: "⟨½mv²⟩ = 3kT ÷ 2 depends on T only. A hydrogen molecule has 1/16 of the mass of an oxygen molecule, so it must be 4 times faster (v_rms is proportional to 1 ÷ √m)." },
+    { id: 'm6', group: 'Theory', kind: 'mcq', q: "The temperature of a gas is raised from 300 K to 1200 K. Its root-mean-square speed:", options: ["Doubles", "Becomes four times as great", "Becomes √2 times as great", "Is unchanged, because only the energy changes"], answer: 0,
+      explain: "v_rms = √(3kT ÷ m) is proportional to √T, and √4 = 2." },
+    { id: 'm7', group: 'Theory', kind: 'mcq', q: "In the Maxwell distribution of speeds, which of these is the largest?", options: ["The root-mean-square speed", "The average speed", "The most probable speed", "They are all equal"], answer: 0,
+      explain: "v_mp : v_avg : v_rms = 1 : 1.128 : 1.225. The long tail of fast molecules pulls the average above the peak, and squaring weights the fast ones even more." },
+    { id: 'm8', group: 'Theory', kind: 'mcq', q: "When the temperature of a gas rises, the Maxwell curve of f(v):", options: ["Moves to the right and becomes lower and broader; the area stays 1", "Moves to the right and becomes higher; the area increases", "Does not move; the area increases", "Moves to the left and becomes narrower"], answer: 0,
+      explain: "The speeds all increase (the peak moves to the right), but there are always the same number of molecules, so the area under the curve (the total probability) is 1, and the curve gets lower and broader. Raise T in panel 2 to see it." },
+    { id: 'm9', group: 'Theory', kind: 'mcq', q: "Why does the Earth’s atmosphere hold nitrogen but have almost no free hydrogen?", options: ["More of the light hydrogen molecules are fast enough to escape from the top of the atmosphere", "Hydrogen molecules are heavier", "Hydrogen is not attracted by gravity", "Hydrogen molecules have more kinetic energy than nitrogen ones"], answer: 0,
+      explain: "At the same temperature the average kinetic energies are equal, but hydrogen molecules are about 3.7 times faster, and the fraction in the fast tail of the Maxwell curve is enormously greater. Over a long time most of them escape." },
+    { id: 'm10', group: 'Theory', kind: 'mcq', q: "In the kinetic theory the pressure of a gas on the wall is explained as:", options: ["The average force per unit area from the impacts of the molecules", "The weight of the gas on the wall", "The repulsion between the molecules", "The vibration of the molecules of the wall"], answer: 0,
+      explain: "Each rebound changes the momentum of a molecule by 2 m v_x, and the huge number of impacts per second gives a steady force, P = ⅓ (N ÷ V) m v_rms²." },
+    { id: 'm11', group: 'Theory', kind: 'mcq', q: "The mean free path of the molecules of a gas at constant temperature:", options: ["Increases when the pressure is lowered", "Decreases when the pressure is lowered", "Does not depend on the pressure", "Is the same as the diameter of a molecule"], answer: 0,
+      explain: "λ = kT ÷ (√2 π d² P) is proportional to 1 ÷ P: with fewer molecules per unit volume, each goes farther before it meets another." },
+    { id: 'm12', group: 'Theory', kind: 'mcq', q: "For a monatomic ideal gas the ratio γ = C_p ÷ C_v is:", options: ["5 ÷ 3", "7 ÷ 5", "4 ÷ 3", "3 ÷ 2"], answer: 0,
+      explain: "f = 3, so C_v = 3R ÷ 2, C_p = 5R ÷ 2, γ = 5 ÷ 3. (7/5 is for a diatomic gas at ordinary temperatures, and 4/3 for a non-linear polyatomic one.)" },
+    { id: 'm13', group: 'Theory', kind: 'mcq', q: "C_p is greater than C_v for a gas because, at constant pressure:", options: ["Some of the heat is used for the work of expansion", "The molecules become heavier", "The gas gains more molecules", "The gas does less work"], answer: 0,
+      explain: "At constant volume all the heat goes to raising the internal energy; at constant pressure the gas also expands against the surroundings, and C_p − C_v = R is that work per kelvin." },
+    { id: 'm14', group: 'Theory', kind: 'mcq', q: "At room temperature the molar heat capacity C_v of nitrogen is close to 5R ÷ 2 rather than 7R ÷ 2 because:", options: ["The vibration of the molecule is not excited at that temperature (its energy comes in steps that are too large)", "Nitrogen molecules do not rotate", "The equipartition law is false for nitrogen", "Nitrogen is monatomic"], answer: 0,
+      explain: "Classical equipartition would give 7R ÷ 2 for a diatomic molecule. The vibrational quantum is much larger than kT at 300 K (θ about 3400 K), so that mode is frozen out; panel 4 shows it coming in gradually over the thousands of kelvins." },
+    { id: 'm15', group: 'Theory', kind: 'mcq', q: "In the first law ΔU = Q − W, W stands for:", options: ["The work done by the gas on its surroundings", "The work done on the gas", "The weight of the gas", "The heat given out by the gas"], answer: 0,
+      explain: "With this convention, W is positive when the gas expands. (Some books write ΔU = Q + W with W the work done on the gas; the physics is the same.)" },
+    { id: 'm16', group: 'Theory', kind: 'mcq', q: "An ideal gas is taken through an isothermal expansion. Then:", options: ["The heat taken in equals the work done by the gas", "The internal energy rises", "No heat flows", "The gas does no work"], answer: 0,
+      explain: "T is constant, so U is constant (ΔU = 0 for an ideal gas), and the first law gives Q = W." },
+    { id: 'm17', group: 'Theory', kind: 'mcq', q: "An ideal gas expands adiabatically. Its temperature:", options: ["Falls, because the work is done at the cost of the internal energy", "Rises, because the volume is larger", "Stays the same", "Falls only if the gas is monatomic"], answer: 0,
+      explain: "Q = 0, so W = −ΔU: the gas does positive work, so U, and with it T, falls (for any ideal gas, T₂ = T₁ (V₁ ÷ V₂)^(γ−1))." },
+    { id: 'm18', group: 'Theory', kind: 'mcq', q: "On a P–V diagram, starting from the same point, the adiabatic curve is steeper than the isothermal one because:", options: ["In the adiabatic expansion the temperature also falls, so the pressure falls faster", "The adiabatic process is faster", "The gas does more work in it", "γ is smaller than 1"], answer: 0,
+      explain: "P V^γ = constant with γ > 1 (against P V = constant): in the adiabatic expansion the gas gets less dense and colder, so P falls more steeply. The dashed lines in panel 5 show both." },
+    { id: 'm19', group: 'Theory', kind: 'mcq', q: "In a P–V diagram the work done by the gas in an expansion is:", options: ["The area under the curve", "The slope of the curve", "The pressure at the end", "The change of volume only"], answer: 0,
+      explain: "W = ∫ P dV is the area between the curve and the V axis; it is positive for expansion and negative for compression, and depends on the path." },
+    { id: 'm20', group: 'Theory', kind: 'mcq', q: "An ideal gas expands freely into a vacuum inside an insulated container. Its temperature:", options: ["Does not change", "Falls", "Rises", "Falls if it is monatomic and rises if it is diatomic"], answer: 0,
+      explain: "Q = 0 and W = 0 (nothing to push against), so ΔU = 0; and the internal energy of an ideal gas depends on T only. (A real gas cools a little, since work is done against the attraction between its molecules.)" },
+    { id: 'm21', group: 'Theory', kind: 'mcq', q: "Which of these does the second law of thermodynamics forbid?", options: ["A cyclic engine that takes heat from one reservoir and turns all of it into work", "An engine of 40 % efficiency", "A refrigerator that uses electrical work", "Turning work entirely into heat"], answer: 0,
+      explain: "This is the Kelvin–Planck statement. The first law allows it (energy would be conserved), but no such engine has been found. Work can be turned entirely into heat (friction, a resistor)." },
+    { id: 'm22', group: 'Theory', kind: 'mcq', q: "Carnot’s theorem says that of all engines working between the same two temperatures:", options: ["A reversible engine has the greatest efficiency, η = 1 − T_c ÷ T_h", "A real engine can reach η = 1", "The efficiency depends on the working substance", "The efficiency depends on the speed of the engine"], answer: 0,
+      explain: "All reversible engines between the same reservoirs have the same efficiency, 1 − T_c ÷ T_h, whatever the working substance; no other engine can do better." },
+    { id: 'm23', group: 'Theory', kind: 'mcq', q: "The efficiency of the ideal Otto cycle increases when:", options: ["The compression ratio is raised", "The compression ratio is lowered", "The mass of the gas is increased", "The cycle is run more slowly"], answer: 0,
+      explain: "η = 1 − r^(1−γ), which rises with r. In practice r is limited by the fuel igniting too early (knocking). Panel 6 draws η against r." },
+    { id: 'm24', group: 'Theory', kind: 'mcq', q: "The coefficient of performance of a Carnot refrigerator is greater when:", options: ["The temperature difference between the inside and the room is smaller", "The temperature difference is greater", "The inside is colder", "The room is hotter"], answer: 0,
+      explain: "COP = T_c ÷ (T_h − T_c): the smaller the difference, the less work is needed to lift each joule of heat across it." },
+    { id: 'm25', group: 'Theory', kind: 'mcq', q: "Two slabs of different materials but the same area are joined in series, with a temperature difference across the pair. In the steady state:", options: ["The rate of flow of heat is the same through both, and the slab with the greater thermal resistance has the larger drop of temperature", "The temperature drop is the same across both", "The slab with the greater k carries more heat", "The heat flows faster through the thicker slab"], answer: 0,
+      explain: "Nothing builds up in the steady state, so P is the same in both; the drop across each is P R, so the larger R takes the larger drop. (Panel 7 draws the steeper line in the poorer conductor.)" },
+    { id: 'm26', group: 'Theory', kind: 'mcq', q: "Foam and wood are good insulators and metals are not mainly because:", options: ["Their thermal conductivity k is much lower", "They have a higher density", "They are cooler to begin with", "They radiate more heat"], answer: 0,
+      explain: "For the same size and temperature difference, P is proportional to k. Foam holds small pockets of still air (k about 0.03 W/(m K)) while copper has k of about 400 and carries the heat by free electrons." },
+    { id: 'm27', group: 'Theory', kind: 'mcq', q: "The temperature of a black body is doubled. The total power it radiates becomes:", options: ["16 times as great", "4 times as great", "8 times as great", "2 times as great"], answer: 0,
+      explain: "Stefan–Boltzmann: P is proportional to T⁴ and 2⁴ = 16." },
+    { id: 'm28', group: 'Theory', kind: 'mcq', q: "As a body is heated, the wavelength at which it radiates most strongly:", options: ["Becomes shorter, in proportion to 1 ÷ T", "Becomes longer", "Does not change, but the intensity increases", "Becomes shorter in proportion to 1 ÷ T⁴"], answer: 0,
+      explain: "Wien’s displacement law, λ_max T = b: that is why a heated piece of metal goes from invisible (infrared), to dull red, to orange and then white." },
+    /* ---------- Theory: numbers ---------- */
+    { id: 'n1', group: 'Theory', kind: 'num', unit: 'kPa', answer: 2 * R * 300 / 0.03 / 1000, rel: 0.01, abs: 0,
+      q: "What is the pressure of 2.0 mol of an ideal gas in a vessel of 30 L at 300 K? (R = 8.314 J/(mol K))", hint: "P = n R T ÷ V, with V in m³.", explain: "V = 0.030 m³; P = 2.0 × 8.314 × 300 ÷ 0.030 = 166 280 Pa = <b>" + f(2 * R * 300 / 0.03 / 1000, 1) + " kPa</b>." },
+    { id: 'n2', group: 'Theory', kind: 'num', unit: 'L', answer: R * 273.15 / 101325 * 1000, rel: 0.005, abs: 0,
+      q: "What volume does 1.00 mol of an ideal gas occupy at 0 °C and 101.325 kPa?", hint: "V = R T ÷ P; use T = 273.15 K.", explain: "V = 8.314 × 273.15 ÷ 101 325 = 0.02241 m³ = <b>" + f(R * 273.15 / 101325 * 1000, 2) + " L</b>." },
+    { id: 'n3', group: 'Theory', kind: 'num', unit: 'kPa', answer: 100 * 12 / 4, rel: 0.01, abs: 0,
+      q: "A gas at 100 kPa and 12 L is compressed slowly at constant temperature to 4.0 L. What is its pressure then?", hint: "P₁V₁ = P₂V₂ (Boyle).", explain: "P₂ = 100 × 12 ÷ 4.0 = <b>300 kPa</b>." },
+    { id: 'n4', group: 'Theory', kind: 'num', unit: 'L', answer: 5 * 400.15 / 300.15, rel: 0.01, abs: 0,
+      q: "A gas of volume 5.0 L at 27 °C is heated at constant pressure to 127 °C. What is its new volume?", hint: "V ÷ T constant, with T in kelvins (add 273.15).", explain: "V₂ = 5.0 × 400.15 ÷ 300.15 = <b>" + f(5 * 400.15 / 300.15, 3) + " L</b> (not 5.0 × 127 ÷ 27: it is the kelvin temperatures that count)." },
+    { id: 'n5', group: 'Theory', kind: 'num', unit: 'kPa', answer: 200 * 353.15 / 293.15, rel: 0.01, abs: 0,
+      q: "A sealed rigid vessel holds a gas at 200 kPa and 20 °C. It is heated to 80 °C. What is the pressure now?", hint: "P ÷ T constant, T in kelvins.", explain: "P₂ = 200 × 353.15 ÷ 293.15 = <b>" + f(200 * 353.15 / 293.15, 1) + " kPa</b>." },
+    { id: 'n6', group: 'Theory', kind: 'num', unit: '× 10²² molecules', answer: 101300 * 1e-3 / (kB * 300) / 1e22, rel: 0.01, abs: 0,
+      q: "How many molecules are there in 1.0 L of a gas at 101.3 kPa and 300 K? (k = 1.381 × 10⁻²³ J/K)", hint: "N = P V ÷ (k T).", explain: "N = 101 300 × 1.0 × 10⁻³ ÷ (1.381 × 10⁻²³ × 300) = 2.45 × 10²² = <b>" + f(101300 * 1e-3 / (kB * 300) / 1e22, 3) + " × 10²²</b>." },
+    { id: 'n7', group: 'Theory', kind: 'num', unit: 'g', answer: 500000 * 0.01 / (R * 300) * 28.01, rel: 0.01, abs: 0,
+      q: "A cylinder of 10 L holds nitrogen (M = 28.01 g/mol) at 500 kPa and 300 K. What is the mass of the gas?", hint: "n = P V ÷ R T, then m = n M.", explain: "n = 500 000 × 0.010 ÷ (8.314 × 300) = 2.005 mol; m = 2.005 × 28.01 = <b>" + f(500000 * 0.01 / (R * 300) * 28.01, 1) + " g</b>." },
+    { id: 'n8', group: 'Theory', kind: 'num', unit: 'K', answer: 200000 * 0.01 / R, rel: 0.01, abs: 0,
+      q: "At what temperature does 1.0 mol of an ideal gas occupy 10 L at a pressure of 200 kPa?", hint: "T = P V ÷ (n R).", explain: "T = 200 000 × 0.010 ÷ (1.0 × 8.314) = <b>" + f(200000 * 0.01 / R, 1) + " K</b>." },
+    { id: 'n9', group: 'Theory', kind: 'num', unit: 'kg/m³', answer: 101300 * 0.02801 / (R * 300), rel: 0.01, abs: 0,
+      q: "What is the density of nitrogen (M = 28.01 g/mol) at 101.3 kPa and 300 K?", hint: "ρ = P M ÷ (R T), with M in kg/mol.", explain: "ρ = 101 300 × 0.02801 ÷ (8.314 × 300) = <b>" + f(101300 * 0.02801 / (R * 300), 3) + " kg/m³</b>." },
+    { id: 'n10', group: 'Theory', kind: 'num', unit: 'm/s', answer: vrmsM(28.01, 300), rel: 0.01, abs: 0,
+      q: "What is the root-mean-square speed of nitrogen molecules (M = 28.01 g/mol) at 300 K?", hint: "v_rms = √(3 R T ÷ M), with M in kg/mol.", explain: "v_rms = √(3 × 8.314 × 300 ÷ 0.02801) = √(267 150) = <b>" + f(vrmsM(28.01, 300), 0) + " m/s</b>." },
+    { id: 'n11', group: 'Theory', kind: 'num', unit: '', answer: Math.sqrt(28.01 / 2.016), rel: 0.01, abs: 0,
+      q: "At the same temperature, how many times greater is the root-mean-square speed of hydrogen (M = 2.016 g/mol) than that of nitrogen (M = 28.01 g/mol)?", hint: "v_rms is proportional to 1 ÷ √M.", explain: "√(28.01 ÷ 2.016) = √13.89 = <b>" + f(Math.sqrt(28.01 / 2.016), 2) + "</b>." },
+    { id: 'n12', group: 'Theory', kind: 'num', unit: 'K', answer: 300 * 32.00 / 28.01, rel: 0.01, abs: 0,
+      q: "At what temperature do oxygen molecules (M = 32.00 g/mol) have the same root-mean-square speed as nitrogen molecules (M = 28.01 g/mol) have at 300 K?", hint: "T ÷ M must be the same.", explain: "T = 300 × 32.00 ÷ 28.01 = <b>" + f(300 * 32 / 28.01, 1) + " K</b>." },
+    { id: 'n13', group: 'Theory', kind: 'num', unit: 'm/s', answer: Math.sqrt(2 * R * 500 / 0.004003), rel: 0.01, abs: 0,
+      q: "What is the most probable speed of helium atoms (M = 4.003 g/mol) at 500 K?", hint: "v_mp = √(2 R T ÷ M).", explain: "√(2 × 8.314 × 500 ÷ 0.004003) = √(2.077 × 10⁶) = <b>" + f(Math.sqrt(2 * R * 500 / 0.004003), 0) + " m/s</b>." },
+    { id: 'n14', group: 'Theory', kind: 'num', unit: 'm/s', answer: Math.sqrt(8 * R * 300 / (Math.PI * 0.04401)), rel: 0.01, abs: 0,
+      q: "What is the average speed of carbon dioxide molecules (M = 44.01 g/mol) at 300 K?", hint: "v_avg = √(8 R T ÷ π M).", explain: "√(8 × 8.314 × 300 ÷ (π × 0.04401)) = <b>" + f(Math.sqrt(8 * R * 300 / (Math.PI * 0.04401)), 1) + " m/s</b>." },
+    { id: 'n15', group: 'Theory', kind: 'num', unit: '%', answer: fastN2, rel: 0.02, abs: 0,
+      q: "What percentage of the molecules of nitrogen at 300 K have speeds greater than 1000 m/s? (Use the Maxwell distribution; the fraction is 1 − erf(x) + 2x e^(−x²) ÷ √π with x = v ÷ v_mp.)", hint: "v_mp = 422.1 m/s, so x = 2.369.", explain: "x = 1000 ÷ 422.1 = 2.369; erf(x) = 0.99919; 2x e^(−x²) ÷ √π = 0.00974; so the fraction is 1 − 0.99919 + 0.00974 = <b>" + f(fastN2, 2) + " %</b> (you can find it in panel 2 with the slider at 1000 m/s)." },
+    { id: 'n16', group: 'Theory', kind: 'num', unit: '× 10⁻²¹ J', answer: 1.5 * kB * 300 * 1e21, rel: 0.01, abs: 0,
+      q: "What is the average translational kinetic energy of a molecule of any ideal gas at 300 K?", hint: "3 k T ÷ 2, with k = 1.381 × 10⁻²³ J/K.", explain: "1.5 × 1.381 × 10⁻²³ × 300 = <b>" + f(1.5 * kB * 300 * 1e21, 3) + " × 10⁻²¹ J</b> (0.0388 eV)." },
+    { id: 'n17', group: 'Theory', kind: 'num', unit: 'J', answer: 1.5 * R * 300, rel: 0.01, abs: 0,
+      q: "What is the total translational kinetic energy of the molecules in 1.0 mol of any ideal gas at 300 K?", hint: "3 R T ÷ 2 for each mole.", explain: "1.5 × 8.314 × 300 = <b>" + f(1.5 * R * 300, 0) + " J</b>." },
+    { id: 'n18', group: 'Theory', kind: 'num', unit: 'K', answer: 2 * 0.1 * 1.602176634e-19 / (3 * kB), rel: 0.01, abs: 0,
+      q: "At what temperature is the average translational kinetic energy of a molecule 0.10 eV? (1 eV = 1.602 × 10⁻¹⁹ J)", hint: "T = 2 E ÷ (3 k).", explain: "T = 2 × 0.10 × 1.602 × 10⁻¹⁹ ÷ (3 × 1.381 × 10⁻²³) = <b>" + f(2 * 0.1 * 1.602176634e-19 / (3 * kB), 0) + " K</b>." },
+    { id: 'n19', group: 'Theory', kind: 'num', unit: 'kPa', answer: 2.5e25 * 4.65e-26 * Math.pow(vrmsM(28.01, 300), 2) / 3 / 1000, rel: 0.02, abs: 0,
+      q: "A gas has 2.5 × 10²⁵ molecules per m³, each of mass 4.65 × 10⁻²⁶ kg, with a root-mean-square speed of 517 m/s. What is its pressure?", hint: "P = ⅓ (N ÷ V) m v_rms².", explain: "P = ⅓ × 2.5 × 10²⁵ × 4.65 × 10⁻²⁶ × 517² = <b>" + f(2.5e25 * 4.65e-26 * 517 * 517 / 3 / 1000, 1) + " kPa</b> (using v = 517 exactly)." },
+    { id: 'n20', group: 'Theory', kind: 'num', unit: 'nm', answer: lam1 * 1e9, rel: 0.02, abs: 0,
+      q: "What is the mean free path of nitrogen molecules (d = 3.64 × 10⁻¹⁰ m) at 300 K and 101.325 kPa?", hint: "λ = k T ÷ (√2 π d² P).", explain: "λ = 1.381 × 10⁻²³ × 300 ÷ (1.414 × π × (3.64 × 10⁻¹⁰)² × 101 325) = <b>" + f(lam1 * 1e9, 1) + " nm</b>, about 190 molecular diameters." },
+    { id: 'n21', group: 'Theory', kind: 'num', unit: 'mm', answer: lam1 * 101325 * 1000, rel: 0.02, abs: 0,
+      q: "The pressure of the nitrogen of the last problem is lowered to 1.0 Pa, at the same temperature. What is the mean free path now?", hint: "λ is proportional to 1 ÷ P.", explain: "λ = " + f(lam1 * 1e9, 1) + " nm × 101 325 = <b>" + f(lam1 * 101325 * 1000, 2) + " mm</b>: in a good laboratory vacuum the molecules cross the vessel without meeting each other." },
+    { id: 'n22', group: 'Theory', kind: 'num', unit: '× 10⁹ per second', answer: zN2 / 1e9, rel: 0.03, abs: 0,
+      q: "How many collisions per second does a nitrogen molecule have at 300 K and 101.325 kPa? (Use the mean free path of problem 20 and the average speed of 476 m/s.)", hint: "z = v_avg ÷ λ.", explain: "v_avg = √(8kT ÷ πm) = 476 m/s; z = 476 ÷ " + f(lam1 * 1e9, 1) + " × 10⁻⁹ = <b>" + f(zN2 / 1e9, 2) + " × 10⁹ per second</b>." },
+    { id: 'n23', group: 'Theory', kind: 'num', unit: 'J/(mol K)', answer: 2.5 * R, rel: 0.01, abs: 0,
+      q: "What is C_v of a diatomic ideal gas at room temperature, with rotation but no vibration?", hint: "f = 5, C_v = f R ÷ 2.", explain: "C_v = 5R ÷ 2 = <b>" + f(2.5 * R, 2) + " J/(mol K)</b>, and C_p = 7R ÷ 2 = " + f(3.5 * R, 2) + " J/(mol K)." },
+    { id: 'n24', group: 'Theory', kind: 'num', unit: 'J', answer: 2 * 1.5 * R * 30, rel: 0.01, abs: 0,
+      q: "How much heat is needed to raise the temperature of 2.0 mol of a monatomic gas by 30 K at constant volume?", hint: "Q = n C_v ΔT, with C_v = 3R ÷ 2.", explain: "2.0 × 12.47 × 30 = <b>" + f(2 * 1.5 * R * 30, 1) + " J</b>." },
+    { id: 'n25', group: 'Theory', kind: 'num', unit: 'J', answer: 2 * 2.5 * R * 30, rel: 0.01, abs: 0,
+      q: "How much heat is needed to raise the temperature of the same 2.0 mol by 30 K at constant pressure?", hint: "Q = n C_p ΔT, with C_p = 5R ÷ 2.", explain: "2.0 × 20.79 × 30 = <b>" + f(2 * 2.5 * R * 30, 1) + " J</b>; the extra 499 J (n R ΔT) is the work of the expansion." },
+    { id: 'n26', group: 'Theory', kind: 'num', unit: 'kJ', answer: 3 * 2.5 * R * 300 / 1000, rel: 0.01, abs: 0,
+      q: "What is the internal energy of 3.0 mol of a diatomic ideal gas (rotation, no vibration) at 300 K?", hint: "U = (f ÷ 2) n R T, with f = 5.", explain: "U = 2.5 × 3.0 × 8.314 × 300 = <b>" + f(3 * 2.5 * R * 300 / 1000, 2) + " kJ</b>." },
+    { id: 'n27', group: 'Theory', kind: 'num', unit: 'J/(mol K)', answer: cvN2, rel: 0.01, abs: 0,
+      q: "Use the Einstein term of panel 4 to find C_v of nitrogen (θ = 3370 K, given from memory) at 2000 K. (C_v ÷ R = 5 ÷ 2 + x² eˣ ÷ (eˣ − 1)², x = θ ÷ T)", hint: "x = 1.685; eˣ = 5.393.", explain: "x = 3370 ÷ 2000 = 1.685; eˣ = 5.393; x² eˣ ÷ (eˣ − 1)² = 2.839 × 5.392 ÷ 19.29 = 0.794. So C_v ÷ R = 3.294 and C_v = <b>" + f(cvN2, 2) + " J/(mol K)</b>, between 5R ÷ 2 and 7R ÷ 2." },
+    { id: 'n28', group: 'Theory', kind: 'num', unit: 'J', answer: 2 * R * 300 * Math.log(3), rel: 0.01, abs: 0,
+      q: "2.0 mol of an ideal gas at 300 K expand isothermally to three times the volume. How much work does the gas do?", hint: "W = n R T ln(V₂ ÷ V₁).", explain: "2.0 × 8.314 × 300 × ln 3 = 4988 × 1.0986 = <b>" + f(2 * R * 300 * Math.log(3), 0) + " J</b>, and the same amount of heat is taken in." },
+    { id: 'n29', group: 'Theory', kind: 'num', unit: 'K', answer: 300 * Math.pow(2, 0.4), rel: 0.01, abs: 0,
+      q: "A diatomic gas (γ = 1.40) at 300 K is compressed adiabatically to half its volume. What is its temperature?", hint: "T V^(γ−1) is constant.", explain: "T₂ = 300 × 2^0.40 = 300 × 1.3195 = <b>" + f(300 * Math.pow(2, 0.4), 1) + " K</b>." },
+    { id: 'n30', group: 'Theory', kind: 'num', unit: 'J', answer: 1.5 * R * 100, rel: 0.01, abs: 0,
+      q: "1.0 mol of a monatomic gas, at 300 K, expands adiabatically until its temperature is 200 K. How much work does it do?", hint: "W = −ΔU = n C_v (T₁ − T₂).", explain: "1.0 × 12.47 × 100 = <b>" + f(1.5 * R * 100, 0) + " J</b>, all taken from the internal energy." },
+    { id: 'n31', group: 'Theory', kind: 'num', unit: 'kPa', answer: 100 * Math.pow(2, 1.4), rel: 0.01, abs: 0,
+      q: "A diatomic gas (γ = 1.40) at 100 kPa and 10 L is compressed adiabatically to 5.0 L. What is its pressure?", hint: "P V^γ is constant.", explain: "P₂ = 100 × 2^1.40 = 100 × 2.639 = <b>" + f(100 * Math.pow(2, 1.4), 1) + " kPa</b> (an isothermal compression would give only 200 kPa)." },
+    { id: 'n32', group: 'Theory', kind: 'num', unit: 'J', answer: R * 100, rel: 0.01, abs: 0,
+      q: "1.0 mol of an ideal gas is heated at constant pressure from 300 K to 400 K. How much work does it do?", hint: "W = P ΔV = n R ΔT.", explain: "W = 1.0 × 8.314 × 100 = <b>" + f(R * 100, 1) + " J</b>, whatever the gas." },
+    { id: 'n33', group: 'Theory', kind: 'num', unit: 'J', answer: 300, rel: 0.01, abs: 0,
+      q: "A gas takes in 500 J of heat and does 200 J of work on its surroundings. By how much does its internal energy change?", hint: "ΔU = Q − W.", explain: "ΔU = 500 − 200 = <b>300 J</b> (an increase)." },
+    { id: 'n34', group: 'Theory', kind: 'num', unit: '%', answer: (1 - 300 / 500) * 100, rel: 0.01, abs: 0,
+      q: "What is the greatest possible efficiency of an engine that works between 500 K and 300 K?", hint: "η = 1 − T_c ÷ T_h.", explain: "1 − 300 ÷ 500 = 0.40, that is <b>40 %</b>." },
+    { id: 'n35', group: 'Theory', kind: 'num', unit: 'J', answer: 2000 * (1 - 300 / 600), rel: 0.01, abs: 0,
+      q: "A Carnot engine takes 2000 J from a reservoir at 600 K and gives heat to one at 300 K. How much work does it do per cycle?", hint: "W = η Q_in.", explain: "η = 1 − 300 ÷ 600 = 0.5; W = 0.5 × 2000 = <b>1000 J</b>; Q_out = 1000 J." },
+    { id: 'n36', group: 'Theory', kind: 'num', unit: '%', answer: 100 * (1 - Math.pow(9, -0.4)), rel: 0.01, abs: 0,
+      q: "What is the efficiency of an ideal Otto cycle with a compression ratio of 9, for air (γ = 1.40)?", hint: "η = 1 − r^(1−γ).", explain: "9^(−0.40) = 0.4152; η = 1 − 0.4152 = 0.5848, that is <b>" + f(100 * (1 - Math.pow(9, -0.4)), 1) + " %</b>." },
+    { id: 'n37', group: 'Theory', kind: 'num', unit: '', answer: 270 / 30, rel: 0.01, abs: 0,
+      q: "What is the greatest possible coefficient of performance of a refrigerator with its inside at 270 K in a room at 300 K?", hint: "COP = T_c ÷ (T_h − T_c).", explain: "270 ÷ (300 − 270) = <b>9.0</b>." },
+    { id: 'n38', group: 'Theory', kind: 'num', unit: 'J', answer: 900 / 9, rel: 0.01, abs: 0,
+      q: "How much work must a Carnot refrigerator with its inside at 270 K, in a room at 300 K, be given to take 900 J of heat from the inside?", hint: "W = Q_c ÷ COP.", explain: "COP = 9.0, so W = 900 ÷ 9.0 = <b>100 J</b>; the room gets 1000 J." },
+    { id: 'n39', group: 'Theory', kind: 'num', unit: 'W', answer: 1.0 * 0.8 * 20 / 0.005, rel: 0.01, abs: 0,
+      q: "A window pane of glass (k = 1.0 W/(m K)), 0.80 m² in area and 5.0 mm thick, has faces 20 K apart. At what rate does heat flow through it?", hint: "P = k A ΔT ÷ L.", explain: "P = 1.0 × 0.80 × 20 ÷ 0.0050 = <b>3200 W</b>." },
+    { id: 'n40', group: 'Theory', kind: 'num', unit: 'W', answer: Pser, rel: 0.01, abs: 0,
+      q: "A wall has a layer of brick (k = 0.70 W/(m K), 20 cm thick) and a layer of foam (k = 0.033 W/(m K), 5.0 cm thick), each of area 1.0 m². The outer faces are at 60 °C and 0 °C. At what rate does heat flow through the wall?", hint: "Add the resistances L ÷ k A, then P = ΔT ÷ R.", explain: "R₁ = 0.20 ÷ 0.70 = 0.2857 K/W, R₂ = 0.050 ÷ 0.033 = 1.515 K/W; P = 60 ÷ 1.801 = <b>" + f(Pser, 1) + " W</b>." },
+    { id: 'n41', group: 'Theory', kind: 'num', unit: '°C', answer: Tjoint, rel: 0.01, abs: 0,
+      q: "What is the temperature of the joint between the brick and the foam in the last problem, with the brick on the 60 °C side?", hint: "T = 60 − P R₁.", explain: "T = 60 − " + f(Pser, 2) + " × 0.2857 = <b>" + f(Tjoint, 1) + " °C</b>: nearly all of the drop of temperature is across the foam." },
+    { id: 'n42', group: 'Theory', kind: 'num', unit: 'W', answer: K.sigma * 0.5 * Math.pow(500, 4), rel: 0.01, abs: 0,
+      q: "How much power is radiated by a black body of area 0.50 m² at 500 K? (σ = 5.670 × 10⁻⁸ W/(m² K⁴))", hint: "P = σ A T⁴.", explain: "5.670 × 10⁻⁸ × 0.50 × 500⁴ = 5.670 × 10⁻⁸ × 0.50 × 6.25 × 10¹⁰ = <b>" + f(K.sigma * 0.5 * Math.pow(500, 4), 0) + " W</b>." },
+    { id: 'n43', group: 'Theory', kind: 'num', unit: 'nm', answer: K.bw / 6000 * 1e9, rel: 0.01, abs: 0,
+      q: "At what wavelength does a black body at 6000 K radiate most strongly? (b = 2.898 × 10⁻³ m K)", hint: "λ_max = b ÷ T.", explain: "2.898 × 10⁻³ ÷ 6000 = 4.83 × 10⁻⁷ m = <b>" + f(K.bw / 6000 * 1e9, 1) + " nm</b>, in the blue-green." },
+    { id: 'n44', group: 'Theory', kind: 'num', unit: 'W', answer: skinP, rel: 0.02, abs: 0,
+      q: "A person’s skin, at 33 °C, has an area of 1.5 m² and an emissivity of 0.97. What is the net power radiated into surroundings at 20 °C? (T in kelvins: 306.15 K and 293.15 K)", hint: "P = e σ A (T⁴ − T_s⁴).", explain: "0.97 × 5.670 × 10⁻⁸ × 1.5 × (306.15⁴ − 293.15⁴) = 8.25 × 10⁻⁸ × 1.401 × 10⁹ = <b>" + f(skinP, 0) + " W</b>, which is a large part of the body’s heat output at rest. (The skin temperature and the other numbers are example values.)" },
+    { id: 'n45', group: 'Theory', kind: 'num', unit: '', answer: 16, rel: 0.01, abs: 0,
+      q: "A black body is heated from 300 K to 600 K. By what factor does the power it radiates increase?", hint: "P is proportional to T⁴.", explain: "(600 ÷ 300)⁴ = 2⁴ = <b>16</b>." },
+    /* ---------- Practical: tasks ---------- */
+    { id: 'p1', group: 'Practical', kind: 'task', q: "In panel 1 keep n = 1.0 mol and T = 300 K, and choose the volume so that the pressure is <b>200 kPa</b>, within 2 kPa.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ n1: 1, T1: 300, V1: 24.9 }); },
+      hint: "V = n R T ÷ P = 8.314 × 300 ÷ 200 000 = 0.01247 m³ = 12.47 L.",
+      check: function () { var q = TH.snap(); if (q.n1 !== 1 || q.T1 !== 300) return { ok: false, msg: 'Keep n = 1.0 mol and T = 300 K.' }; var P = M.gasP(q.n1, q.T1, q.V1) / 1000; if (!near(P, 200, 2)) return { ok: false, msg: 'P = ' + f(P, 1) + ' kPa; it should be 200 ± 2.' }; return { ok: true, msg: 'V = ' + f(q.V1, 1) + ' L gives ' + f(P, 1) + ' kPa.' }; } },
+    { id: 'p2', group: 'Practical', kind: 'task', q: "In panel 1 the gas starts at n = 1.0 mol, T = 400 K and V = 40 L. Keep n and T and compress it until the pressure is <b>three times</b> the starting pressure (within 3 %).",
+      setupLabel: 'Set up the simulation', setup: function () { go({ n1: 1, T1: 400, V1: 40 }); },
+      hint: "Boyle’s law: P V is constant, so V = 40 ÷ 3 = 13.3 L.",
+      check: function () { var q = TH.snap(); if (q.n1 !== 1 || q.T1 !== 400) return { ok: false, msg: 'Keep n = 1.0 mol and T = 400 K.' }; var P0 = M.gasP(1, 400, 40), P = M.gasP(q.n1, q.T1, q.V1); if (Math.abs(P / P0 - 3) > 0.09) return { ok: false, msg: 'The pressure is ' + f(P / P0, 2) + ' times the start; it should be 3.00 ± 3 %.' }; return { ok: true, msg: 'V = ' + f(q.V1, 1) + ' L gives ' + f(P / P0, 2) + ' times the starting pressure.' }; } },
+    { id: 'p3', group: 'Practical', kind: 'task', q: "In panel 1 the gas starts at 1.0 mol, 300 K and 20 L. Choose T and V so that the volume <b>doubles at the same pressure</b> (V = 40 L within 0.5 L, pressure within 2 % of the start).",
+      setupLabel: 'Set up the simulation', setup: function () { go({ n1: 1, T1: 300, V1: 20 }); },
+      hint: "Charles’s law: at constant P, V is proportional to T, so T = 600 K.",
+      check: function () { var q = TH.snap(); if (q.n1 !== 1) return { ok: false, msg: 'Keep n = 1.0 mol.' }; var P0 = M.gasP(1, 300, 20), P = M.gasP(q.n1, q.T1, q.V1); if (!near(q.V1, 40, 0.5)) return { ok: false, msg: 'V = ' + f(q.V1, 1) + ' L; it should be 40 ± 0.5.' }; if (Math.abs(P / P0 - 1) > 0.02) return { ok: false, msg: 'The pressure changed by ' + f((P / P0 - 1) * 100, 1) + ' %; it should stay within 2 %.' }; return { ok: true, msg: 'T = ' + f(q.T1, 0) + ' K and V = ' + f(q.V1, 1) + ' L: the pressure is within ' + f(Math.abs(P / P0 - 1) * 100, 2) + ' % of the start.' }; } },
+    { id: 'p4', group: 'Practical', kind: 'task', q: "In panel 2 (nitrogen) choose the temperature so that the root-mean-square speed is <b>600 m/s</b>, within 10 m/s.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ g2: 'n2', g2b: 'none', T2: 300, v02: 1000 }); },
+      hint: "T = M v² ÷ (3 R) = 0.02801 × 600² ÷ (3 × 8.314) = 404 K.",
+      check: function () { var q = TH.snap(); if (q.g2 !== 'n2') return { ok: false, msg: 'Keep the gas as nitrogen.' }; var v = M.speeds(q.g2, q.T2).vrms; if (!near(v, 600, 10)) return { ok: false, msg: 'v_rms = ' + f(v, 1) + ' m/s; it should be 600 ± 10.' }; return { ok: true, msg: 'T = ' + f(q.T2, 0) + ' K gives v_rms = ' + f(v, 1) + ' m/s.' }; } },
+    { id: 'p5', group: 'Practical', kind: 'task', q: "In panel 2 keep the temperature at 300 K and choose the gas so that the <b>average speed is more than 1500 m/s</b>.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ g2: 'n2', g2b: 'none', T2: 300, v02: 1000 }); },
+      hint: "v_avg is proportional to 1 ÷ √M. Only the lightest molecule passes 1500 m/s at 300 K.",
+      check: function () { var q = TH.snap(); if (q.T2 !== 300) return { ok: false, msg: 'Keep T = 300 K.' }; var v = M.speeds(q.g2, 300).vavg; if (v <= 1500) return { ok: false, msg: U.gas[q.g2].n + ': v_avg = ' + f(v, 0) + ' m/s, not above 1500.' }; return { ok: true, msg: U.gas[q.g2].n + ' has v_avg = ' + f(v, 0) + ' m/s.' }; } },
+    { id: 'p6', group: 'Practical', kind: 'task', q: "In panel 2 (nitrogen, tail speed 1000 m/s) choose the temperature so that <b>10 %</b> of the molecules are faster than 1000 m/s, within 1 percentage point.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ g2: 'n2', g2b: 'none', T2: 300, v02: 1000 }); },
+      hint: "At 300 K it is only about 1 %. Try temperatures between 500 K and 650 K and read the figure under the title.",
+      check: function () { var q = TH.snap(); if (q.g2 !== 'n2' || q.v02 !== 1000) return { ok: false, msg: 'Keep nitrogen and v₀ = 1000 m/s.' }; var fr = 100 * (1 - M.fracBelow(q.g2, q.T2, q.v02)); if (!near(fr, 10, 1)) return { ok: false, msg: 'The fraction is ' + f(fr, 2) + ' %; it should be 10 ± 1.' }; return { ok: true, msg: 'T = ' + f(q.T2, 0) + ' K gives ' + f(fr, 2) + ' % above 1000 m/s.' }; } },
+    { id: 'p7', group: 'Practical', kind: 'task', q: "In panel 3 (helium, 1.0 mol, 20 L) choose the temperature so that the pressure is <b>150 kPa</b>, within 2 %.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ g3: 'he', T3: 300, n3: 1, V3: 20 }); },
+      hint: "T = P V ÷ (n R) = 150 000 × 0.020 ÷ 8.314 = 361 K.",
+      check: function () { var q = TH.snap(); if (q.g3 !== 'he' || q.n3 !== 1 || q.V3 !== 20) return { ok: false, msg: 'Keep helium, 1.0 mol and 20 L.' }; var P = M.mol(q.g3, q.T3, q.n3, q.V3).Pk / 1000; if (Math.abs(P / 150 - 1) > 0.02) return { ok: false, msg: 'P = ' + f(P, 1) + ' kPa; it should be 150 ± 2 %.' }; return { ok: true, msg: 'T = ' + f(q.T3, 0) + ' K gives ' + f(P, 1) + ' kPa.' }; } },
+    { id: 'p8', group: 'Practical', kind: 'task', q: "In panel 3 choose the temperature at which the average kinetic energy of a molecule is <b>1.0 × 10⁻²⁰ J</b>, within 2 %.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ g3: 'n2', T3: 300, n3: 0.5, V3: 20 }); },
+      hint: "T = 2 E ÷ (3 k) = 2 × 10⁻²⁰ ÷ (3 × 1.381 × 10⁻²³) = 483 K.",
+      check: function () { var q = TH.snap(), ke = M.mol(q.g3, q.T3, q.n3, q.V3).ke; if (Math.abs(ke / 1e-20 - 1) > 0.02) return { ok: false, msg: 'The energy is ' + (ke * 1e21).toFixed(3).replace('-', MINUS) + ' × 10⁻²¹ J; it should be 10.0 ± 2 %.' }; return { ok: true, msg: 'T = ' + f(q.T3, 0) + ' K gives ' + (ke * 1e21).toFixed(2) + ' × 10⁻²¹ J.' }; } },
+    { id: 'p9', group: 'Practical', kind: 'task', q: "In panel 3 (nitrogen, 300 K, 20 L) choose the amount of gas so that the mean free path is <b>between 1 µm and 2 µm</b>.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ g3: 'n2', T3: 300, n3: 0.5, V3: 20 }); },
+      hint: "λ is proportional to 1 ÷ n. At 0.5 mol it is 0.11 µm; you need n about 15 times smaller.",
+      check: function () { var q = TH.snap(); if (q.g3 !== 'n2' || q.T3 !== 300 || q.V3 !== 20) return { ok: false, msg: 'Keep nitrogen, 300 K and 20 L.' }; var l = M.mol(q.g3, q.T3, q.n3, q.V3).lam * 1e6; if (l < 1 || l > 2) return { ok: false, msg: 'λ = ' + f(l, 3) + ' µm; it should be between 1 and 2.' }; return { ok: true, msg: 'n = ' + f(q.n3, 4) + ' mol gives λ = ' + f(l, 3) + ' µm.' }; } },
+    { id: 'p10', group: 'Practical', kind: 'task', q: "In panel 4 choose the kind of molecule so that γ = C_p ÷ C_v is <b>1.40</b>, within 0.01.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ f4: 3, n4: 1, T4: 300, dT4: 50 }); },
+      hint: "γ = 1 + 2 ÷ f; for 1.40, f = 5.",
+      check: function () { var q = TH.snap(), sp = M.spec(q.f4, q.n4, q.dT4); if (!near(sp.gam, 1.4, 0.01)) return { ok: false, msg: 'γ = ' + f(sp.gam, 3) + '; it should be 1.40.' }; return { ok: true, msg: 'f = ' + q.f4 + ' gives γ = ' + f(sp.gam, 3) + '.' }; } },
+    { id: 'p11', group: 'Practical', kind: 'task', q: "In panel 4 (n = 2.0 mol, ΔT = 50 K) choose the kind of molecule so that the heat needed at <b>constant pressure</b> is 2080 J, within 20 J.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ f4: 5, n4: 2, T4: 300, dT4: 50 }); },
+      hint: "Q = n C_p ΔT = 2 × 50 × C_p, so C_p = 20.8 J/(mol K), that is 5R ÷ 2.",
+      check: function () { var q = TH.snap(); if (q.n4 !== 2 || q.dT4 !== 50) return { ok: false, msg: 'Keep n = 2.0 mol and ΔT = 50 K.' }; var Q = M.spec(q.f4, q.n4, q.dT4).Qp; if (!near(Q, 2080, 20)) return { ok: false, msg: 'Q = ' + f(Q, 0) + ' J; it should be 2080 ± 20.' }; return { ok: true, msg: 'f = ' + q.f4 + ' gives Q = ' + f(Q, 0) + ' J.' }; } },
+    { id: 'p12', group: 'Practical', kind: 'task', q: "In panel 5 (isothermal, 1.0 mol at 300 K, V₁ = 10 L) choose the final volume so that the gas does <b>2.0 kJ</b> of work, within 3 %.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ pr5: 'isot', gs5: 'di', n5: 1, T5: 300, V5: 10, V5b: 20, T5b: 450, u5: 1 }); },
+      hint: "W = n R T ln(V₂ ÷ V₁) gives ln(V₂ ÷ V₁) = 2000 ÷ 2494 = 0.802, so V₂ = 22.3 L.",
+      check: function () { var q = TH.snap(); if (q.pr5 !== 'isot' || q.n5 !== 1 || q.T5 !== 300 || q.V5 !== 10) return { ok: false, msg: 'Keep the isothermal process, 1.0 mol, 300 K and V₁ = 10 L.' }; var W = M.proc(q.pr5, q.gs5, q.n5, q.T5, q.V5, q.V5b, q.T5b).W; if (Math.abs(W / 2000 - 1) > 0.03) return { ok: false, msg: 'W = ' + f(W, 0) + ' J; it should be 2000 ± 3 %.' }; return { ok: true, msg: 'V₂ = ' + f(q.V5b, 1) + ' L gives W = ' + f(W, 0) + ' J.' }; } },
+    { id: 'p13', group: 'Practical', kind: 'task', q: "In panel 5 (adiabatic, diatomic gas, 1.0 mol at 300 K, V₁ = 10 L) choose the final volume so that the gas ends at <b>200 K</b>, within 3 K.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ pr5: 'adia', gs5: 'di', n5: 1, T5: 300, V5: 10, V5b: 20, T5b: 450, u5: 1 }); },
+      hint: "T V^0.4 is constant: V₂ = 10 × (300 ÷ 200)^2.5 = 27.6 L.",
+      check: function () { var q = TH.snap(); if (q.pr5 !== 'adia' || q.gs5 !== 'di' || q.T5 !== 300 || q.V5 !== 10) return { ok: false, msg: 'Keep the adiabatic process, the diatomic gas, 300 K and V₁ = 10 L.' }; var o = M.proc(q.pr5, q.gs5, q.n5, q.T5, q.V5, q.V5b, q.T5b); if (!near(o.T2, 200, 3)) return { ok: false, msg: 'T₂ = ' + f(o.T2, 1) + ' K; it should be 200 ± 3.' }; return { ok: true, msg: 'V₂ = ' + f(q.V5b, 1) + ' L gives T₂ = ' + f(o.T2, 1) + ' K.' }; } },
+    { id: 'p14', group: 'Practical', kind: 'task', q: "In panel 5 (isobaric, monatomic gas, 1.0 mol at 300 K, V₁ = 10 L) choose the final volume so that the gas takes in <b>5.0 kJ</b> of heat, within 2 %.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ pr5: 'isob', gs5: 'mono', n5: 1, T5: 300, V5: 10, V5b: 20, T5b: 450, u5: 1 }); },
+      hint: "Q = n C_p ΔT = 20.79 ΔT = 5000, so ΔT = 240.5 K, T₂ = 540.5 K, and V₂ = 10 × 540.5 ÷ 300 = 18.0 L.",
+      check: function () { var q = TH.snap(); if (q.pr5 !== 'isob' || q.gs5 !== 'mono' || q.n5 !== 1 || q.T5 !== 300 || q.V5 !== 10) return { ok: false, msg: 'Keep the isobaric process, the monatomic gas, 1.0 mol, 300 K and V₁ = 10 L.' }; var o = M.proc(q.pr5, q.gs5, q.n5, q.T5, q.V5, q.V5b, q.T5b); if (Math.abs(o.Q / 5000 - 1) > 0.02) return { ok: false, msg: 'Q = ' + f(o.Q, 0) + ' J; it should be 5000 ± 2 %.' }; return { ok: true, msg: 'V₂ = ' + f(q.V5b, 1) + ' L gives Q = ' + f(o.Q, 0) + ' J.' }; } },
+    { id: 'p15', group: 'Practical', kind: 'task', q: "In panel 5 (isochoric, diatomic gas, 2.0 mol, starting at 300 K) choose the final temperature so that the gas <b>gives out 4.0 kJ</b> of heat (Q = −4.0 kJ, within 2 %).",
+      setupLabel: 'Set up the simulation', setup: function () { go({ pr5: 'isoc', gs5: 'di', n5: 2, T5: 300, V5: 10, V5b: 20, T5b: 450, u5: 1 }); },
+      hint: "Q = n C_v ΔT = 2 × 20.79 × ΔT = −4000, so ΔT = −96.2 K and T₂ = 203.8 K.",
+      check: function () { var q = TH.snap(); if (q.pr5 !== 'isoc' || q.gs5 !== 'di' || q.n5 !== 2 || q.T5 !== 300) return { ok: false, msg: 'Keep the isochoric process, the diatomic gas, 2.0 mol and 300 K.' }; var o = M.proc(q.pr5, q.gs5, q.n5, q.T5, q.V5, q.V5b, q.T5b); if (Math.abs(o.Q / -4000 - 1) > 0.02) return { ok: false, msg: 'Q = ' + f(o.Q, 0) + ' J; it should be −4000 ± 2 %.' }; return { ok: true, msg: 'T₂ = ' + f(q.T5b, 0) + ' K gives Q = ' + f(o.Q, 0) + ' J.' }; } },
+    { id: 'p16', group: 'Practical', kind: 'task', q: "In panel 6 (Carnot engine) choose the two temperatures so that the efficiency is <b>50 %</b> (within 0.5 percentage points).",
+      setupLabel: 'Set up the simulation', setup: function () { go({ md6: 'carnot', gs6: 'di', Th6: 500, Tc6: 300, rv6: 2, rc6: 8, Va6: 5 }); },
+      hint: "η = 1 − T_c ÷ T_h = 0.5 needs T_h = 2 T_c: for instance 600 K and 300 K.",
+      check: function () { var q = TH.snap(); if (q.md6 !== 'carnot') return { ok: false, msg: 'Keep the Carnot engine.' }; var o = M.eng(q.md6, q.gs6, q.n6, q.Th6, q.Tc6, q.rv6, q.rc6, q.Va6); if (!near(o.eta * 100, 50, 0.5)) return { ok: false, msg: 'η = ' + f(o.eta * 100, 2) + ' %; it should be 50 ± 0.5.' }; return { ok: true, msg: 'T_h = ' + f(q.Th6, 0) + ' K and T_c = ' + f(q.Tc6, 0) + ' K give η = ' + f(o.eta * 100, 2) + ' %.' }; } },
+    { id: 'p17', group: 'Practical', kind: 'task', q: "In panel 6 (Carnot engine, 600 K and 300 K, 1.0 mol) choose the volume ratio of the isothermal steps so that the net work per cycle is <b>1.5 kJ</b>, within 3 %.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ md6: 'carnot', gs6: 'di', n6: 1, Th6: 600, Tc6: 300, rv6: 2, rc6: 8, Va6: 5 }); },
+      hint: "W = n R (T_h − T_c) ln(rv) = 8.314 × 300 × ln(rv) = 1500, so ln(rv) = 0.601 and rv = 1.82.",
+      check: function () { var q = TH.snap(); if (q.md6 !== 'carnot' || q.n6 !== 1 || q.Th6 !== 600 || q.Tc6 !== 300) return { ok: false, msg: 'Keep the Carnot engine, 1.0 mol, 600 K and 300 K.' }; var o = M.eng(q.md6, q.gs6, q.n6, q.Th6, q.Tc6, q.rv6, q.rc6, q.Va6); if (Math.abs(o.W / 1500 - 1) > 0.03) return { ok: false, msg: 'W = ' + f(o.W, 0) + ' J; it should be 1500 ± 3 %.' }; return { ok: true, msg: 'The ratio ' + f(q.rv6, 2) + ' gives W = ' + f(o.W, 0) + ' J.' }; } },
+    { id: 'p18', group: 'Practical', kind: 'task', q: "In panel 6 (Otto cycle, diatomic gas) choose the compression ratio so that the efficiency is <b>60 %</b>, within 0.5 percentage points.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ md6: 'otto', gs6: 'di', n6: 1, Th6: 1800, Tc6: 300, rv6: 2, rc6: 6, Va6: 5 }); },
+      hint: "η = 1 − r^(−0.4) = 0.6 gives r^(−0.4) = 0.4, r = 0.4^(−2.5) = 9.9; the slider moves in steps of 0.5.",
+      check: function () { var q = TH.snap(); if (q.md6 !== 'otto' || q.gs6 !== 'di') return { ok: false, msg: 'Keep the Otto cycle and the diatomic gas.' }; var o = M.eng(q.md6, q.gs6, q.n6, q.Th6, q.Tc6, q.rv6, q.rc6, q.Va6); if (!o.valid) return { ok: false, msg: 'The cycle is not valid: T₃ must be above T₂ = ' + f(o.T2, 0) + ' K.' }; if (!near(o.eta * 100, 60, 0.5)) return { ok: false, msg: 'η = ' + f(o.eta * 100, 2) + ' %; it should be 60 ± 0.5.' }; return { ok: true, msg: 'r = ' + f(q.rc6, 1) + ' gives η = ' + f(o.eta * 100, 2) + ' %.' }; } },
+    { id: 'p19', group: 'Practical', kind: 'task', q: "In panel 6 (refrigerator) choose the two temperatures so that the coefficient of performance is <b>5.0</b>, within 0.1.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ md6: 'fridge', gs6: 'di', n6: 1, Th6: 400, Tc6: 280, rv6: 2, rc6: 8, Va6: 5 }); },
+      hint: "T_c ÷ (T_h − T_c) = 5 means T_h = 1.2 T_c: for example 360 K and 300 K.",
+      check: function () { var q = TH.snap(); if (q.md6 !== 'fridge') return { ok: false, msg: 'Keep the refrigerator.' }; var o = M.eng(q.md6, q.gs6, q.n6, q.Th6, q.Tc6, q.rv6, q.rc6, q.Va6); if (!near(o.cop, 5, 0.1)) return { ok: false, msg: 'COP = ' + f(o.cop, 3) + '; it should be 5.0 ± 0.1.' }; return { ok: true, msg: 'T_h = ' + f(q.Th6, 0) + ' K and T_c = ' + f(q.Tc6, 0) + ' K give COP = ' + f(o.cop, 3) + '.' }; } },
+    { id: 'p20', group: 'Practical', kind: 'task', q: "In panel 7 slab 1 is copper (10 cm) and slab 2 is 10 cm of another material, with faces at 100 °C and 20 °C and an area of 1 m². Choose slab 2 so that the heat flow is <b>below 50 W</b>.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ m17: 'cu', m27: 'gl', Th7: 100, Tc7: 20, A7: 1, L17: 10, L27: 10 }); },
+      hint: "Only a very poor conductor has a resistance large enough: compare k of foam and still air with the others. With 10 cm the resistance of slab 2 must exceed about 1.6 K/W.",
+      check: function () { var q = TH.snap(); if (q.m17 !== 'cu' || q.Th7 !== 100 || q.Tc7 !== 20 || q.A7 !== 1 || q.L17 !== 10 || q.L27 !== 10) return { ok: false, msg: 'Keep slab 1 as 10 cm of copper, 100 °C, 20 °C, 1 m² and L₂ = 10 cm.' }; var c = M.cond(MAT[q.m17].k, MAT[q.m27].k, q.L17, q.L27, q.A7, q.Th7, q.Tc7); if (c.P >= 50) return { ok: false, msg: 'P = ' + f(c.P, 1) + ' W; it should be below 50.' }; return { ok: true, msg: MAT[q.m27].n + ' gives P = ' + f(c.P, 1) + ' W.' }; } },
+    { id: 'p21', group: 'Practical', kind: 'task', q: "In panel 7 slab 1 is 20 cm of brick and slab 2 is foam, with faces at 60 °C and 0 °C. Choose the thickness of the foam so that the temperature at the joint is <b>50 °C</b>, within 1 °C.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ m17: 'br', m27: 'fo', Th7: 60, Tc7: 0, A7: 1, L17: 20, L27: 2 }); },
+      hint: "The drop in the brick is 10 K of the 60 K, so R₂ = 5 R₁: L₂ = 5 × 0.033 × 0.2 ÷ 0.7 = 4.7 cm.",
+      check: function () { var q = TH.snap(); if (q.m17 !== 'br' || q.m27 !== 'fo' || q.Th7 !== 60 || q.Tc7 !== 0 || q.L17 !== 20) return { ok: false, msg: 'Keep brick of 20 cm, foam, 60 °C and 0 °C.' }; var c = M.cond(MAT[q.m17].k, MAT[q.m27].k, q.L17, q.L27, q.A7, q.Th7, q.Tc7); if (!near(c.Ti, 50, 1)) return { ok: false, msg: 'The joint is at ' + f(c.Ti, 2) + ' °C; it should be 50 ± 1.' }; return { ok: true, msg: 'L₂ = ' + f(q.L27, 1) + ' cm puts the joint at ' + f(c.Ti, 2) + ' °C.' }; } },
+    { id: 'p22', group: 'Practical', kind: 'task', q: "In panel 8 choose the temperature of the body so that the spectrum peaks at <b>1.0 µm</b>, within 5 %.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ T8: 5772, e8: 1, A8: 1, Te8: 300 }); },
+      hint: "T = b ÷ λ_max = 2.898 × 10⁻³ ÷ 1.0 × 10⁻⁶ = 2898 K.",
+      check: function () { var q = TH.snap(), r = M.rad(q.T8, q.e8, q.A8, q.Te8); if (Math.abs(r.lam / 1e-6 - 1) > 0.05) return { ok: false, msg: 'The peak is at ' + f(r.lam * 1e6, 3) + ' µm; it should be 1.0 ± 5 %.' }; return { ok: true, msg: 'T = ' + f(q.T8, 0) + ' K peaks at ' + f(r.lam * 1e6, 3) + ' µm.' }; } },
+    { id: 'p23', group: 'Practical', kind: 'task', q: "In panel 8 (black body, area 0.50 m²) choose the temperature so that the radiated power is <b>1000 W</b>, within 3 %.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ T8: 5772, e8: 1, A8: 0.5, Te8: 300 }); },
+      hint: "T = (P ÷ σ A)^(1/4) = (1000 ÷ (5.670 × 10⁻⁸ × 0.50))^(1/4) = 433 K.",
+      check: function () { var q = TH.snap(); if (q.e8 !== 1 || q.A8 !== 0.5) return { ok: false, msg: 'Keep e = 1 and A = 0.50 m².' }; var r = M.rad(q.T8, q.e8, q.A8, q.Te8); if (Math.abs(r.Pe / 1000 - 1) > 0.03) return { ok: false, msg: 'P = ' + f(r.Pe, 0) + ' W; it should be 1000 ± 3 %.' }; return { ok: true, msg: 'T = ' + f(q.T8, 0) + ' K radiates ' + f(r.Pe, 0) + ' W.' }; } }
+  ];
+  window.THP = (window.THP || []).concat(P);
+})();
+
+</script>
+<script>
+(function () {
+  'use strict';
+  var A = window.Atlas;
+  A.top('th1', [['simulate', 'Simulate'], ['theory', 'Theory'], ['formulae', 'Formulae'], ['practice', 'Practice']]);
+  A.quiz(document.getElementById('quiz'), { module: 'th1', problems: window.THP });
+})();
+</script>
+</body></html>

@@ -1,0 +1,960 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Superposition of Waves</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="atlas.css">
+<style>
+.top { margin: 22px 0 18px; }
+.kicker { margin: 0 0 4px; font: 600 12px/1.4 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--disc); }
+h1 { margin: 0; font-family: var(--font-display); font-stretch: 85%; font-weight: 700; font-size: clamp(30px, 4.6vw, 46px); line-height: 1.05; letter-spacing: -0.01em; text-wrap: balance; }
+.lede { margin: 8px 0 0; max-width: 66ch; color: var(--ink-2); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 980px) {
+  .layout { grid-template-columns: 330px minmax(0, 1fr); align-items: start; }
+  .controls { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto; }
+}
+.stack { display: grid; gap: 16px; min-width: 0; }
+.duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.duo > * { min-width: 0; }
+.field { display: grid; gap: 6px; margin-bottom: 18px; }
+.field > label, .field > .lab { font-weight: 500; font-size: 14px; }
+.field .seg { width: 100%; }
+.field .seg button { flex: 1 1 0; }
+.hint { font-size: 12.5px; color: var(--ink-2); margin: 0; }
+select { width: 100%; font: 500 14px/1.3 var(--font-body); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.vrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; }
+.num { display: inline-flex; align-items: baseline; gap: 6px; }
+.num input { width: 70px; text-align: right; font: 500 14px/1.2 var(--font-mono); padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.slider { -webkit-appearance: none; appearance: none; grid-column: 1 / -1; width: 100%; height: 26px; background: transparent; margin: 0; cursor: pointer; display: block; }
+.slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; border-radius: 4px; }
+.vpre { display: flex; flex-wrap: wrap; gap: 6px; }
+.pb { flex: 1 1 52px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 4px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px/1.2 var(--font-body); }
+.pb small { font: 500 11px var(--font-mono); color: var(--ink-2); }
+.pb[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pb:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.togs { display: flex; flex-wrap: wrap; gap: 6px; }
+.togs .btn { flex: 1 1 130px; }
+.playrow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; }
+
+.stage { background: #070C10; border-radius: 10px; border: 1px solid #1c2a33; overflow: hidden; }
+.stage svg, .plot svg { display: block; }
+.stage text, .plot text { font-family: var(--font-mono); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0 0 10px; }
+.chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; font: 500 12.5px/1.6 var(--font-mono); background: var(--panel-2); white-space: nowrap; }
+.chip b { font-weight: 600; color: var(--disc); }
+.kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 0 24px; margin: 10px 0 0; }
+.kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.kv dt { color: var(--ink-2); }
+.kv dd { margin: 0; font: 500 14px var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.sub-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 10px; }
+.sub-tools .field { margin: 0; flex: 1 1 200px; }
+.sub-tools .field.sm { flex: 0 1 120px; }
+.exp { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.exp li { padding-top: 14px; border-top: 1px solid var(--line); }
+.exp li:first-child { padding-top: 0; border-top: 0; }
+.exp p { margin: 0 0 4px; }
+.tablewrap table { min-width: 520px; }
+.tablewrap table.fsheet { min-width: 0; }
+tr.pick td { cursor: default; }
+tr.hl td { background: var(--accent-soft); }
+.theory .eq { overflow-x: auto; }
+.theory h3 small { font: 400 13px var(--font-body); color: var(--ink-2); }
+.warn { color: var(--vr); }
+.trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; }
+.trio > * { min-width: 0; }
+.cv { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: pan-y; }
+.cvwrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.cvwrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; font-size: 13px; color: var(--ink-2); align-items: center; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.legend .wheel { width: 90px; height: 12px; border-radius: 6px; display: inline-block; vertical-align: -2px; margin: 0 6px; background: linear-gradient(90deg, hsl(0,80%,60%), hsl(60,80%,55%), hsl(120,70%,50%), hsl(180,75%,50%), hsl(240,80%,65%), hsl(300,75%,60%), hsl(360,80%,60%)); }
+.eqline { margin: 12px 0 0; padding: 10px 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; font: 500 14px/1.6 var(--font-mono); text-align: center; overflow-x: auto; }
+.eqline b { color: var(--disc); }
+.mini { font-size: 12.5px; color: var(--ink-2); margin: 6px 0 0; text-align: center; }
+.mseg { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; width: 100%; }
+.mseg button { flex: 1 1 34px; font: 500 12px/1.2 var(--font-body); padding: 8px 4px; min-height: 36px; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; margin: 0 -1px -1px 0; }
+.mseg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.mseg button:focus-visible { outline: 2px solid var(--disc); outline-offset: -2px; }
+.tabrow { margin-bottom: 12px; }
+.trans td, .trans th { white-space: nowrap; }
+@media (max-width: 640px) { .fsheet td:last-child { white-space: normal; overflow-wrap: anywhere; } .fsheet td:first-child { width: 38%; } }
+
+.scene { width: 100%; display: block; border-radius: 10px; touch-action: pan-y; cursor: grab; }
+.scenewrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.scenewrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.ebar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); margin: 10px 0 4px; font: 600 12px/26px var(--font-mono); color: #07121a; }
+.ebar > div { white-space: nowrap; overflow: hidden; text-align: center; transition: none; }
+.lisgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start; }
+.lisgrid > * { min-width: 0; }
+.pillrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.pillrow .btn { padding: 6px 10px; min-height: 34px; font-size: 12.5px; }
+.state { margin: 6px 0 0; padding: 6px 10px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--line); font-size: 13px; }
+.medgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.medgrid .pb { flex: none; min-height: 52px; }
+.medgrid .pb[disabled] { opacity: 0.4; cursor: not-allowed; }
+.seg button[disabled] { opacity: 0.4; cursor: not-allowed; }
+.explain { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid var(--disc); background: var(--panel-2); border-radius: 0 8px 8px 0; font-size: 14px; }
+.sptab tr.sel td { background: var(--accent-soft); font-weight: 600; }
+.sptab { min-width: 640px; }
+.sptab td, .sptab th { text-align: left; vertical-align: top; }
+.sptab td:nth-child(3) { font-family: var(--font-mono); white-space: nowrap; }
+.sptab td:nth-child(1) { white-space: nowrap; }
+.sptab td:nth-child(2), .sptab td:nth-child(4) { white-space: normal; }
+
+.chk { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); color: var(--ink); }
+.phbox { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; margin: 0 0 10px; font: 500 13px/1.3 var(--font-mono); }
+.phbox > div { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); }
+.phbox > span { align-self: center; color: var(--ink-2); font-weight: 600; }
+.phbox b { display: block; font-size: 15px; }
+.phbox small { display: block; font: 500 11px var(--font-body); color: var(--ink-2); }
+.pb1 { border-left: 4px solid #FFB347 !important; } .pb2 { border-left: 4px solid #4FD1E0 !important; } .pb3 { border-left: 4px solid #FF86B4 !important; } .pb4 { border-left: 4px solid var(--disc) !important; }
+.phgrid { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 700px) { .phgrid { grid-template-columns: minmax(0, 1fr); } }
+.d3 { touch-action: pan-y; cursor: grab; }
+.togs .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pre { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.pre .btn { padding: 5px 10px; min-height: 32px; font-size: 12.5px; }
+
+.wsel { display: flex; flex-wrap: wrap; gap: 6px; }
+.wsel button { flex: 1 1 60px; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px var(--font-body); }
+.wsel button i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.wsel button.off i { opacity: 0.25; }
+.wsel button.off { color: var(--ink-2); font-weight: 500; }
+.wsel button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.wsel button:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.swrow { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.swrow input { width: 18px; height: 18px; accent-color: var(--disc); }
+.wlist { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font: 500 13px/1.5 var(--font-mono); }
+.wlist li { display: flex; gap: 8px; align-items: baseline; }
+.wlist i { flex: none; width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.wlist li.off { opacity: 0.4; }
+.cohgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px 18px; margin: 12px 0 0; }
+.cohgrid .field { margin: 0; }
+.bar2 { display: grid; gap: 6px; margin: 12px 0 0; font: 500 12.5px var(--font-mono); }
+.bar2 > div { display: grid; grid-template-columns: 150px minmax(0, 1fr) 70px; gap: 8px; align-items: center; }
+.bar2 .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.bar2 .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.bar2 .tr u { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ink); }
+@media (max-width: 520px) { .bar2 > div { grid-template-columns: 110px minmax(0, 1fr) 56px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="simulate" class="at-sec" style="margin-top:0">
+  <header class="top">
+    <p class="kicker">Classical physics · Waves and oscillations</p>
+    <h1>Superposition: What Happens When Waves Meet</h1>
+    <p class="lede">Switch on up to four waves in the same medium. They pass through one another unchanged, and wherever they overlap the displacements simply add. Try beats, square waves, perfect cancellation, and then ask why two ordinary lamps never make fringes.</p>
+  </header>
+
+  <div class="layout">
+    <aside class="panel controls" aria-label="Controls">
+      <p class="eyebrow">Choose a wave to edit</p>
+      <div class="field">
+        <div class="wsel" id="wsel" role="group" aria-label="Waves"></div>
+      </div>
+      <div class="field">
+        <label class="swrow"><input type="checkbox" id="won"> <span id="wonl">This wave is on</span></label>
+      </div>
+      <div class="field">
+        <label for="sl-a">Amplitude A: <b id="aval"></b></label>
+        <input id="sl-a" class="slider" type="range" min="0.5" max="5" step="0.1" style="grid-column:auto">
+      </div>
+      <div class="field">
+        <label for="sl-f">Frequency f: <b id="fval"></b></label>
+        <input id="sl-f" class="slider" type="range" min="0.2" max="3" step="0.05" style="grid-column:auto">
+      </div>
+      <div class="field">
+        <label for="sl-p">Initial phase φ: <b id="pval"></b></label>
+        <input id="sl-p" class="slider" type="range" min="-180" max="180" step="5" style="grid-column:auto">
+      </div>
+      <div class="field">
+        <span class="lab" id="lab-dir">Direction of travel</span>
+        <div class="seg" id="dseg" role="group" aria-labelledby="lab-dir">
+          <button type="button" data-d="1" aria-pressed="true">To +x</button>
+          <button type="button" data-d="-1" aria-pressed="false">To −x</button>
+        </div>
+      </div>
+
+      <p class="eyebrow" style="margin-top:18px">The medium and the observer</p>
+      <div class="field">
+        <label for="sl-v">Wave speed v (same for all): <b id="vval"></b></label>
+        <input id="sl-v" class="slider" type="range" min="1" max="4" step="0.1" style="grid-column:auto">
+        <p class="hint">In one medium v is fixed, so each wave has λ = v/f.</p>
+      </div>
+      <div class="field">
+        <label for="sl-x">Probe position x₀: <b id="xval"></b></label>
+        <input id="sl-x" class="slider" type="range" min="0" max="6" step="0.05" style="grid-column:auto">
+      </div>
+      <div class="field">
+        <label for="sl-t">Time t: <b id="tval"></b></label>
+        <input id="sl-t" class="slider" type="range" min="0" max="10" step="0.01" style="grid-column:auto">
+        <div class="tools" style="margin-top:6px">
+          <button type="button" class="btn primary" id="play" aria-pressed="true">Pause</button>
+          <button type="button" class="btn" id="restart">Restart</button>
+          <div class="seg" id="slowseg" role="group" aria-label="Animation speed">
+            <button type="button" data-k="1" aria-pressed="true">1×</button>
+            <button type="button" data-k="0.5" aria-pressed="false">½×</button>
+            <button type="button" data-k="0.25" aria-pressed="false">¼×</button>
+          </div>
+        </div>
+      </div>
+      <div class="field" style="margin-bottom:0">
+        <span class="lab">Show</span>
+        <div class="togs" id="togs">
+          <button type="button" class="btn" data-g="indiv" aria-pressed="true">Individual waves</button>
+          <button type="button" class="btn" data-g="res" aria-pressed="true">Resultant</button>
+        </div>
+      </div>
+    </aside>
+
+    <div class="stack">
+      <section class="panel" aria-labelledby="h-pre">
+        <div class="ph"><h2 id="h-pre" class="eyebrow">Start from a preset</h2></div>
+        <div class="pre" id="pre" role="group" aria-label="Presets"></div>
+        <ul class="wlist" id="wlist"></ul>
+      </section>
+
+      <section class="panel" aria-labelledby="h-1">
+        <div class="ph"><h2 id="h-1" class="eyebrow">1 · The photograph: every wave, and their sum, at this instant</h2></div>
+        <div class="cvwrap"><canvas class="cv" id="c1" aria-label="Waves against position" style="cursor:ew-resize"></canvas><span class="tag" id="t1"></span></div>
+        <p class="legend" id="leg1"></p>
+        <p class="explain" id="ex1"></p>
+      </section>
+
+      <section class="panel" aria-labelledby="h-2">
+        <div class="ph"><h2 id="h-2" class="eyebrow">2 · The particle at x₀ over time</h2></div>
+        <div class="cvwrap"><canvas class="cv" id="c2" aria-label="Displacement at the probe against time"></canvas><span class="tag" id="t2"></span></div>
+        <p class="legend" id="leg2"></p>
+      </section>
+
+      <section class="panel" aria-labelledby="h-3">
+        <div class="ph"><h2 id="h-3" class="eyebrow">3 · Adding the waves as rotating arrows (phasors)</h2></div>
+        <div class="phgrid">
+          <div>
+            <div class="cvwrap"><canvas class="cv" id="c3" aria-label="Phasor diagram" style="touch-action:pan-y"></canvas></div>
+            <p class="mini">Each wave at x₀ is an arrow of length A turning at its own rate. Placed tip to tail, their sum is the white arrow; its height is the resultant y.</p>
+          </div>
+          <div>
+            <dl class="kv" id="kvt" style="margin-top:0"></dl>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="h-4">
+        <div class="ph"><h2 id="h-4" class="eyebrow">4 · Coherent or not? Two waves meeting at one point</h2></div>
+        <p class="hint" style="margin:0 0 6px">Two waves of the same frequency arrive at a detector. The first is steady. The second has phase difference Δφ, which stays fixed if the sources are coherent, but jumps at random if they are not (as in two ordinary lamps). The detector averages the intensity over the whole 10 s shown.</p>
+        <div class="cohgrid">
+          <div class="field"><label for="c-r">Intensity ratio I₂/I₁: <b id="c-rv"></b></label><input id="c-r" class="slider" type="range" min="0.1" max="1" step="0.05" style="grid-column:auto"></div>
+          <div class="field"><label for="c-p">Steady Δφ: <b id="c-pv"></b></label><input id="c-p" class="slider" type="range" min="0" max="180" step="5" style="grid-column:auto"></div>
+          <div class="field"><label for="c-n">Phase stays steady for about: <b id="c-nv"></b></label><input id="c-n" class="slider" type="range" min="0" max="5" step="1" style="grid-column:auto"></div>
+          <div class="field" style="align-self:end"><button type="button" class="btn" id="c-roll">New random phases</button></div>
+        </div>
+        <div class="cvwrap" style="margin-top:10px"><canvas class="cv" id="c5" aria-label="Resultant at the detector against time"></canvas><span class="tag" id="t5"></span></div>
+        <div class="bar2" id="bar2"></div>
+        <p class="explain" id="ex5"></p>
+      </section>
+
+      <section class="panel" aria-labelledby="h-exp">
+        <div class="ph"><h2 id="h-exp" class="eyebrow">Things to try</h2></div>
+        <ol class="exp">
+          <li><p><b>Constructive and destructive.</b> Load "Equal waves, in phase" and then "Equal waves, opposite phase". In the second the sum is a flat line: the energy has not vanished, it has been redistributed (see Theory 8).</p></li>
+          <li><p><b>Beats.</b> Load "Beats" and watch the particle at x₀ over time. The envelope rises and falls at the difference of the two frequencies, f₁ − f₂.</p></li>
+          <li><p><b>Build a square wave.</b> Load "Square wave" (three odd harmonics). Then add more of the right harmonics in your head: the corners sharpen. Any repeating shape is a sum of sine waves.</p></li>
+          <li><p><b>Four waves, equal steps.</b> Load "Four waves, step 90°". Four equal arrows at 90° steps close into a square: the sum is zero. This is the idea of the diffraction grating, in reverse.</p></li>
+          <li><p><b>Standing waves.</b> Load "Standing wave": two equal waves moving in opposite directions. Some places never move (nodes) and some swing by 2A (antinodes). The next module builds on this.</p></li>
+          <li><p><b>Why no fringes from two lamps?</b> In section 4 move "Phase stays steady for about" from "never changes" down to "half a period". The average intensity drifts from I₁ + I₂ + 2√(I₁I₂) cos Δφ to plain I₁ + I₂.</p></li>
+        </ol>
+      </section>
+    </div>
+  </div>
+</section>
+
+<script>
+(function () {
+  'use strict';
+  var MINUS = '−', PI = Math.PI, TAU = 2 * PI, XW = 6, TW = 10;
+  var COLS = ['#FFB347', '#4FD1E0', '#FF86B4', '#6EE29A'], RED = '#FF5C5C', BG = '#070C10', GRID = '#16232b', AXC = '#3b5160', TXT = '#c6d6dd', DIM = '#7f95a1';
+  var MONO = '500 11px "IBM Plex Mono", ui-monospace, monospace', MONOB = '600 12px "IBM Plex Mono", ui-monospace, monospace';
+  function $(sel, root) { return (root || document).querySelector(sel); }
+  function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+  function clamp(x, a, b) { return Math.min(b, Math.max(a, x)); }
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function g3(x) { if (x === 0) return '0'; var a = Math.abs(x); return (a >= 10000 || a < 0.001 ? x.toExponential(2).replace('e', ' × 10^').replace('^+', '^') : String(Number(x.toPrecision(3)))).replace('-', MINUS); }
+  function fx(x, d) { return (Math.abs(x) < 0.5 * Math.pow(10, -d) ? 0 : x).toFixed(d).replace('-', MINUS); }
+  function gcd(a, b) { return b ? gcd(b, a % b) : a; }
+
+  function mk(on, A, f, phi, dir) { return { on: on, A: A, f: f, phi: phi, dir: dir }; }
+  var s = { w: [mk(true, 3, 1, 0, 1), mk(true, 3, 1, 0, 1), mk(false, 2, 1.5, 0, 1), mk(false, 1.5, 2, 0, 1)], v: 2, x0: 2, t: 0, play: !reduce, slow: 1, sel: 1, show: { indiv: true, res: true },
+    coh: { r: 0.6, phi: 60, n: 0, seed: 7 } };
+
+  var PRESETS = [
+    ['One wave', 2, [mk(true, 3, 1, 0, 1), mk(false, 3, 1, 0, 1), mk(false, 2, 1.5, 0, 1), mk(false, 1.5, 2, 0, 1)]],
+    ['Equal waves, in phase', 2, [mk(true, 3, 1, 0, 1), mk(true, 3, 1, 0, 1), mk(false, 2, 1.5, 0, 1), mk(false, 1.5, 2, 0, 1)]],
+    ['Equal waves, opposite phase', 2, [mk(true, 3, 1, 0, 1), mk(true, 3, 1, 180, 1), mk(false, 2, 1.5, 0, 1), mk(false, 1.5, 2, 0, 1)]],
+    ['Unequal, partial', 2, [mk(true, 3, 1, 0, 1), mk(true, 2, 1, 60, 1), mk(false, 2, 1.5, 0, 1), mk(false, 1.5, 2, 0, 1)]],
+    ['Beats', 2, [mk(true, 2, 1, 0, 1), mk(true, 2, 1.3, 0, 1), mk(false, 2, 1.5, 0, 1), mk(false, 1.5, 2, 0, 1)]],
+    ['Square wave (3 odd harmonics)', 2, [mk(true, 4, 0.5, 0, 1), mk(true, 4 / 3, 1.5, 0, 1), mk(true, 0.8, 2.5, 0, 1), mk(false, 1.5, 2, 0, 1)]],
+    ['Sawtooth (4 harmonics)', 2, [mk(true, 4, 0.5, 0, 1), mk(true, 2, 1, 180, 1), mk(true, 4 / 3, 1.5, 0, 1), mk(true, 1, 2, 180, 1)]],
+    ['Standing wave', 2, [mk(true, 2, 1, 0, 1), mk(true, 2, 1, 0, -1), mk(false, 2, 1.5, 0, 1), mk(false, 1.5, 2, 0, 1)]],
+    ['Three waves, step 120°', 2, [mk(true, 2, 1, 0, 1), mk(true, 2, 1, 120, 1), mk(true, 2, 1, -120, 1), mk(false, 1.5, 2, 0, 1)]],
+    ['Four waves, step 60°', 2, [mk(true, 2, 1, 0, 1), mk(true, 2, 1, 60, 1), mk(true, 2, 1, 120, 1), mk(true, 2, 1, 180, 1)]],
+    ['Four waves, step 90°', 2, [mk(true, 2, 1, 0, 1), mk(true, 2, 1, 90, 1), mk(true, 2, 1, 180, 1), mk(true, 2, 1, -90, 1)]]
+  ];
+
+  function om(w) { return TAU * w.f; }
+  function kk(w) { return om(w) / s.v; }
+  function th(w, x, t) { return om(w) * t - w.dir * kk(w) * x + w.phi * PI / 180; }
+  function yi(w, x, t) { return w.A * Math.sin(th(w, x, t)); }
+  function R(x, t) { var y = 0; s.w.forEach(function (w) { if (w.on) y += yi(w, x, t); }); return y; }
+  function ons() { return s.w.map(function (w, i) { return i; }).filter(function (i) { return s.w[i].on; }); }
+  function sumA() { return s.w.reduce(function (a, w) { return a + (w.on ? w.A : 0); }, 0); }
+  function YMc() { return Math.max(3, Math.ceil(sumA() * 1.12 / 3) * 3); }
+  function phasorAt(x, t) { var X = 0, Y = 0; s.w.forEach(function (w) { if (w.on) { var a = th(w, x, t); X += w.A * Math.cos(a); Y += w.A * Math.sin(a); } }); return [X, Y]; }
+
+  /* ---------- canvas helpers ---------- */
+  function fit(cv, H) {
+    var W = Math.max(240, Math.floor(cv.parentNode.clientWidth)), dpr = Math.min(2, window.devicePixelRatio || 1), bw = Math.round(W * dpr), bh = Math.round(H * dpr);
+    if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh; }
+    cv.style.height = H + 'px';
+    var c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = BG; c.fillRect(0, 0, W, H);
+    return { c: c, W: W, H: H, dpr: dpr };
+  }
+  function line(c, x0, y0, x1, y1, col, w, dash) { c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.strokeStyle = col; c.lineWidth = w || 1; if (c.setLineDash) c.setLineDash(dash || []); c.stroke(); if (c.setLineDash) c.setLineDash([]); }
+  function text(c, str, x, y, col, align, font) { c.font = font || MONO; c.fillStyle = col || TXT; c.textAlign = align || 'left'; c.textBaseline = 'alphabetic'; c.fillText(str, x, y); }
+  function label(c, str, x, y, col, align, font, W) {
+    c.font = font || MONO; var w = c.measureText(str).width, al = align || 'left', x0 = al === 'center' ? x - w / 2 : al === 'right' ? x - w : x;
+    if (W) x0 = Math.max(4, Math.min(W - 4 - w, x0));
+    c.fillStyle = 'rgba(7,12,16,0.8)'; c.fillRect(x0 - 3, y - 11, w + 6, 16); text(c, str, x0, y, col, 'left', font);
+  }
+  function arrow(c, x0, y0, x1, y1, col, w) {
+    line(c, x0, y0, x1, y1, col, w || 2);
+    var a = Math.atan2(y1 - y0, x1 - x0), L = 7;
+    c.beginPath(); c.moveTo(x1, y1); c.lineTo(x1 - L * Math.cos(a - 0.4), y1 - L * Math.sin(a - 0.4)); c.lineTo(x1 - L * Math.cos(a + 0.4), y1 - L * Math.sin(a + 0.4)); c.closePath(); c.fillStyle = col; c.fill();
+  }
+  function disc(c, x, y, r, col, glow) {
+    if (col.length === 4) col = '#' + col[1] + col[1] + col[2] + col[2] + col[3] + col[3];
+    if (glow) { var g = c.createRadialGradient(x, y, 0, x, y, r * 3); g.addColorStop(0, col + 'cc'); g.addColorStop(1, col + '00'); c.fillStyle = g; c.beginPath(); c.arc(x, y, r * 3, 0, TAU); c.fill(); }
+    c.beginPath(); c.arc(x, y, r, 0, TAU); c.fillStyle = col; c.fill();
+  }
+  function plotBox(F, xmax, xticks, unit, ylab, YM) {
+    var c = F.c, L = 48, Rm = 16, T = 40, B = 40, W = F.W, H = F.H, pw = W - L - Rm, ph = H - T - B, i;
+    var P = { L: L, R: Rm, T: T, B: B, pw: pw, ph: ph, YM: YM, X: function (x) { return L + x / xmax * pw; }, Y: function (y) { return T + ph / 2 * (1 - y / YM); } };
+    for (i = -3; i <= 3; i++) { var yy = P.Y(i * YM / 3); line(c, L, yy, L + pw, yy, i === 0 ? AXC : GRID, 1); text(c, String(Number((i * YM / 3).toFixed(1))).replace('-', MINUS), L - 8, yy + 4, DIM, 'right'); }
+    for (i = 0; i <= xticks; i++) { var xx = L + pw * i / xticks; line(c, xx, T, xx, T + ph, GRID, 1); if (W < 500 && i % 2 === 1) continue; text(c, String(Number((xmax * i / xticks).toFixed(2))) + (i === xticks ? ' ' + unit : ''), xx, H - B + 16, DIM, i === xticks ? 'right' : 'center'); }
+    c.save(); c.translate(12, T + ph / 2); c.rotate(-PI / 2); text(c, ylab, 0, 0, DIM, 'center'); c.restore();
+    return P;
+  }
+  function curve(c, P, xmax, fn, col, wd, n, dash) {
+    var i; c.beginPath();
+    for (i = 0; i <= n; i++) { var x = xmax * i / n, yy = clamp(P.Y(fn(x)), P.T - 4, P.T + P.ph + 4), xx = P.X(x); if (i === 0) c.moveTo(xx, yy); else c.lineTo(xx, yy); }
+    c.strokeStyle = col; c.lineWidth = wd; c.lineJoin = 'round'; if (dash) c.setLineDash(dash); c.stroke(); c.setLineDash([]);
+  }
+
+  var c1 = $('#c1'), c2 = $('#c2'), c3 = $('#c3'), c5 = $('#c5');
+  function draw1() {
+    var F = fit(c1, c1.parentNode.clientWidth < 560 ? 290 : 340), c = F.c, W = F.W, YM = YMc(), P = plotBox(F, XW, 6, 'm', 'y (cm)', YM), t = s.t;
+    if (s.show.indiv) s.w.forEach(function (w, i) { if (w.on) curve(c, P, XW, function (x) { return yi(w, x, t); }, COLS[i], 1.6, 300); });
+    if (s.show.res) curve(c, P, XW, function (x) { return R(x, t); }, '#ffffff', 3, 360);
+    var xp = P.X(s.x0), yp = P.Y(clamp(R(s.x0, t), -YM, YM));
+    line(c, xp, P.T, xp, P.T + P.ph, '#ffffff55', 1, [3, 3]); disc(c, xp, yp, 6, RED, true);
+    label(c, 'x₀ = ' + s.x0.toFixed(2) + ' m', xp, P.T + P.ph + 32, '#fff', 'center', MONO, W);
+    $('#t1').textContent = 't = ' + t.toFixed(2) + ' s';
+    var lg = ''; s.w.forEach(function (w, i) { if (w.on) lg += '<span><i class="sw" style="background:' + COLS[i] + '"></i>wave ' + (i + 1) + '</span>'; });
+    $('#leg1').innerHTML = lg + (s.show.res ? '<span><i class="sw" style="background:#fff;border:1px solid #889"></i>resultant (the sum)</span>' : '') + '<span><i class="sw" style="background:#FF5C5C"></i>particle at x₀</span>';
+  }
+  function draw2() {
+    var F = fit(c2, c2.parentNode.clientWidth < 560 ? 250 : 290), c = F.c, W = F.W, YM = YMc(), P = plotBox(F, TW, 10, 's', 'y (cm)', YM);
+    if (s.show.indiv) s.w.forEach(function (w, i) { if (w.on) curve(c, P, TW, function (t) { return yi(w, s.x0, t); }, COLS[i], 1.5, 500); });
+    if (s.show.res) curve(c, P, TW, function (t) { return R(s.x0, t); }, '#ffffff', 2.8, 700);
+    var tc = P.X(s.t); line(c, tc, P.T, tc, P.T + P.ph, '#ffffff66', 1, [3, 3]); disc(c, tc, P.Y(clamp(R(s.x0, s.t), -YM, YM)), 6, RED, true);
+    var n = ons();
+    // beat marker for two different frequencies
+    if (n.length === 2 && Math.abs(s.w[n[0]].f - s.w[n[1]].f) > 1e-9) {
+      var fb = Math.abs(s.w[n[0]].f - s.w[n[1]].f), Tb = 1 / fb;
+      if (Tb < TW - 0.5) { var t0 = Math.min(2.5, TW - Tb - 0.2), ym = 32; line(c, P.X(t0), ym, P.X(t0 + Tb), ym, '#fff', 1.4); line(c, P.X(t0), ym - 4, P.X(t0), ym + 4, '#fff', 1.4); line(c, P.X(t0 + Tb), ym - 4, P.X(t0 + Tb), ym + 4, '#fff', 1.4); label(c, 'beat period 1/(f₁−f₂) = ' + Tb.toFixed(2) + ' s', P.X(t0 + Tb / 2), ym - 6, '#fff', 'center', MONOB, W); }
+    }
+    $('#t2').textContent = 'particle at x₀ = ' + s.x0.toFixed(2) + ' m';
+    $('#leg2').innerHTML = '<span>Each coloured curve is one wave seen at x₀; the white curve is their sum.</span>';
+  }
+  function draw3() {
+    var F = fit(c3, 270), c = F.c, W = F.W, H = F.H, cx = W / 2 - 8, cy = H / 2, SA = Math.max(sumA(), 1), sc = (Math.min(W, H) / 2 - 26) / SA, X = 0, Y = 0, i;
+    line(c, cx - SA * sc - 10, cy, cx + SA * sc + 10, cy, AXC, 1); line(c, cx, cy - SA * sc - 10, cx, cy + SA * sc + 10, AXC, 1);
+    c.beginPath(); c.arc(cx, cy, SA * sc, 0, TAU); c.strokeStyle = '#223641'; c.lineWidth = 1; c.setLineDash([3, 4]); c.stroke(); c.setLineDash([]);
+    s.w.forEach(function (w, i) {
+      if (!w.on) return; var a = th(w, s.x0, s.t), dx = w.A * Math.cos(a) * sc, dy = -w.A * Math.sin(a) * sc;
+      arrow(c, cx + X, cy + Y, cx + X + dx, cy + Y + dy, COLS[i], 2.4); X += dx; Y += dy;
+    });
+    if (s.show.res) { arrow(c, cx, cy, cx + X, cy + Y, '#fff', 3); disc(c, cx + X, cy + Y, 4, '#fff', true); }
+    var gx = W - 20; line(c, cx + X, cy + Y, gx, cy + Y, '#ffffff55', 1, [3, 3]); disc(c, gx, cy + Y, 4.5, RED, true); text(c, 'y', gx, cy - SA * sc - 12, DIM, 'right');
+    text(c, 'resultant length = ' + (Math.hypot(X, Y) / sc).toFixed(2) + ' cm', 8, 16, '#fff', 'left');
+  }
+
+  /* ---------- the analysis table ---------- */
+  function analysis() {
+    var n = ons(), rows = [], x0 = s.x0, t = s.t;
+    n.forEach(function (i) { rows.push(['y' + (i + 1) + ' = A' + (i + 1) + ' sin θ' + (i + 1), fx(yi(s.w[i], x0, t), 2) + ' cm']); });
+    rows.push(['Resultant y = Σ yᵢ', fx(R(x0, t), 2) + ' cm']);
+    var note = '';
+    if (n.length >= 2) {
+      var f0 = s.w[n[0]].f, same = n.every(function (i) { return Math.abs(s.w[i].f - f0) < 1e-9; });
+      if (same) {
+        var p = phasorAt(x0, 0), Ar = Math.hypot(p[0], p[1]), I = n.reduce(function (a, i) { return a + s.w[i].A * s.w[i].A; }, 0), Asum = sumA();
+        rows.push(['Amplitude of the sum at x₀ (same f)', fx(Ar, 3) + ' cm']);
+        rows.push(['Greatest possible (Σ A) / least possible', fx(Asum, 2) + ' / ' + fx(Math.max(0, 2 * Math.max.apply(null, n.map(function (i) { return s.w[i].A; })) - Asum), 2) + ' cm']);
+        rows.push(['Intensity ratio: (sum) ÷ (separate intensities added)', fx(Ar * Ar / I, 3)]);
+        note = Ar > 0.97 * Asum ? 'Nearly fully constructive: the arrows line up.' : Ar < 0.03 * Asum ? 'Nearly fully destructive: the arrows close into a polygon.' : 'Partial: between the extremes.';
+      } else {
+        var g = n.map(function (i) { return Math.round(s.w[i].f * 20); }).reduce(gcd), Tc = 20 / g;
+        rows.push(['The sum repeats every (1 / gcd of the f)', fx(Tc, 3) + ' s']);
+        if (n.length === 2) { rows.push(['Beat frequency |f₁ − f₂|', fx(Math.abs(s.w[n[0]].f - s.w[n[1]].f), 3) + ' Hz']); rows.push(['Mean frequency (f₁ + f₂)/2', fx((s.w[n[0]].f + s.w[n[1]].f) / 2, 3) + ' Hz']); }
+        note = 'The frequencies differ, so the phase difference keeps changing: no steady sum amplitude exists.';
+      }
+    }
+    $('#kvt').innerHTML = rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join('');
+    var nn = n.length;
+    $('#ex1').textContent = (nn === 0 ? 'No wave is switched on.' : nn === 1 ? 'One wave: the resultant is just that wave.' : nn + ' waves are on. At every point and every instant the resultant is the sum of the separate displacements (the principle of superposition). ') + note;
+  }
+
+  /* ---------- the coherence experiment ---------- */
+  var NSTEPS = [Infinity, 8, 4, 2, 1, 0.5], NLAB = ['never changes (coherent)', '8 periods', '4 periods', '2 periods', '1 period', 'half a period'];
+  var FC = 2, TPc = 1 / FC;
+  function rng(seed) { var x = seed >>> 0; return function () { x = (Math.imul(x, 1664525) + 1013904223) >>> 0; return x / 4294967296; }; }
+  function segments() {
+    var seg = [], c = s.coh, N = NSTEPS[c.n];
+    if (!isFinite(N)) { seg.push([0, TW, c.phi * PI / 180]); return seg; }
+    var r = rng(c.seed * 977 + c.n * 31), t = 0;
+    while (t < TW) { var len = Math.max(0.05, -Math.log(1 - r() * 0.999) * N * TPc), te = Math.min(TW, t + len); seg.push([t, te, r() * TAU]); t = te; }
+    return seg;
+  }
+  function draw5() {
+    var F = fit(c5, c5.parentNode.clientWidth < 560 ? 250 : 280), c = F.c, W = F.W, A1 = 3, A2 = A1 * Math.sqrt(s.coh.r), seg = segments();
+    var YM = Math.max(3, Math.ceil((A1 + A2) * 1.12 / 3) * 3), P = plotBox(F, TW, 10, 's', 'y (cm)', YM);
+    function dphi(t) { for (var i = 0; i < seg.length; i++) if (t < seg[i][1]) return seg[i][2]; return seg[seg.length - 1][2]; }
+    var w = TAU * FC;
+    if (isFinite(NSTEPS[s.coh.n])) seg.forEach(function (g, i) { if (i) line(c, P.X(g[0]), P.T, P.X(g[0]), P.T + P.ph, '#ffffff30', 1, [2, 3]); });
+    curve(c, P, TW, function (t) { return A1 * Math.sin(w * t); }, COLS[0], 1.2, 1000);
+    curve(c, P, TW, function (t) { return A2 * Math.sin(w * t + dphi(t)); }, COLS[1], 1.2, 1000);
+    curve(c, P, TW, function (t) { return A1 * Math.sin(w * t) + A2 * Math.sin(w * t + dphi(t)); }, '#fff', 2, 1000);
+    // averages
+    var N = 5000, a = 0, i, ar = 0, ai = 0;
+    for (i = 0; i < N; i++) { var t = TW * (i + 0.5) / N, y = A1 * Math.sin(w * t) + A2 * Math.sin(w * t + dphi(t)); a += y * y; }
+    a /= N;
+    seg.forEach(function (g) { ar += (g[1] - g[0]) * Math.cos(g[2]); ai += (g[1] - g[0]) * Math.sin(g[2]); });
+    var gam = Math.hypot(ar, ai) / TW, I1 = A1 * A1 / 2, I2 = A2 * A2 / 2, Imax = I1 + I2 + 2 * Math.sqrt(I1 * I2), Icoh = I1 + I2 + 2 * Math.sqrt(I1 * I2) * Math.cos(s.coh.phi * PI / 180);
+    var cohOn = !isFinite(NSTEPS[s.coh.n]);
+    $('#t5').textContent = cohOn ? 'coherent: Δφ = ' + s.coh.phi + '° all the time' : 'incoherent: Δφ jumps at random';
+    function bar(name, val, extra, mark) { return '<div><span>' + name + '</span><span class="tr"><i style="width:' + clamp(100 * val / Imax, 0, 100).toFixed(1) + '%"></i>' + (mark != null ? '<u style="left:' + clamp(100 * mark / Imax, 0, 100).toFixed(1) + '%"></u>' : '') + '</span><span>' + extra + '</span></div>'; }
+    $('#bar2').innerHTML = bar('I₁ + I₂ (no interference)', I1 + I2, fx(I1 + I2, 2), null) + bar('Fully coherent, this Δφ', Icoh, fx(Icoh, 2), null) + bar('Measured average ⟨y²⟩', a, fx(a, 2), I1 + I2);
+    $('#ex5').innerHTML = (cohOn ? 'With a steady phase difference the measured average is <b>I₁ + I₂ + 2√(I₁I₂) cos Δφ</b> = ' + fx(Icoh, 2) + ', as the second bar says: the interference term survives. Changing Δφ moves the average anywhere between ' + fx(Math.pow(Math.sqrt(I1) - Math.sqrt(I2), 2), 2) + ' and ' + fx(Imax, 2) + '.' : 'The phase difference keeps jumping, so cos Δφ averages towards zero (exactly zero only over very many jumps) and the measured average scatters around <b>I₁ + I₂</b> = ' + fx(I1 + I2, 2) + ' (the black mark). The degree of coherence of this stretch is |⟨e^{iΔφ}⟩| = ' + gam.toFixed(2) + '. Interference has not been destroyed at each instant, only averaged away.');
+    s.cohOut = { avg: a, I1: I1, I2: I2, Icoh: Icoh, gam: gam, coherent: cohOn };
+  }
+
+  /* ---------- text and controls ---------- */
+  function updateText() {
+    var w = s.w[s.sel];
+    $('#aval').textContent = w.A.toFixed(1) + ' cm'; $('#fval').textContent = w.f.toFixed(2) + ' Hz (λ = ' + (s.v / w.f).toFixed(2) + ' m)'; $('#pval').textContent = w.phi + '°';
+    $('#vval').textContent = s.v.toFixed(1) + ' m/s'; $('#xval').textContent = s.x0.toFixed(2) + ' m'; $('#tval').textContent = s.t.toFixed(2) + ' s';
+    $('#wonl').textContent = 'Wave ' + (s.sel + 1) + ' is ' + (w.on ? 'on' : 'off');
+    $('#wlist').innerHTML = s.w.map(function (q, i) {
+      return '<li class="' + (q.on ? '' : 'off') + '"><i style="background:' + COLS[i] + '"></i><span>y' + (i + 1) + ' = ' + q.A.toFixed(2) + ' sin(' + (TAU * q.f).toFixed(2) + ' t ' + (q.dir > 0 ? MINUS : '+') + ' ' + (TAU * q.f / s.v).toFixed(2) + ' x ' + (q.phi < 0 ? MINUS : '+') + ' ' + (Math.abs(q.phi) * PI / 180).toFixed(2) + ')' + (q.on ? '' : ' (off)') + '</span></li>';
+    }).join('');
+    analysis();
+    $('#c-rv').textContent = s.coh.r.toFixed(2); $('#c-pv').textContent = s.coh.phi + '°'; $('#c-nv').textContent = NLAB[s.coh.n];
+  }
+  function syncControls() {
+    var w = s.w[s.sel];
+    $('#wsel').innerHTML = s.w.map(function (q, i) { return '<button type="button" data-i="' + i + '" class="' + (q.on ? '' : 'off') + '" aria-pressed="' + (i === s.sel) + '"><i style="background:' + COLS[i] + '"></i>Wave ' + (i + 1) + '</button>'; }).join('');
+    $('#won').checked = w.on; $('#sl-a').value = w.A; $('#sl-f').value = w.f; $('#sl-p').value = w.phi;
+    $$('#dseg button').forEach(function (b) { b.setAttribute('aria-pressed', String(+b.getAttribute('data-d') === w.dir)); });
+    $('#sl-v').value = s.v; $('#sl-x').value = s.x0; $('#sl-t').value = s.t;
+    $$('#slowseg button').forEach(function (b) { b.setAttribute('aria-pressed', String(+b.getAttribute('data-k') === s.slow)); });
+    $$('#togs button').forEach(function (b) { b.setAttribute('aria-pressed', String(!!s.show[b.getAttribute('data-g')])); });
+    $('#c-r').value = s.coh.r; $('#c-p').value = s.coh.phi; $('#c-n').value = s.coh.n;
+    var pb = $('#play'); pb.textContent = s.play ? 'Pause' : 'Play'; pb.setAttribute('aria-pressed', String(s.play));
+  }
+  function drawWave() { draw1(); draw2(); draw3(); updateText(); }
+  function drawAll() { drawWave(); draw5(); }
+  function ch() { syncControls(); drawAll(); }
+  $('#pre').innerHTML = PRESETS.map(function (p, i) { return '<button type="button" class="btn" data-i="' + i + '">' + p[0] + '</button>'; }).join('');
+  $('#pre').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; var p = PRESETS[+b.getAttribute('data-i')]; s.v = p[1]; s.w = p[2].map(function (q) { return mk(q.on, q.A, q.f, q.phi, q.dir); }); s.sel = 0; ch(); });
+  $('#wsel').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { s.sel = +b.getAttribute('data-i'); ch(); } });
+  $('#won').addEventListener('change', function () { s.w[s.sel].on = this.checked; ch(); });
+  $('#sl-a').addEventListener('input', function () { s.w[s.sel].A = +this.value; ch(); });
+  $('#sl-f').addEventListener('input', function () { s.w[s.sel].f = +this.value; ch(); });
+  $('#sl-p').addEventListener('input', function () { s.w[s.sel].phi = +this.value; ch(); });
+  $('#dseg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { s.w[s.sel].dir = +b.getAttribute('data-d'); ch(); } });
+  $('#sl-v').addEventListener('input', function () { s.v = +this.value; ch(); });
+  $('#sl-x').addEventListener('input', function () { s.x0 = +this.value; ch(); });
+  $('#sl-t').addEventListener('input', function () { s.t = +this.value; s.play = false; ch(); });
+  $('#play').addEventListener('click', function () { s.play = !s.play; syncControls(); ensureLoop(); });
+  $('#restart').addEventListener('click', function () { s.t = 0; ch(); });
+  $('#slowseg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { s.slow = +b.getAttribute('data-k'); syncControls(); } });
+  $('#togs').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { var g = b.getAttribute('data-g'); s.show[g] = !s.show[g]; ch(); } });
+  $('#c-r').addEventListener('input', function () { s.coh.r = +this.value; syncControls(); updateText(); draw5(); });
+  $('#c-p').addEventListener('input', function () { s.coh.phi = +this.value; syncControls(); updateText(); draw5(); });
+  $('#c-n').addEventListener('input', function () { s.coh.n = +this.value; syncControls(); updateText(); draw5(); });
+  $('#c-roll').addEventListener('click', function () { s.coh.seed = s.coh.seed * 7 + 13; draw5(); });
+  var dragP = false;
+  function probeFrom(e) { var r = c1.getBoundingClientRect(), x = (e.clientX - r.left - 48) / (r.width - 48 - 16) * XW; s.x0 = clamp(Math.round(x * 20) / 20, 0, XW); ch(); }
+  c1.addEventListener('pointerdown', function (e) { dragP = true; try { c1.setPointerCapture(e.pointerId); } catch (_) {} probeFrom(e); });
+  c1.addEventListener('pointermove', function (e) { if (dragP) probeFrom(e); });
+  c1.addEventListener('pointerup', function () { dragP = false; });
+  c1.addEventListener('pointercancel', function () { dragP = false; });
+
+  var raf = 0, last = 0;
+  function frame(now) { raf = 0; var dt = Math.min(0.05, (now - last) / 1000); last = now; if (s.play) { s.t += dt * s.slow; if (s.t >= TW) s.t = 0; $('#sl-t').value = s.t; drawWave(); if (!document.hidden) raf = requestAnimationFrame(frame); } }
+  function ensureLoop() { if (s.play && !raf) { last = performance.now(); raf = requestAnimationFrame(frame); } }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) ensureLoop(); });
+  if (window.ResizeObserver) new ResizeObserver(function () { drawAll(); }).observe(c1.parentNode);
+
+  window.Wsup = {
+    snapshot: function () {
+      var n = ons(), p = phasorAt(s.x0, 0), same = n.length > 0 && n.every(function (i) { return Math.abs(s.w[i].f - s.w[n[0]].f) < 1e-9; });
+      return { waves: s.w.map(function (q) { return { on: q.on, A: q.A, f: q.f, phi: q.phi, dir: q.dir }; }), v: s.v, x0: s.x0, t: s.t, yres: R(s.x0, s.t), sameF: same, Ares: same ? Math.hypot(p[0], p[1]) : null, sumA: sumA(), nOn: n.length, play: s.play, coh: JSON.parse(JSON.stringify(s.coh)), cohOut: s.cohOut };
+    },
+    set: function (o) {
+      if (o.preset != null) { var p = PRESETS[o.preset]; s.v = p[1]; s.w = p[2].map(function (q) { return mk(q.on, q.A, q.f, q.phi, q.dir); }); s.sel = 0; }
+      if (o.waves) o.waves.forEach(function (q, i) { if (q) Object.keys(q).forEach(function (k) { s.w[i][k] = q[k]; }); });
+      ['v', 'x0', 't', 'slow', 'sel'].forEach(function (k) { if (o[k] != null) s[k] = o[k]; });
+      if (o.coh) Object.keys(o.coh).forEach(function (k) { s.coh[k] = o.coh[k]; });
+      if (o.play != null) s.play = !!o.play;
+      ch(); ensureLoop();
+    }
+  };
+  syncControls(); drawAll(); ensureLoop();
+})();
+</script>
+
+<section id="theory" class="at-sec">
+  <div class="at-sec-h"><h2>Theory</h2><span>Adding waves, beats, harmonics, and the conditions for steady interference</span></div>
+  <div class="panel theory"><div class="col">
+    <div class="callout" style="margin-top:0"><b>How to read this section.</b> Sections 1 to 4 are mathematics of adding sine waves, and every step is shown. Sections 5 and 6 are physics: why adding amplitudes sometimes gives a steady pattern (interference) and sometimes does not. The question "when do waves interfere?" has a precise answer, and it is the one most often stated loosely.</div>
+
+    <h3>1. The principle of superposition</h3>
+    <p>When two or more waves are present at the same place, the displacement of the medium is the <b>algebraic sum</b> of the displacements each wave would cause alone. After meeting, each wave carries on exactly as before: waves pass through each other without damage, unlike particles that collide.</p>
+    <p>Why is this true? In the previous module the string obeyed ∂²y/∂t² = v² ∂²y/∂x². This equation is <b>linear</b> in y. If y₁ and y₂ both satisfy it, then for y = y₁ + y₂:</p>
+    <div class="eq">∂²y/∂t² = ∂²y₁/∂t² + ∂²y₂/∂t² = v²(∂²y₁/∂x² + ∂²y₂/∂x²) = v² ∂²y/∂x²</div>
+    <p>so the sum also satisfies it. Superposition holds whenever the restoring force is proportional to the displacement (small amplitudes, the usual case for sound, light in vacuum and strings). It fails for very large amplitudes, for example in shock waves or in light through some crystals.</p>
+
+    <h3>2. Adding two waves of the same frequency</h3>
+    <p>Let two waves with the same ω and k, but different amplitudes and initial phases, arrive together. Write θ = ωt − kx:</p>
+    <div class="eq">y₁ = A₁ sin(θ + φ₁), &nbsp; y₂ = A₂ sin(θ + φ₂)</div>
+    <p>Expand sin(θ + φ) = sin θ cos φ + cos θ sin φ and collect:</p>
+    <div class="eq">y₁ + y₂ = (A₁cos φ₁ + A₂cos φ₂) sin θ + (A₁sin φ₁ + A₂sin φ₂) cos θ = a sin θ + b cos θ</div>
+    <p>Any a sin θ + b cos θ can be written A sin(θ + ψ) with A = √(a² + b²) and tan ψ = b/a (expand A sin(θ + ψ) and match). So the sum is again a sinusoidal wave of the same ω and k, with</p>
+    <div class="eq key">A² = A₁² + A₂² + 2A₁A₂ cos(φ₂ − φ₁), &nbsp;&nbsp; tan ψ = <span class="fr"><span>A₁ sin φ₁ + A₂ sin φ₂</span><span>A₁ cos φ₁ + A₂ cos φ₂</span></span></div>
+    <p>(Here a² + b² = A₁²(cos² + sin²) + A₂²(cos² + sin²) + 2A₁A₂(cos φ₁ cos φ₂ + sin φ₁ sin φ₂), and the bracket is cos(φ₂ − φ₁).)</p>
+    <p><b>The arrow (phasor) picture.</b> Draw each wave at a fixed point as an arrow of length A at angle θ + φ, turning at ω. Its height is the displacement (this is the reference circle again). Adding two waves is adding the arrows tip to tail. Both turn at the same rate, so the angle Δφ between them never changes and the resultant arrow, the diagonal, has a fixed length, given by the cosine rule: that is the formula above. In section 3 of the simulation you can watch this for up to four waves; if the frequencies differ the arrows turn at different rates and the sum arrow changes length.</p>
+    <p><b>Special cases</b> (Δφ = φ₂ − φ₁ at the point of observation):</p>
+    <ul>
+      <li><b>Constructive:</b> Δφ = 2mπ, m = 0, ±1, ±2, … gives A = A₁ + A₂, the largest possible.</li>
+      <li><b>Destructive:</b> Δφ = (2m + 1)π gives A = |A₁ − A₂|, the smallest possible; zero if A₁ = A₂.</li>
+      <li><b>Equal amplitudes A₀:</b> A² = 2A₀²(1 + cos Δφ) = 4A₀² cos²(Δφ/2), so <span class="key">y = 2A₀ cos(Δφ/2) sin(θ + (φ₁+φ₂)/2)</span>.</li>
+    </ul>
+
+    <h3>3. Intensity and energy</h3>
+    <p>The intensity (power per unit area) of a wave is proportional to the square of its amplitude, I ∝ A². Dividing the amplitude formula by the common factor,</p>
+    <div class="eq key">I = I₁ + I₂ + 2√(I₁I₂) cos Δφ</div>
+    <p>The last term is the <b>interference term</b>. For two equal sources (I₁ = I₂ = I₀) the intensity runs from 0 (Δφ = π) to 4I₀ (Δφ = 0), with I = 4I₀ cos²(Δφ/2). It is not "2I₀ plus a wobble": the bright places are four times as bright as one source, not twice.</p>
+    <p><b>Energy is conserved.</b> Averaged over the whole pattern, cos Δφ averages to zero, and the mean intensity is I₁ + I₂ (for equal sources, 4I₀ × ½ = 2I₀). Destructive interference does not destroy energy; it moves it to the places where the interference is constructive.</p>
+    <p><b>Path difference and phase difference.</b> If two waves of wavelength λ leave sources that vibrate with phases φ₁ and φ₂ and travel distances r₁ and r₂ to a point, then at that point</p>
+    <div class="eq key">Δφ = k(r₂ − r₁) + (φ₂ − φ₁) = <span class="fr"><span>2π</span><span>λ</span></span> Δ + (φ₂ − φ₁), &nbsp;&nbsp; Δ = r₂ − r₁ (path difference)</div>
+    <p>For sources in phase (φ₂ = φ₁) the conditions become: <b>constructive when Δ = mλ</b> (Δφ = 2mπ), <b>destructive when Δ = (m + ½)λ</b> (Δφ = (2m + 1)π). If the sources are exactly out of phase, or one reflection adds a half-wave shift (π), the roles are swapped.</p>
+
+    <h3>4. Waves of different frequency, harmonics, and many waves</h3>
+    <p><b>Beats.</b> Add two waves of equal amplitude A and slightly different frequencies f₁, f₂, observed at one point (take x = 0). Use sin a + sin b = 2 sin[(a + b)/2] cos[(a − b)/2]:</p>
+    <div class="eq">y = A sin 2πf₁t + A sin 2πf₂t = <span class="key">2A cos(2π · ½(f₁ − f₂) t)</span> · sin(2π · ½(f₁ + f₂) t)</div>
+    <p>This is a wave at the mean frequency f̄ = (f₁ + f₂)/2 whose amplitude is slowly modulated by the first factor. The loudness (∝ amplitude²) is maximum whenever |cos| = 1, and |cos(π(f₁ − f₂)t)| repeats every 1/|f₁ − f₂|. So the <b>beat frequency</b> is</p>
+    <div class="eq key">f<sub>beat</sub> = |f₁ − f₂|</div>
+    <p>With unequal amplitudes the envelope swings between |A₁ − A₂| and A₁ + A₂. Musicians tune by listening for beats between a string and a reference fork: the beats slow to zero as the frequencies match. At a fixed time, the same two waves with wave numbers k₁, k₂ form a <b>wave group</b>: the envelope cos[(Δk x − Δω t)/2] moves with the <b>group velocity</b> v<sub>g</sub> = Δω/Δk → dω/dk. In a non-dispersive medium ω = vk and v<sub>g</sub> = v. For deep-water waves, ω² = gk, so v<sub>g</sub> = dω/dk = ½ v: the groups travel at half the speed of the ripples inside them.</p>
+    <p><b>Harmonics and Fourier synthesis.</b> Waves of frequencies f, 2f, 3f, … (the <b>harmonics</b>) have a common period 1/f, so their sum is periodic with that period. The converse is Fourier's theorem: <i>every</i> periodic function can be written as a sum of harmonics, y(t) = Σ (aₙ sin nωt + bₙ cos nωt), with aₙ = (2/T)∫y sin nωt dt and bₙ = (2/T)∫y cos nωt dt over one period. A square wave of height h uses only the <b>odd</b> harmonics, with amplitudes falling as 1/n:</p>
+    <div class="eq">y = <span class="fr"><span>4h</span><span>π</span></span> [ sin ωt + <span class="fr"><span>1</span><span>3</span></span> sin 3ωt + <span class="fr"><span>1</span><span>5</span></span> sin 5ωt + … ]</div>
+    <p>and a sawtooth uses all harmonics with alternating sign, (2h/π) Σ (−1)ⁿ⁺¹ sin(nωt)/n. The more harmonics, the sharper the corners. The loudness and character (timbre) of a note are set by the mix of harmonics.</p>
+    <p><b>N equal waves with equal phase steps.</b> Take N waves of amplitude A, each one δ ahead in phase of the one before. Use complex numbers: the sum of Aeⁱ⁽ᶿ⁺ⁿᵟ⁾ for n = 0, …, N − 1 is a geometric series,</p>
+    <div class="eq">A e<sup>iθ</sup> Σ e<sup>inδ</sup> = A e<sup>iθ</sup> <span class="fr"><span>e<sup>iNδ</sup> − 1</span><span>e<sup>iδ</sup> − 1</span></span> = A e<sup>i[θ + (N−1)δ/2]</sup> <span class="fr"><span>sin(Nδ/2)</span><span>sin(δ/2)</span></span></div>
+    <p>so the resultant amplitude and intensity are</p>
+    <div class="eq key">A<sub>N</sub> = A <span class="fr"><span>sin(Nδ/2)</span><span>sin(δ/2)</span></span>, &nbsp;&nbsp; <span class="fr"><span>I</span><span>I<sub>max</sub></span></span> = [ <span class="fr"><span>sin(Nδ/2)</span><span>N sin(δ/2)</span></span> ]²</div>
+    <p>The principal maxima, A<sub>N</sub> = NA, occur at δ = 2mπ (all the arrows line up). The sum is zero when Nδ/2 = jπ but δ/2 is not a multiple of π, that is δ = 2πj/N: the arrows close into a regular polygon (try "Three waves, step 120°" and "Four waves, step 90°"). This is the mathematics behind the diffraction grating. For N = 2 it reduces to 2A cos(δ/2).</p>
+
+    <h3>5. Coherence</h3>
+    <p>Section 2 assumed that Δφ is constant. What if it is not? The detector (eye, microphone, photodiode) averages over a time τ<sub>d</sub>. At a point the time-averaged intensity is</p>
+    <div class="eq key">⟨I⟩ = I₁ + I₂ + 2√(I₁I₂) ⟨cos Δφ(t)⟩</div>
+    <p>If Δφ is steady during the measurement, ⟨cos Δφ⟩ = cos Δφ and the interference term survives. If Δφ wanders at random through all values, ⟨cos Δφ⟩ → 0 and the intensities simply <b>add</b>: ⟨I⟩ = I₁ + I₂. Two waves whose phase difference stays constant are called <b>coherent</b>; section 4 of the simulation shows the transition as the phase jumps become more frequent. The degree of coherence is the size of ⟨e<sup>iΔφ</sup>⟩, from 1 (perfectly steady) to 0 (random).</p>
+    <p><b>Why two lamps give no fringes.</b> An atom in a lamp radiates a wave train for a time τ ~ 10⁻⁸ s, then another atom takes over with an unrelated phase. The phase of the light from a lamp therefore jumps at random about 10⁸ times a second. The phase difference between two <i>separate</i> lamps jumps too, far faster than any detector can follow (the eye: 0.1 s). Fringes appear and vanish 10⁷ times during one blink, and only the average I₁ + I₂ is seen. A <b>laser</b> keeps its phase for a much longer coherence time; stabilised lasers for milliseconds or more.</p>
+    <p><b>Coherence time and length.</b> The time over which the phase of one source is predictable is the <b>coherence time τ<sub>c</sub></b>, and l<sub>c</sub> = cτ<sub>c</sub> is the <b>coherence length</b>. It is tied to how narrow the spectrum is: l<sub>c</sub> ≈ λ²/Δλ. A narrow spectral line (Δλ ≈ 0.01 nm at 546 nm) has l<sub>c</sub> ~ 3 cm, whereas white light (Δλ ~ 300 nm) has l<sub>c</sub> of about a micrometre, which is why only a few coloured fringes are seen in Newton's rings. Two waves from the <i>same</i> source whose path difference is longer than l<sub>c</sub> are as incoherent as two separate lamps, because they carry the light emitted at different moments.</p>
+    <p><b>Getting coherent sources.</b> Take both beams from one source so that every random jump affects both equally: split the <i>wavefront</i> (Young's two slits, Fresnel biprism, Lloyd's mirror) or split the <i>amplitude</i> (thin films, Michelson interferometer, Newton's rings). In sound, two loudspeakers driven by one oscillator are coherent; two violins are not. Plane waves hitting two slits make them in-phase sources automatically.</p>
+    <p><b>Spatial coherence.</b> A real source has size. Light from different points of an extended source is incoherent with one another. Each point makes its own set of fringes, shifted relative to the others, and a large source washes them out. Fringes stay visible if the source subtends an angle α at the slits with roughly α ≲ λ/d, where d is the slit separation (the rule "source size × angular spread &lt; one wavelength"). A small or distant source, or a narrow first slit, satisfies it.</p>
+
+    <h3>6. Conditions for sustained, observable interference</h3>
+    <p>Lecture notes state these conditions with different emphasis. The list below keeps what is physically required and separates it from what only improves the picture. (Checked against the MIT 8.02 interference chapter, Morin's Harvard waves chapter and the KIT optics script; the Cambridge handout I found gave no list.)</p>
+    <ol>
+      <li><b>A constant phase relation between the waves (coherence)</b> over the time the detector averages. This is the master condition. MIT states it as "the sources must maintain a constant phase relation".</li>
+      <li><b>The same frequency (monochromatic).</b> Waves of different frequency have a phase difference that grows steadily with time, so the fringes move or beat instead of standing still (section 4). Strictly the requirement is a narrow bandwidth: Δω/ω ≪ 1, and a path difference smaller than the coherence length l<sub>c</sub>, as the KIT script puts it.</li>
+      <li><b>Compatible polarisation.</b> Only the components of the electric fields that are parallel add. Two beams polarised at right angles produce no fringes at all. (Sound in air has no polarisation, so this applies to light and other transverse waves.)</li>
+      <li><b>Spatial coherence of the source</b>: a small or distant source, or point-like slits, as in section 5.</li>
+      <li><b>Comparable amplitudes</b> are <i>not</i> required for fringes to exist; they set the <b>visibility</b> (contrast) V = (I<sub>max</sub> − I<sub>min</sub>)/(I<sub>max</sub> + I<sub>min</sub>) = 2√(I₁I₂)/(I₁ + I₂). Equal intensities give V = 1 (perfect dark fringes); I₂ = I₁/4 gives V = 0.8.</li>
+    </ol>
+    <p>The simple textbook geometry (screen far away, slits close together and wide compared with a wavelength: D ≫ d ≫ λ) is <b>not</b> a condition for interference; it only makes the formulas Δ = d sin θ and y = mλD/d accurate. MIT and Morin both derive the formulas under exactly those approximations.</p>
+
+    <h3>7. Common mistakes</h3>
+    <ul>
+      <li><b>"Interference destroys energy."</b> It redistributes it. Average intensity is I₁ + I₂.</li>
+      <li><b>"Two light sources of the same colour interfere."</b> Not unless they are coherent. Same colour is not same phase.</li>
+      <li><b>Adding intensities when the waves are coherent</b>, or amplitudes when they are not. For coherent waves add the <i>amplitudes</i> (with their phases), then square. For incoherent waves add the intensities.</li>
+      <li><b>Using Δ = mλ for destructive interference.</b> Destructive needs (m + ½)λ, for sources in phase.</li>
+      <li><b>Confusing the beat frequency with the sound's pitch.</b> The pitch is the mean frequency; the beat frequency is the difference.</li>
+    </ul>
+  </div></div>
+</section>
+
+<section id="formulae" class="at-sec">
+  <div class="at-sec-h"><h2>Formula sheet</h2><span>SI units throughout</span></div>
+  <div class="panel" style="padding:0">
+    <div class="tablewrap" style="margin:0;border:0">
+      <table class="fsheet">
+        <thead><tr><th>Physical quantity</th><th>Formula</th></tr></thead>
+        <tbody>
+          <tr class="grp"><td colspan="2">Superposition</td></tr>
+          <tr><td>Resultant displacement</td><td>y = y₁ + y₂ + … (linear media)</td></tr>
+          <tr><td>Two waves, same ω and k</td><td>y = A sin(θ + ψ), A² = A₁² + A₂² + 2A₁A₂ cos Δφ</td></tr>
+          <tr><td>Phase of the resultant</td><td>tan ψ = (A₁sin φ₁ + A₂sin φ₂)/(A₁cos φ₁ + A₂cos φ₂)</td></tr>
+          <tr><td>Greatest and least amplitude</td><td>A₁ + A₂ (Δφ = 2mπ); |A₁ − A₂| (Δφ = (2m+1)π)</td></tr>
+          <tr><td>Equal amplitudes</td><td>y = 2A₀ cos(Δφ/2) sin(θ + (φ₁+φ₂)/2)</td></tr>
+          <tr class="grp"><td colspan="2">Intensity</td></tr>
+          <tr><td>Intensity and amplitude</td><td>I ∝ A²</td></tr>
+          <tr><td>Two coherent waves</td><td>I = I₁ + I₂ + 2√(I₁I₂) cos Δφ</td></tr>
+          <tr><td>Two equal coherent waves</td><td>I = 4I₀ cos²(Δφ/2); mean value 2I₀</td></tr>
+          <tr><td>Two incoherent waves</td><td>I = I₁ + I₂</td></tr>
+          <tr><td>Time-averaged (any coherence)</td><td>⟨I⟩ = I₁ + I₂ + 2√(I₁I₂) ⟨cos Δφ⟩</td></tr>
+          <tr><td>Fringe visibility</td><td>V = (I<sub>max</sub> − I<sub>min</sub>)/(I<sub>max</sub> + I<sub>min</sub>) = 2√(I₁I₂)/(I₁ + I₂)</td></tr>
+          <tr class="grp"><td colspan="2">Path difference and phase difference</td></tr>
+          <tr><td>Phase from path difference</td><td>Δφ = 2πΔ/λ (+ (φ₂ − φ₁) of the sources)</td></tr>
+          <tr><td>Constructive (sources in phase)</td><td>Δφ = 2mπ ⟺ Δ = mλ</td></tr>
+          <tr><td>Destructive (sources in phase)</td><td>Δφ = (2m+1)π ⟺ Δ = (m + ½)λ</td></tr>
+          <tr class="grp"><td colspan="2">Beats, groups and harmonics</td></tr>
+          <tr><td>Two equal waves, close frequencies</td><td>y = 2A cos(π(f₁ − f₂)t) sin(2π f̄ t), f̄ = (f₁ + f₂)/2</td></tr>
+          <tr><td>Beat frequency</td><td>f<sub>beat</sub> = |f₁ − f₂|</td></tr>
+          <tr><td>Group velocity</td><td>v<sub>g</sub> = dω/dk (= v if non-dispersive; ½v for deep water)</td></tr>
+          <tr><td>Harmonics</td><td>fₙ = nf; the sum repeats with period 1/f</td></tr>
+          <tr><td>Square wave of height h</td><td>(4h/π) Σ sin(nωt)/n, n odd</td></tr>
+          <tr><td>Sawtooth of height h</td><td>(2h/π) Σ (−1)ⁿ⁺¹ sin(nωt)/n</td></tr>
+          <tr class="grp"><td colspan="2">N equal waves, phase step δ</td></tr>
+          <tr><td>Resultant amplitude</td><td>A<sub>N</sub> = A sin(Nδ/2)/sin(δ/2)</td></tr>
+          <tr><td>Intensity relative to maximum</td><td>[sin(Nδ/2)/(N sin(δ/2))]²</td></tr>
+          <tr><td>Principal maxima / zeros</td><td>δ = 2mπ (A<sub>N</sub> = NA) / δ = 2πj/N, j not a multiple of N</td></tr>
+          <tr class="grp"><td colspan="2">Coherence</td></tr>
+          <tr><td>Coherence length</td><td>l<sub>c</sub> = cτ<sub>c</sub> ≈ λ²/Δλ</td></tr>
+          <tr><td>Fringes visible when</td><td>constant Δφ; path difference &lt; l<sub>c</sub>; parallel polarisations; small source</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="practice" class="at-sec">
+  <div class="at-sec-h"><h2>Practice</h2><span>Work them out, click the answer, or set the simulation above</span></div>
+  <div class="panel"><div id="quiz"></div></div>
+</section>
+
+</div>
+
+<script src="atlas.js"></script>
+
+<script>
+(function () {
+  'use strict';
+  var A = window.Atlas, W = window.Wsup, MINUS = '−', PI = Math.PI;
+  A.top('wsup', [['simulate', 'Simulate'], ['theory', 'Theory'], ['formulae', 'Formulae'], ['practice', 'Practice']]);
+  function g3(x) { return String(Number(x.toPrecision(3))).replace('-', MINUS); }
+  function near(a, b, rel, abs) { return Math.abs(a - b) <= Math.max(abs || 0, Math.abs(b) * rel); }
+  function gcd(a, b) { return b ? gcd(b, a % b) : a; }
+  var D = 180 / PI;
+
+  var problems = [
+    { id: 't1', group: 'Theory', kind: 'mcq',
+      q: 'Two pulses on a string travel towards each other, meet, and pass through. What does the principle of superposition say about the moment they overlap?',
+      options: ['The displacement at each point is the sum of the displacements of the two pulses', 'The pulse with the larger amplitude absorbs the smaller one', 'The pulses bounce off each other', 'The displacement is the larger of the two displacements'],
+      answer: 0,
+      explain: 'In a linear medium the displacements add algebraically at every point, and each pulse afterwards continues unchanged.' },
+
+    { id: 't2', group: 'Theory', kind: 'mcq',
+      q: 'Why does the superposition principle hold for small waves on a string?',
+      options: ['The wave equation is linear, so the sum of two solutions is a solution', 'The string is massless', 'Waves never carry energy', 'Both waves have the same frequency'],
+      answer: 0,
+      explain: 'If y₁ and y₂ both satisfy ∂²y/∂t² = v²∂²y/∂x², so does their sum, because the equation is linear in y.' },
+
+    { id: 't3', group: 'Theory', random: true, make: function () {
+        var a1 = A.pick([2, 3, 4, 5]), a2 = A.pick([1, 2, 3]), d = A.pick([0, 60, 90, 120, 180]), r = Math.sqrt(a1 * a1 + a2 * a2 + 2 * a1 * a2 * Math.cos(d / D));
+        return { kind: 'num', unit: 'cm', answer: r, rel: 0.02, abs: 0.02,
+          q: 'Two waves of the same frequency, with amplitudes ' + a1 + ' cm and ' + a2 + ' cm, arrive at a point with a phase difference of ' + d + '°. What is the amplitude of the resultant?',
+          hint: 'A² = A₁² + A₂² + 2A₁A₂ cos Δφ.',
+          explain: 'A² = ' + a1 + '² + ' + a2 + '² + 2 × ' + a1 + ' × ' + a2 + ' × cos ' + d + '° = ' + g3(r * r) + ', so A = <b>' + g3(r) + ' cm</b>.' };
+      } },
+
+    { id: 't4', group: 'Theory', random: true, make: function () {
+        var a0 = A.pick([1, 2, 3, 4]), d = A.pick([60, 90, 120, 150]), r = 2 * a0 * Math.abs(Math.cos(d / 2 / D));
+        return { kind: 'num', unit: 'cm', answer: r, rel: 0.02, abs: 0.02,
+          q: 'Two waves of equal amplitude ' + a0 + ' cm meet with a phase difference of ' + d + '°. Find the amplitude of the resultant.',
+          hint: 'For equal amplitudes A = 2A₀ |cos(Δφ/2)|.',
+          explain: 'A = 2 × ' + a0 + ' × cos(' + d / 2 + '°) = <b>' + g3(r) + ' cm</b>.' };
+      } },
+
+    { id: 't5', group: 'Theory', random: true, make: function () {
+        var i1 = A.pick([4, 9, 16, 25]), i2 = A.pick([1, 4, 9]), m = Math.pow(Math.sqrt(i1) + Math.sqrt(i2), 2);
+        return { kind: 'num', unit: 'W/m²', answer: m, rel: 0.02,
+          q: 'Two coherent waves have intensities ' + i1 + ' W/m² and ' + i2 + ' W/m² when alone. What is the greatest intensity they can produce together?',
+          hint: 'Greatest when Δφ = 0: I = I₁ + I₂ + 2√(I₁I₂) = (√I₁ + √I₂)².',
+          explain: 'I<sub>max</sub> = (√' + i1 + ' + √' + i2 + ')² = (' + (Math.sqrt(i1) + Math.sqrt(i2)) + ')² = <b>' + g3(m) + ' W/m²</b>.' };
+      } },
+
+    { id: 't6', group: 'Theory', random: true, make: function () {
+        var i1 = A.pick([9, 16, 25]), i2 = A.pick([1, 4]), m = Math.pow(Math.sqrt(i1) - Math.sqrt(i2), 2);
+        return { kind: 'num', unit: 'W/m²', answer: m, rel: 0.02,
+          q: 'The same two coherent waves have intensities ' + i1 + ' W/m² and ' + i2 + ' W/m² alone. What is the least intensity they can produce together?',
+          hint: 'Least when Δφ = π: I = (√I₁ ' + MINUS + ' √I₂)².',
+          explain: 'I<sub>min</sub> = (√' + i1 + ' ' + MINUS + ' √' + i2 + ')² = <b>' + g3(m) + ' W/m²</b>.' };
+      } },
+
+    { id: 't7', group: 'Theory', random: true, make: function () {
+        var lam = A.pick([500, 600, 650, 700]), f = A.pick([0.25, 0.5, 0.75, 1.25, 1.5]), d = f * lam, ph = 360 * f;
+        return { kind: 'num', unit: '°', answer: ph, rel: 0.02,
+          q: 'Light of wavelength ' + lam + ' nm from two coherent sources in phase reaches a point, one path being ' + g3(d) + ' nm longer than the other. What is the phase difference there, in degrees?',
+          hint: 'Δφ = 360° × Δ/λ.',
+          explain: 'Δφ = 360° × ' + g3(d) + '/' + lam + ' = <b>' + g3(ph) + '°</b>.' };
+      } },
+
+    { id: 't8', group: 'Theory', random: true, make: function () {
+        var lam = A.pick([500, 546, 589, 650]), n = A.pick([0, 1, 2]), d = (n + 0.5) * lam;
+        return { kind: 'num', unit: 'nm', answer: d, rel: 0.02,
+          q: 'Two sources in phase emit light of wavelength ' + lam + ' nm. What is the path difference at the ' + (n === 0 ? 'first' : n === 1 ? 'second' : 'third') + ' dark fringe (counting the smallest path difference as the first)?',
+          hint: 'Destructive: Δ = (m + ½)λ, m = ' + n + '.',
+          explain: 'Δ = (' + n + ' + ½) × ' + lam + ' = <b>' + g3(d) + ' nm</b>.' };
+      } },
+
+    { id: 't9', group: 'Theory', kind: 'mcq',
+      q: 'Two loudspeakers, connected so that they vibrate exactly out of phase (π), emit the same pure tone. At a point equally far from both, what is heard?',
+      options: ['A minimum: the waves arrive in opposite phase', 'A maximum: the path difference is zero', 'A sound twice as loud', 'It depends on the amplitude'],
+      answer: 0,
+      explain: 'The path difference is zero, but the sources are already π apart in phase, so Δφ = π at that point: destructive. The condition Δ = mλ for constructive interference only holds for sources in phase.' },
+
+    { id: 't10', group: 'Theory', random: true, make: function () {
+        var f1 = A.pick([256, 440, 512, 1000]), d = A.pick([2, 3, 4, 6, 8]);
+        return { kind: 'num', unit: 'Hz', answer: d, rel: 0.02,
+          q: 'Two tuning forks of frequencies ' + f1 + ' Hz and ' + (f1 + d) + ' Hz are sounded together. How many beats per second are heard?',
+          hint: 'f<sub>beat</sub> = |f₁ ' + MINUS + ' f₂|.',
+          explain: '|' + f1 + ' ' + MINUS + ' ' + (f1 + d) + '| = <b>' + d + ' Hz</b>. The pitch heard is the mean, ' + (f1 + d / 2) + ' Hz.' };
+      } },
+
+    { id: 't11', group: 'Theory', kind: 'num', unit: 'Hz', answer: 435, rel: 0.003,
+      q: 'A violin string beats 5 times per second with a 440 Hz fork. After the string is tightened a little (which raises its frequency) the beat rate falls to 3 per second. What was the original frequency of the string?',
+      hint: 'Before: 440 ± 5. Tightening raises f, and the beats get slower, so the string was below the fork.',
+      explain: 'The string was either 435 Hz or 445 Hz. Raising a 445 Hz string would increase the difference (more beats), so it was <b>435 Hz</b>; at 437 Hz the beats are 3 per second.' },
+
+    { id: 't12', group: 'Theory', random: true, make: function () {
+        var lam = A.pick([4, 9, 16, 25]), vph = Math.sqrt(9.81 * lam / (2 * PI)), vg = vph / 2;
+        return { kind: 'num', unit: 'm/s', answer: vg, rel: 0.03,
+          q: 'Deep-water waves obey ω² = gk. A group of ripples of wavelength ' + lam + ' m travels on the sea. What is the group velocity? (g = 9.81 m/s²)',
+          hint: 'v<sub>g</sub> = dω/dk = ½√(g/k), and k = 2π/λ.',
+          explain: 'ω = √(gk), so v<sub>g</sub> = dω/dk = ½ √(g/k) = ½ v<sub>phase</sub>. With k = 2π/' + lam + ' : v<sub>g</sub> = ½ √(9.81 × ' + lam + ' /2π) = <b>' + g3(vg) + ' m/s</b> (phase speed ' + g3(vph) + ' m/s).' };
+      } },
+
+    { id: 't13', group: 'Theory', random: true, make: function () {
+        var N = A.pick([3, 4]), d = A.pick([30, 45, 60, 90, 120].filter(function (x) { return Math.abs(Math.sin(x / 2 / D)) > 0.2 && (N * x) % 360 !== 0; })), a0 = A.pick([1, 2, 3]), r = Math.abs(a0 * Math.sin(N * d / 2 / D) / Math.sin(d / 2 / D));
+        return { kind: 'num', unit: 'cm', answer: r, rel: 0.02, abs: 0.02,
+          q: N + ' waves of amplitude ' + a0 + ' cm and the same frequency have phases that increase in equal steps of ' + d + '°. What is the amplitude of their sum?',
+          hint: 'A<sub>N</sub> = A sin(Nδ/2) / sin(δ/2).',
+          explain: 'A<sub>N</sub> = ' + a0 + ' × sin(' + N * d / 2 + '°) / sin(' + d / 2 + '°) = <b>' + g3(r) + ' cm</b>.' };
+      } },
+
+    { id: 't14', group: 'Theory', random: true, make: function () {
+        var N = A.pick([3, 4, 5, 6, 8]);
+        return { kind: 'num', unit: '°', answer: 360 / N, rel: 0.02,
+          q: N + ' equal waves have phases in equal steps δ. What is the smallest step (δ > 0) for which their sum is zero?',
+          hint: 'The ' + N + ' arrows must close into a regular polygon.',
+          explain: 'The arrows close when Nδ = 360°: δ = 360°/' + N + ' = <b>' + g3(360 / N) + '°</b>.' };
+      } },
+
+    { id: 't15', group: 'Theory', kind: 'mcq',
+      q: 'Which harmonics are present in a square wave?',
+      options: ['Odd harmonics only (1, 3, 5, …), with amplitudes proportional to 1/n', 'All harmonics with equal amplitudes', 'Even harmonics only', 'Odd harmonics only, with equal amplitudes'],
+      answer: 0,
+      explain: 'A square wave is (4h/π)(sin ωt + ⅓ sin 3ωt + ⅕ sin 5ωt + …): odd harmonics, with amplitudes falling as 1/n.' },
+
+    { id: 't16', group: 'Theory', random: true, make: function () {
+        var a1 = A.pick([3, 4, 5, 6]), n = A.pick([3, 5, 7]);
+        return { kind: 'num', unit: 'cm', answer: a1 / n, rel: 0.02,
+          q: 'In the Fourier series of a square wave the fundamental has amplitude ' + a1 + ' cm. What is the amplitude of the ' + (n === 3 ? 'third' : n === 5 ? 'fifth' : 'seventh') + ' harmonic?',
+          hint: 'Amplitudes fall as 1/n.',
+          explain: 'A<sub>' + n + '</sub> = A₁/' + n + ' = <b>' + g3(a1 / n) + ' cm</b>.' };
+      } },
+
+    { id: 't17', group: 'Theory', kind: 'mcq',
+      q: 'Which arrangement can give stable interference fringes?',
+      options: ['One lamp, with its light split by two narrow slits', 'Two separate sodium lamps lighting a screen', 'Two violins playing the same note', 'Two lasers of different wavelengths'],
+      answer: 0,
+      explain: 'Both beams come from the same source, so every random jump in its phase affects both equally and the phase difference stays constant. Separate sources have unrelated phases; different wavelengths give a phase difference that grows with time.' },
+
+    { id: 't18', group: 'Theory', random: true, make: function () {
+        var c = A.pick([[546, 0.01], [633, 0.002], [589, 0.05], [500, 0.5]]), lc = c[0] * c[0] / c[1] * 1e-6;
+        return { kind: 'num', unit: 'mm', answer: lc, rel: 0.03,
+          q: 'A spectral line of wavelength ' + c[0] + ' nm has a width of ' + c[1] + ' nm. Estimate its coherence length, l<sub>c</sub> ≈ λ²/Δλ, in millimetres.',
+          hint: 'Work in nanometres, then convert: 1 mm = 10⁶ nm.',
+          explain: 'l<sub>c</sub> = (' + c[0] + ' nm)² / ' + c[1] + ' nm = ' + g3(c[0] * c[0] / c[1]) + ' nm = <b>' + g3(lc) + ' mm</b>.' };
+      } },
+
+    { id: 't19', group: 'Theory', random: true, make: function () {
+        var i0 = A.pick([2, 3, 5, 8]);
+        return { kind: 'num', unit: 'W/m²', answer: 2 * i0, rel: 0.02,
+          q: 'Two equal coherent sources each give intensity ' + i0 + ' W/m² alone. Their fringes run from 0 to 4I₀. What is the intensity averaged over many fringes?',
+          hint: 'The average of cos² is ½, so ⟨4I₀cos²(Δφ/2)⟩ = 2I₀.',
+          explain: '⟨I⟩ = 4I₀ × ½ = 2I₀ = <b>' + 2 * i0 + ' W/m²</b>, equal to I₁ + I₂: energy is conserved.' };
+      } },
+
+    { id: 't20', group: 'Theory', kind: 'mcq',
+      q: 'Where does the energy go at a place of perfect destructive interference?',
+      options: ['It is redistributed to places of constructive interference', 'It is destroyed', 'It is stored as heat in the dark fringe', 'It is reflected back to the sources'],
+      answer: 0,
+      explain: 'The mean intensity over the pattern is I₁ + I₂. Dark places are matched by bright places where the intensity exceeds I₁ + I₂.' },
+
+    { id: 't21', group: 'Theory', kind: 'mcq',
+      q: 'Which of these is NOT required for interference fringes to be seen?',
+      options: ['Equal amplitudes of the two waves', 'A constant phase difference during the observation', 'Parallel components of polarisation', 'A path difference smaller than the coherence length'],
+      answer: 0,
+      explain: 'Unequal amplitudes only lower the fringe contrast (visibility V = 2√(I₁I₂)/(I₁ + I₂)); they do not remove the fringes.' },
+
+    { id: 't22', group: 'Theory', random: true, make: function () {
+        var r = A.pick([0.04, 0.25, 0.5, 0.64]), V = 2 * Math.sqrt(r) / (1 + r);
+        return { kind: 'num', unit: '', answer: V, rel: 0.03,
+          q: 'Two coherent beams have intensity ratio I₂/I₁ = ' + r + '. What is the visibility (I<sub>max</sub> ' + MINUS + ' I<sub>min</sub>)/(I<sub>max</sub> + I<sub>min</sub>) of the fringes?',
+          hint: 'V = 2√(I₁I₂)/(I₁ + I₂) = 2√r/(1 + r).',
+          explain: 'V = 2√' + r + '/(1 + ' + r + ') = <b>' + g3(V) + '</b>.' };
+      } },
+
+    { id: 't23', group: 'Theory', kind: 'order',
+      q: 'Put the steps that give the amplitude of the sum of two waves of the same frequency in order.',
+      steps: [
+        'Write y₁ = A₁ sin(θ + φ₁) and y₂ = A₂ sin(θ + φ₂)',
+        'Expand each sine: sin(θ + φ) = sin θ cos φ + cos θ sin φ',
+        'Collect the terms: y = a sin θ + b cos θ with a = A₁cos φ₁ + A₂cos φ₂, b = A₁sin φ₁ + A₂sin φ₂',
+        'Write a sin θ + b cos θ as A sin(θ + ψ), where A = √(a² + b²)',
+        'Simplify a² + b² using cos φ₁cos φ₂ + sin φ₁sin φ₂ = cos(φ₂ ' + MINUS + ' φ₁): A² = A₁² + A₂² + 2A₁A₂cos(φ₂ ' + MINUS + ' φ₁)'
+      ],
+      explain: 'The same result comes at once from adding two arrows tip to tail and using the cosine rule.' },
+
+    /* ---------- practical ---------- */
+    { id: 'p1', group: 'Practical', kind: 'task',
+      q: 'Waves 1 and 2 have amplitudes 3 cm and 2 cm and the same frequency. Set the initial phase of wave 2 so that the resultant has the greatest possible amplitude.',
+      setupLabel: 'Load the partial-sum preset',
+      setup: function () { W.set({ preset: 3, play: false }); },
+      hint: 'Greatest amplitude means Δφ = 0 (arrows in line). Select Wave 2 and change its initial phase.',
+      check: function () {
+        var s = W.snapshot();
+        if (s.nOn !== 2 || !s.sameF) return { ok: false, msg: 'Keep exactly two waves on, with the same frequency.' };
+        if (!near(s.sumA, 5, 0.01)) return { ok: false, msg: 'Keep the amplitudes at 3 cm and 2 cm.' };
+        if (s.Ares < 0.99 * s.sumA) return { ok: false, msg: 'The resultant amplitude is ' + s.Ares.toFixed(2) + ' cm. The greatest possible is ' + s.sumA.toFixed(1) + ' cm: make the phases equal.' };
+        return { ok: true, msg: 'Δφ = 0 gives A = A₁ + A₂ = 5 cm, the arrows are in line.' };
+      },
+      explain: 'With φ₂ = φ₁ the amplitudes simply add: A = 3 + 2 = 5 cm.' },
+
+    { id: 'p2', group: 'Practical', kind: 'task',
+      q: 'Make two waves of equal amplitude cancel completely at x₀ (resultant amplitude zero).',
+      setupLabel: 'Load two equal waves in phase',
+      setup: function () { W.set({ preset: 1, play: false }); },
+      hint: 'Destructive interference needs Δφ = 180° for equal amplitudes.',
+      check: function () {
+        var s = W.snapshot();
+        if (s.nOn !== 2 || !s.sameF) return { ok: false, msg: 'Keep exactly two waves on, with the same frequency.' };
+        var a = s.waves.filter(function (w) { return w.on; });
+        if (!near(a[0].A, a[1].A, 0.02)) return { ok: false, msg: 'The two amplitudes must be equal.' };
+        if (s.Ares > 0.03 * s.sumA) return { ok: false, msg: 'The resultant amplitude is ' + s.Ares.toFixed(2) + ' cm, not zero. Change the phase of one wave by 180°.' };
+        return { ok: true, msg: 'Δφ = π gives A = |A₁ ' + MINUS + ' A₂| = 0. The energy goes elsewhere (to the regions of constructive interference).' };
+      },
+      explain: 'A = 2A₀|cos(Δφ/2)| = 0 when Δφ = 180°.' },
+
+    { id: 'p3', group: 'Practical', kind: 'num', unit: 's', answer: 1 / 0.3, rel: 0.03,
+      q: 'Load the beats preset (f₁ = 1.0 Hz, f₂ = 1.3 Hz). Read the beat period from the second graph.',
+      setupLabel: 'Load beats',
+      setup: function () { W.set({ preset: 4, play: false }); },
+      hint: 'The period of the envelope is 1/|f₁ ' + MINUS + ' f₂|.',
+      explain: 'f<sub>beat</sub> = 1.3 ' + MINUS + ' 1.0 = 0.3 Hz, so the beat period is 1/0.3 = <b>3.33 s</b>.' },
+
+    { id: 'p4', group: 'Practical', kind: 'task',
+      q: 'Switch on all four waves with equal amplitudes and the same frequency, and choose their phases so that they cancel completely.',
+      setupLabel: 'Load four waves, step 60°',
+      setup: function () { W.set({ preset: 9, play: false }); },
+      hint: 'Four arrows of equal length close into a square when the phases step by 90°. Use φ = 0°, 90°, 180°, ' + MINUS + '90°.',
+      check: function () {
+        var s = W.snapshot();
+        if (s.nOn !== 4 || !s.sameF) return { ok: false, msg: 'Switch on all four waves with the same frequency.' };
+        var A0 = s.waves[0].A;
+        if (!s.waves.every(function (w) { return near(w.A, A0, 0.02); })) return { ok: false, msg: 'All four amplitudes must be equal.' };
+        if (s.Ares > 0.03 * s.sumA) return { ok: false, msg: 'The resultant amplitude is ' + s.Ares.toFixed(2) + ' cm. The four arrows must close into a square.' };
+        return { ok: true, msg: 'A<sub>N</sub> = A sin(Nδ/2)/sin(δ/2) = A sin(180°)/sin(45°) = 0 for N = 4, δ = 90°.' };
+      },
+      explain: 'Nδ = 360° closes the polygon: δ = 90° for four waves.' },
+
+    { id: 'p5', group: 'Practical', kind: 'num', unit: 'm', answer: 0.5, rel: 0.03, abs: 0.06,
+      q: 'In the standing wave preset (equal waves, opposite directions, v = 2 m/s, f = 1 Hz) find the smallest x₀ > 0 at which the particle never moves (a node). Use the table row "Amplitude of the sum at x₀".',
+      setupLabel: 'Load the standing wave',
+      setup: function () { W.set({ preset: 7, x0: 1.0, play: false }); },
+      hint: 'Try x₀ = λ/4. Here λ = v/f.',
+      explain: 'The sum is 2A sin ωt cos kx, which vanishes where cos kx = 0, i.e. kx = π/2: x = λ/4 = 2/4 = <b>0.5 m</b>.' },
+
+    { id: 'p6', group: 'Practical', kind: 'task',
+      q: 'In the coherence experiment set I₂/I₁ = 1, make the sources coherent (the phase "never changes") and choose Δφ so that the detector measures almost zero.',
+      setupLabel: 'Load an incoherent case',
+      setup: function () { W.set({ coh: { n: 3, r: 0.6, phi: 60 } }); },
+      hint: 'Move the "phase stays steady" slider to "never changes", set the ratio to 1.00 and Δφ to 180°.',
+      check: function () {
+        var s = W.snapshot(), c = s.coh, o = s.cohOut;
+        if (c.n !== 0) return { ok: false, msg: 'Make the phase "never change" (coherent).' };
+        if (c.r < 0.99) return { ok: false, msg: 'Set the intensity ratio to 1.00.' };
+        if (o.avg > 0.05 * (o.I1 + o.I2)) return { ok: false, msg: 'The measured average is ' + o.avg.toFixed(2) + ', still too large. Adjust Δφ towards 180°.' };
+        return { ok: true, msg: 'With I₁ = I₂ and Δφ = 180° the interference term −2√(I₁I₂) cancels I₁ + I₂.' };
+      },
+      explain: 'I = I₁ + I₂ + 2√(I₁I₂) cos Δφ is zero for I₁ = I₂ and cos Δφ = ' + MINUS + '1.' },
+
+    { id: 'p7', group: 'Practical', kind: 'task',
+      q: 'Make the sources incoherent (jumping at least every 2 periods) and use "New random phases" until the measured average is within 5% of I₁ + I₂.',
+      setupLabel: 'Load a coherent case',
+      setup: function () { W.set({ coh: { n: 0, r: 0.6, phi: 60 } }); },
+      hint: 'Set the slider to "2 periods" or faster. If one random set is not close enough, press "New random phases" and check again.',
+      check: function () {
+        var s = W.snapshot(), c = s.coh, o = s.cohOut;
+        if (c.n < 3) return { ok: false, msg: 'The phase must jump at least every 2 periods (slider to "2 periods" or beyond).' };
+        var tgt = o.I1 + o.I2;
+        if (Math.abs(o.avg - tgt) > 0.05 * tgt) return { ok: false, msg: 'The measured average is ' + o.avg.toFixed(2) + ', I₁ + I₂ = ' + tgt.toFixed(2) + '. Try another random set (or faster jumping).' };
+        return { ok: true, msg: 'Within 5% of I₁ + I₂: the interference term has averaged away.' };
+      },
+      explain: 'Random phase jumps make ⟨cos Δφ⟩ small, so ⟨I⟩ → I₁ + I₂.' },
+
+    { id: 'p8', group: 'Practical', kind: 'task',
+      q: 'Choose two waves, of 1 Hz and 2 Hz, so that their sum repeats exactly every 1.0 s. Read the "sum repeats every" row to check.',
+      setupLabel: 'Load two close frequencies',
+      setup: function () { W.set({ preset: 4, play: false }); },
+      hint: 'A 2 Hz wave has period 0.5 s, and two periods of it fit into the 1 s period of the 1 Hz wave.',
+      check: function () {
+        var s = W.snapshot(), on = s.waves.filter(function (w) { return w.on; });
+        if (on.length < 2) return { ok: false, msg: 'Switch on at least two waves.' };
+        var g = on.map(function (w) { return Math.round(w.f * 20); }).reduce(gcd), Tc = 20 / g;
+        if (!near(Tc, 1, 0.01)) return { ok: false, msg: 'The sum repeats every ' + Tc.toFixed(2) + ' s. Use frequencies 1.0 and 2.0 Hz.' };
+        return { ok: true, msg: 'f₂ = 2f₁: the harmonic pair has the common period 1/f₁ = 1 s.' };
+      },
+      explain: 'Harmonics nf share the period 1/f.' }
+  ];
+
+  A.quiz(document.getElementById('quiz'), { module: 'wsup', problems: problems });
+})();
+</script>
+</body></html>

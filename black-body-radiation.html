@@ -1,0 +1,882 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Black Body Radiation</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="atlas.css">
+<style>
+.top { margin: 22px 0 18px; }
+.kicker { margin: 0 0 4px; font: 600 12px/1.4 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--disc); }
+h1 { margin: 0; font-family: var(--font-display); font-stretch: 85%; font-weight: 700; font-size: clamp(30px, 4.6vw, 46px); line-height: 1.05; letter-spacing: -0.01em; text-wrap: balance; }
+.lede { margin: 8px 0 0; max-width: 66ch; color: var(--ink-2); }
+.stack { display: grid; gap: 18px; min-width: 0; }
+.cvw { background: #0A1418; border: 1px solid #1F333C; border-radius: 10px; overflow: hidden; min-width: 0; }
+.cvw canvas { display: block; width: 100%; }
+.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+@media (max-width: 860px) { .two { grid-template-columns: minmax(0, 1fr); } }
+.ctl { display: grid; gap: 10px 18px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); margin: 12px 0 4px; }
+.fld { display: grid; gap: 4px; min-width: 0; }
+.fld > label, .fld > .lab { font: 500 13px var(--font-body); display: flex; justify-content: space-between; gap: 8px; }
+.fld > label output, .lab output { font: 500 13px var(--font-mono); color: var(--accent); }
+input[type="range"] { width: 100%; accent-color: var(--accent); margin: 0; height: 26px; }
+.chk { display: flex; align-items: center; gap: 8px; font-size: 13.5px; cursor: pointer; }
+.chk input { width: 18px; height: 18px; accent-color: var(--accent); }
+.rd { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin-top: 10px; }
+.rd div { background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; min-width: 0; }
+.rd small { display: block; font: 500 11px var(--font-body); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); }
+.rd b { font: 600 15px var(--font-mono); overflow-wrap: anywhere; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips .btn { padding: 7px 10px; min-height: 34px; font-size: 12.5px; }
+.say { margin: 10px 0 0; padding: 10px 14px; border-left: 3px solid var(--accent); background: var(--panel-2); border-radius: 0 8px 8px 0; font-size: 14px; max-width: 90ch; }
+.say b { color: var(--accent); }
+.pn h2 { margin: 0 0 4px; }
+.tag6 { display: inline-block; font: 700 12px var(--font-display); letter-spacing: .1em; text-transform: uppercase; color: var(--accent-ink); background: var(--disc); border-radius: 999px; padding: 2px 10px; margin-right: 8px; }
+.hs { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; }
+.hs h3 { margin: 0; font: 700 clamp(19px, 2.4vw, 24px)/1.2 var(--font-display); font-stretch: 88%; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="top">
+  <p class="kicker">Heat · Thermal radiation</p>
+  <h1>Black body radiation</h1>
+  <p class="lede">Why a hot iron glows red and then white, why a soot-black cup cools faster than a shiny one, and why the Sun is yellow-white. Six short stories, each with something you can move. Start at the top and go down: every panel uses the idea of the one before it.</p>
+</div>
+
+<main class="stack">
+<section id="simulate" class="at-sec" style="margin-top:8px">
+<div class="stack">
+
+<!-- 1 -->
+<div class="panel pn" id="pn1">
+  <div class="hs"><span class="tag6">1</span><h3>Where does the radiation that falls on a body go?</h3></div>
+  <p class="note" style="margin:4px 0 10px">Yellow dots are packets of radiation. When they reach the plate, each one is either <b>reflected</b>, <b>absorbed</b> (the plate gets hot) or <b>transmitted</b> (goes through). Change the plate, or set the fractions yourself.</p>
+  <div class="cvw"><canvas id="cv1" aria-label="Radiation falling on a plate and splitting into reflected, absorbed and transmitted parts"></canvas></div>
+  <div class="ctl">
+    <div class="fld"><span class="lab">Choose a plate</span><div class="chips" id="p1chips"></div></div>
+    <div class="fld"><label for="s1a">Absorbed fraction <output id="o1a"></output></label><input id="s1a" type="range" min="0" max="100" step="1"></div>
+    <div class="fld"><label for="s1t">Transmitted fraction <output id="o1t"></output></label><input id="s1t" type="range" min="0" max="100" step="1"></div>
+  </div>
+  <div class="rd" id="rd1"></div>
+  <p class="say" id="say1"></p>
+</div>
+
+<!-- 2 -->
+<div class="panel pn" id="pn2">
+  <div class="hs"><span class="tag6">2</span><h3>Spectral absorptive power and spectral emissive power</h3></div>
+  <p class="note" style="margin:4px 0 10px">Radiation is a mixture of wavelengths (colours). A body does not treat all of them alike. <b>Left:</b> the fraction of each wavelength that a body absorbs. <b>Right:</b> how much power a hot body sends out in a thin band of wavelengths.</p>
+  <div class="two">
+    <div>
+      <div class="cvw"><canvas id="cv2a" aria-label="Spectral absorptive power against wavelength for a chosen surface"></canvas></div>
+      <div class="ctl" style="grid-template-columns:1fr"><div class="fld"><span class="lab">Surface (the curves are illustrative shapes)</span><div class="chips" id="p2chips"></div></div></div>
+      <div class="rd" id="rd2a"></div>
+    </div>
+    <div>
+      <div class="cvw"><canvas id="cv2b" aria-label="Spectral emissive power of a black body with a thin band shaded"></canvas></div>
+      <div class="ctl" style="grid-template-columns:1fr">
+        <div class="fld"><label for="s2T">Temperature of the body <output id="o2T"></output></label><input id="s2T" type="range" min="500" max="6000" step="10"></div>
+        <div class="fld"><label for="s2l">Position of the band, λ <output id="o2l"></output></label><input id="s2l" type="range" min="2" max="100" step="1"></div>
+        <div class="fld"><label for="s2d">Width of the band, Δλ <output id="o2d"></output></label><input id="s2d" type="range" min="1" max="20" step="1"></div>
+      </div>
+      <div class="rd" id="rd2b"></div>
+    </div>
+  </div>
+  <p class="say" id="say2"></p>
+</div>
+
+<!-- 3 -->
+<div class="panel pn" id="pn3">
+  <div class="hs"><span class="tag6">3</span><h3>The perfectly black body, and grey bodies</h3></div>
+  <p class="note" style="margin:4px 0 10px">No real surface absorbs everything. But a <b>small hole in a hollow box</b> does: radiation that enters is absorbed a little at every bounce and has almost no chance of finding the hole again. Fire radiation into the hole and watch.</p>
+  <div class="two">
+    <div>
+      <div class="cvw"><canvas id="cv3" aria-label="Rays entering a small hole in a hollow cavity and being absorbed by the walls"></canvas></div>
+      <div class="ctl">
+        <div class="fld"><label for="s3a">Wall absorbs at each bounce <output id="o3a"></output></label><input id="s3a" type="range" min="5" max="99" step="1"></div>
+        <div class="fld"><label for="s3h">Size of the hole <output id="o3h"></output></label><input id="s3h" type="range" min="2" max="30" step="1"></div>
+        <div class="fld"><span class="lab">Send many rays at once</span><div class="chips"><button class="btn" id="b3fire" type="button">Fire 2000 rays</button><button class="btn" id="b3reset" type="button">Reset counts</button></div></div>
+      </div>
+      <div class="rd" id="rd3"></div>
+    </div>
+    <div>
+      <div class="cvw"><canvas id="cv3b" aria-label="Absorptive power against wavelength for a black body, a grey body and a coloured body"></canvas></div>
+      <p class="note">A <b>perfectly black body</b> has a<sub>λ</sub> = 1 for every wavelength. A <b>grey body</b> has the same a<sub>λ</sub> &lt; 1 for every wavelength. Most real things are <b>coloured</b>: a<sub>λ</sub> changes with wavelength. Lamp-black (soot) comes close to a black body, about 95 to 97 % in the visible (a figure I quote from memory).</p>
+    </div>
+  </div>
+  <p class="say" id="say3"></p>
+</div>
+
+<!-- 4 -->
+<div class="panel pn" id="pn4">
+  <div class="hs"><span class="tag6">4</span><h3>Heat a black body: the spectrum and the colour</h3></div>
+  <p class="note" style="margin:4px 0 10px">Planck’s formula gives the spectral emissive power e<sub>λ</sub> of a black body at every wavelength. Drag the temperature up and watch the curve rise, the peak slide to the left, and the glowing ball change colour.</p>
+  <div class="cvw"><canvas id="cv4a" aria-label="Spectral emissive power curve of a black body against wavelength, with the visible band marked"></canvas></div>
+  <div class="ctl">
+    <div class="fld"><label for="s4T">Temperature <output id="o4T"></output></label><input id="s4T" type="range" min="300" max="10000" step="10"></div>
+    <div class="fld"><span class="lab">Try a real object</span><div class="chips" id="p4chips"></div></div>
+    <div class="fld"><span class="lab">Display</span>
+      <label class="chk"><input type="checkbox" id="c4fix"> Keep the vertical scale fixed (for 8000 K)</label>
+      <label class="chk"><input type="checkbox" id="c4cmp"> Show 3000, 4000 … 7000 K together</label>
+      <label class="chk"><input type="checkbox" id="c4rj"> Show the old classical (Rayleigh–Jeans) curve</label></div>
+  </div>
+  <div class="two" style="margin-top:8px">
+    <div class="cvw"><canvas id="cv4b" aria-label="A glowing ball whose colour is that of a black body at the chosen temperature"></canvas></div>
+    <div class="rd" id="rd4" style="align-content:start"></div>
+  </div>
+  <p class="say" id="say4"></p>
+</div>
+
+<!-- 5 -->
+<div class="panel pn" id="pn5">
+  <div class="hs"><span class="tag6">5</span><h3>The cavity radiation puzzle, and how Planck solved it</h3></div>
+  <p class="note" style="margin:4px 0 10px">Before 1900 the best classical physics predicted that a hot cavity gives <i>more and more</i> energy at shorter wavelengths, without limit. The measurements showed a curve that comes back down. Planck matched them by assuming that energy is exchanged in packets of size <i>hν</i>.</p>
+  <div class="two">
+    <div>
+      <div class="cvw"><canvas id="cv5a" aria-label="Classical Rayleigh-Jeans prediction against Planck's curve"></canvas></div>
+      <div class="ctl" style="grid-template-columns:1fr"><div class="fld"><label for="s5T">Temperature of the cavity <output id="o5T"></output></label><input id="s5T" type="range" min="1500" max="8000" step="50"></div></div>
+    </div>
+    <div>
+      <div class="cvw"><canvas id="cv5b" aria-label="Energy ladder of a vibration mode with packets h nu, and the chance of each level"></canvas></div>
+      <div class="ctl" style="grid-template-columns:1fr"><div class="fld"><label for="s5f">Frequency of the vibration, ν <output id="o5f"></output></label><input id="s5f" type="range" min="5" max="1500" step="5"></div></div>
+    </div>
+  </div>
+  <div class="rd" id="rd5"></div>
+  <p class="say" id="say5"></p>
+</div>
+
+<!-- 6 -->
+<div class="panel pn" id="pn6">
+  <div class="hs"><span class="tag6">6</span><h3>Three laws: Wien, Stefan–Boltzmann and Kirchhoff</h3></div>
+  <div class="ph" style="margin:8px 0"><div class="seg" id="seg6" role="group" aria-label="Law"><button type="button" data-v="w" aria-pressed="true">Wien’s displacement law</button><button type="button" data-v="s" aria-pressed="false">Stefan–Boltzmann law</button><button type="button" data-v="k" aria-pressed="false">Kirchhoff’s law</button></div></div>
+
+  <div id="sub6w">
+    <p class="note" style="margin:0 0 10px">The peak of the curve moves to shorter wavelength as the body gets hotter, in exactly inverse proportion: <b>λ<sub>max</sub> T = constant</b>.</p>
+    <div class="two">
+      <div class="cvw"><canvas id="cv6w1" aria-label="Planck curve with its peak marked"></canvas></div>
+      <div class="cvw"><canvas id="cv6w2" aria-label="Peak wavelength against temperature on a log scale"></canvas></div>
+    </div>
+    <div class="ctl"><div class="fld"><label for="s6T">Temperature <output id="o6T"></output></label><input id="s6T" type="range" min="0" max="1000" step="1"></div>
+      <div class="fld"><span class="lab">Objects</span><div class="chips" id="p6chips"></div></div></div>
+    <div class="rd" id="rd6w"></div>
+  </div>
+
+  <div id="sub6s" hidden>
+    <p class="note" style="margin:0 0 10px">The total power sent out by every square metre of a black body is the <b>area under the curve</b>. It grows as the <b>fourth power</b> of the temperature: <b>E = σT⁴</b>. Double the temperature and the area becomes 16 times larger.</p>
+    <div class="two">
+      <div class="cvw"><canvas id="cv6s1" aria-label="Two Planck curves, one at twice the temperature of the other, with their areas"></canvas></div>
+      <div class="cvw"><canvas id="cv6s2" aria-label="Total emissive power against temperature"></canvas></div>
+    </div>
+    <div class="ctl">
+      <div class="fld"><label for="s6sT">Temperature T <output id="o6sT"></output></label><input id="s6sT" type="range" min="300" max="3000" step="10"></div>
+      <div class="fld"><label for="s6se">Emissivity e of the surface <output id="o6se"></output></label><input id="s6se" type="range" min="5" max="100" step="1"></div>
+      <div class="fld"><label for="s6s0">Surroundings T<sub>0</sub> <output id="o6s0"></output></label><input id="s6s0" type="range" min="0" max="1000" step="1"></div>
+    </div>
+    <div class="rd" id="rd6s"></div>
+  </div>
+
+  <div id="sub6k" hidden>
+    <p class="note" style="margin:0 0 10px">A plate has dark patterns on a light background. <b>Left:</b> cold, in room light. <b>Right:</b> the same plate heated in a dark room. A good absorber is a good emitter, at the same temperature and the same wavelength. This is <b>Kirchhoff’s law</b>: e<sub>λ</sub> / a<sub>λ</sub> is the same for every body, and equals the e<sub>λ</sub> of the black body.</p>
+    <div class="two">
+      <div class="cvw"><canvas id="cv6k1" aria-label="The same patterned plate, cold in light and hot in the dark"></canvas></div>
+      <div class="cvw"><canvas id="cv6k2" aria-label="Emissive power of black body, dark pattern and light background"></canvas></div>
+    </div>
+    <div class="ctl"><div class="fld"><label for="s6kT">Temperature of the plate <output id="o6kT"></output></label><input id="s6kT" type="range" min="300" max="1600" step="5"></div>
+      <div class="fld"><span class="lab">&nbsp;</span><div class="chips"><button class="btn primary" id="b6heat" type="button">Heat it up</button><button class="btn" id="b6cool" type="button">Let it cool</button></div></div></div>
+    <div class="rd" id="rd6k"></div>
+  </div>
+  <p class="say" id="say6"></p>
+</div>
+
+</div>
+</section>
+
+<section id="theory" class="at-sec">
+  <div class="at-sec-h"><h2>Theory</h2><span>From “where does the radiation go?” to Planck, Wien, Stefan–Boltzmann and Kirchhoff, in the order of the six panels</span></div>
+  <div class="panel theory"><div class="col">
+    <div class="callout" style="margin-top:0"><b>How to read this section.</b> Sections 1 to 4 are the vocabulary (panels 1 to 3), section 5 is the Planck curve and the cavity (panels 4 and 5), and sections 6 to 8 are the three laws (panel 6). Section 9 has worked examples. You need only class 10 heat: we use heat, temperature, and the idea that hot things send out radiation.</div>
+
+    <h3>1. Reflectance, absorptance and transmittance</h3>
+    <p>When radiation of power Q falls on a body, the body can send a part back (<b>reflected</b>, Q<sub>R</sub>), keep a part (<b>absorbed</b>, Q<sub>A</sub>, which heats the body) and let a part through (<b>transmitted</b>, Q<sub>T</sub>). Energy cannot disappear, so Q = Q<sub>R</sub> + Q<sub>A</sub> + Q<sub>T</sub>. Dividing by Q gives the three fractions:</p>
+    <div class="eq">r = Q<sub>R</sub>/Q &nbsp;&nbsp; a = Q<sub>A</sub>/Q &nbsp;&nbsp; t = Q<sub>T</sub>/Q &nbsp;&nbsp;⟹&nbsp;&nbsp; r + a + t = 1</div>
+    <p>These are plain numbers between 0 and 1, with no unit. For an opaque body (a metal plate, soot, wood) t = 0 and so a + r = 1: a good absorber is a poor reflector. Polished silver reflects about 95 % of visible light (r ≈ 0.95, a ≈ 0.05), clear window glass transmits most visible light (t ≈ 0.9), soot absorbs almost all of it. Panel 1 lets you set the fractions and watch the packets split.</p>
+
+    <h3>2. Spectral absorptive power and spectral emissive power</h3>
+    <p>Radiation is a mixture of wavelengths, and a surface does not treat every wavelength the same way. A green leaf reflects green light and absorbs red and blue light; white paper reflects visible light well but absorbs infrared from a warm object almost completely. So we need the quantities <i>at one wavelength</i>.</p>
+    <p><b>Spectral absorptive power</b> a<sub>λ</sub> is the fraction of the radiation in the narrow band λ to λ + dλ that falls on the body and is absorbed by it. It is a pure number which depends on λ.</p>
+    <p><b>Spectral emissive power</b> e<sub>λ</sub> (also called spectral emittance or monochromatic emissive power) is the power radiated by a unit area of the body, per unit wavelength interval, at the wavelength λ. If dE is the power per unit area sent out in the band λ to λ + dλ, then</p>
+    <div class="eq">e<sub>λ</sub> = dE/dλ &nbsp;&nbsp; [W m⁻² per m, usually quoted in W m⁻² µm⁻¹] &nbsp;&nbsp;;&nbsp;&nbsp; E = ∫<sub>0</sub><sup>∞</sup> e<sub>λ</sub> dλ</div>
+    <p>E, the area under the e<sub>λ</sub> curve, is the <b>total emissive power</b> (power radiated per unit area of the surface, in W m⁻², over all wavelengths). In the simulation, panel 2 shows the thin band: its area e<sub>λ</sub>Δλ is the power in that band.</p>
+
+    <h3>3. Reflectivity, emissivity and transmittivity</h3>
+    <p><b>A note on words.</b> Books and examiners use these six words in slightly different ways. A common convention, and the one on this page, is: <i>reflectance, absorptance, transmittance</i> are the fractions r, a, t for a given piece of material (and a given kind of incident radiation); <i>reflectivity, absorptivity, transmittivity</i> are the corresponding properties of the <i>surface material</i>, for a specified wavelength (so they are the spectral versions, such as a<sub>λ</sub>). Some books swap the two sets of names. Please use the definitions that your textbook and teacher use; the physics is the same.</p>
+    <p><b>Emissivity.</b> The emissivity of a surface is the ratio of what it radiates to what a perfectly black body radiates at the same temperature (and, for the spectral version, the same wavelength):</p>
+    <div class="eq">e = E/E<sub>black</sub> &nbsp;&nbsp;(total) &nbsp;&nbsp;;&nbsp;&nbsp; ε<sub>λ</sub> = e<sub>λ</sub>/E<sub>λ,black</sub> &nbsp;&nbsp;(spectral)</div>
+    <p>It lies between 0 and 1. Because of Kirchhoff’s law (section 8), the emissivity of a surface at a wavelength equals its absorptive power at that wavelength: ε<sub>λ</sub> = a<sub>λ</sub>.</p>
+
+    <h3>4. The perfectly black body, and grey bodies</h3>
+    <p>A <b>perfectly black body</b> absorbs all radiation of every wavelength falling on it: a<sub>λ</sub> = 1 for all λ, so r = t = 0. It also emits the maximum possible radiation at every wavelength for its temperature. (“Black” does not mean it looks black: the Sun is close to a black body and looks white.)</p>
+    <p><b>No real surface is perfectly black.</b> Lamp-black (soot) absorbs roughly 95 to 97 % of visible light (a figure quoted from memory, not from a source I checked). A good practical black body is a <b>cavity with a small hole</b> (Ferry’s black body is a hollow metal sphere, blackened inside, with a tiny hole). Radiation that enters is absorbed a little at each hit on the wall; each hit gives a small chance that a reflected ray finds the hole again. If the wall absorbs 40 % at each hit and the hole is 4 % of the surface, the ray makes many bounces and the chance of escape is small (panel 3 counts it for you). The hole therefore absorbs nearly everything, and the radiation <i>coming out</i> of a heated cavity through the hole is the radiation of a black body: <b>cavity radiation</b>.</p>
+    <p>A <b>grey body</b> has the same absorptive power a<sub>λ</sub> = a (less than 1) at every wavelength, so its emissivity e = a is the same at all wavelengths and e<sub>λ</sub> = e × (black body e<sub>λ</sub>). A <b>coloured body</b> has a<sub>λ</sub> that changes with λ. Real surfaces are only roughly grey over a limited range.</p>
+
+    <h3>5. Cavity radiation, the Planck curve and the “ultraviolet catastrophe”</h3>
+    <p>Heat a black body and measure e<sub>λ</sub> at each wavelength. For every temperature the curve is zero at λ → 0, rises to one maximum, then falls slowly at long wavelength. Three things happen when T rises (panel 4): <b>(i)</b> the curve is higher at every wavelength, <b>(ii)</b> the peak shifts to <i>shorter</i> wavelength, <b>(iii)</b> the area (total emissive power) grows very fast. Curves for two temperatures never cross. That is why an iron bar goes from invisible to dull red, orange, yellow and white as it is heated: the peak moves into the visible band and the mixture of colours changes. (The colours drawn in panel 4 are computed from the Planck curve with the standard CIE colour-matching functions, in the approximation of Wyman, Sloan and Shirley, 2013. The brightness is compressed to fit the screen, so treat the colour as correct and the brightness as symbolic.)</p>
+    <p><b>The classical failure.</b> Rayleigh and Jeans, treating the cavity as a set of standing electromagnetic waves, each with average energy kT (equipartition), found</p>
+    <div class="eq">e<sub>λ</sub> = 2πckT/λ⁴</div>
+    <p>This agrees with experiment at long wavelengths but goes to infinity as λ → 0, so the total energy ∫e<sub>λ</sub>dλ would be infinite. This was called the <b>ultraviolet catastrophe</b> (panel 5 draws it as the dashed line).</p>
+    <p><b>Planck’s idea (1900).</b> The vibrating charges in the wall can only exchange energy with the radiation in packets (quanta) of size hν = hc/λ, where h = 6.626 × 10⁻³⁴ J s. For a vibration of frequency ν, the chance of holding n packets falls like e<sup>−nhν/kT</sup>, and the average energy is</p>
+    <div class="eq">⟨E⟩ = <span class="fr"><span>hν</span><span>e<sup>hν/kT</sup> − 1</span></span></div>
+    <p>When hν ≪ kT this is kT (the classical value); when hν ≫ kT it is very small, because the packet costs more than the thermal energy available, so the short-wavelength waves are hardly excited. Using this in place of kT gives Planck’s law:</p>
+    <div class="eq">e<sub>λ</sub> = <span class="fr"><span>2πhc²</span><span>λ⁵ ( e<sup>hc/λkT</sup> − 1 )</span></span></div>
+    <p>This matches the measurements at all wavelengths and temperatures. At long wavelength it becomes the Rayleigh–Jeans formula; at short wavelength it dies away exponentially. It is the birth of quantum theory. (Planck’s formula is quoted here; deriving it needs the number of standing wave modes and statistical physics, beyond this level. Sections 6 and 7 do show how the two laws follow from it.)</p>
+
+    <h3>6. Wien’s displacement law</h3>
+    <p>The wavelength λ<sub>max</sub> at which the curve peaks is inversely proportional to the temperature:</p>
+    <div class="eq">λ<sub>max</sub> T = b &nbsp;&nbsp;,&nbsp;&nbsp; b = 2.898 × 10⁻³ m K</div>
+    <p><b>Where it comes from.</b> Write x = hc/(λkT), so λ ∝ 1/x. Then e<sub>λ</sub> ∝ λ⁻⁵ (e<sup>x</sup> − 1)⁻¹ ∝ x⁵/(e<sup>x</sup> − 1) at fixed T, and setting the derivative with respect to x to zero gives x = 5(1 − e<sup>−x</sup>). The solution is x = 4.965, so λ<sub>max</sub> T = hc/(4.965 k) = 2.898 × 10⁻³ m K. Since λ<sub>max</sub> ∝ 1/T, doubling the temperature halves the peak wavelength.</p>
+    <p><b>Uses.</b> Your body, 310 K: λ<sub>max</sub> = 9.3 µm (infrared, thermal cameras). A lamp filament, 2800 K: 1.03 µm (infrared! most of its power is heat, not light). The Sun, 5772 K: 502 nm. The cosmic microwave background, 2.725 K: about 1.06 mm. Astronomers find the temperature of stars from their colour with this law.</p>
+
+    <h3>7. Stefan–Boltzmann law</h3>
+    <p>The total power radiated per unit area of a black body (the area under the curve) is proportional to the fourth power of the absolute temperature:</p>
+    <div class="eq">E = σT⁴ &nbsp;&nbsp;,&nbsp;&nbsp; σ = 5.670 × 10⁻⁸ W m⁻² K⁻⁴</div>
+    <p><b>Where it comes from.</b> Integrate Planck’s law over all wavelengths. With x = hc/λkT the integral becomes (2πk⁴T⁴/h³c²) ∫x³/(e<sup>x</sup> − 1) dx, and the integral is π⁴/15, so E = (2π⁵k⁴/15h³c²) T⁴ = σT⁴. Experimentally (Stefan, 1879) and from thermodynamics (Boltzmann, 1884) the T⁴ was found before Planck. For a real surface of emissivity e: E = eσT⁴.</p>
+    <p><b>Net loss.</b> A body at T in surroundings at T₀ emits eσT⁴ per unit area <i>and</i> absorbs eσT₀⁴ (it absorbs what it emits at the same wavelength, section 8). For a body of area A, the net power lost is</p>
+    <div class="eq">P = eσA ( T⁴ − T₀⁴ )</div>
+    <p>It is zero at T = T₀: emission and absorption continue, but they balance. This is why a cup of tea cools but not a cup at room temperature.</p>
+
+    <h3>8. Kirchhoff’s law</h3>
+    <p>At a given temperature and wavelength, the ratio of the spectral emissive power to the spectral absorptive power is the same for all bodies, and equals the spectral emissive power of the perfectly black body:</p>
+    <div class="eq"><span class="fr"><span>e<sub>λ</sub></span><span>a<sub>λ</sub></span></span> = E<sub>λ</sub> (black body, same T) &nbsp;&nbsp;⟹&nbsp;&nbsp; e<sub>λ</sub> = a<sub>λ</sub> E<sub>λ</sub></div>
+    <p>So <b>a good absorber of a wavelength is a good emitter of it, and a poor absorber is a poor emitter</b>: emissivity = absorptive power, ε<sub>λ</sub> = a<sub>λ</sub>.</p>
+    <p><b>Argument.</b> Put a body and a black body inside the same enclosure, all at temperature T. The enclosure is full of black-body radiation E<sub>λ</sub>. The body absorbs a<sub>λ</sub>E<sub>λ</sub> at wavelength λ. At equilibrium its temperature does not change, and (the usual argument also shows) it must balance at each wavelength, so it must emit e<sub>λ</sub> = a<sub>λ</sub>E<sub>λ</sub>. If it emitted more at some wavelength it would cool below T, which would break the second law of thermodynamics by making heat flow between bodies at the same temperature.</p>
+    <p><b>Observations.</b> A dark pattern on a white tile, heated until it glows, glows <i>brighter</i> than the tile; a bright pattern would glow less (panel 6, the Kirchhoff tab). Polished metal is a poor radiator, so a shiny teapot keeps tea hot longer; a thermos flask is silvered to reduce both emission and absorption. Fraunhofer’s dark lines in sunlight are explained by it too: the cooler gas in the Sun’s atmosphere absorbs exactly those wavelengths that it would emit.</p>
+
+    <h3>9. Worked examples</h3>
+    <p><b>(a) Wien.</b> A star has its peak at 290 nm. T = b/λ<sub>max</sub> = 2.898 × 10⁻³ / 290 × 10⁻⁹ = <b>9993 K</b> (about 10 000 K: a hot blue-white star whose peak is in the ultraviolet).</p>
+    <p><b>(b) Stefan–Boltzmann.</b> A black surface at 600 K: E = 5.670 × 10⁻⁸ × 600⁴ = 5.670 × 10⁻⁸ × 1.296 × 10¹¹ = <b>7348 W m⁻²</b>. At 300 K it is 459 W m⁻², sixteen times less.</p>
+    <p><b>(c) Net loss.</b> A plate of area 0.50 m², e = 0.90, at 400 K, surroundings 300 K. P = 0.90 × 5.670 × 10⁻⁸ × 0.50 × (400⁴ − 300⁴) = 0.90 × 5.670 × 10⁻⁸ × 0.50 × (2.56 × 10¹⁰ − 8.1 × 10⁹) = <b>446 W</b>.</p>
+    <p><b>(d) Both laws.</b> The Sun’s surface is at about 5772 K (the IAU nominal effective temperature, a value I recall from the IAU 2015 resolution). Wien: λ<sub>max</sub> = 502 nm. Stefan: E = 5.670 × 10⁻⁸ × 5772⁴ = <b>6.29 × 10⁷ W m⁻²</b>, which panel 4 shows as 62.9 MW m⁻².</p>
+    <p><b>(e) Kirchhoff.</b> A surface absorbs 0.80 of the radiation of wavelength 2 µm. At the temperature where a black body has e<sub>λ</sub> = 5.0 × 10⁵ W m⁻² µm⁻¹ at 2 µm, the surface has e<sub>λ</sub> = 0.80 × 5.0 × 10⁵ = <b>4.0 × 10⁵ W m⁻² µm⁻¹</b>.</p>
+
+    <div class="callout"><b>What to take from this page.</b> The absorptive power a<sub>λ</sub> and emissive power e<sub>λ</sub> of a surface are tied together by Kirchhoff’s law; a black body is the ideal with a<sub>λ</sub> = 1 and its curve is Planck’s; Wien says <i>where</i> the peak is (λ<sub>max</sub> ∝ 1/T); Stefan–Boltzmann says <i>how much</i> total power there is (E ∝ T⁴).<br><b>What is illustrative.</b> The a<sub>λ</sub> curves for the coloured surfaces in panels 2 and 3 are schematic shapes drawn to show the idea, not measured data. The wall-absorption and hole-size figures in panel 3 are your own inputs. Physical constants are the standard (CODATA/SI) values, from memory.</div>
+  </div></div>
+</section>
+
+<section id="formulae" class="at-sec">
+  <div class="at-sec-h"><h2>Formulae</h2><span>Everything from the theory, ready for use</span></div>
+  <div class="panel"><div class="col">
+    <div class="tw">
+      <table class="fsheet">
+        <thead><tr><th>Quantity</th><th>Formula</th></tr></thead>
+        <tbody>
+          <tr class="grp"><td colspan="2">Reflected, absorbed, transmitted</td></tr>
+          <tr><td>Fractions</td><td>r = Q<sub>R</sub>/Q, &nbsp; a = Q<sub>A</sub>/Q, &nbsp; t = Q<sub>T</sub>/Q; &nbsp; <b>r + a + t = 1</b>; opaque body: a + r = 1</td></tr>
+          <tr class="grp"><td colspan="2">Spectral quantities</td></tr>
+          <tr><td>Spectral absorptive power</td><td>a<sub>λ</sub> = (absorbed in λ to λ + dλ) / (incident in λ to λ + dλ)</td></tr>
+          <tr><td>Spectral emissive power</td><td>e<sub>λ</sub> = dE/dλ &nbsp; (W m⁻² µm⁻¹); &nbsp; E = ∫e<sub>λ</sub>dλ</td></tr>
+          <tr><td>Emissivity</td><td>e = E/E<sub>black</sub>; &nbsp; ε<sub>λ</sub> = e<sub>λ</sub>/E<sub>λ,black</sub>; &nbsp; ε<sub>λ</sub> = a<sub>λ</sub></td></tr>
+          <tr class="grp"><td colspan="2">Kinds of body</td></tr>
+          <tr><td>Perfectly black body</td><td>a<sub>λ</sub> = 1 for all λ (r = t = 0); e = 1</td></tr>
+          <tr><td>Grey body</td><td>a<sub>λ</sub> = e = constant &lt; 1, the same at all λ</td></tr>
+          <tr class="grp"><td colspan="2">Cavity radiation</td></tr>
+          <tr><td>Planck’s law</td><td>e<sub>λ</sub> = 2πhc² / [λ⁵ (e<sup>hc/λkT</sup> − 1)]</td></tr>
+          <tr><td>Average energy of a mode</td><td>⟨E⟩ = hν / (e<sup>hν/kT</sup> − 1) &nbsp;→ kT if hν ≪ kT</td></tr>
+          <tr><td>Rayleigh–Jeans (classical)</td><td>e<sub>λ</sub> = 2πckT/λ⁴ &nbsp; (fails at short λ)</td></tr>
+          <tr class="grp"><td colspan="2">The three laws</td></tr>
+          <tr><td>Wien</td><td>λ<sub>max</sub> T = b = 2.898 × 10⁻³ m K</td></tr>
+          <tr><td>Stefan–Boltzmann</td><td>E = eσT⁴; &nbsp; σ = 5.670 × 10⁻⁸ W m⁻² K⁻⁴</td></tr>
+          <tr><td>Net power lost</td><td>P = eσA (T⁴ − T₀⁴)</td></tr>
+          <tr><td>Kirchhoff</td><td>e<sub>λ</sub>/a<sub>λ</sub> = E<sub>λ</sub> (black body at the same T)</td></tr>
+          <tr class="grp"><td colspan="2">Constants</td></tr>
+          <tr><td>Planck, Boltzmann, speed of light</td><td>h = 6.626 × 10⁻³⁴ J s; &nbsp; k = 1.381 × 10⁻²³ J K⁻¹; &nbsp; c = 2.998 × 10⁸ m s⁻¹</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div></div>
+</section>
+
+<section id="practice" class="at-sec">
+  <div class="at-sec-h"><h2>Practice</h2><span>Work them out, click the answer, or set the simulation above</span></div>
+  <div class="panel"><div id="quiz"></div></div>
+</section>
+
+</main></div>
+<script src="atlas.js"></script>
+<script>
+(function () {
+  'use strict';
+  var A = window.Atlas;
+  var H_ = 6.62607015e-34, C_ = 2.99792458e8, K_ = 1.380649e-23, SIG = 5.670374419e-8, WIEN = 2.897771955e-3, PI = Math.PI;
+  var BG = '#0A1418', GRID = 'rgba(127,160,173,0.18)', AXC = 'rgba(127,160,173,0.5)', TXT = '#C9D8DF', DIM = '#7FA0AD';
+  var CY = '#3CC4D4', AMB = '#F2B34D', PK = '#FF86B4', GR = '#4CC38A', VI = '#A892FF', MINUS = '−';
+  var MONO = '11px "IBM Plex Mono", ui-monospace, monospace', MONOB = '600 12px "IBM Plex Mono", ui-monospace, monospace';
+  function $(id) { return document.getElementById(id); }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function sig(x) { return 1 / (1 + Math.exp(-x)); }
+  function sg(v) { return String(v).replace('-', MINUS); }
+  function num(v, d) { if (v === 0) return '0'; var a = Math.abs(v); if (a >= 1e5 || a < 1e-2) { var e = Math.floor(Math.log10(a)), m = v / Math.pow(10, e); return m.toFixed(d == null ? 2 : d) + ' × 10<sup>' + sg(e) + '</sup>'; } return sg(Number(v.toPrecision(d == null ? 4 : d + 2)).toString()); }
+  function eng(v, unit) { var a = Math.abs(v), p = [['G', 1e9], ['M', 1e6], ['k', 1e3], ['', 1], ['m', 1e-3]]; for (var i = 0; i < p.length; i++) if (a >= p[i][1] * 0.9999) return Number((v / p[i][1]).toPrecision(3)) + ' ' + p[i][0] + unit; return num(v, 2) + ' ' + unit; }
+
+  /* ---------- physics ---------- */
+  function planck(l, T) { var x = H_ * C_ / (l * K_ * T); if (x > 700) return 0; return 2 * PI * H_ * C_ * C_ / (Math.pow(l, 5) * Math.expm1(x)); }   /* W per m^2 per m */
+  function rj(l, T) { return 2 * PI * C_ * K_ * T / Math.pow(l, 4); }
+  function lmax(T) { return WIEN / T; }
+  function peakE(T) { return planck(lmax(T), T); }
+  function band(T, l1, l2, n) { n = n || 400; var s = 0, d = (l2 - l1) / n; for (var i = 0; i < n; i++) s += planck(l1 + (i + 0.5) * d, T) * d; return s; }
+  function integ(f, T) { var s = 0, a = Math.log(0.05e-6), b = Math.log(400e-6), n = 700, d = (b - a) / n; for (var i = 0; i < n; i++) { var l = Math.exp(a + (i + 0.5) * d); s += f(l * 1e6) * planck(l, T) * l * d; } return s; }
+  function absTotal(f, T) { return integ(f, T) / integ(function () { return 1; }, T); }
+
+  /* colour of a glowing black body: Planck spectrum against an approximate CIE 1931 eye response (Wyman, Sloan, Shirley 2013 fit) */
+  function cmf(l) {
+    function g(m, s1, s2) { var t = (l - m) / (l < m ? s1 : s2); return Math.exp(-0.5 * t * t); }
+    return [1.056 * g(599.8, 37.9, 31.0) + 0.362 * g(442.0, 16.0, 26.7) - 0.065 * g(501.1, 20.4, 26.2), 0.821 * g(568.8, 46.9, 40.5) + 0.286 * g(530.9, 16.3, 31.1), 1.217 * g(437.0, 11.8, 36.0) + 0.681 * g(459.0, 26.0, 13.8)];
+  }
+  var cache = {};
+  function bbRaw(T) {
+    var k = Math.round(T / 5); if (cache[k]) return cache[k];
+    var X = 0, Y = 0, Z = 0, l, p, m;
+    for (l = 380; l <= 780; l += 5) { p = planck(l * 1e-9, T); m = cmf(l); X += p * m[0]; Y += p * m[1]; Z += p * m[2]; }
+    var r = 3.2406 * X - 1.5372 * Y - 0.4986 * Z, g = -0.9689 * X + 1.8758 * Y + 0.0415 * Z, b = 0.0557 * X - 0.2040 * Y + 1.0570 * Z;
+    r = Math.max(r, 0); g = Math.max(g, 0); b = Math.max(b, 0);
+    var mx = Math.max(r, g, b) || 1; r /= mx; g /= mx; b /= mx;
+    function gm(v) { return v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055; }
+    return (cache[k] = { rgb: [gm(r), gm(g), gm(b)], Y: Y });
+  }
+  var L0 = null, L1 = null;
+  function bright(T) {   /* 0 (just invisible, about 700 K) to 1 (as bright as 6000 K) on a log scale of luminance */
+    if (L0 === null) { L0 = Math.log10(bbRaw(700).Y); L1 = Math.log10(bbRaw(6000).Y); }
+    return clamp((Math.log10(Math.max(bbRaw(T).Y, 1e-300)) - L0) / (L1 - L0), 0, 1);
+  }
+  function glowRGB(T, k) { var c = bbRaw(T).rgb, b = bright(T) * (k == null ? 1 : k); b = b <= 0 ? 0 : 0.1 + 0.9 * Math.pow(b, 0.75); return [Math.round(255 * c[0] * b), Math.round(255 * c[1] * b), Math.round(255 * c[2] * b)]; }
+  function rgbs(a, al) { return 'rgba(' + a[0] + ',' + a[1] + ',' + a[2] + ',' + (al == null ? 1 : al) + ')'; }
+  function wl2rgb(w) {
+    var r = 0, g = 0, b = 0;
+    if (w < 440) { r = -(w - 440) / 60; b = 1; } else if (w < 490) { g = (w - 440) / 50; b = 1; } else if (w < 510) { g = 1; b = -(w - 510) / 20; } else if (w < 580) { r = (w - 510) / 70; g = 1; } else if (w < 645) { r = 1; g = -(w - 645) / 65; } else { r = 1; }
+    var f = w < 420 ? 0.3 + 0.7 * (w - 380) / 40 : w > 700 ? 0.3 + 0.7 * (780 - w) / 80 : 1;
+    return [Math.round(255 * Math.pow(r * f, 0.8)), Math.round(255 * Math.pow(g * f, 0.8)), Math.round(255 * Math.pow(b * f, 0.8))];
+  }
+  function colourName(T) {
+    if (T < 700) return 'not glowing (only infrared)'; if (T < 900) return 'dull red'; if (T < 1100) return 'cherry red'; if (T < 1400) return 'orange';
+    if (T < 2000) return 'yellow-orange'; if (T < 3200) return 'yellow'; if (T < 5500) return 'yellow-white'; if (T < 7500) return 'white'; return 'bluish white';
+  }
+  function region(l) { /* l in metres */
+    if (l < 1e-8) return 'X-ray'; if (l < 380e-9) return 'ultraviolet'; if (l < 780e-9) return 'visible light'; if (l < 1e-3) return 'infrared'; if (l < 1) return 'microwave'; return 'radio';
+  }
+
+  /* ---------- canvas helpers ---------- */
+  var anims = [], panels = [];
+  function mk(id, arf) {
+    var cv = $(id), o = { cv: cv, c: cv.getContext('2d'), W: 0, H: 0, vis: true };
+    o.fit = function () { var w = Math.max(200, cv.parentElement.clientWidth), h = Math.round(w * arf(w)), d = Math.min(2, window.devicePixelRatio || 1); cv.style.height = h + 'px'; cv.width = Math.round(w * d); cv.height = Math.round(h * d); o.c.setTransform(d, 0, 0, d, 0, 0); o.W = w; o.H = h; };
+    o.fit(); panels.push(o); return o;
+  }
+  function txt(c, s, x, y, col, al, f) { c.font = f || MONO; c.fillStyle = col || TXT; c.textAlign = al || 'left'; c.fillText(s, x, y); }
+  function nice(v) { var s = [1, 1.5, 2, 3, 4, 5, 6, 8, 10, 15, 20, 30, 40, 60, 80, 100, 150, 200, 300, 400, 600, 800, 1000, 1500, 2000]; for (var i = 0; i < s.length; i++) if (s[i] >= v) return s[i]; return s[s.length - 1]; }
+  function ticks(lo, hi, n) { var st = (hi - lo) / n, m = Math.pow(10, Math.floor(Math.log10(st))), f = st / m, k = f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10; st = k * m; var out = [], v = Math.ceil(lo / st - 1e-9) * st; for (; v <= hi + 1e-9; v += st) out.push(Number(v.toPrecision(10))); return out; }
+  function plot(P, box, xr, yr, o) {
+    o = o || {}; var c = P.c, lx = o.lx, ly = o.ly;
+    function fx(v) { return lx ? Math.log10(v) : v; } function fy(v) { return ly ? Math.log10(v) : v; }
+    var x0 = fx(xr[0]), x1 = fx(xr[1]), y0 = fy(yr[0]), y1 = fy(yr[1]);
+    var X = function (v) { return box.x + (fx(v) - x0) / (x1 - x0) * box.w; }, Y = function (v) { return box.y + box.h - (fy(v) - y0) / (y1 - y0) * box.h; };
+    c.lineWidth = 1; c.strokeStyle = GRID; c.font = MONO;
+    (o.xt || ticks(xr[0], xr[1], 6)).forEach(function (v) { var x = Math.round(X(v)) + 0.5; if (x < box.x - 1 || x > box.x + box.w + 1) return; c.beginPath(); c.moveTo(x, box.y); c.lineTo(x, box.y + box.h); c.stroke(); txt(c, o.xf ? o.xf(v) : String(v), x, box.y + box.h + 14, DIM, 'center'); });
+    (o.yt || ticks(yr[0], yr[1], 4)).forEach(function (v) { var y = Math.round(Y(v)) + 0.5; if (y < box.y - 1 || y > box.y + box.h + 1) return; c.beginPath(); c.moveTo(box.x, y); c.lineTo(box.x + box.w, y); c.stroke(); txt(c, o.yf ? o.yf(v) : String(v), box.x - 5, y + 4, DIM, 'right'); });
+    c.strokeStyle = AXC; c.beginPath(); c.moveTo(box.x + 0.5, box.y); c.lineTo(box.x + 0.5, box.y + box.h + 0.5); c.lineTo(box.x + box.w, box.y + box.h + 0.5); c.stroke();
+    if (o.xl) txt(c, o.xl, box.x + box.w, box.y + box.h + 30, DIM, 'right');
+    if (o.yl) txt(c, o.yl, box.x, box.y - 8, DIM, 'left');
+    return { X: X, Y: Y, lx: lx };
+  }
+  function curve(P, mp, f, x0, x1, n, col, w, fill, dash) {
+    var c = P.c, box = mp.box, i, x, y, pts = [];
+    for (i = 0; i <= n; i++) { x = mp.lx && x0 > 0 ? x0 * Math.pow(x1 / x0, i / n) : x0 + (x1 - x0) * i / n; y = f(x); pts.push([mp.X(x), clamp(mp.Y(y), box.y - 30, box.y + box.h)]); }
+    if (fill) { c.beginPath(); c.moveTo(pts[0][0], box.y + box.h); pts.forEach(function (p) { c.lineTo(p[0], p[1]); }); c.lineTo(pts[pts.length - 1][0], box.y + box.h); c.closePath(); c.fillStyle = fill; c.fill(); }
+    c.beginPath(); pts.forEach(function (p, k) { if (k) c.lineTo(p[0], p[1]); else c.moveTo(p[0], p[1]); });
+    c.strokeStyle = col; c.lineWidth = w || 2; c.setLineDash(dash || []); c.lineJoin = 'round'; c.stroke(); c.setLineDash([]);
+  }
+  function visStrip(P, mp, box, lo, hi, alpha, yTop, h) {   /* rainbow between 380 and 780 nm, wavelengths in micrometres on the x axis */
+    var c = P.c, x0 = mp.X(Math.max(0.38, lo)), x1 = mp.X(Math.min(0.78, hi));
+    if (x1 <= x0) return;
+    for (var x = Math.floor(x0); x <= x1; x += 2) { var w = 380 + (400 * (x - mp.X(0.38)) / (mp.X(0.78) - mp.X(0.38))); w = clamp(w, 380, 780); c.fillStyle = rgbs(wl2rgb(w), alpha); c.fillRect(x, yTop, 2.2, h); }
+  }
+  function btnSet(host, items, onpick) {
+    items.forEach(function (it, i) { var b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = it.n; b.addEventListener('click', function () { onpick(it, i); Array.prototype.forEach.call(host.children, function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); }); host.appendChild(b); });
+  }
+  function readouts(host, arr) { host.innerHTML = arr.map(function (r) { return '<div><small>' + r[0] + '</small><b>' + r[1] + '</b></div>'; }).join(''); }
+  var narrow = function (w) { return w < 520; };
+
+  /* =================== PANEL 1: reflect, absorb, transmit =================== */
+  var P1 = mk('cv1', function (w) { return narrow(w) ? 0.9 : 0.46; });
+  var PL1 = [{ n: 'Polished silver', a: 5, t: 0 }, { n: 'Soot (lamp-black)', a: 96, t: 0 }, { n: 'Clear window glass', a: 5, t: 90 }, { n: 'Frosted glass', a: 15, t: 45 }, { n: 'Grey card', a: 50, t: 0 }];
+  var s1 = { a: 96, t: 0, ph: [], fl: [], nI: 0, nR: 0, nA: 0, nT: 0, Ts: 0, acc: 0 };
+  function s1set(a, t) { s1.a = clamp(a, 0, 100); s1.t = clamp(t, 0, 100 - s1.a); $('s1a').value = s1.a; $('s1t').value = s1.t; $('o1a').textContent = s1.a + ' %'; $('o1t').textContent = s1.t + ' %'; s1.nI = s1.nR = s1.nA = s1.nT = 0; s1.Ts = 0; s1.ph = []; s1.fl = []; say1(); }
+  function say1() {
+    var r = 100 - s1.a - s1.t, m = '';
+    if (s1.t === 0) m = 'Nothing goes through, so what is not absorbed is reflected: <b>a + r = 1</b>. A good absorber is a poor reflector, and the other way round.';
+    else m = 'Part of the radiation goes through. The three fractions always add up to one: <b>r + a + t = 1</b>.';
+    $('say1').innerHTML = m + ' Here r = ' + r / 100 + ', a = ' + s1.a / 100 + ', t = ' + s1.t / 100 + '.';
+  }
+  btnSet($('p1chips'), PL1, function (it) { s1set(it.a, it.t); });
+  $('s1a').addEventListener('input', function () { s1set(+this.value, s1.t); });
+  $('s1t').addEventListener('input', function () { s1set(s1.a, +this.value); });
+  function draw1(dt) {
+    var c = P1.c, W = P1.W, H = P1.H, sx = W * 0.56, y0 = H * 0.1, y1 = H * 0.78, r = (100 - s1.a - s1.t) / 100, a = s1.a / 100, t = s1.t / 100, i;
+    c.fillStyle = BG; c.fillRect(0, 0, W, H);
+    s1.acc += dt * (narrow(W) ? 9 : 14);
+    while (s1.acc > 1) { s1.acc -= 1; s1.ph.push({ x: W * 0.04, y: H * 0.44 + (Math.random() - 0.5) * H * 0.22, vx: W * 0.45, vy: 0, st: 0 }); }
+    s1.Ts *= Math.exp(-dt * 0.5);
+    for (i = s1.ph.length - 1; i >= 0; i--) {
+      var p = s1.ph[i], ox = p.x; p.x += p.vx * dt; p.y += p.vy * dt;
+      if (p.st === 0 && p.x >= sx - 6) {
+        s1.nI++; var u = Math.random();
+        if (u < r) { p.st = 1; p.vx = -W * 0.4; p.vy = -H * 0.35 * (0.3 + Math.random() * 0.7) * (Math.random() < 0.5 ? 1 : 0.4); s1.nR++; p.x = sx - 6; }
+        else if (u < r + a) { s1.nA++; s1.Ts = Math.min(1, s1.Ts + 0.045); s1.fl.push({ x: sx - 6, y: p.y, age: 0 }); s1.ph.splice(i, 1); continue; }
+        else { p.st = 2; s1.nT++; p.x = sx + 8; p.vx = W * 0.45; }
+      }
+      if (p.x < -20 || p.x > W + 20 || p.y < -20 || p.y > H + 20) { s1.ph.splice(i, 1); }
+    }
+    /* light source */
+    var gr = c.createLinearGradient(0, 0, W * 0.12, 0); gr.addColorStop(0, 'rgba(255,214,120,0.35)'); gr.addColorStop(1, 'rgba(255,214,120,0)'); c.fillStyle = gr; c.fillRect(0, H * 0.28, W * 0.12, H * 0.34);
+    txt(c, 'radiation falling on the plate', 10, H * 0.2, DIM, 'left');
+    /* plate */
+    var heat = s1.Ts, base = [lerp3([200, 215, 225], [60, 62, 70], a), 0], col = base[0];
+    var alpha = 0.28 + 0.72 * (1 - t * 0.9);
+    c.fillStyle = 'rgba(' + col[0] + ',' + col[1] + ',' + col[2] + ',' + alpha + ')'; c.fillRect(sx - 6, y0, 14, y1 - y0);
+    if (a < 0.2 && t < 0.2) { c.fillStyle = 'rgba(255,255,255,0.55)'; c.fillRect(sx - 6, y0, 3, y1 - y0); }
+    if (heat > 0.02) { var gl = c.createRadialGradient(sx, (y0 + y1) / 2, 4, sx, (y0 + y1) / 2, W * 0.14); gl.addColorStop(0, 'rgba(255,110,40,' + (0.55 * heat) + ')'); gl.addColorStop(1, 'rgba(255,110,40,0)'); c.fillStyle = gl; c.fillRect(sx - W * 0.14, y0 - 10, W * 0.28, y1 - y0 + 20); c.fillStyle = 'rgba(255,120,40,' + (0.8 * heat) + ')'; c.fillRect(sx - 6, y0, 14, y1 - y0); }
+    c.strokeStyle = 'rgba(200,215,225,0.6)'; c.lineWidth = 1; c.strokeRect(sx - 5.5, y0 + 0.5, 13, y1 - y0);
+    /* photons */
+    c.lineCap = 'round';
+    s1.ph.forEach(function (p) {
+      var col = p.st === 0 ? '255,226,120' : p.st === 1 ? '255,134,184' : '140,230,255', len = 14;
+      var sp = Math.hypot(p.vx, p.vy) || 1; c.strokeStyle = 'rgba(' + col + ',0.35)'; c.lineWidth = 2; c.beginPath(); c.moveTo(p.x - p.vx / sp * len, p.y - p.vy / sp * len); c.lineTo(p.x, p.y); c.stroke();
+      c.fillStyle = 'rgb(' + col + ')'; c.beginPath(); c.arc(p.x, p.y, 3, 0, 2 * PI); c.fill();
+    });
+    for (i = s1.fl.length - 1; i >= 0; i--) { var f = s1.fl[i]; f.age += dt; if (f.age > 0.5) { s1.fl.splice(i, 1); continue; } c.fillStyle = 'rgba(255,170,60,' + (0.8 * (1 - f.age / 0.5)) + ')'; c.beginPath(); c.arc(f.x + 4, f.y, 4 + 14 * f.age, 0, 2 * PI); c.fill(); }
+    /* labels */
+    txt(c, 'reflected  r', sx - 14, y0 + 14, PK, 'right', MONOB); txt(c, 'transmitted  t', sx + 24, y0 + 14, '#8CE6FF', 'left', MONOB);
+    txt(c, 'absorbed  a  (plate heats up)', sx, y1 + 16, AMB, 'center', MONOB);
+    /* bars */
+    var by = H * 0.86, bw = W - 40, bx = 20, N = s1.nI || 1;
+    c.fillStyle = 'rgba(127,160,173,0.18)'; c.fillRect(bx, by, bw, 12);
+    var segs = [[r, PK], [a, AMB], [t, '#8CE6FF']], x = bx; segs.forEach(function (s) { c.fillStyle = s[1]; c.fillRect(x, by, bw * s[0], 12); x += bw * s[0]; });
+    txt(c, 'set: r ' + r.toFixed(2) + '   a ' + a.toFixed(2) + '   t ' + t.toFixed(2), bx, by + 28, TXT, 'left');
+    if (narrow(W)) { txt(c, 'counted (' + s1.nI + '): r ' + (s1.nR / N).toFixed(2) + ' a ' + (s1.nA / N).toFixed(2) + ' t ' + (s1.nT / N).toFixed(2), bx + bw, by + 44, DIM, 'right'); } else
+    txt(c, 'counted over ' + s1.nI + ' packets: r ' + (s1.nR / N).toFixed(2) + '   a ' + (s1.nA / N).toFixed(2) + '   t ' + (s1.nT / N).toFixed(2), bx + bw, by + 28, DIM, 'right');
+    var rdv = [['Incident power Q', '100 J each second'], ['Reflected Q<sub>r</sub>', (100 * r).toFixed(0) + ' J'], ['Absorbed Q<sub>a</sub>', (100 * a).toFixed(0) + ' J'], ['Transmitted Q<sub>t</sub>', (100 * t).toFixed(0) + ' J']];
+    if (draw1.last !== rdv.join()) { draw1.last = rdv.join(); readouts($('rd1'), rdv); }
+  }
+  function lerp3(a, b, t) { return [Math.round(a[0] + (b[0] - a[0]) * t), Math.round(a[1] + (b[1] - a[1]) * t), Math.round(a[2] + (b[2] - a[2]) * t)]; }
+  anims.push({ P: P1, f: draw1 });
+
+  /* =================== PANEL 2: spectral a and e =================== */
+  var SURF = [
+    { n: 'Soot (lamp-black)', f: function () { return 0.97; } },
+    { n: 'White paper', f: function (l) { return 0.07 + 0.83 * sig((l - 2.2) / 0.4); } },
+    { n: 'Red cloth', f: function (l) { return clamp(0.88 - 0.76 * sig((l - 0.59) / 0.015) + 0.62 * sig((l - 1.3) / 0.35), 0, 0.95); } },
+    { n: 'Green leaf', f: function (l) { return clamp(0.15 + 0.75 * Math.exp(-Math.pow((l - 0.45) / 0.045, 2)) + 0.7 * Math.exp(-Math.pow((l - 0.675) / 0.025, 2)) + 0.7 * sig((0.4 - l) / 0.02) + 0.7 * sig((l - 1.4) / 0.15), 0, 0.97); } },
+    { n: 'Grey card', f: function () { return 0.5; } }
+  ];
+  var s2 = { i: 1, T: 3000, lf: 0.35, df: 4 };
+  var P2a = mk('cv2a', function (w) { return narrow(w) ? 0.85 : 0.72; }), P2b = mk('cv2b', function (w) { return narrow(w) ? 0.85 : 0.72; });
+  btnSet($('p2chips'), SURF, function (it, i) { s2.i = i; draw2(); });
+  $('p2chips').children[1].setAttribute('aria-pressed', 'true');
+  ['s2T', 's2l', 's2d'].forEach(function (id) { $(id).addEventListener('input', function () { s2.T = +$('s2T').value; s2.lf = +$('s2l').value / 100; s2.df = +$('s2d').value; draw2(); }); });
+  function draw2() {
+    var f = SURF[s2.i].f, c = P2a.c, W = P2a.W, H = P2a.H, box = { x: 44, y: 22, w: W - 58, h: H - 66 };
+    c.fillStyle = BG; c.fillRect(0, 0, W, H);
+    var mp = plot(P2a, box, [0.3, 3], [0, 1], { xt: [0.5, 1, 1.5, 2, 2.5, 3], yt: [0, 0.25, 0.5, 0.75, 1], xl: 'wavelength λ (µm)', yl: 'a_λ', yf: function (v) { return v.toFixed(2).replace(/0$/, ''); } }); mp.box = box;
+    visStrip(P2a, mp, box, 0.38, 0.78, 0.22, box.y, box.h);
+    var smax = peakE(5772);
+    curve(P2a, mp, function (l) { return 0.92 * planck(l * 1e-6, 5772) / smax; }, 0.3, 3, 200, 'rgba(242,179,77,0.8)', 1.5, null, [4, 4]);
+    curve(P2a, mp, function (l) { return f(l) * 0.92 * planck(l * 1e-6, 5772) / smax; }, 0.3, 3, 200, 'rgba(60,196,212,0)', 0, 'rgba(60,196,212,0.35)');
+    curve(P2a, mp, f, 0.3, 3, 200, CY, 2.4);
+    txt(c, 'sunlight (dashed)', box.x + box.w - 6, box.y + 12, AMB, 'right'); txt(c, 'absorbed part of sunlight (blue fill)', box.x + box.w - 6, box.y + 26, CY, 'right');
+    var aS = absTotal(f, 5772), aH = absTotal(f, 373), a55 = f(0.55);
+    readouts($('rd2a'), [['a<sub>λ</sub> at 0.55 µm (green)', a55.toFixed(2)], ['a for sunlight (5772 K)', aS.toFixed(2)], ['a for radiation from 373 K', aH.toFixed(2)]]);
+    $('say2').innerHTML = 'Look at the first two readouts of <b>' + SURF[s2.i].n + '</b>. The word <b>absorptance</b> a is one number for a given source, but the <b>spectral absorptive power</b> a<sub>λ</sub> belongs to the surface and changes with wavelength. White paper absorbs only about ' + SURF[1].f(0.55).toFixed(2) + ' of visible light but ' + SURF[1].f(10).toFixed(2) + ' of the infrared from a 373 K body. Absorbing sunlight and absorbing room-temperature radiation are not the same thing.';
+    /* right: emissive power with band */
+    var T = s2.T, lm = lmax(T) * 1e6, xmax = nice(6 * lm), lam = Math.max(0.02 * xmax, s2.lf * xmax), dl = s2.df / 100 * xmax * 0.5;
+    var pk = peakE(T) * 1e-6, un = pk > 1e6 ? [1e-6, 'MW m⁻² µm⁻¹'] : pk > 1e3 ? [1e-3, 'kW m⁻² µm⁻¹'] : [1, 'W m⁻² µm⁻¹'], c2 = P2b.c; W = P2b.W; H = P2b.H; box = { x: 44, y: 22, w: W - 58, h: H - 66 };
+    c2.fillStyle = BG; c2.fillRect(0, 0, W, H);
+    var m2 = plot(P2b, box, [0, xmax], [0, pk * un[0] * 1.15], { xl: 'wavelength λ (µm)', yl: 'e_λ (' + un[1] + ')' }); m2.box = box;
+    var fn = function (l) { return planck(l * 1e-6, T) * 1e-6 * un[0]; };
+    visStrip(P2b, m2, box, 0.38, 0.78, 0.22, box.y, box.h);
+    curve(P2b, m2, fn, 0.001, xmax, 240, CY, 2.4, 'rgba(60,196,212,0.14)');
+    var n = 30, d = dl / n; c2.fillStyle = AMB; c2.beginPath(); c2.moveTo(m2.X(lam), m2.Y(0));
+    for (var i = 0; i <= n; i++) c2.lineTo(m2.X(lam + i * d), m2.Y(fn(lam + i * d))); c2.lineTo(m2.X(lam + dl), m2.Y(0)); c2.closePath(); c2.fill();
+    c2.strokeStyle = AMB; c2.setLineDash([3, 3]); c2.beginPath(); c2.moveTo(m2.X(lam), m2.Y(fn(lam))); c2.lineTo(box.x, m2.Y(fn(lam))); c2.stroke(); c2.setLineDash([]);
+    txt(c2, 'e_λ at this λ', box.x + 6, m2.Y(fn(lam)) - 5, AMB, 'left');
+    txt(c2, 'thin band Δλ', clamp(m2.X(lam + dl / 2), 50, W - 50), box.y + box.h - 8, AMB, 'center');
+    var E = SIG * Math.pow(T, 4), bp = band(T, lam * 1e-6, (lam + dl) * 1e-6, 60);
+    readouts($('rd2b'), [['λ and Δλ', lam.toFixed(2) + ' µm, ' + (dl * 1000).toFixed(0) + ' nm'], ['e<sub>λ</sub> at λ', eng(planck(lam * 1e-6, T) * 1e-6, 'W m⁻² µm⁻¹')], ['Power in the band ≈ e<sub>λ</sub>Δλ', eng(bp, 'W m⁻²')], ['Whole area, E = σT⁴', eng(E, 'W m⁻²')], ['Band as share of E', (100 * bp / E).toFixed(1) + ' %']]);
+    $('o2T').textContent = T + ' K'; $('o2l').textContent = lam.toFixed(2) + ' µm'; $('o2d').textContent = (dl * 1000).toFixed(0) + ' nm';
+  }
+  P2a.draw = P2b.draw = draw2;
+
+  /* =================== PANEL 3: the cavity =================== */
+  var P3 = mk('cv3', function (w) { return narrow(w) ? 0.95 : 0.8; }), P3b = mk('cv3b', function (w) { return narrow(w) ? 0.85 : 0.8; });
+  var s3 = { a: 40, h: 8, N: 0, esc: 0, ab: 0, bounces: 0, ray: null, wait: 0, flash: [] };
+  function geo3() { var W = P3.W, H = P3.H, R = Math.min(W * 0.36, H * 0.4); return { cx: W * 0.58, cy: H * 0.5, R: R }; }
+  function trace(g, keep) {
+    var th = s3.h * PI / 180, u = (Math.random() * 2 - 1) * th, ang = PI + u, qx = g.cx + g.R * Math.cos(ang), qy = g.cy + g.R * Math.sin(ang);
+    var inw = Math.atan2(g.cy - qy, g.cx - qx), d = inw + Math.asin((Math.random() * 2 - 1) * 0.9), px = qx, py = qy, pts = keep ? [[qx - Math.cos(d) * g.R * 0.45, qy - Math.sin(d) * g.R * 0.45], [qx, qy]] : null, bn = 0, out = 'abs';
+    while (bn < 4000) {
+      var dx = Math.cos(d), dy = Math.sin(d), ox = px - g.cx, oy = py - g.cy, b = ox * dx + oy * dy, cc = ox * ox + oy * oy - g.R * g.R, s = -b + Math.sqrt(Math.max(0, b * b - cc));
+      var hx = px + s * dx, hy = py + s * dy, a = Math.atan2(hy - g.cy, hx - g.cx), da = Math.abs(Math.atan2(Math.sin(a - PI), Math.cos(a - PI)));
+      if (keep && pts.length < 60) pts.push([hx, hy]);
+      bn++;
+      if (da < th) { out = 'esc'; if (keep) pts.push([hx + dx * g.R * 0.5, hy + dy * g.R * 0.5]); break; }
+      if (Math.random() * 100 < s3.a) { out = 'abs'; break; }
+      var nx = (g.cx - hx) / g.R, ny = (g.cy - hy) / g.R, n0 = Math.atan2(ny, nx); d = n0 + Math.asin((Math.random() * 2 - 1) * 0.999); px = hx + nx * 0.01; py = hy + ny * 0.01;
+    }
+    return { pts: pts, out: out, bn: bn };
+  }
+  function rec3(r) { s3.N++; s3.bounces += r.bn; if (r.out === 'esc') s3.esc++; else s3.ab++; }
+  function reset3() { s3.N = s3.esc = s3.ab = s3.bounces = 0; s3.ray = null; s3.flash = []; }
+  $('s3a').addEventListener('input', function () { s3.a = +this.value; $('o3a').textContent = s3.a + ' %'; reset3(); });
+  $('s3h').addEventListener('input', function () { s3.h = +this.value; $('o3h').textContent = (s3.h * 2 / 360 * 100).toFixed(1) + ' % of the wall'; reset3(); });
+  $('b3reset').addEventListener('click', reset3);
+  $('b3fire').addEventListener('click', function () { var g = geo3(); for (var i = 0; i < 2000; i++) rec3(trace(g, false)); });
+  function draw3(dt) {
+    var c = P3.c, W = P3.W, H = P3.H, g = geo3(), th = s3.h * PI / 180;
+    c.fillStyle = BG; c.fillRect(0, 0, W, H);
+    /* cavity */
+    c.fillStyle = 'rgba(20,34,40,1)'; c.beginPath(); c.arc(g.cx, g.cy, g.R, 0, 2 * PI); c.fill();
+    c.lineWidth = 10; c.strokeStyle = '#4b5a63'; c.beginPath(); c.arc(g.cx, g.cy, g.R + 5, PI + th + 0.02, PI - th - 0.02 + 2 * PI); c.stroke();
+    c.lineWidth = 2; c.strokeStyle = '#8aa0ab'; c.beginPath(); c.arc(g.cx, g.cy, g.R, PI + th, PI - th + 2 * PI); c.stroke();
+    txt(c, 'hole', g.cx - g.R - 12, g.cy - Math.max(14, g.R * Math.sin(th)) - 6, DIM, 'right');
+    txt(c, 'wall absorbs ' + s3.a + ' % of what hits it', g.cx, g.cy + g.R + 22, DIM, 'center');
+    /* ray animation */
+    if (!s3.ray) { s3.wait -= dt; if (s3.wait <= 0) { var r = trace(g, true); r.t = 0; s3.ray = r; } }
+    if (s3.ray) {
+      var r2 = s3.ray, sp = g.R * 2.8; r2.t += dt * sp; var acc = 0, i, last = null, done = true, hit = null;
+      c.lineWidth = 2; c.strokeStyle = 'rgba(255,226,120,0.9)'; c.lineCap = 'round'; c.beginPath(); c.moveTo(r2.pts[0][0], r2.pts[0][1]);
+      for (i = 1; i < r2.pts.length; i++) {
+        var sx = r2.pts[i - 1][0], sy = r2.pts[i - 1][1], ex = r2.pts[i][0], ey = r2.pts[i][1], L = Math.hypot(ex - sx, ey - sy);
+        if (acc + L <= r2.t) { c.lineTo(ex, ey); acc += L; last = [ex, ey]; } else { var f = (r2.t - acc) / L; c.lineTo(sx + (ex - sx) * f, sy + (ey - sy) * f); last = [sx + (ex - sx) * f, sy + (ey - sy) * f]; done = false; break; }
+      }
+      c.stroke(); if (last) { c.fillStyle = '#fff'; c.beginPath(); c.arc(last[0], last[1], 3.2, 0, 2 * PI); c.fill(); }
+      if (done) { rec3(r2); if (r2.out === 'abs') s3.flash.push({ x: last[0], y: last[1], age: 0 }); s3.ray = null; s3.wait = 0.25; s3.last = r2.out; }
+    }
+    for (var k = s3.flash.length - 1; k >= 0; k--) { var f2 = s3.flash[k]; f2.age += dt; if (f2.age > 0.7) { s3.flash.splice(k, 1); continue; } c.fillStyle = 'rgba(255,120,60,' + (0.9 * (1 - f2.age / 0.7)) + ')'; c.beginPath(); c.arc(f2.x, f2.y, 3 + 12 * f2.age, 0, 2 * PI); c.fill(); }
+    if (s3.last) txt(c, s3.last === 'abs' ? 'last ray: absorbed' : 'last ray: escaped through the hole', 10, 18, s3.last === 'abs' ? AMB : GR, 'left', MONOB);
+    var N = s3.N || 1, rd = [['Rays sent in', String(s3.N)], ['Escaped again', String(s3.esc)], ['Absorbed inside', String(s3.ab)], ['Absorbed share = effective a of the hole', (100 * s3.ab / N).toFixed(1) + ' %'], ['Average bounces', (s3.bounces / N).toFixed(1)]];
+    var key = rd.join(); if (draw3.k !== key) { draw3.k = key; readouts($('rd3'), rd); var fr = s3.N ? s3.ab / N : 0; $('say3').innerHTML = s3.N < 20 ? 'Watch a few rays, or press <b>Fire 2000 rays</b>. Even when the wall absorbs only a part of the radiation at each hit, the radiation has to bounce many times before it could find the small hole again. The hole behaves as a <b>perfectly black body</b>: it absorbs (almost) everything that enters.' : 'Out of ' + s3.N + ' rays, ' + (100 * fr).toFixed(1) + ' % never came out. Make the hole smaller, or the wall blacker, and this share goes up towards 100 %. Radiation that leaves a hot cavity through such a hole is called <b>cavity radiation</b> or <b>black-body radiation</b>.'; }
+  }
+  anims.push({ P: P3, f: draw3 });
+  P3b.draw = function () {
+    var c = P3b.c, W = P3b.W, H = P3b.H, box = { x: 44, y: 22, w: W - 58, h: H - 66 };
+    c.fillStyle = BG; c.fillRect(0, 0, W, H);
+    var mp = plot(P3b, box, [0.3, 3], [0, 1.05], { xt: [0.5, 1, 1.5, 2, 2.5, 3], yt: [0, 0.5, 1], xl: 'wavelength λ (µm)', yl: 'a_λ', yf: function (v) { return v.toFixed(1); } }); mp.box = box;
+    visStrip(P3b, mp, box, 0.38, 0.78, 0.2, box.y, box.h);
+    curve(P3b, mp, function () { return 1; }, 0.3, 3, 4, '#ffffff', 2.4);
+    curve(P3b, mp, function () { return 0.6; }, 0.3, 3, 4, AMB, 2.4);
+    curve(P3b, mp, SURF[2].f, 0.3, 3, 200, PK, 2.4);
+    txt(c, 'black body: a_λ = 1', box.x + 8, mp.Y(1) + 15, '#fff', 'left'); txt(c, 'grey body: a_λ = 0.6, the same at every λ', box.x + 8, mp.Y(0.6) - 7, AMB, 'left'); txt(c, 'coloured body (red cloth): a_λ changes with λ', box.x + 8, mp.Y(0.35) + 4, PK, 'left');
+  };
+
+  /* =================== PANEL 4: Planck curves =================== */
+  var P4a = mk('cv4a', function (w) { return narrow(w) ? 0.9 : 0.52; }), P4b = mk('cv4b', function (w) { return narrow(w) ? 0.8 : 0.55; });
+  var OBJ4 = [{ n: 'Human body 310 K', T: 310 }, { n: 'Red-hot iron 1000 K', T: 1000 }, { n: 'Bulb filament 2800 K', T: 2800 }, { n: 'Sun 5772 K', T: 5772 }, { n: 'Hot star 9500 K', T: 9500 }];
+  var s4 = { T: 5772 };
+  btnSet($('p4chips'), OBJ4, function (it) { $('s4T').value = it.T; s4.T = it.T; draw4(); });
+  ['s4T', 'c4fix', 'c4cmp', 'c4rj'].forEach(function (id) { $(id).addEventListener('input', function () { s4.T = +$('s4T').value; draw4(); }); $(id).addEventListener('change', function () { s4.T = +$('s4T').value; draw4(); }); });
+  var CMP = [3000, 4000, 5000, 6000, 7000], CMPC = [PK, AMB, GR, CY, VI];
+  function draw4() {
+    var T = s4.T, c = P4a.c, W = P4a.W, H = P4a.H, box = { x: 56, y: 24, w: W - 72, h: H - 70 }, fix = $('c4fix').checked, cmp = $('c4cmp').checked, rjo = $('c4rj').checked;
+    var lm = lmax(T) * 1e6, xmax = (fix || cmp || rjo) ? 3 : nice(Math.max(1.5, 6 * lm));
+    var peakmax = fix ? peakE(8000) : cmp ? peakE(7000) : peakE(T), pk = peakmax * 1e-6;
+    var un = pk > 1e6 ? [1e-6, 'MW m⁻² µm⁻¹'] : pk > 1e3 ? [1e-3, 'kW m⁻² µm⁻¹'] : [1, 'W m⁻² µm⁻¹'];
+    c.fillStyle = BG; c.fillRect(0, 0, W, H);
+    var ymax = pk * un[0] * 1.12, mp = plot(P4a, box, [0, xmax], [0, ymax], { xl: 'wavelength λ (µm)', yl: 'spectral emissive power e_λ (' + un[1] + ')', yf: function (v) { return String(Number(v.toPrecision(3))); } }); mp.box = box;
+    visStrip(P4a, mp, box, 0.38, 0.78, 0.3, box.y, box.h);
+    txt(c, 'visible', mp.X(0.58), box.y + 12, '#e8f3f7', 'center');
+    var fn = function (T2) { return function (l) { return planck(l * 1e-6, T2) * 1e-6 * un[0]; }; };
+    if (rjo) curve(P4a, mp, function (l) { return rj(l * 1e-6, T) * 1e-6 * un[0]; }, 0.02, xmax, 300, PK, 2, null, [6, 4]);
+    if (cmp) CMP.forEach(function (t2, i) { curve(P4a, mp, fn(t2), 0.001, xmax, 240, CMPC[i], 1.6); txt(c, t2 + ' K', mp.X(lmax(t2) * 1e6), mp.Y(peakE(t2) * 1e-6 * un[0]) - 7, CMPC[i], 'center'); });
+    curve(P4a, mp, fn(T), 0.001, xmax, 300, '#ffffff', cmp ? 2.8 : 2.6, cmp ? null : 'rgba(60,196,212,0.16)');
+    var pxx = lm, pyy = peakE(T) * 1e-6 * un[0];
+    c.fillStyle = AMB; c.beginPath(); c.arc(mp.X(pxx), mp.Y(pyy), 4.5, 0, 2 * PI); c.fill();
+    c.setLineDash([3, 3]); c.strokeStyle = AMB; c.beginPath(); c.moveTo(mp.X(pxx), mp.Y(pyy)); c.lineTo(mp.X(pxx), box.y + box.h); c.stroke(); c.setLineDash([]);
+    if (pxx <= xmax) txt(c, 'peak ' + (pxx < 1 ? (pxx * 1000).toFixed(0) + ' nm' : pxx.toFixed(2) + ' µm'), clamp(mp.X(pxx) + 8, box.x, W - 100), clamp(mp.Y(pyy) - 8, box.y + 24, box.y + box.h), AMB, 'left', MONOB);
+    if (rjo) txt(c, 'classical prediction, rising without limit', box.x + 8, box.y + 14, PK, 'left');
+    /* ball */
+    var b = P4b.c, w2 = P4b.W, h2 = P4b.H, col = glowRGB(T), br = bright(T);
+    b.fillStyle = '#05090B'; b.fillRect(0, 0, w2, h2);
+    var cx = w2 * 0.5, cy = h2 * 0.44, rad = Math.min(w2, h2) * 0.28;
+    if (br > 0) { var gl = b.createRadialGradient(cx, cy, rad * 0.6, cx, cy, rad * (1.5 + 1.2 * br)); gl.addColorStop(0, rgbs(col, 0.55 * br + 0.1)); gl.addColorStop(1, rgbs(col, 0)); b.fillStyle = gl; b.fillRect(0, 0, w2, h2); }
+    var sp = b.createRadialGradient(cx - rad * 0.3, cy - rad * 0.3, rad * 0.1, cx, cy, rad); var lite = col.map(function (v) { return Math.min(255, v + 40 * br); }); sp.addColorStop(0, rgbs(lite)); sp.addColorStop(1, rgbs(col.map(function (v) { return Math.round(v * 0.82); }))); b.fillStyle = (T < 700 ? '#10181c' : sp); b.beginPath(); b.arc(cx, cy, rad, 0, 2 * PI); b.fill();
+    b.strokeStyle = 'rgba(255,255,255,0.08)'; b.lineWidth = 1; b.stroke();
+    /* temperature ladder */
+    var lx0 = w2 * 0.08, lx1 = w2 * 0.92, ly = h2 * 0.88, k;
+    for (k = 0; k < 100; k++) { var Tk = 400 * Math.pow(10000 / 400, k / 99); b.fillStyle = rgbs(glowRGB(Tk, 1.3)); b.fillRect(lx0 + (lx1 - lx0) * k / 100, ly, (lx1 - lx0) / 100 + 1, 10); }
+    var mx = lx0 + (lx1 - lx0) * Math.log(clamp(T, 400, 10000) / 400) / Math.log(25); b.fillStyle = '#fff'; b.beginPath(); b.moveTo(mx, ly - 3); b.lineTo(mx - 5, ly - 11); b.lineTo(mx + 5, ly - 11); b.fill();
+    txt(b, '400 K', lx0, ly + 24, DIM, 'left'); txt(b, '10000 K', lx1, ly + 24, DIM, 'right'); txt(b, narrow(w2) ? 'colour (log scale)' : 'colour of a black body (log scale)', w2 / 2, ly + 24, DIM, 'center');
+    var vis = band(T, 380e-9, 780e-9, 80) / (SIG * T * T * T * T);
+    readouts($('rd4'), [['Temperature', T + ' K = ' + (T - 273.15).toFixed(0) + ' °C'], ['Peak wavelength λ<sub>max</sub>', (lm < 1 ? (lm * 1000).toFixed(0) + ' nm' : lm.toFixed(2) + ' µm') + ' (' + region(lm * 1e-6) + ')'], ['What you would see', colourName(T)], ['Total power per m², E = σT⁴', eng(SIG * Math.pow(T, 4), 'W m⁻²')], ['Share that is visible light', (100 * vis).toFixed(vis < 0.01 ? 3 : 1) + ' %']]);
+    $('o4T').textContent = T + ' K';
+    $('say4').innerHTML = T < 700 ? 'At ' + T + ' K almost all the energy is infrared, so the body does not look hot to the eye. Your own body (310 K) glows in the infrared: that is what a thermal camera sees.' : 'Three things happen together as T rises: the whole curve moves <b>up</b> (more power at every wavelength), the peak moves <b>left</b> (shorter wavelengths, so the colour goes from red to yellow to white), and the <b>area</b> under the curve (total power) grows very fast. Curves for different temperatures never cross.';
+  }
+  P4a.draw = P4b.draw = draw4;
+
+  /* =================== PANEL 5: Planck's quantum idea =================== */
+  var P5a = mk('cv5a', function (w) { return narrow(w) ? 0.9 : 0.78; }), P5b = mk('cv5b', function (w) { return narrow(w) ? 0.9 : 0.78; });
+  var s5 = { T: 5000, f: 300, n: 0, tm: 0 };
+  $('s5T').addEventListener('input', function () { s5.T = +this.value; draw5a(); });
+  $('s5f').addEventListener('input', function () { s5.f = +this.value; });
+  function draw5a() {
+    var T = s5.T, c = P5a.c, W = P5a.W, H = P5a.H, box = { x: 56, y: 24, w: W - 72, h: H - 66 };
+    var pk = peakE(T) * 1e-6, un = pk > 1e6 ? [1e-6, 'MW m⁻² µm⁻¹'] : [1e-3, 'kW m⁻² µm⁻¹'];
+    c.fillStyle = BG; c.fillRect(0, 0, W, H);
+    var mp = plot(P5a, box, [0, 3], [0, pk * un[0] * 1.35], { xl: 'wavelength λ (µm)', yl: 'e_λ (' + un[1] + ')', yf: function (v) { return String(Number(v.toPrecision(3))); } }); mp.box = box;
+    visStrip(P5a, mp, box, 0.38, 0.78, 0.25, box.y, box.h);
+    curve(P5a, mp, function (l) { return rj(l * 1e-6, T) * 1e-6 * un[0]; }, 0.05, 3, 300, PK, 2.2, null, [6, 4]);
+    curve(P5a, mp, function (l) { return planck(l * 1e-6, T) * 1e-6 * un[0]; }, 0.001, 3, 300, '#fff', 2.8, 'rgba(60,196,212,0.14)');
+    txt(c, 'classical theory (Rayleigh–Jeans) → ∞ as λ → 0', box.x + 10, box.y + 16, PK, 'left', MONOB); txt(c, 'Planck = measurements', box.x + 10, box.y + 32, '#fff', 'left', MONOB);
+    txt(c, 'ultraviolet catastrophe', mp.X(0.05) + 4, box.y + 52, PK, 'left');
+    $('o5T').textContent = T + ' K';
+  }
+  P5a.draw = draw5a;
+  function p5stats() { var x = H_ * s5.f * 1e12 / (K_ * s5.T), qm = x / Math.expm1(x); return { x: x, qm: qm, q: Math.exp(-x) }; }
+  function draw5b(dt) {
+    var c = P5b.c, W = P5b.W, H = P5b.H, st = p5stats(), q = st.q, i;
+    c.fillStyle = BG; c.fillRect(0, 0, W, H);
+    s5.tm -= dt; if (s5.tm <= 0) { s5.tm = 0.14; s5.n = q > 0.999999 ? 40 : Math.floor(Math.log(1 - Math.random()) / Math.log(q)); }
+    var NL = 12, bx = 56, bw = W - 76, by = 30, bh = H * 0.42, mx = 0;
+    var p = []; for (i = 0; i < NL; i++) { p.push((1 - q) * Math.pow(q, i)); mx = Math.max(mx, p[i]); }
+    txt(c, 'one vibration of frequency ν: chance of holding n packets of size hν', bx, 18, DIM, 'left');
+    c.strokeStyle = AXC; c.beginPath(); c.moveTo(bx, by + bh + 0.5); c.lineTo(bx + bw, by + bh + 0.5); c.stroke();
+    var wdt = bw / NL;
+    for (i = 0; i < NL; i++) { var h = bh * p[i] / Math.max(mx, 1e-9), on = (Math.min(s5.n, NL - 1) === i); c.fillStyle = on ? AMB : 'rgba(60,196,212,0.65)'; c.fillRect(bx + i * wdt + 3, by + bh - h, wdt - 6, h); txt(c, String(i), bx + i * wdt + wdt / 2, by + bh + 14, DIM, 'center'); }
+    txt(c, 'n = number of packets (energy n·hν)', bx + bw, by + bh + 30, DIM, 'right');
+    if (s5.n >= NL) txt(c, 'now holding ' + s5.n + ' packets →', bx + bw, by + 14, AMB, 'right', MONOB);
+    /* mean energy bars */
+    var y0 = by + bh + 52, bw2 = bw * 0.82;
+    txt(c, 'average energy of the vibration, in units of kT', bx, y0, DIM, 'left');
+    c.fillStyle = 'rgba(255,134,184,0.8)'; c.fillRect(bx, y0 + 10, bw2 * 1 / 1.05, 16); txt(c, 'classical: kT  (1.00)', bx + 6, y0 + 23, '#150a0f', 'left', MONOB);
+    c.fillStyle = 'rgba(255,255,255,0.9)'; c.fillRect(bx, y0 + 36, Math.max(2, bw2 * st.qm / 1.05), 16); txt(c, 'Planck: hν/(e^(hν/kT) − 1)  (' + st.qm.toFixed(st.qm < 0.01 ? 4 : 2) + ')', bx + Math.max(2, bw2 * st.qm / 1.05) + 6, y0 + 49, TXT, 'left', MONOB);
+    $('o5f').textContent = s5.f + ' THz';
+    var key = [s5.f, s5.T].join(); if (draw5b.k !== key) { draw5b.k = key; var lam = C_ / (s5.f * 1e12);
+      readouts($('rd5'), [['Wavelength of this vibration', (lam * 1e6).toFixed(2) + ' µm (' + region(lam) + ')'], ['Size of one packet, hν', num(H_ * s5.f * 1e12 / 1.602176634e-19, 3) + ' eV'], ['Thermal energy kT', num(K_ * s5.T / 1.602176634e-19, 3) + ' eV'], ['hν / kT', st.x.toFixed(2)], ['Average energy as share of kT', (100 * st.qm).toFixed(st.qm < 0.001 ? 3 : 1) + ' %']]);
+      $('say5').innerHTML = st.x < 0.3 ? 'The packet hν is <b>much smaller</b> than kT. Thousands of packets are easily available, the energy comes in what looks like a smooth stream, and the classical answer kT is right. This is the long-wavelength end.' : st.x < 3 ? 'The packet is about as big as kT. The vibration holds only a few packets, and the average is clearly below the classical kT.' : 'The packet hν is <b>much larger</b> than kT. The vibration is almost always at n = 0: the thermal energy is too small to make even one packet. These short-wavelength vibrations are “frozen out”, so the curve falls instead of rising. That is how Planck’s assumption removes the ultraviolet catastrophe.'; }
+  }
+  anims.push({ P: P5b, f: draw5b });
+
+  /* =================== PANEL 6: three laws =================== */
+  var P6w1 = mk('cv6w1', function (w) { return narrow(w) ? 0.9 : 0.74; }), P6w2 = mk('cv6w2', function (w) { return narrow(w) ? 0.9 : 0.74; });
+  var P6s1 = mk('cv6s1', function (w) { return narrow(w) ? 0.9 : 0.74; }), P6s2 = mk('cv6s2', function (w) { return narrow(w) ? 0.9 : 0.74; });
+  var P6k1 = mk('cv6k1', function (w) { return narrow(w) ? 0.8 : 0.74; }), P6k2 = mk('cv6k2', function (w) { return narrow(w) ? 0.9 : 0.74; });
+  var OBJ6 = [{ n: 'Cosmic background 2.7 K', T: 2.725 }, { n: 'Human body 310 K', T: 310 }, { n: 'Red-hot iron 1100 K', T: 1100 }, { n: 'Lamp filament 2800 K', T: 2800 }, { n: 'Sun 5772 K', T: 5772 }, { n: 'Sirius A 9900 K', T: 9900 }];
+  var s6 = { mode: 'w', T: 5772, sT: 1000, se: 100, s0: 300, kT: 300, ramp: 0 };
+  function T6(v) { return 2 * Math.pow(10, 4.4 * v / 1000); }
+  function v6(T) { return 1000 * Math.log10(T / 2) / 4.4; }
+  $('s6T').value = v6(5772);
+  $('s6T').addEventListener('input', function () { s6.T = T6(+this.value); draw6(); });
+  btnSet($('p6chips'), OBJ6, function (it) { s6.T = it.T; $('s6T').value = v6(it.T); draw6(); });
+  [['s6sT', 'sT'], ['s6se', 'se'], ['s6s0', 's0'], ['s6kT', 'kT']].forEach(function (p) { $(p[0]).addEventListener('input', function () { s6[p[1]] = +this.value; s6.ramp = 0; draw6(); }); });
+  $('b6heat').addEventListener('click', function () { s6.ramp = 1; }); $('b6cool').addEventListener('click', function () { s6.ramp = -1; });
+  Array.prototype.forEach.call($('seg6').children, function (b) { b.addEventListener('click', function () { s6.mode = b.dataset.v; Array.prototype.forEach.call($('seg6').children, function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); $('sub6w').hidden = s6.mode !== 'w'; $('sub6s').hidden = s6.mode !== 's'; $('sub6k').hidden = s6.mode !== 'k'; fitAll(); draw6(); }); });
+  function fmtL(l) { return l < 1e-6 ? (l * 1e9).toPrecision(3) + ' nm' : l < 1e-3 ? (l * 1e6).toPrecision(3) + ' µm' : l < 1 ? (l * 1e3).toPrecision(3) + ' mm' : (l).toPrecision(3) + ' m'; }
+  function draw6() {
+    if (s6.mode === 'w') {
+      var T = s6.T, c = P6w1.c, W = P6w1.W, H = P6w1.H, box = { x: 44, y: 24, w: W - 58, h: H - 66 }, lm = lmax(T) * 1e6;
+      c.fillStyle = BG; c.fillRect(0, 0, W, H);
+      var mp = plot(P6w1, box, [0.1, 3000], [0, 1.1], { lx: true, xt: [0.1, 1, 10, 100, 1000], xf: function (v) { return v >= 1 ? String(v) : v.toFixed(1); }, yt: [0, 0.5, 1], xl: 'wavelength λ (µm), log scale', yl: 'e_λ / e_λ,max (each curve scaled to its own peak)', yf: function (v) { return v.toFixed(1); } }); mp.box = box;
+      visStrip(P6w1, mp, box, 0.38, 0.78, 0.4, box.y, box.h);
+      [310, 1100, 2800, 5772].forEach(function (t2) { curve(P6w1, mp, function (l) { return planck(l * 1e-6, t2) / peakE(t2); }, 0.1, 3000, 300, 'rgba(127,160,173,0.4)', 1.2); });
+      curve(P6w1, mp, function (l) { return planck(l * 1e-6, T) / peakE(T); }, 0.1, 3000, 400, '#fff', 2.8);
+      c.strokeStyle = AMB; c.setLineDash([3, 3]); c.beginPath(); c.moveTo(mp.X(clamp(lm, 0.1, 3000)), box.y); c.lineTo(mp.X(clamp(lm, 0.1, 3000)), box.y + box.h); c.stroke(); c.setLineDash([]);
+      c.fillStyle = AMB; c.beginPath(); c.arc(mp.X(clamp(lm, 0.1, 3000)), mp.Y(1), 4.5, 0, 2 * PI); c.fill();
+      txt(c, 'λmax = ' + fmtL(lmax(T)), clamp(mp.X(clamp(lm, 0.1, 3000)) + 8, box.x, W - 120), box.y + 18, AMB, 'left', MONOB);
+      txt(c, 'grey curves: 310, 1100, 2800, 5772 K', box.x + box.w, box.y + box.h - 8, DIM, 'right');
+      var c2 = P6w2.c; W = P6w2.W; H = P6w2.H; box = { x: 54, y: 24, w: W - 70, h: H - 66 };
+      c2.fillStyle = BG; c2.fillRect(0, 0, W, H);
+      var m2 = plot(P6w2, box, [1, 100000], [0.01, 3000], { lx: true, ly: true, xt: [1, 10, 100, 1000, 10000, 100000], xf: function (v) { return v >= 1000 ? v / 1000 + 'k' : String(v); }, yt: [0.01, 0.1, 1, 10, 100, 1000], yf: function (v) { return v >= 1 ? String(v) : String(v); }, xl: 'temperature T (K), log scale', yl: 'λmax (µm), log scale' }); m2.box = box;
+      c2.fillStyle = 'rgba(180,150,255,0.14)'; c2.fillRect(box.x, m2.Y(0.38), box.w, box.y + box.h - m2.Y(0.38)); c2.fillStyle = 'rgba(255,255,255,0.0)';
+      for (var yy = m2.Y(0.78); yy < m2.Y(0.38); yy += 2) { var w = 780 - 400 * (yy - m2.Y(0.78)) / (m2.Y(0.38) - m2.Y(0.78)); c2.fillStyle = rgbs(wl2rgb(w), 0.6); c2.fillRect(box.x, yy, box.w, 2.2); }
+      c2.fillStyle = 'rgba(242,179,77,0.10)'; c2.fillRect(box.x, m2.Y(1000), box.w, m2.Y(0.78) - m2.Y(1000));
+      txt(c2, 'infrared', box.x + 6, m2.Y(30), AMB, 'left'); txt(c2, 'visible', box.x + 6, m2.Y(0.55) + 4, '#fff', 'left'); txt(c2, 'ultraviolet', box.x + 6, m2.Y(0.13), VI, 'left');
+      curve(P6w2, m2, function (t2) { return WIEN / t2 * 1e6; }, 1, 100000, 100, '#fff', 2.4);
+      OBJ6.forEach(function (o) { c2.fillStyle = CY; c2.beginPath(); c2.arc(m2.X(o.T), m2.Y(WIEN / o.T * 1e6), 4, 0, 2 * PI); c2.fill(); });
+      c2.fillStyle = AMB; c2.beginPath(); c2.arc(m2.X(T), m2.Y(clamp(lm, 0.01, 3000)), 6.5, 0, 2 * PI); c2.fill();
+      txt(c2, 'slope −1: λmax × T = constant', box.x + box.w - 6, box.y + 16, '#fff', 'right');
+      readouts($('rd6w'), [['Temperature T', (T < 10 ? T.toFixed(3) : T < 100 ? T.toFixed(1) : Math.round(T)) + ' K'], ['λ<sub>max</sub> = b / T', fmtL(lmax(T))], ['Where the peak lies', region(lmax(T))], ['λ<sub>max</sub> × T', '2.898 × 10⁻³ m·K']]);
+      $('o6T').textContent = (T < 10 ? T.toFixed(2) : Math.round(T)) + ' K';
+      $('say6').innerHTML = 'Hot bodies have <b>short</b> peak wavelengths, cold bodies have <b>long</b> ones. Your body (310 K) peaks near 9 µm, in the infrared, so we see it only with thermal cameras. The Sun peaks near 500 nm, in the middle of the visible band. A cold universe at 2.7 K peaks at about 1 mm, in the microwave region. The curves on the left are scaled to the same height only so that you can compare where their peaks are.';
+    } else if (s6.mode === 's') {
+      var Ts = s6.sT, e = s6.se / 100, T0 = s6.s0, c3 = P6s1.c; W = P6s1.W; H = P6s1.H; box = { x: 56, y: 24, w: W - 72, h: H - 66 };
+      var Td = 2 * Ts, xm = nice(Math.max(1.5, 6 * lmax(Ts) * 1e6)), pk2 = peakE(Td) * 1e-6, un = pk2 > 1e6 ? [1e-6, 'MW m⁻² µm⁻¹'] : [1e-3, 'kW m⁻² µm⁻¹'];
+      c3.fillStyle = BG; c3.fillRect(0, 0, W, H);
+      var m3 = plot(P6s1, box, [0, xm], [0, pk2 * un[0] * 1.12], { xl: 'wavelength λ (µm)', yl: 'e_λ (' + un[1] + ')', yf: function (v) { return String(Number(v.toPrecision(3))); } }); m3.box = box;
+      curve(P6s1, m3, function (l) { return planck(l * 1e-6, Td) * 1e-6 * un[0]; }, 0.001, xm, 300, AMB, 2.4, 'rgba(242,179,77,0.18)');
+      curve(P6s1, m3, function (l) { return planck(l * 1e-6, Ts) * 1e-6 * un[0]; }, 0.001, xm, 300, CY, 2.4, 'rgba(60,196,212,0.3)');
+      txt(c3, 'T = ' + Ts + ' K: area E = ' + eng(SIG * Math.pow(Ts, 4), 'W m⁻²'), box.x + 10, box.y + 16, CY, 'left', MONOB); txt(c3, '2T = ' + Td + ' K: area = ' + eng(SIG * Math.pow(Td, 4), 'W m⁻²'), box.x + 10, box.y + 32, AMB, 'left', MONOB); txt(c3, 'the area is 2⁴ = 16 times larger', box.x + 10, box.y + 48, '#fff', 'left', MONOB);
+      var c4 = P6s2.c; W = P6s2.W; H = P6s2.H; box = { x: 56, y: 24, w: W - 72, h: H - 66 };
+      c4.fillStyle = BG; c4.fillRect(0, 0, W, H);
+      var Tm = 3000, Em = SIG * Math.pow(Tm, 4) * 1e-6, m4 = plot(P6s2, box, [0, Tm], [0, Em * 1.05], { xl: 'temperature T (K)', yl: 'E (MW m⁻²)', yf: function (v) { return String(Number(v.toPrecision(2))); } }); m4.box = box;
+      curve(P6s2, m4, function (t2) { return SIG * Math.pow(t2, 4) * 1e-6; }, 0, Tm, 120, '#fff', 2.4);
+      if (e < 0.995) curve(P6s2, m4, function (t2) { return e * SIG * Math.pow(t2, 4) * 1e-6; }, 0, Tm, 120, PK, 2, null, [5, 4]);
+      c4.fillStyle = CY; c4.beginPath(); c4.arc(m4.X(Ts), m4.Y(e * SIG * Math.pow(Ts, 4) * 1e-6), 5.5, 0, 2 * PI); c4.fill();
+      txt(c4, 'E = σT⁴ (black body)', box.x + 8, box.y + 14, '#fff', 'left', MONOB); if (e < 0.995) txt(c4, 'E = eσT⁴ (e = ' + e.toFixed(2) + ')', box.x + 8, box.y + 30, PK, 'left', MONOB);
+      var Eout = e * SIG * Math.pow(Ts, 4), Ein = e * SIG * Math.pow(T0, 4);
+      readouts($('rd6s'), [['Emitted per m², eσT⁴', eng(Eout, 'W')], ['Absorbed from the surroundings, eσT₀⁴', eng(Ein, 'W')], ['Net loss per m², eσ(T⁴ − T₀⁴)', eng(Eout - Ein, 'W')], ['E at 2T ÷ E at T', '16']]);
+      $('o6sT').textContent = Ts + ' K'; $('o6se').textContent = e.toFixed(2); $('o6s0').textContent = T0 + ' K';
+      $('say6').innerHTML = 'At 300 K a black surface sends out about ' + Math.round(SIG * 300 * 300 * 300 * 300) + ' W from every square metre, and at 600 K sixteen times that. A body also <b>absorbs</b> radiation from its surroundings at T₀, so the <b>net</b> power it loses is eσ(T⁴ − T₀⁴). When T = T₀ the net loss is zero, though both emission and absorption go on.';
+    } else {
+      var Tk = s6.kT, c5 = P6k1.c; W = P6k1.W; H = P6k1.H;
+      c5.fillStyle = BG; c5.fillRect(0, 0, W, H);
+      var tw = Math.min(W * 0.4, H * 0.62), ty = H * 0.14, lx = W * 0.25 - tw / 2, rx = W * 0.75 - tw / 2;
+      c5.fillStyle = '#05090B'; c5.fillRect(W / 2, 0, W / 2, H); c5.fillStyle = '#14262c'; c5.fillRect(0, 0, W / 2, H);
+      var drawTile = function (x, bgc, pc) { c5.fillStyle = bgc; c5.fillRect(x, ty, tw, tw); c5.fillStyle = pc; var cxp = x + tw / 2, cyp = ty + tw / 2; c5.beginPath(); for (var k = 0; k < 10; k++) { var rr = k % 2 ? tw * 0.12 : tw * 0.3, an = -PI / 2 + k * PI / 5; c5.lineTo(cxp + rr * Math.cos(an), cyp + rr * Math.sin(an)); } c5.closePath(); c5.fill(); c5.beginPath(); c5.arc(x + tw * 0.17, ty + tw * 0.17, tw * 0.08, 0, 2 * PI); c5.arc(x + tw * 0.83, ty + tw * 0.83, tw * 0.08, 0, 2 * PI); c5.fill(); c5.fillRect(x + tw * 0.1, ty + tw * 0.86, tw * 0.3, tw * 0.05); c5.fillRect(x + tw * 0.6, ty + tw * 0.09, tw * 0.3, tw * 0.05); };
+      drawTile(lx, '#EDE6D2', '#1d1d22');
+      var gc = glowRGB(Tk, 1), ab = 0.92, abg = 0.15, bb = bright(Tk), pb = Math.pow(bb, 0.75), f = function (a) { var k = bb <= 0 ? 0 : (0.08 + 0.92 * pb) * a / 0.92; return rgbs(gc.map(function (v) { return Math.round(Math.min(255, v / Math.max(0.1 + 0.9 * pb, 1e-3) * (0.1 + 0.9 * pb) * (a / 0.92))); })); };
+      var hotBase = bbRaw(Tk).rgb, lev = bb <= 0 ? 0 : (0.1 + 0.9 * pb);
+      var fc = function (a) { var k = lev * Math.pow(a / 0.92, 0.6); return 'rgb(' + Math.round(255 * hotBase[0] * k) + ',' + Math.round(255 * hotBase[1] * k) + ',' + Math.round(255 * hotBase[2] * k) + ')'; };
+      drawTile(rx, fc(abg), fc(ab));
+      txt(c5, 'COLD, in room light', W * 0.25, H - 40, TXT, 'center', MONOB); txt(c5, 'dark pattern absorbs well, background reflects', W * 0.25, H - 22, DIM, 'center');
+      txt(c5, 'HOT (' + Tk + ' K), in the dark', W * 0.75, H - 40, TXT, 'center', MONOB); txt(c5, Tk < 700 ? 'not yet glowing: only infrared' : 'the pattern now glows brighter than the background', W * 0.75, H - 22, DIM, 'center');
+      var c6 = P6k2.c; W = P6k2.W; H = P6k2.H; box = { x: 56, y: 24, w: W - 72, h: H - 66 };
+      c6.fillStyle = BG; c6.fillRect(0, 0, W, H);
+      var xm2 = nice(Math.max(3, 4 * lmax(Tk) * 1e6)), pk3 = peakE(Tk) * 1e-6, un3 = pk3 > 1e6 ? [1e-6, 'MW m⁻² µm⁻¹'] : pk3 > 1e3 ? [1e-3, 'kW m⁻² µm⁻¹'] : [1, 'W m⁻² µm⁻¹'];
+      var m6 = plot(P6k2, box, [0, xm2], [0, pk3 * un3[0] * 1.12], { xl: 'wavelength λ (µm)', yl: 'e_λ (' + un3[1] + ')', yf: function (v) { return String(Number(v.toPrecision(3))); } }); m6.box = box;
+      visStrip(P6k2, m6, box, 0.38, 0.78, 0.25, box.y, box.h);
+      curve(P6k2, m6, function (l) { return planck(l * 1e-6, Tk) * 1e-6 * un3[0]; }, 0.001, xm2, 300, '#fff', 2.4);
+      curve(P6k2, m6, function (l) { return ab * planck(l * 1e-6, Tk) * 1e-6 * un3[0]; }, 0.001, xm2, 300, PK, 2.2, 'rgba(255,134,184,0.18)');
+      curve(P6k2, m6, function (l) { return abg * planck(l * 1e-6, Tk) * 1e-6 * un3[0]; }, 0.001, xm2, 300, CY, 2.2, 'rgba(60,196,212,0.18)');
+      txt(c6, 'black body E_λ  (a_λ = 1)', box.x + 10, box.y + 16, '#fff', 'left', MONOB); txt(c6, 'dark pattern: e_λ = 0.92 E_λ', box.x + 10, box.y + 32, PK, 'left', MONOB); txt(c6, 'light background: e_λ = 0.15 E_λ', box.x + 10, box.y + 48, CY, 'left', MONOB);
+      readouts($('rd6k'), [['a<sub>λ</sub> of the pattern / background', '0.92 / 0.15'], ['e<sub>λ</sub> ÷ a<sub>λ</sub>, pattern', '1.00 × E<sub>λ</sub>'], ['e<sub>λ</sub> ÷ a<sub>λ</sub>, background', '1.00 × E<sub>λ</sub>'], ['Pattern ÷ background glow', (0.92 / 0.15).toFixed(1) + ' times']]);
+      $('o6kT').textContent = Tk + ' K';
+      $('say6').innerHTML = '<b>Kirchhoff’s law:</b> at a given temperature and wavelength, e<sub>λ</sub> / a<sub>λ</sub> is the <b>same for all bodies</b>, and equals E<sub>λ</sub> of a black body. So a body that absorbs a wavelength well also emits it well. Cold, the dark pattern looks darker because it absorbs the room light; hot, in the dark, it glows brighter for the same reason. (The values 0.92 and 0.15 are chosen for the drawing; they are not measured.)';
+    }
+  }
+  [P6w1, P6w2, P6s1, P6s2, P6k1, P6k2].forEach(function (p) { p.draw = draw6; });
+  anims.push({ P: P6k1, f: function (dt) { if (s6.mode !== 'k') return; if (s6.ramp !== 0) { s6.kT = clamp(s6.kT + s6.ramp * dt * 220, 300, 1600); $('s6kT').value = s6.kT; if (s6.kT >= 1600 || s6.kT <= 300) s6.ramp = 0; s6.kT = Math.round(s6.kT); draw6(); } } });
+
+  /* =================== loop, sizing, start =================== */
+  function fitAll() { panels.forEach(function (p) { if (p.cv.offsetParent === null) return; p.fit(); }); redrawStatic(); }
+  function redrawStatic() { draw2(); P3b.draw(); draw4(); draw5a(); draw6(); }
+  var last = 0;
+  function loop(ts) {
+    var dt = Math.min(0.05, (ts - last) / 1000 || 0.016); last = ts;
+    anims.forEach(function (a) { var r = a.P.cv.getBoundingClientRect(); if (a.P.cv.offsetParent === null || r.bottom < -50 || r.top > innerHeight + 50) return; a.f(dt); });
+    requestAnimationFrame(loop);
+  }
+  var rt = null; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(fitAll, 120); });
+  $('s2T').value = s2.T; $('s2l').value = 35; $('s2d').value = 4; $('s4T').value = s4.T; $('s5T').value = s5.T; $('s5f').value = s5.f; $('s3a').value = s3.a; $('s3h').value = s3.h; $('s6sT').value = s6.sT; $('s6se').value = s6.se; $('s6s0').value = s6.s0; $('s6kT').value = s6.kT;
+  $('o3a').textContent = s3.a + ' %'; $('o3h').textContent = (s3.h * 2 / 360 * 100).toFixed(1) + ' % of the wall';
+  s1set(96, 0); $('p1chips').children[1].setAttribute('aria-pressed', 'true'); $('p4chips').children[3].setAttribute('aria-pressed', 'true'); $('p6chips').children[4].setAttribute('aria-pressed', 'true');
+  redrawStatic();
+  requestAnimationFrame(loop);
+  window.BB = { planck: planck, bbRaw: bbRaw, bright: bright, glowRGB: glowRGB, absTotal: absTotal, SURF: SURF, band: band, s: { s1: s1, s3: s3, s6: s6, s4: s4, s5: s5 }, draw4: draw4, draw6: draw6, redrawStatic: redrawStatic };
+})();
+</script>
+<script>
+(function () {
+  'use strict';
+  var A = window.Atlas;
+  var P = [
+    { id: 'm1', group: 'Theory', kind: 'mcq', q: 'A plate receives 100 J of radiation. It reflects 30 J and transmits 25 J. What is its <b>absorptance</b> a?',
+      options: ['0.45', '0.55', '0.30', '0.25'], answer: 0, explain: 'r = 0.30, t = 0.25, so a = 1 − r − t = <b>0.45</b>.' },
+    { id: 'n1', group: 'Theory', kind: 'num', unit: '', answer: 0.3, rel: 0.01, abs: 0,
+      q: 'An opaque metal plate absorbs 70 % of the radiation that falls on it. What is its <b>reflectance</b> r?',
+      hint: 'Opaque means t = 0.', explain: 'a + r = 1, so r = 1 − 0.70 = <b>0.30</b>.' },
+    { id: 'm2', group: 'Theory', kind: 'mcq', q: 'Which statement about the <b>spectral absorptive power a<sub>λ</sub></b> is correct?',
+      options: ['It is the fraction absorbed in a narrow band of wavelengths, and it can change with wavelength', 'It is the total power absorbed per unit area', 'It is always equal to 1 for a metal', 'It has the unit W m⁻²'], answer: 0,
+      explain: 'a<sub>λ</sub> is a pure number (0 to 1) for a thin band λ to λ + dλ. A coloured body has different a<sub>λ</sub> at different wavelengths.' },
+    { id: 'm3', group: 'Theory', kind: 'mcq', q: 'The <b>spectral emissive power</b> e<sub>λ</sub> is defined as',
+      options: ['the power radiated per unit area per unit wavelength interval at wavelength λ', 'the total power radiated by the whole body', 'the fraction of radiation absorbed at λ', 'the wavelength at which the radiation is largest'], answer: 0,
+      explain: 'e<sub>λ</sub> = dE/dλ, in W m⁻² per m (often W m⁻² µm⁻¹). The area under the e<sub>λ</sub> curve is the total emissive power E.' },
+    { id: 'm4', group: 'Theory', kind: 'mcq', q: 'What is true of a <b>perfectly black body</b>?',
+      options: ['a<sub>λ</sub> = 1 for every wavelength, and it emits the most possible at every wavelength for its temperature', 'It always looks black', 'It reflects all radiation', 'It emits only infrared'], answer: 0,
+      explain: 'A black body absorbs everything and therefore (Kirchhoff) emits the maximum. The Sun is close to a black body and looks white.' },
+    { id: 'm5', group: 'Theory', kind: 'mcq', q: 'A <b>grey body</b> is one for which',
+      options: ['a<sub>λ</sub> is the same fraction, less than 1, at all wavelengths', 'a<sub>λ</sub> = 1 at all wavelengths', 'a<sub>λ</sub> = 0 at all wavelengths', 'a<sub>λ</sub> is large in the visible and small in the infrared'], answer: 0,
+      explain: 'For a grey body e<sub>λ</sub> = a E<sub>λ</sub> with a constant, so its curve has the black-body shape scaled down. The last option describes a coloured body.' },
+    { id: 'm6', group: 'Theory', kind: 'mcq', q: 'Why does a <b>small hole in a hollow, blackened box</b> behave as a black body?',
+      options: ['Radiation that enters is reflected many times inside and is absorbed a little at each hit, so almost none comes out again', 'The hole is painted black', 'The box emits no radiation of its own', 'Radiation cannot enter a hole smaller than its wavelength'], answer: 0,
+      explain: 'The chance of a ray finding the small hole again is small, so the hole absorbs nearly all the radiation entering. When the box is heated, the radiation from the hole is cavity (black-body) radiation.' },
+    { id: 'm7', group: 'Theory', kind: 'mcq', q: 'The emissivity of a perfectly black body is',
+      options: ['1', '0', '0.5', 'depends on the temperature, from 0 to 1'], answer: 0,
+      explain: 'Emissivity e = E / E<sub>black</sub>. For the black body itself the ratio is 1.' },
+    { id: 'm8', group: 'Theory', kind: 'mcq', q: 'As the temperature of a black body is <b>increased</b>, the Planck curve',
+      options: ['rises at every wavelength and its peak moves to shorter wavelengths', 'rises but its peak stays at the same wavelength', 'its peak moves to longer wavelengths', 'curves for different temperatures cross each other'], answer: 0,
+      explain: 'Higher T gives more power at every wavelength (curves never cross) and a smaller λ<sub>max</sub> (Wien).' },
+    { id: 'm9', group: 'Theory', kind: 'mcq', q: 'The classical (Rayleigh–Jeans) theory of cavity radiation predicted that',
+      options: ['e<sub>λ</sub> grows without limit as λ → 0, giving an infinite total energy', 'e<sub>λ</sub> has a peak at 502 nm', 'e<sub>λ</sub> is zero at long wavelengths', 'the total energy is σT⁴'], answer: 0,
+      explain: 'e<sub>λ</sub> = 2πckT/λ⁴ → ∞ as λ → 0. This was the ultraviolet catastrophe. It was solved by Planck’s assumption of energy packets hν.' },
+    { id: 'm10', group: 'Theory', kind: 'mcq', q: 'Planck’s key assumption was that',
+      options: ['the vibrating charges in the wall exchange energy with radiation only in packets of size hν', 'light is made of particles of any size', 'the average energy of a mode is kT', 'the temperature of the cavity is quantised'], answer: 0,
+      explain: 'With energy in packets of hν, the high-frequency modes (hν ≫ kT) are hardly excited, which removes the catastrophe.' },
+    { id: 'm11', group: 'Theory', kind: 'mcq', q: 'Which of these follows from <b>Kirchhoff’s law</b>?',
+      options: ['A surface that absorbs a wavelength well also emits that wavelength well', 'All bodies emit the same at a given temperature', 'A polished metal is a very good radiator', 'The total power is proportional to T²'], answer: 0,
+      explain: 'e<sub>λ</sub> = a<sub>λ</sub>E<sub>λ</sub>: good absorber means good emitter at that wavelength. A polished metal (a small) is a poor radiator.' },
+    { id: 'm12', group: 'Theory', kind: 'mcq', q: 'A white tile with a dark pattern is heated until it glows in a dark room. The pattern looks',
+      options: ['brighter than the tile, because the dark pattern absorbs better and so emits more', 'darker than the tile, because it reflects less', 'the same as the tile at every temperature', 'invisible'], answer: 0,
+      explain: 'By Kirchhoff’s law the better absorber is the better emitter. In room light it looks dark; in the dark, hot, it looks bright.' },
+    { id: 'm13', group: 'Theory', kind: 'mcq', q: 'A tungsten filament at 2800 K has its peak at about 1.03 µm. What does that say about the lamp?',
+      options: ['Most of its radiated power is infrared (heat), only a small part is visible light', 'Most of its power is visible light', 'It cannot be heated further', 'It is a perfect black body'], answer: 0,
+      explain: 'The peak is beyond the visible range (0.38 to 0.78 µm), so the visible part of the curve is on the short-wavelength side of the peak and is small.' },
+    { id: 'm14', group: 'Theory', kind: 'mcq', q: 'In Stefan’s law E = eσT⁴, the temperature T must be',
+      options: ['in kelvin', 'in °C', 'in °F', 'in either kelvin or °C'], answer: 0,
+      explain: 'T⁴ comes from integrating the Planck curve, in which T is the absolute (kelvin) temperature. 27 °C is 300 K, not 27.' },
+    { id: 'n2', group: 'Theory', kind: 'num', unit: 'K', answer: 5796, rel: 0.01, abs: 0,
+      q: 'A black body has its peak at <b>500 nm</b>. What is its temperature? (b = 2.898 × 10⁻³ m K)',
+      hint: 'T = b / λ<sub>max</sub>.', explain: 'T = 2.898 × 10⁻³ / 500 × 10⁻⁹ = <b>5796 K</b>.' },
+    { id: 'n3', group: 'Theory', kind: 'num', unit: 'µm', answer: 9.35, rel: 0.01, abs: 0,
+      q: 'At what wavelength does the radiation from your body (<b>310 K</b>) peak?',
+      hint: 'λ<sub>max</sub> = b / T. Give the answer in micrometres.', explain: 'λ<sub>max</sub> = 2.898 × 10⁻³ / 310 = 9.35 × 10⁻⁶ m = <b>9.35 µm</b>, in the infrared.' },
+    { id: 'n4', group: 'Theory', kind: 'num', unit: 'µm', answer: 1.035, rel: 0.01, abs: 0,
+      q: 'Find λ<sub>max</sub> for a lamp filament at <b>2800 K</b>, in micrometres.',
+      hint: 'Use Wien’s law.', explain: 'λ<sub>max</sub> = 2.898 × 10⁻³ / 2800 = 1.035 × 10⁻⁶ m = <b>1.035 µm</b>.' },
+    { id: 'n5', group: 'Theory', kind: 'num', unit: 'W m⁻²', answer: 56700, rel: 0.01, abs: 0,
+      q: 'What power does <b>1 m² of a black body at 1000 K</b> radiate? (σ = 5.670 × 10⁻⁸ W m⁻² K⁻⁴)',
+      hint: 'E = σT⁴.', explain: 'E = 5.670 × 10⁻⁸ × (1000)⁴ = <b>5.67 × 10⁴ W m⁻²</b>.' },
+    { id: 'n6', group: 'Theory', kind: 'num', unit: '', answer: 16, rel: 0.01, abs: 0,
+      q: 'The absolute temperature of a black body is doubled. By what <b>factor</b> does the power it radiates increase?',
+      hint: 'E ∝ T⁴.', explain: '(2)⁴ = <b>16</b>.' },
+    { id: 'n7', group: 'Theory', kind: 'num', unit: '', answer: 5.06, rel: 0.01, abs: 0,
+      q: 'A black body is heated from 300 K to 450 K. By what <b>factor</b> does its emissive power increase?',
+      hint: 'Ratio = (450/300)⁴.', explain: '(1.5)⁴ = <b>5.06</b>.' },
+    { id: 'n8', group: 'Theory', kind: 'num', unit: 'W m⁻²', answer: 1234, rel: 0.01, abs: 0,
+      q: 'A surface of emissivity <b>0.85</b> is at 400 K. What power does each m² radiate?',
+      hint: 'E = eσT⁴.', explain: 'E = 0.85 × 5.670 × 10⁻⁸ × (400)⁴ = 0.85 × 5.670 × 10⁻⁸ × 2.56 × 10¹⁰ = <b>1234 W m⁻²</b>.' },
+    { id: 'n9', group: 'Theory', kind: 'num', unit: 'W', answer: 494, rel: 0.01, abs: 0,
+      q: 'A plate of area <b>0.20 m²</b> and emissivity <b>0.80</b> is at 500 K in surroundings at 300 K. What is the <b>net power</b> it loses by radiation?',
+      hint: 'P = eσA (T⁴ − T₀⁴).', explain: 'P = 0.80 × 5.670 × 10⁻⁸ × 0.20 × (6.25 × 10¹⁰ − 8.1 × 10⁹) = 0.80 × 5.670 × 10⁻⁸ × 0.20 × 5.44 × 10¹⁰ = <b>494 W</b>.' },
+    { id: 'n10', group: 'Theory', kind: 'num', unit: 'MW m⁻² µm⁻¹', answer: 1.2, rel: 0.01, abs: 0,
+      q: 'At 2 µm and a certain temperature, a black body has e<sub>λ</sub> = 2.0 MW m⁻² µm⁻¹. A surface at the same temperature has a<sub>λ</sub> = 0.60 at 2 µm. What is its e<sub>λ</sub>?',
+      hint: 'Kirchhoff: e<sub>λ</sub> = a<sub>λ</sub> E<sub>λ</sub>.', explain: 'e<sub>λ</sub> = 0.60 × 2.0 = <b>1.2 MW m⁻² µm⁻¹</b>.' },
+    { id: 'n11', group: 'Theory', kind: 'num', unit: '', answer: 2, rel: 0.01, abs: 0,
+      q: 'Star A has its peak at 300 nm and star B at 600 nm. What is the ratio <b>T<sub>A</sub> / T<sub>B</sub></b>?',
+      hint: 'λ<sub>max</sub> ∝ 1/T.', explain: 'T ∝ 1/λ<sub>max</sub>, so T<sub>A</sub>/T<sub>B</sub> = 600/300 = <b>2</b>. A is twice as hot (and radiates 16 times more per m²).' },
+    { id: 'n12', group: 'Theory', kind: 'num', unit: 'W', answer: 3.83e26, rel: 0.02, abs: 0,
+      q: 'The Sun has radius 6.957 × 10⁸ m and surface temperature 5772 K (taken as a black body). Find its <b>luminosity</b> L = 4πR² σT⁴.',
+      hint: 'Area 4πR² = 6.08 × 10¹⁸ m². E = σT⁴ = 6.29 × 10⁷ W m⁻².', explain: 'L = 6.083 × 10¹⁸ × 6.29 × 10⁷ = <b>3.83 × 10²⁶ W</b>. (The radius and temperature are the IAU nominal values, quoted from memory.)' },
+    { id: 'o1', group: 'Theory', kind: 'order', q: 'A bar of iron is heated from room temperature. Put what you see in <b>order of rising temperature</b>.',
+      steps: ['Nothing is seen: it radiates only infrared', 'Dull red glow', 'Orange', 'Yellow-white', 'Blue-white'],
+      explain: 'The peak moves to shorter wavelengths (Wien), so the mixture of colours moves from red to white. The glow becomes visible near 800 K (about 525 °C, a value from memory).' },
+    { id: 'o2', group: 'Theory', kind: 'order', q: 'Put in order the steps of finding the <b>temperature of a star</b> from its light.',
+      steps: ['Measure the spectrum (power at each wavelength)', 'Find the wavelength λ<sub>max</sub> at which the spectrum peaks', 'Apply Wien’s law T = b / λ<sub>max</sub>', 'Check with E = σT⁴ if the surface brightness is known'],
+      explain: 'Wien gives the temperature from where the peak is; Stefan–Boltzmann gives it again from the total power.' },
+    { id: 'p1', group: 'Practical', kind: 'num', unit: 'J', answer: 100, rel: 0.01, abs: 0,
+      q: '<b>Panel 1.</b> Choose Grey card (a = 50 %, t = 0). If 200 J each second falls on it, how many joules are <b>reflected</b> each second?',
+      hint: 'r = 1 − a − t.', explain: 'r = 1 − 0.50 − 0 = 0.50, so Q<sub>R</sub> = 0.50 × 200 = <b>100 J</b>. Try it in the panel.' },
+    { id: 'p2', group: 'Practical', kind: 'mcq', q: '<b>Panel 3.</b> You make the hole larger, keeping the wall at 40 %. What happens to the share of the rays that are absorbed?',
+      options: ['It falls, because more rays find the hole again and escape', 'It rises, because more radiation enters', 'It stays at 100 %', 'It becomes 40 %'], answer: 0,
+      explain: 'With a bigger hole the chance of a reflected ray escaping at each bounce is higher, so the cavity is a worse black body. Fire 2000 rays at 4 % and then at 20 % to see.' },
+    { id: 'p3', group: 'Practical', kind: 'num', unit: '', answer: 2.88, rel: 0.01, abs: 0,
+      q: '<b>Panel 5.</b> At T = 5000 K, a vibration of wavelength 1.0 µm has packets of size hν = hc/λ. Find <b>hν / kT</b>. (hc/k = 1.4388 × 10⁻² m K)',
+      hint: 'hν/kT = (hc/k)/(λT).', explain: 'hν/kT = 1.4388 × 10⁻² / (1.0 × 10⁻⁶ × 5000) = <b>2.88</b>. The average energy is then hν/(e<sup>2.88</sup> − 1) = 0.17 kT, as the panel shows.' },
+    { id: 'p4', group: 'Practical', kind: 'num', unit: 'mm', answer: 1.06, rel: 0.01, abs: 0,
+      q: '<b>Panel 6.</b> The cosmic microwave background has T = 2.725 K. At what wavelength does it peak, in millimetres?',
+      hint: 'λ<sub>max</sub> = b/T.', explain: 'λ<sub>max</sub> = 2.898 × 10⁻³ / 2.725 = 1.06 × 10⁻³ m = <b>1.06 mm</b>, in the microwave region.' },
+    { id: 'p5', group: 'Practical', kind: 'mcq', q: '<b>Panel 4.</b> Switch on “Show the old classical curve”. For the Sun’s temperature, where do the classical and the Planck curves agree?',
+      options: ['At long wavelengths, in the infrared', 'At short wavelengths, in the ultraviolet', 'Near the peak', 'Nowhere'], answer: 0,
+      explain: 'For hν ≪ kT, Planck’s average energy → kT and the two curves coincide. At short wavelengths the classical curve rises without limit.' }
+  ];
+  A.top('bbr1', [['simulate', 'Simulate'], ['theory', 'Theory'], ['formulae', 'Formulae'], ['practice', 'Practice']]);
+  A.quiz(document.getElementById('quiz'), { module: 'bbr1', problems: P });
+})();
+</script>
+</body></html>

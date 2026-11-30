@@ -1,0 +1,2037 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Resistors and the Colour Code</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="atlas.css">
+<style>
+.top { margin: 22px 0 18px; }
+.kicker { margin: 0 0 4px; font: 600 12px/1.4 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--disc); }
+h1 { margin: 0; font-family: var(--font-display); font-stretch: 85%; font-weight: 700; font-size: clamp(30px, 4.6vw, 46px); line-height: 1.05; letter-spacing: -0.01em; text-wrap: balance; }
+.lede { margin: 8px 0 0; max-width: 66ch; color: var(--ink-2); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 980px) {
+  .layout { grid-template-columns: 330px minmax(0, 1fr); align-items: start; }
+  .controls { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto; }
+}
+.stack { display: grid; gap: 16px; min-width: 0; }
+.duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.duo > * { min-width: 0; }
+.field { display: grid; gap: 6px; margin-bottom: 18px; }
+.field > label, .field > .lab { font-weight: 500; font-size: 14px; }
+.field .seg { width: 100%; }
+.field .seg button { flex: 1 1 0; }
+.hint { font-size: 12.5px; color: var(--ink-2); margin: 0; }
+select { width: 100%; font: 500 14px/1.3 var(--font-body); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.vrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; }
+.num { display: inline-flex; align-items: baseline; gap: 6px; }
+.num input { width: 70px; text-align: right; font: 500 14px/1.2 var(--font-mono); padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.slider { -webkit-appearance: none; appearance: none; grid-column: 1 / -1; width: 100%; height: 26px; background: transparent; margin: 0; cursor: pointer; display: block; }
+.slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; border-radius: 4px; }
+.vpre { display: flex; flex-wrap: wrap; gap: 6px; }
+.pb { flex: 1 1 52px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 4px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px/1.2 var(--font-body); }
+.pb small { font: 500 11px var(--font-mono); color: var(--ink-2); }
+.pb[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pb:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.togs { display: flex; flex-wrap: wrap; gap: 6px; }
+.togs .btn { flex: 1 1 130px; }
+.playrow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; }
+
+.stage { background: radial-gradient(ellipse 70% 95% at 50% 42%, #1c2d38 0, #070C10 100%); border-radius: 10px; border: 1px solid #1c2a33; overflow: hidden; }
+.stage svg, .plot svg { display: block; }
+.stage text, .plot text { font-family: var(--font-mono); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0 0 10px; }
+.chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; font: 500 12.5px/1.6 var(--font-mono); background: var(--panel-2); white-space: nowrap; }
+.chip b { font-weight: 600; color: var(--disc); }
+.kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 0 24px; margin: 10px 0 0; }
+.kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.kv dt { color: var(--ink-2); }
+.kv dd { margin: 0; font: 500 14px var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.sub-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 10px; }
+.sub-tools .field { margin: 0; flex: 1 1 200px; }
+.sub-tools .field.sm { flex: 0 1 120px; }
+.exp { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.exp li { padding-top: 14px; border-top: 1px solid var(--line); }
+.exp li:first-child { padding-top: 0; border-top: 0; }
+.exp p { margin: 0 0 4px; }
+.tablewrap table { min-width: 520px; }
+.tablewrap table.fsheet { min-width: 0; }
+tr.pick td { cursor: default; }
+tr.hl td { background: var(--accent-soft); }
+.theory .eq { overflow-x: auto; }
+.theory h3 small { font: 400 13px var(--font-body); color: var(--ink-2); }
+.warn { color: var(--vr); }
+.trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; }
+.trio > * { min-width: 0; }
+.cv { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: pan-y; }
+.cvwrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.cvwrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; font-size: 13px; color: var(--ink-2); align-items: center; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.legend .wheel { width: 90px; height: 12px; border-radius: 6px; display: inline-block; vertical-align: -2px; margin: 0 6px; background: linear-gradient(90deg, hsl(0,80%,60%), hsl(60,80%,55%), hsl(120,70%,50%), hsl(180,75%,50%), hsl(240,80%,65%), hsl(300,75%,60%), hsl(360,80%,60%)); }
+.eqline { margin: 12px 0 0; padding: 10px 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; font: 500 14px/1.6 var(--font-mono); text-align: center; overflow-x: auto; }
+.eqline b { color: var(--disc); }
+.mini { font-size: 12.5px; color: var(--ink-2); margin: 6px 0 0; text-align: center; }
+.mseg { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; width: 100%; }
+.mseg button { flex: 1 1 34px; font: 500 12px/1.2 var(--font-body); padding: 8px 4px; min-height: 36px; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; margin: 0 -1px -1px 0; }
+.mseg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.mseg button:focus-visible { outline: 2px solid var(--disc); outline-offset: -2px; }
+.tabrow { margin-bottom: 12px; }
+.trans td, .trans th { white-space: nowrap; }
+@media (max-width: 640px) { .fsheet td:last-child { white-space: normal; overflow-wrap: anywhere; } .fsheet td:first-child { width: 38%; } }
+
+.scene { width: 100%; display: block; border-radius: 10px; touch-action: pan-y; cursor: grab; }
+.scenewrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.scenewrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.ebar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); margin: 10px 0 4px; font: 600 12px/26px var(--font-mono); color: #07121a; }
+.ebar > div { white-space: nowrap; overflow: hidden; text-align: center; transition: none; }
+.lisgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start; }
+.lisgrid > * { min-width: 0; }
+.pillrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.pillrow .btn { padding: 6px 10px; min-height: 34px; font-size: 12.5px; }
+.state { margin: 6px 0 0; padding: 6px 10px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--line); font-size: 13px; }
+.medgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.medgrid .pb { flex: none; min-height: 52px; }
+.medgrid .pb[disabled] { opacity: 0.4; cursor: not-allowed; }
+.seg button[disabled] { opacity: 0.4; cursor: not-allowed; }
+.explain { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid var(--disc); background: var(--panel-2); border-radius: 0 8px 8px 0; font-size: 14px; }
+.sptab tr.sel td { background: var(--accent-soft); font-weight: 600; }
+.sptab { min-width: 640px; }
+.sptab td, .sptab th { text-align: left; vertical-align: top; }
+.sptab td:nth-child(3) { font-family: var(--font-mono); white-space: nowrap; }
+.sptab td:nth-child(1) { white-space: nowrap; }
+.sptab td:nth-child(2), .sptab td:nth-child(4) { white-space: normal; }
+
+.chk { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); color: var(--ink); }
+.phbox { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; margin: 0 0 10px; font: 500 13px/1.3 var(--font-mono); }
+.phbox > div { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); }
+.phbox > span { align-self: center; color: var(--ink-2); font-weight: 600; }
+.phbox b { display: block; font-size: 15px; }
+.phbox small { display: block; font: 500 11px var(--font-body); color: var(--ink-2); }
+.pb1 { border-left: 4px solid #FFB347 !important; } .pb2 { border-left: 4px solid #4FD1E0 !important; } .pb3 { border-left: 4px solid #FF86B4 !important; } .pb4 { border-left: 4px solid var(--disc) !important; }
+.phgrid { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 700px) { .phgrid { grid-template-columns: minmax(0, 1fr); } }
+.d3 { touch-action: pan-y; cursor: grab; }
+.togs .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pre { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.pre .btn { padding: 5px 10px; min-height: 32px; font-size: 12.5px; }
+
+.wsel { display: flex; flex-wrap: wrap; gap: 6px; }
+.wsel button { flex: 1 1 60px; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px var(--font-body); }
+.wsel button i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.wsel button.off i { opacity: 0.25; }
+.wsel button.off { color: var(--ink-2); font-weight: 500; }
+.wsel button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.wsel button:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.swrow { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.swrow input { width: 18px; height: 18px; accent-color: var(--disc); }
+.wlist { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font: 500 13px/1.5 var(--font-mono); }
+.wlist li { display: flex; gap: 8px; align-items: baseline; }
+.wlist i { flex: none; width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.wlist li.off { opacity: 0.4; }
+.cohgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px 18px; margin: 12px 0 0; }
+.cohgrid .field { margin: 0; }
+.bar2 { display: grid; gap: 6px; margin: 12px 0 0; font: 500 12.5px var(--font-mono); }
+.bar2 > div { display: grid; grid-template-columns: 150px minmax(0, 1fr) 70px; gap: 8px; align-items: center; }
+.bar2 .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.bar2 .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.bar2 .tr u { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ink); }
+@media (max-width: 520px) { .bar2 > div { grid-template-columns: 110px minmax(0, 1fr) 56px; } }
+
+details.grp { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 10px; }
+details.grp > summary { cursor: pointer; font: 600 12px var(--font-display); font-stretch: 90%; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); list-style: none; display: flex; justify-content: space-between; padding: 4px 0 10px; }
+details.grp > summary::after { content: '+'; font-weight: 700; }
+details.grp[open] > summary::after { content: '−'; }
+details.grp > summary::-webkit-details-marker { display: none; }
+.swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1px solid #0003; }
+.vb { display: grid; gap: 8px; margin: 6px 0 0; font: 500 13px var(--font-mono); }
+.vb > div { display: grid; grid-template-columns: 190px minmax(0, 1fr) 62px; gap: 8px; align-items: center; }
+.vb .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.vb .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.vb > div.tot { padding-top: 8px; border-top: 1px solid var(--line); font-weight: 600; }
+@media (max-width: 560px) { .vb > div { grid-template-columns: 120px minmax(0, 1fr) 54px; font-size: 12px; } }
+.mdl { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 0 0 10px; }
+.mdl .field { margin: 0; flex: 1 1 220px; }
+.phgrid.pg2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 700px) { .phgrid.pg2 { grid-template-columns: minmax(0, 1fr); } }
+
+.stages { margin: 0 0 16px; }
+.dsteps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.dstep { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: start; }
+.dn { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--disc); color: #fff; font: 700 13px var(--font-body); margin-top: 2px; }
+.dstep p { margin: 0 0 4px; }
+.dstep .eqline { text-align: left; margin: 6px 0 0; font-size: 13.5px; }
+.live { color: var(--disc); font-weight: 600; }
+.ok { color: var(--ok); font-weight: 600; }
+.predict { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.predict input { width: 110px; font: 500 14px/1.2 var(--font-mono); padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.sgn { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 8px 0 0; font-size: 13px; color: var(--ink-2); }
+.sgn b { color: var(--ink); }
+
+.brow { display: grid; grid-template-columns: 22px 1fr; gap: 6px 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.brow:first-child { border-top: 0; }
+.dotb { width: 18px; height: 18px; border-radius: 50%; display: inline-block; box-shadow: 0 0 8px currentColor; }
+.brow .num { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.brow .num input[type=text] { width: 86px; }
+.brow .rm { margin-left: auto; min-width: 32px; padding: 2px 8px; }
+.brow .slider { grid-column: 1 / -1; }
+.cvwrap canvas { touch-action: none; cursor: grab; }
+table.mini { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.mini th, table.mini td { padding: 6px 8px; border-top: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.mini th:first-child, table.mini td:first-child { text-align: left; }
+table.mini th { font: 600 11.5px var(--font-body); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); border-top: 0; }
+table.mini.lc th { text-transform: none; letter-spacing: 0; font-size: 12px; }
+table.mini td.mono { font-family: var(--font-mono); }
+.tw { overflow-x: auto; }
+.subh { margin: 14px 0 6px; font: 600 12px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.subh:first-child { margin-top: 0; }
+.gtools { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 10px; }
+.gtools .mseg { width: auto; flex: 1 1 260px; }
+.gtools select { width: auto; min-width: 110px; }
+.tmrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin: 6px 0 0; font-size: 14px; }
+.tmrow input { width: 80px; font: 500 14px var(--font-mono); padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.pre { margin: 0 0 14px; }
+@media (max-width: 560px) { table.mini { font-size: 11.5px; } table.mini th, table.mini td { padding: 5px 4px; white-space: normal; } }
+
+.cs { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line); padding: 0; cursor: pointer; position: relative; box-shadow: inset 0 -4px 6px rgba(0,0,0,.28), inset 0 3px 4px rgba(255,255,255,.35); }
+.cs[aria-pressed="true"] { border-color: var(--ink); outline: 2px solid var(--disc); outline-offset: 1px; }
+.cs:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.cs.nonec { background: repeating-linear-gradient(45deg, transparent 0 4px, var(--line) 4px 5px); box-shadow: none; }
+.bandrow { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 6px 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.bandrow:first-child { border-top: 0; }
+.bandrow > b { font-size: 13px; font-weight: 600; }
+.bandrow > b small { display: block; font: 500 11.5px var(--font-mono); color: var(--ink-2); }
+.swlist { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 560px) { .bandrow { grid-template-columns: minmax(0, 1fr); } }
+.inrow { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; margin: 0 0 12px; }
+.inrow .field { margin: 0; flex: 1 1 150px; }
+.inrow input[type=text] { width: 100%; font: 500 15px/1.2 var(--font-mono); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.bigval { font: 700 clamp(26px, 5vw, 38px)/1.1 var(--font-display); font-stretch: 85%; letter-spacing: -0.01em; }
+.bigval small { font: 500 clamp(14px, 2.4vw, 18px) var(--font-mono); color: var(--ink-2); margin-left: 8px; }
+.resrow { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: baseline; margin: 12px 0 4px; }
+.good { color: var(--ok); font-weight: 600; } .bad { color: var(--vr); font-weight: 600; }
+.stage svg text { font-family: var(--font-mono); }
+.stage > svg { max-width: 900px; margin: 0 auto; }
+.stage .key { color: #c6d6dd; }
+.explain:empty { display: none; }
+.kv.txt { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+.kv.txt > div { flex-direction: column; align-items: flex-start; gap: 2px; }
+.kv.txt dd { text-align: left; font: 400 14px/1.4 var(--font-body); }
+#btab th:nth-child(2), #btab td:nth-child(2), #btab th:nth-child(3), #btab td:nth-child(3) { text-align: left; }
+.key { margin: 10px 14px 12px; padding-left: 22px; font-size: 13.5px; color: var(--ink-2); } .key li { margin: 2px 0; } .key li::marker { color: var(--disc); font-weight: 700; }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="simulate" class="at-sec" style="margin-top:0">
+  <header class="top">
+    <p class="kicker">Electricity and Electronics · Passive components</p>
+    <h1>Resistors and the Colour Code</h1>
+    <p class="lede">A resistor is the simplest part in electronics and the one you meet first. Look at the real types and what is inside them, learn to read the coloured bands in either direction, see why the standard values are 10, 12, 15, 18, 22…, watch what the resistance of a wire is made of, find out when a resistor burns, and use a rheostat both ways.</p>
+  </header>
+
+  <div class="stack">
+
+    <section class="panel" aria-labelledby="h-1">
+      <div class="ph"><h2 id="h-1" class="eyebrow">1 · The family of resistors</h2></div>
+      <div class="vpre" id="tsel" role="group" aria-label="Type of resistor" style="margin-bottom:10px"></div>
+      <div class="gtools" style="margin-bottom:8px">
+        <button type="button" class="btn" id="cutbtn" aria-pressed="false">Look inside</button>
+        <span class="hint" id="cuthint"></span>
+      </div>
+      <div class="stage" id="gal"></div>
+      <dl class="kv txt" id="gfacts"></dl>
+      <p class="explain" id="ex1"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-2">
+      <div class="ph"><h2 id="h-2" class="eyebrow">2 · Reading the colour code</h2></div>
+      <div class="gtools">
+        <div class="mseg" id="mode" role="group" aria-label="Mode"></div>
+        <div class="mseg" id="nb" role="group" aria-label="Number of bands"></div>
+      </div>
+      <div class="stage" id="rsvg"></div>
+      <div id="encbox" hidden>
+        <div class="inrow" style="margin-top:12px">
+          <div class="field"><label for="val">Resistance (e.g. 4.7k, 4k7, 220, 1M5, 0.47)</label><input type="text" id="val" value="4.7k" inputmode="text" autocomplete="off" spellcheck="false"></div>
+          <div class="field"><label for="tolsel">Tolerance</label><select id="tolsel"></select></div>
+          <div class="field" id="tcfield"><label for="tcsel">Temperature coefficient (6th band)</label><select id="tcsel"></select></div>
+        </div>
+      </div>
+      <div id="decbox">
+        <div id="bandrows" style="margin-top:8px"></div>
+      </div>
+      <div class="tools" style="margin:10px 0 0">
+        <button type="button" class="btn" id="rand">Random resistor</button>
+        <button type="button" class="btn" id="hide" aria-pressed="false">Hide the answer</button>
+      </div>
+      <div class="resrow" id="resrow"></div>
+      <div class="chips" id="chips"></div>
+      <div class="tw"><table class="mini lc" id="btab"></table></div>
+      <p class="explain" id="ex2"></p>
+      <p class="subh" id="smdh">The same resistor as a surface-mount part</p>
+      <div class="chips" id="smd"></div>
+    </section>
+
+    <section class="panel" aria-labelledby="h-3">
+      <div class="ph"><h2 id="h-3" class="eyebrow">3 · Why the preferred values are 10, 12, 15, 18, 22…</h2></div>
+      <div class="gtools">
+        <div class="mseg" id="ser" role="group" aria-label="Series"></div>
+        <label class="swrow"><input type="checkbox" id="tolov"> Choose the tolerance myself</label>
+      </div>
+      <div class="field" id="tolfield" hidden style="max-width:420px"><label for="sl-tol">Tolerance: <b id="tol-out"></b></label><input id="sl-tol" class="slider" type="range" min="0.1" max="30" step="0.1" value="5" style="grid-column:auto"></div>
+      <div class="cvwrap"><canvas class="cv" id="c3" aria-label="Preferred values in one decade on a logarithmic axis, each with its tolerance band, and a strip showing whether the whole decade is covered"></canvas></div>
+      <div class="chips" id="vals" style="margin-top:10px"></div>
+      <p class="explain" id="ex3"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-4">
+      <div class="ph"><h2 id="h-4" class="eyebrow">4 · What the resistance of a wire is made of</h2></div>
+      <div class="gtools">
+        <div class="field" style="margin:0;flex:1 1 150px"><label for="mat">Material</label><select id="mat"></select></div>
+        <div class="field" style="margin:0;flex:1 1 200px"><label for="sl-L">Length: <b id="L-out"></b></label><input id="sl-L" class="slider" type="range" min="-1" max="3" step="0.01" value="1" style="grid-column:auto"></div>
+        <div class="field" style="margin:0;flex:1 1 200px"><label for="sl-d">Diameter: <b id="d-out"></b></label><input id="sl-d" class="slider" type="range" min="-1.3" max="0.7" step="0.01" value="-0.3" style="grid-column:auto"></div>
+        <div class="field" style="margin:0;flex:1 1 200px"><label for="sl-T">Temperature: <b id="T-out"></b></label><input id="sl-T" class="slider" type="range" min="-50" max="600" step="1" value="20" style="grid-column:auto"></div>
+        <div class="field" style="margin:0;flex:1 1 200px"><label for="sl-I">Current: <b id="I-out"></b></label><input id="sl-I" class="slider" type="range" min="-3" max="1.3" step="0.01" value="0" style="grid-column:auto"></div>
+      </div>
+      <div class="cvwrap"><canvas class="cv" id="c4" aria-label="A piece of wire with a magnified window showing ions vibrating and electrons drifting"></canvas><span class="tag" id="t4"></span></div>
+      <p class="legend"><span><i style="background:#9fb3bf"></i>metal ions (vibrate more when hot)</span><span><i style="background:#4FD1E0"></i>free electrons</span><span><i style="background:#FFB347"></i>drift (greatly exaggerated)</span></p>
+      <dl class="kv" id="wfacts"></dl>
+      <p class="explain" id="ex4"></p>
+      <div class="cvwrap" style="margin-top:14px"><canvas class="cv" id="c4b" aria-label="Resistance relative to its value at 20 degrees Celsius against temperature for several metals"></canvas></div>
+      <p class="explain" id="ex4b"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-5">
+      <div class="ph"><h2 id="h-5" class="eyebrow">5 · Power rating: when does a resistor burn?</h2></div>
+      <div class="gtools">
+        <div class="field" style="margin:0;flex:1 1 200px"><label for="sl-R5">Resistance: <b id="R5-out"></b></label><input id="sl-R5" class="slider" type="range" min="0" max="6" step="0.01" value="3" style="grid-column:auto"></div>
+        <div class="field" style="margin:0;flex:1 1 200px"><label for="sl-V5">Voltage across it: <b id="V5-out"></b></label><input id="sl-V5" class="slider" type="range" min="0" max="1" step="0.001" value="0.3" style="grid-column:auto"></div>
+        <div class="field" style="margin:0;flex:1 1 200px"><label for="sl-Ta">Air temperature round it: <b id="Ta-out"></b></label><input id="sl-Ta" class="slider" type="range" min="-20" max="155" step="1" value="25" style="grid-column:auto"></div>
+      </div>
+      <div class="field" style="margin-bottom:10px"><span class="lab">Power rating of the resistor</span><div class="mseg" id="rate" role="group" aria-label="Power rating"></div></div>
+      <div class="stage" id="hsvg"></div>
+      <dl class="kv" id="hfacts"></dl>
+      <p class="explain" id="ex5"></p>
+      <div class="duo" style="margin-top:14px">
+        <div class="cvwrap"><canvas class="cv" id="c5a" aria-label="Power dissipated against voltage with the rated power marked"></canvas></div>
+        <div class="cvwrap"><canvas class="cv" id="c5b" aria-label="Permitted power as a fraction of the rating against air temperature"></canvas></div>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="h-6">
+      <div class="ph"><h2 id="h-6" class="eyebrow">6 · The lab rheostat: as a variable resistor and as a potential divider</h2></div>
+      <div class="gtools">
+        <div class="mseg" id="vmode" role="group" aria-label="How the rheostat is wired"></div>
+      </div>
+      <div class="gtools">
+        <div class="field" style="margin:0;flex:1 1 220px"><label for="sl-x">Slider position (from end A): <b id="x-out"></b></label><input id="sl-x" class="slider" type="range" min="0" max="1" step="0.005" value="0.5" style="grid-column:auto"></div>
+        <div class="field" style="margin:0;flex:1 1 200px"><label for="sl-Rt">Total resistance A–B: <b id="Rt-out"></b></label><input id="sl-Rt" class="slider" type="range" min="0" max="3" step="0.01" value="2" style="grid-column:auto"></div>
+        <div class="field" style="margin:0;flex:1 1 200px"><label for="sl-RL">Load resistance: <b id="RL-out"></b></label><input id="sl-RL" class="slider" type="range" min="-1" max="4" step="0.01" value="2" style="grid-column:auto"></div>
+        <div class="field" style="margin:0;flex:1 1 200px"><label for="sl-Vs">Battery: <b id="Vs-out"></b></label><input id="sl-Vs" class="slider" type="range" min="1" max="24" step="0.5" value="12" style="grid-column:auto"></div>
+      </div>
+      <div class="stage" id="rhsvg"></div>
+      <div class="stage" id="circ" style="margin-top:10px"></div>
+      <dl class="kv" id="vfacts"></dl>
+      <p class="explain" id="ex6"></p>
+      <div class="cvwrap" style="margin-top:14px"><canvas class="cv" id="c6" aria-label="Voltage across the load as a fraction of the battery voltage against slider position"></canvas></div>
+      <p class="explain" id="ex6b"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-exp">
+      <div class="ph"><h2 id="h-exp" class="eyebrow">Things to try</h2></div>
+      <ol class="exp">
+        <li><p><b>Open one up.</b> In panel 1 press “Look inside” for the carbon-film and metal-film resistors. The coloured bands tell you the value, but the resistance itself is made by the spiral cut in a thin film: a longer, thinner track is a bigger resistance.</p></li>
+        <li><p><b>Read it backwards.</b> In panel 2 choose “yellow, violet, red, gold”. Gold can never be the first band, so you know which end to start from. Then try “Random resistor”, hide the answer, decode it on paper, and reveal.</p></li>
+        <li><p><b>Run out of digits.</b> Type 4.75k in encode mode with 4 bands. Two digits cannot hold it. Switch to 5 bands.</p></li>
+        <li><p><b>Gaps in the decade.</b> In panel 3 choose E96 and tick “Choose the tolerance myself”. At ±2 % the bars overlap and the strip is all green. Set ±1 %, the standard tolerance for E96, and thin red gaps appear: neighbouring values are 2.4 % apart, but ±1 % covers only 2 %. The series is designed so that the bars almost touch, not so that they overlap.</p></li>
+        <li><p><b>The hot filament.</b> In panel 4 choose tungsten and drag the temperature to 600 °C. The resistance has gone up by a factor of about 3.6 (the linear law fails above this). Then choose manganin: it hardly changes. That is why standard resistors are made of it.</p></li>
+        <li><p><b>Burn one.</b> In panel 5 choose ¼ W and 1 kΩ and raise the voltage past 15.8 V. Then raise the air temperature to 100 °C and see how the safe limit falls.</p></li>
+        <li><p><b>Loaded divider.</b> In panel 6 use the rheostat as a potential divider with a load equal to its own resistance. The middle position gives much less than half the battery voltage.</p></li>
+      </ol>
+    </section>
+  </div>
+</section>
+<script>
+(function () {
+  'use strict';
+  var MINUS = '−', PI = Math.PI, TAU = 2 * PI;
+  var BG = '#070C10', GRID = '#16232b', AXC = '#3b5160', TXT = '#c6d6dd', DIM = '#7f95a1', AMB = '#FFB347', CY = '#4FD1E0', PK = '#FF86B4', GR = '#6EE29A', VI = '#B79CFF', RED = '#FF5C5C';
+  var MONO = '500 11px "IBM Plex Mono", ui-monospace, monospace', MONOB = '600 12px "IBM Plex Mono", ui-monospace, monospace';
+  function $(sel, root) { return (root || document).querySelector(sel); }
+  function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+  function clamp(x, a, b) { return Math.min(b, Math.max(a, x)); }
+  function fx(x, d) { return (Math.abs(x) < 0.5 * Math.pow(10, -d) ? 0 : x).toFixed(d).replace('-', MINUS); }
+  function g3(x) { return String(Number(x.toPrecision(3))).replace('-', MINUS); }
+  var SUP = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻' };
+  function sci(x, d) {
+    d = d || 3;
+    if (!isFinite(x)) return '…';
+    if (x === 0) return '0';
+    var neg = x < 0, a = Math.abs(x), e = Math.floor(Math.log10(a)), m = a / Math.pow(10, e);
+    if (Number(m.toPrecision(d)) >= 10) { m /= 10; e += 1; }
+    var out;
+    if (e >= -2 && e <= 4) out = String(Number(a.toPrecision(d)));
+    else out = m.toFixed(d - 1) + ' × 10' + String(e).split('').map(function (ch) { return SUP[ch]; }).join('');
+    return (neg ? MINUS : '') + out;
+  }
+
+/* ---------- canvas helpers ---------- */
+  function fit(cv, H) {
+    var W = Math.max(240, Math.floor(cv.parentNode.clientWidth)), dpr = Math.min(2, window.devicePixelRatio || 1), bw = Math.round(W * dpr), bh = Math.round(H * dpr);
+    if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh; }
+    cv.style.height = H + 'px';
+    var c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = BG; c.fillRect(0, 0, W, H);
+    return { c: c, W: W, H: H, dpr: dpr };
+  }
+  function line(c, x0, y0, x1, y1, col, w, dash) { c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.strokeStyle = col; c.lineWidth = w || 1; if (c.setLineDash) c.setLineDash(dash || []); c.stroke(); if (c.setLineDash) c.setLineDash([]); }
+  function text(c, str, x, y, col, align, font) { c.font = font || MONO; c.fillStyle = col || TXT; c.textAlign = align || 'left'; c.textBaseline = 'alphabetic'; c.fillText(str, x, y); }
+  function label(c, str, x, y, col, align, font, W) {
+    c.font = font || MONO; var w = c.measureText(str).width, al = align || 'left', x0 = al === 'center' ? x - w / 2 : al === 'right' ? x - w : x;
+    if (W) x0 = Math.max(4, Math.min(W - 4 - w, x0));
+    c.fillStyle = 'rgba(7,12,16,0.8)'; c.fillRect(x0 - 3, y - 11, w + 6, 16); text(c, str, x0, y, col, 'left', font);
+  }
+  function arrow(c, x0, y0, x1, y1, col, w) {
+    line(c, x0, y0, x1, y1, col, w || 2);
+    var a = Math.atan2(y1 - y0, x1 - x0), L = 7;
+    c.beginPath(); c.moveTo(x1, y1); c.lineTo(x1 - L * Math.cos(a - 0.4), y1 - L * Math.sin(a - 0.4)); c.lineTo(x1 - L * Math.cos(a + 0.4), y1 - L * Math.sin(a + 0.4)); c.closePath(); c.fillStyle = col; c.fill();
+  }
+  function disc(c, x, y, r, col, glow) {
+    if (col.length === 4) col = '#' + col[1] + col[1] + col[2] + col[2] + col[3] + col[3];
+    if (glow) { var g = c.createRadialGradient(x, y, 0, x, y, r * 3); g.addColorStop(0, col + 'cc'); g.addColorStop(1, col + '00'); c.fillStyle = g; c.beginPath(); c.arc(x, y, r * 3, 0, TAU); c.fill(); }
+    c.beginPath(); c.arc(x, y, r, 0, TAU); c.fillStyle = col; c.fill();
+  }
+
+/* ---------- a small plotting engine ---------- */
+  function niceTicks(lo, hi, n) {
+    var span = hi - lo, step = Math.pow(10, Math.floor(Math.log10(span / n))), err = span / n / step;
+    if (err >= 5) step *= 5; else if (err >= 2) step *= 2;
+    var t = [], v = Math.ceil(lo / step) * step; while (v <= hi + step * 1e-6) { t.push(Math.abs(v) < step * 1e-6 ? 0 : v); v += step; } return t;
+  }
+  function plotXY(cv, sp) {
+    var W0 = Math.floor(cv.parentNode.clientWidth), f = fit(cv, sp.H || (W0 < 560 ? 300 : 350)), c = f.c, W = f.W, H = f.H, ml = W < 560 ? 52 : 60, mr = 14, mb = 40, cols = W < 560 ? 1 : 2, rows = Math.ceil(sp.series.length / cols), mt = 40 + 15 * rows;
+    var pw = W - ml - mr, ph = H - mt - mb, base = H - mb, xlo = sp.xlo, xhi = sp.xhi, ylo = sp.ylo, yhi = sp.yhi;
+    function mx_(v) { return ml + (v - xlo) / (xhi - xlo) * pw; }
+    function my_(v) { return base - (v - ylo) / (yhi - ylo) * ph; }
+    function expOf(a, b) { var e = Math.floor(Math.log10(Math.max(Math.abs(a), Math.abs(b), 1e-300))); return (e >= -2 && e <= 4) ? 0 : e; }
+    function supS(e) { return String(e).split('').map(function (ch) { return SUP[ch]; }).join(''); }
+    function tl(v) { return String(Number(v.toPrecision(3))).replace('-', MINUS); }
+    var ex = expOf(xlo, xhi), ey = expOf(ylo, yhi), sx = Math.pow(10, ex), sy = Math.pow(10, ey);
+    var xt = niceTicks(xlo / sx, xhi / sx, W < 560 ? 4 : 7), yt = niceTicks(ylo / sy, yhi / sy, 5);
+    xt.forEach(function (v) { line(c, mx_(v * sx), mt, mx_(v * sx), base, GRID, 1); text(c, tl(v), mx_(v * sx), base + 15, DIM, 'center', MONO); });
+    yt.forEach(function (v) { line(c, ml, my_(v * sy), W - mr, my_(v * sy), GRID, 1); text(c, tl(v), ml - 5, my_(v * sy) + 4, DIM, 'right', MONO); });
+    (sp.hlines || []).forEach(function (h) { if (h[0] >= ylo && h[0] <= yhi) { line(c, ml, my_(h[0]), W - mr, my_(h[0]), AXC, 1.3, [5, 4]); text(c, h[1], W - mr - 4, my_(h[0]) - 5, DIM, 'right', MONO); } });
+    (sp.vlines || []).forEach(function (v, vi) { if (v[0] >= xlo && v[0] <= xhi) { line(c, mx_(v[0]), mt, mx_(v[0]), base, AXC, 1.3, [5, 4]); text(c, v[1], mx_(v[0]) + 4, mt + 12 + (vi % 2) * 13, DIM, 'left', MONO); } });
+    text(c, sp.xtit + (ex ? '  [× 10' + supS(ex) + ']' : ''), ml + pw / 2, H - 6, DIM, 'center', MONO); text(c, sp.ytit + (ey ? '  [× 10' + supS(ey) + ']' : ''), 6, mt - 8, DIM, 'left', MONO);
+    c.save(); c.beginPath(); c.rect(ml, mt - 4, pw, ph + 8); c.clip();
+    sp.series.forEach(function (sr) {
+      if (sr.fill) {
+        var y0 = my_(0), n = sr.pts.length, bw = Math.max(1, pw / n + 0.6);
+        sr.pts.forEach(function (p) { var yy = my_(p[1]); c.fillStyle = p[1] >= 0 ? 'rgba(110,226,154,0.55)' : 'rgba(255,134,180,0.55)'; c.fillRect(mx_(p[0]) - bw / 2, Math.min(yy, y0), bw, Math.abs(yy - y0)); });
+      }
+      c.beginPath(); sr.pts.forEach(function (p, idx) { var xx = mx_(p[0]), yy = my_(p[1]); if (idx) c.lineTo(xx, yy); else c.moveTo(xx, yy); });
+      c.strokeStyle = sr.col; c.lineWidth = sr.w || 2; if (sr.dash) c.setLineDash(sr.dash); c.stroke(); c.setLineDash([]);
+    });
+    (sp.marks || []).forEach(function (m) { var xx = clamp(mx_(m.x), ml, W - mr); if (!m.noline) line(c, xx, mt, xx, base, m.col + '66', 1, [3, 3]); disc(c, xx, my_(m.y), 5, m.col, true); });
+    c.restore();
+    (sp.marks || []).forEach(function (m) { if (m.lab) label(c, m.lab, clamp(mx_(m.x) + 9, ml, W - 130), clamp(my_(m.y) - 10 + (m.dy || 0), mt + 10, base - 6), m.col, 'left', MONO, W); });
+    var idx2 = 0; sp.series.forEach(function (sr) { var lx = ml + 8 + (cols === 2 ? (idx2 % 2) * (pw / 2) : 0), lyy = 34 + (cols === 2 ? Math.floor(idx2 / 2) : idx2) * 15; line(c, lx, lyy - 4, lx + 22, lyy - 4, sr.col, 2.5, sr.dash); text(c, sr.name, lx + 28, lyy, TXT, 'left', MONO); idx2++; });
+  }
+
+
+
+/* =====================  RESISTORS AND THE COLOUR CODE  ===================== */
+  var E_CHARGE = 1.602176634e-19, M_E = 9.1093837015e-31;
+
+  /* ---------- colour code (IEC 60062:2016 as tabulated on Wikipedia, Oct 2026) ---------- */
+  var COL = { black: '#1b1b1d', brown: '#6e3b1c', red: '#c4262c', orange: '#ea7420', yellow: '#f3d02c', green: '#2d9a47', blue: '#2c5bbd', violet: '#7b3fa2', grey: '#8b8f94', white: '#f4f3ec', gold: '#d0a73c', silver: '#c3c7cc' };
+  var DIG = ['black', 'brown', 'red', 'orange', 'yellow', 'green', 'blue', 'violet', 'grey', 'white'];
+  var MULT = { black: 0, brown: 1, red: 2, orange: 3, yellow: 4, green: 5, blue: 6, violet: 7, grey: 8, white: 9, gold: -1, silver: -2 };
+  var TOL = { gold: 5, silver: 10, none: 20, brown: 1, red: 2, green: 0.5, blue: 0.25, violet: 0.1, orange: 0.05, yellow: 0.02, grey: 0.01 };
+  var TOL_ORDER = ['gold', 'silver', 'none', 'brown', 'red', 'green', 'blue', 'violet', 'orange', 'yellow', 'grey'];
+  var TC = { black: 250, brown: 100, red: 50, orange: 15, yellow: 25, green: 20, blue: 10, violet: 5, grey: 1 };
+  var TC_ORDER = ['black', 'brown', 'red', 'orange', 'yellow', 'green', 'blue', 'violet', 'grey'];
+  var MULT_ORDER = DIG.concat(['gold', 'silver']);
+  function cname(c) { return c.charAt(0).toUpperCase() + c.slice(1); }
+
+  function sig3(x) { return String(Number(x.toPrecision(3))); }
+  function fmtR(R) {
+    if (R === 0) return '0 Ω';
+    if (R < 1) return sig3(R * 1000) + ' mΩ';
+    var u = ['Ω', 'kΩ', 'MΩ', 'GΩ'], k = 0;
+    while (R >= 999.5 && k < 3) { R /= 1000; k++; }
+    return sig3(R) + ' ' + u[k];
+  }
+  function fmtTol(t) { return '±' + sig3(t) + ' %'; }
+  function parseR(t) {
+    t = String(t).replace(/\s+/g, '').replace(/ohms?|Ω/gi, '');
+    var mult = { R: 1, r: 1, k: 1e3, K: 1e3, M: 1e6, G: 1e9, m: 1e-3 }, m;
+    if ((m = /^(\d*)([RrkKMGm])(\d+)$/.exec(t))) return parseFloat((m[1] || '0') + '.' + m[3]) * mult[m[2]];
+    if ((m = /^(\d*\.?\d+)([RrkKMGm]?)$/.exec(t))) return parseFloat(m[1]) * (m[2] ? mult[m[2]] : 1);
+    return NaN;
+  }
+  function decode(nb, b) {
+    var nd = nb === 4 ? 2 : 3, d = 0, i;
+    for (i = 0; i < nd; i++) d = d * 10 + DIG.indexOf(b[i]);
+    var mx = MULT[b[nd]], R = d * Math.pow(10, mx);
+    return { R: R, tol: TOL[b[nd + 1]], tc: nb === 6 ? TC[b[nd + 2]] : null, digits: d, mx: mx, nd: nd };
+  }
+  function encode(R, nb) {
+    var nd = nb === 4 ? 2 : 3;
+    if (!(R > 0) || !isFinite(R)) return { err: 'Type a positive resistance.' };
+    var e = Math.floor(Math.log10(R) + 1e-12), m = Math.round(R / Math.pow(10, e - (nd - 1)));
+    if (m >= Math.pow(10, nd)) { m = Math.round(m / 10); e += 1; }
+    var mx = e - (nd - 1);
+    if (mx < -2 || mx > 9) return { err: 'Outside the range 0.1 Ω … 99.9 GΩ that the bands can show.' };
+    var digs = String(m).split('').map(Number);
+    return { digs: digs, mx: mx, val: m * Math.pow(10, mx), exact: Math.abs(m * Math.pow(10, mx) - R) / R < 1e-9, nd: nd };
+  }
+  function multName(mx) { return mx === -1 ? 'gold' : mx === -2 ? 'silver' : DIG[mx]; }
+
+  /* ---------- preferred values ---------- */
+  var ESER = {
+    E6: [10, 15, 22, 33, 47, 68],
+    E12: [10, 12, 15, 18, 22, 27, 33, 39, 47, 56, 68, 82],
+    E24: [10, 11, 12, 13, 15, 16, 18, 20, 22, 24, 27, 30, 33, 36, 39, 43, 47, 51, 56, 62, 68, 75, 82, 91]
+  };
+  (function () { [48, 96].forEach(function (n) { var a = []; for (var k = 0; k < n; k++) a.push(Math.round(Math.pow(10, 2 + k / n))); ESER['E' + n] = a; }); })();
+  var ETOL = { E6: 20, E12: 10, E24: 5, E48: 2, E96: 1 };
+  var ENUM = { E6: 6, E12: 12, E24: 24, E48: 48, E96: 96 };
+  function eMant(name) { var f = name === 'E48' || name === 'E96' ? 100 : 10; return ESER[name].map(function (v) { return v / f; }); }
+  function seriesFor(tol) { return tol >= 20 ? 'E6' : tol >= 10 ? 'E12' : tol >= 5 ? 'E24' : tol >= 2 ? 'E48' : 'E96'; }
+  function nearestE(R, name) {
+    var m = eMant(name), e = Math.floor(Math.log10(R) + 1e-12), best = null, bd = 1e9, k;
+    for (k = -1; k <= 1; k++) m.concat([10]).forEach(function (v) { var val = v * Math.pow(10, e + k), dd = Math.abs(Math.log(val / R)); if (dd < bd) { bd = dd; best = val; } });
+    return best;
+  }
+  function inSeries(R, name) {
+    var near = nearestE(R, name);
+    return Math.abs(near - R) / R < 1e-6;
+  }
+
+  /* ---------- SMD codes ---------- */
+  var EIA_MULT = { '-3': 'Z', '-2': 'Y', '-1': 'X', '0': 'A', '1': 'B', '2': 'C', '3': 'D', '4': 'E', '5': 'F' };
+  function smdCode(R) {
+    var out = [], e = Math.floor(Math.log10(R) + 1e-12);
+    function mant(nd) { var m = Math.round(R / Math.pow(10, e - (nd - 1))); return Math.abs(m * Math.pow(10, e - (nd - 1)) - R) < 1e-9 * R ? m : null; }
+    function rn(str) { /* str = the significant digits; R takes the place of the decimal point */
+      if (R >= 100) return null;
+      var k = e >= 1 ? e + 1 : 0;
+      return e >= 0 ? str.slice(0, e + 1) + 'R' + str.slice(e + 1) : 'R' + str;
+    }
+    var m2 = mant(2), m3 = mant(3);
+    if (m2 !== null) { if (R >= 10) { if (e - 1 <= 9) out.push(['3-digit', String(m2) + (e - 1)]); } else out.push(['3-digit', rn(String(m2))]); }
+    if (m3 !== null) {
+      if (R >= 100) { if (e - 2 <= 9) out.push(['4-digit', String(m3) + (e - 2)]); } else out.push(['4-digit', rn(String(m3))]);
+      var idx = ESER.E96.indexOf(m3), ex = String(e - 2);
+      if (idx >= 0 && EIA_MULT[ex]) out.push(['EIA-96', (idx < 9 ? '0' : '') + (idx + 1) + EIA_MULT[ex]]);
+    }
+    return out;
+  }
+
+  /* ---------- the nine resistor types (typical values; see Theory §1) ---------- */
+  var TYPES = [
+    { id: 'cc', name: 'Carbon composition', sh: 'Carbon comp.', cut: 'a solid rod of carbon powder, ceramic filler and resin, with the leads pressed into the ends',
+      kv: [['Made of', 'Carbon powder + ceramic filler + resin, moulded into one solid rod'], ['Tolerance (typical)', '±5 %, ±10 %, ±20 %'], ['Stability', 'Poor: drifts with humidity and age'], ['Noise', 'High'], ['Size, ¼ W', 'about 6 × 2.5 mm'], ['Where it is used', 'Old equipment; surge and pulse circuits; repairs of vintage radios']],
+      ex: 'The oldest kind. The current has to pass through a mass of touching carbon grains, which is why it is noisy and why moisture changes the value. Today you find it mostly in old radios.' },
+    { id: 'cf', name: 'Carbon film', sh: 'Carbon film', cut: 'a ceramic rod covered with a thin carbon film; a spiral groove cut in the film sets the resistance',
+      kv: [['Made of', 'Thin carbon film on a ceramic rod, cut into a spiral, with metal end caps and a coat of lacquer'], ['Tolerance (typical)', '±5 % (±1 % available)'], ['Temperature coefficient', 'Negative, a few hundred ppm/K'], ['Noise', 'Moderate'], ['Size, ¼ W', 'about 6.3 × 2.3 mm, leads about 25 mm'], ['Where it is used', 'General purpose; the cheapest kind; most school kits']],
+      ex: 'The film is the same thickness everywhere, so the machine trims the resistance by cutting a spiral groove in it: the current must now run along a long, narrow track. The more turns, the higher the resistance (R = ρL/A for the track).' },
+    { id: 'mf', name: 'Metal film', sh: 'Metal film', cut: 'a ceramic rod covered with a thin nickel–chromium alloy film, trimmed by a spiral groove',
+      kv: [['Made of', 'Thin nickel–chromium alloy film on a ceramic rod, spiral-trimmed, lacquered (usually light blue)'], ['Tolerance (typical)', '±1 % (±0.1 % to ±2 % available)'], ['Temperature coefficient', '±50 or ±100 ppm/K typical (down to 15 ppm/K)'], ['Noise', 'Low'], ['Size, ¼ W', 'about 6.3 × 2.4 mm'], ['Where it is used', 'Amplifiers, measuring circuits, anywhere 1 % is needed; usually five bands']],
+      ex: 'The same construction as the carbon film, but with a metal alloy whose resistance hardly changes with temperature. The lighter blue body and five bands are the usual signs.' },
+    { id: 'ww', name: 'Wire-wound (ceramic case)', sh: 'Wire-wound', cut: 'a ceramic core wound with resistance wire, welded to end caps and sealed in a ceramic case with cement',
+      kv: [['Made of', 'Nichrome or copper–nickel wire wound on a ceramic core, in a ceramic case, sealed with cement'], ['Tolerance (typical)', '±5 % (precision types ±0.1 %)'], ['Power (typical)', '2 W to about 20 W in this style'], ['Temperature coefficient', 'Low to moderate'], ['Size, 5 W', 'about 22 × 9 mm'], ['Where it is used', 'Power supplies, dummy loads, current limiting. Gets very hot in use'], ['Warning', 'It is a coil, so it also has some inductance']],
+      ex: 'To get large power you need a lot of material that can stand heat: wire on ceramic does. The resistance is just ρL/A for the length of wire. Because it is wound as a coil it is not suitable for high frequencies.' },
+    { id: 'pw', name: 'Wire-wound (aluminium housing)', sh: 'Power, Al housing', cut: 'wire wound on an insulating core inside an aluminium case packed with insulating filler, so heat leaves through the metal',
+      kv: [['Made of', 'Resistance wire on a ceramic or glass-fibre core, inside an extruded aluminium case'], ['Tolerance (typical)', '±1 % to ±5 %'], ['Power (typical)', 'About 10 W to several hundred W, when bolted to a metal chassis or heat sink'], ['Size, 50 W', 'about 5 cm long'], ['Where it is used', 'Motor drives, braking resistors, loads for power supplies']],
+      ex: 'The aluminium carries the heat from the wire to the chassis. The rating applies only if it is bolted to a metal surface: floating in air, it must be used at a fraction of the rated power.' },
+    { id: 'smd', name: 'Surface-mount chip (thick film)', sh: 'SMD chip', cut: 'a ceramic (alumina) base with a printed resistive layer between two end terminations, covered with glass',
+      kv: [['Made of', 'Alumina base; ruthenium-oxide thick-film layer; glass cover; tin-plated end terminations'], ['Tolerance (typical)', '±1 % or ±5 %'], ['Temperature coefficient', '±100 to ±200 ppm/K'], ['Sizes (length × width)', '0402: 1.0 × 0.5 · 0603: 1.6 × 0.8 · 0805: 2.0 × 1.25 · 1206: 3.2 × 1.6 mm'], ['Power (typical)', '0603 ⅒ W · 0805 ⅛ W · 1206 ¼ W'], ['Marking', 'Printed code: 472 means 47 × 10² = 4.7 kΩ']],
+      ex: 'The part in the picture is a 1206, drawn about 70 times its real size on the circuit board. Every phone and laptop is full of them. Small ones carry no marking at all.' },
+    { id: 'pot', name: 'Rotary potentiometer', sh: 'Rotary pot', cut: 'a curved carbon track on a board with a metal wiper spring that is turned by the shaft',
+      kv: [['Made of', 'Carbon, cermet or conductive-plastic track on an insulating board; sliding metal wiper'], ['Terminals', 'Three: the two ends of the track and the wiper'], ['Law', 'Linear (marked B) or logarithmic “audio” (marked A)'], ['Typical use', 'Volume and tone controls, dimmers, sensor inputs'], ['Size (16 mm type)', 'about 16 mm across, shaft 6 mm']],
+      ex: 'Turn the shaft and the wiper slides over the track. Used as a divider (all three terminals) it gives a voltage from 0 to the battery voltage. See panel 6.' },
+    { id: 'trim', name: 'Multi-turn trimmer', sh: 'Trimmer', cut: 'a long resistive track with a wiper driven along it by a worm screw',
+      kv: [['Made of', 'Cermet track; a screw drives the wiper along it'], ['Turns', 'Often 25 turns for the full range'], ['Terminals', 'Three, on the underside'], ['Power (typical)', 'about 0.5 W'], ['Size', 'about 9.5 × 5 × 10 mm'], ['Where it is used', 'Set once and left: calibration of meters, reference voltages, offset adjustment']],
+      ex: 'Twenty-five turns of the screw move the wiper along the whole track, so each turn is only 4 % of the range. This makes fine adjustment easy. A blue body with a brass screw is typical.' },
+    { id: 'rheo', name: 'Laboratory slide rheostat', sh: 'Slide rheostat', cut: 'bare resistance wire wound on a ceramic tube; a sprung contact on the slider touches the turns one by one',
+      kv: [['Made of', 'Nichrome or Eureka (constantan) wire on a glazed ceramic tube, with a sliding carriage on a metal rod'], ['Terminals', 'A and B at the two ends of the winding; C on the rod (the slider)'], ['Resistance (typical)', 'A few ohms to a few hundred ohms, with a current rating of 1 A to 5 A'], ['Where it is used', 'School and college labs: as a variable resistor and as a potential divider']],
+      ex: 'The turns are lacquered or oxidised so that the current passes from one turn to the next only through the slider’s contact, not by touching. This is the instrument of panel 6.' }
+  ];
+  function typeOf(id) { return TYPES.filter(function (t) { return t.id === id; })[0]; }
+
+  /* ---------- materials: resistivity and temperature coefficient at 20 °C (Wikipedia, "Electrical resistivity and conductivity"); n from Ashcroft & Mermin Table 1.1 (memory) ---------- */
+  var MATS = [
+    { id: 'silver', name: 'Silver', rho: 1.59e-8, al: 3.80e-3, n: 5.86e28, col: '#cfd3d8' },
+    { id: 'copper', name: 'Copper', rho: 1.68e-8, al: 4.04e-3, n: 8.47e28, col: '#c47a3c' },
+    { id: 'gold', name: 'Gold', rho: 2.44e-8, al: 3.40e-3, n: 5.90e28, col: '#d9ae3e' },
+    { id: 'aluminium', name: 'Aluminium', rho: 2.82e-8, al: 3.90e-3, n: 18.1e28, col: '#b4b9c0' },
+    { id: 'tungsten', name: 'Tungsten', rho: 5.60e-8, al: 4.50e-3, n: 0, col: '#8c9096' },
+    { id: 'iron', name: 'Iron', rho: 9.70e-8, al: 5.00e-3, n: 17.0e28, col: '#8e949b' },
+    { id: 'platinum', name: 'Platinum', rho: 10.6e-8, al: 3.92e-3, n: 0, col: '#c8cbd0' },
+    { id: 'manganin', name: 'Manganin', rho: 48.2e-8, al: 0.002e-3, n: 0, col: '#b98b62' },
+    { id: 'constantan', name: 'Constantan (Eureka)', rho: 49.0e-8, al: 0.008e-3, n: 0, col: '#c59a6c' },
+    { id: 'nichrome', name: 'Nichrome', rho: 110e-8, al: 0.40e-3, n: 0, col: '#9b9ea3' }
+  ];
+  function matOf(id) { return MATS.filter(function (m) { return m.id === id; })[0]; }
+  function rhoAt(m, T) { return m.rho * (1 + m.al * (T - 20)); }
+
+  /* ---------- state ---------- */
+  var RATES = [0.125, 0.25, 0.5, 1, 2];
+  var RATE_LAB = ['⅛ W', '¼ W', '½ W', '1 W', '2 W'];
+  var RSIZE = { 0.125: [3.5, 1.6], 0.25: [6.3, 2.3], 0.5: [9.0, 3.2], 1: [11.5, 4.2], 2: [15, 5.0] };
+  var VLIM = { 0.125: 200, 0.25: 250, 0.5: 350, 1: 500, 2: 500 };
+  var s = {
+    type: 'cf', cut: false, mode: 'decode', nb: 4, bands: ['yellow', 'violet', 'red', 'gold'], enc: '4.7k', tolE: 'gold', tcE: 'brown', hide: false, hidden: false,
+    ser: 'E12', tolOv: false, tolSl: 5,
+    mat: 'copper', L: 10, d: 0.5, T: 20, I: 1,
+    R5: 1000, rate: 0.25, f5: 0.3, Ta: 25,
+    vmode: 'pot', x: 0.5, Rt: 100, RL: 100, Vs: 12
+  };
+
+/* =====================  SVG DRAWINGS OF THE REAL PARTS  ===================== */
+  function F(n) { return Math.round(n * 100) / 100; }
+  var seed = 7; function rnd() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
+  function mixHex(a, b, t) {
+    function p(h) { return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; }
+    var A = p(a), B = p(b), r = A.map(function (v, i) { return Math.round(v + (B[i] - v) * clamp(t, 0, 1)); });
+    return '#' + r.map(function (v) { return (v < 16 ? '0' : '') + v.toString(16); }).join('');
+  }
+  function defsFor(p) {
+    return '<defs>' +
+      '<radialGradient id="' + p + 'bg" cx="50%" cy="42%" r="80%"><stop offset="0" stop-color="#1c2d38"/><stop offset="1" stop-color="#070C10"/></radialGradient>' +
+      '<linearGradient id="' + p + 'cyl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".58"/><stop offset=".13" stop-color="#fff" stop-opacity=".24"/><stop offset=".36" stop-color="#fff" stop-opacity="0"/><stop offset=".72" stop-color="#000" stop-opacity=".18"/><stop offset="1" stop-color="#000" stop-opacity=".6"/></linearGradient>' +
+      '<linearGradient id="' + p + 'cylv" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".55"/><stop offset=".22" stop-color="#fff" stop-opacity=".12"/><stop offset=".4" stop-color="#fff" stop-opacity=".5"/><stop offset=".62" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".6"/></linearGradient>' +
+      '<linearGradient id="' + p + 'lead" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3f5f6"/><stop offset=".3" stop-color="#bfc5ca"/><stop offset=".68" stop-color="#7c838a"/><stop offset="1" stop-color="#454b51"/></linearGradient>' +
+      '<linearGradient id="' + p + 'leadv" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#505660"/><stop offset=".35" stop-color="#f1f3f4"/><stop offset=".7" stop-color="#9aa1a7"/><stop offset="1" stop-color="#4a5056"/></linearGradient>' +
+      '<linearGradient id="' + p + 'brass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6df8c"/><stop offset=".35" stop-color="#d4a93c"/><stop offset=".75" stop-color="#8f6a1a"/><stop offset="1" stop-color="#5e4410"/></linearGradient>' +
+      '<linearGradient id="' + p + 'brassv" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6a4c12"/><stop offset=".35" stop-color="#f6e08f"/><stop offset=".7" stop-color="#c79a30"/><stop offset="1" stop-color="#5e4410"/></linearGradient>' +
+      '<linearGradient id="' + p + 'alu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6f8f9"/><stop offset=".2" stop-color="#cdd2d6"/><stop offset=".5" stop-color="#9ea5ab"/><stop offset=".8" stop-color="#c3c8cc"/><stop offset="1" stop-color="#7b8288"/></linearGradient>' +
+      '<filter id="' + p + 'sh" x="-30%" y="-80%" width="160%" height="260%"><feGaussianBlur stdDeviation="6"/></filter>' +
+      '</defs>';
+  }
+  function svgWrap(p, w, h, inner, label) {
+    return '<svg viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="' + label.replace(/"/g, '') + '" style="width:100%;height:auto;display:block">' + defsFor(p) + inner + '</svg>';
+  }
+  function rc(x, y, w, h, fill, extra) { return '<rect x="' + F(x) + '" y="' + F(y) + '" width="' + F(w) + '" height="' + F(h) + '" fill="' + fill + '" ' + (extra || '') + '/>'; }
+  function ov(p, x, y, w, h, rx, v) { return rc(x, y, w, h, 'url(#' + p + (v ? 'cylv' : 'cyl') + ')', 'rx="' + F(rx || 0) + '" pointer-events="none"'); }
+  function shadow(cx, cy, rx, ry) { return '<ellipse cx="' + F(cx) + '" cy="' + F(cy) + '" rx="' + F(rx) + '" ry="' + F(ry) + '" fill="#000" opacity=".55" filter="url(#SH)"/>'; }
+  function leadH(p, xa, xb, cy, d) { return rc(Math.min(xa, xb), cy - d / 2, Math.abs(xb - xa), d, 'url(#' + p + 'lead)', 'rx="' + F(d / 2) + '"'); }
+  function leadV(p, x, ya, yb, d) { return rc(x - d / 2, Math.min(ya, yb), d, Math.abs(yb - ya), 'url(#' + p + 'leadv)', 'rx="' + F(d / 2) + '"'); }
+  function tx(x, y, str, o) {
+    o = o || {};
+    return '<text x="' + F(x) + '" y="' + F(y) + '" fill="' + (o.fill || '#c6d6dd') + '" font-size="' + (o.size || 14) + '" text-anchor="' + (o.anchor || 'start') + '"' + (o.weight ? ' font-weight="' + o.weight + '"' : '') + (o.rot ? ' transform="rotate(' + o.rot + ' ' + F(x) + ' ' + F(y) + ')"' : '') + (o.extra ? ' ' + o.extra : '') + '>' + str + '</text>';
+  }
+  var KEY = [];
+  function callout(x1, y1, x2, y2, str) {
+    KEY.push(str); var n = KEY.length;
+    return '<g><circle cx="' + F(x1) + '" cy="' + F(y1) + '" r="10" fill="#FFB347" stroke="#07121a" stroke-width="1.5"/><text x="' + F(x1) + '" y="' + F(y1 + 4.5) + '" text-anchor="middle" font-size="13" font-weight="700" fill="#07121a">' + n + '</text></g>';
+  }
+  function scaleBar(x, y, mm, s) {
+    var w = mm * s;
+    return '<g><line x1="' + F(x) + '" y1="' + F(y) + '" x2="' + F(x + w) + '" y2="' + F(y) + '" stroke="#c6d6dd" stroke-width="2"/><line x1="' + F(x) + '" y1="' + F(y - 5) + '" x2="' + F(x) + '" y2="' + F(y + 5) + '" stroke="#c6d6dd" stroke-width="2"/><line x1="' + F(x + w) + '" y1="' + F(y - 5) + '" x2="' + F(x + w) + '" y2="' + F(y + 5) + '" stroke="#c6d6dd" stroke-width="2"/>' + tx(x + w / 2, y - 9, mm + ' mm', { anchor: 'middle', size: 13, fill: '#9fb3bf' }) + '</g>';
+  }
+  function fixSH(p, str) { return str.replace(/#SH/g, '#' + p + 'sh'); }
+
+  /* ---------- band positions on a 6.3 mm film resistor (mm from the left end) ---------- */
+  var BPOS = { 4: [1.45, 2.25, 3.05, 4.5], 5: [1.4, 2.1, 2.8, 3.5, 4.65], 6: [1.3, 1.95, 2.6, 3.25, 4.15, 4.8] };
+  var BW = { 4: 0.55, 5: 0.5, 6: 0.44 };
+  function bandList(nb, cols, L, x0, s, y0, h, alpha) {
+    var out = '', pos = BPOS[nb], w = BW[nb], k = L / 6.3;
+    for (var i = 0; i < nb; i++) {
+      var c = cols[i]; if (!c || c === 'none') continue;
+      var ww = (i === nb - (nb === 6 ? 2 : 1) ? w * 1.35 : w) * s * k, xc = x0 + pos[i] * s * k;
+      out += rc(xc - ww / 2, y0, ww, h, COL[c], (alpha ? 'opacity="' + alpha + '"' : '') + ' stroke="rgba(0,0,0,.28)" stroke-width=".8"');
+    }
+    return out;
+  }
+
+  /* ---------- axial film resistor (carbon film, metal film), also used for the big picture ---------- */
+  function drawFilm(p, o) {
+    var s = o.s, L = o.L * s, D = o.D * s, cx = o.cx, cy = o.cy, x0 = cx - L / 2, x1 = cx + L / 2, capL = o.cap * s, ld = 0.55 * s, out = '';
+    var bodyH = D * 0.93, by = cy - bodyH / 2, bx0 = x0 + capL * 0.88, bx1 = x1 - capL * 0.88, bw = bx1 - bx0;
+    out += shadow(cx, cy + D / 2 + 16, L * 0.6, 9);
+    out += leadH(p, -30, x0 + capL * 0.5, cy, ld) + leadH(p, x1 - capL * 0.5, o.W + 30, cy, ld);
+    function caps() {
+      var r = '';
+      [[x0, 1], [x1 - capL, 0]].forEach(function (c) {
+        r += rc(c[0], cy - D / 2, capL, D, o.capCol, 'rx="' + F(capL * 0.32) + '"') + ov(p, c[0], cy - D / 2, capL, D, capL * 0.32);
+      });
+      r += '<line x1="' + F(x0 + capL * 0.88) + '" y1="' + F(cy - bodyH / 2) + '" x2="' + F(x0 + capL * 0.88) + '" y2="' + F(cy + bodyH / 2) + '" stroke="rgba(0,0,0,.35)" stroke-width="1"/>';
+      return r;
+    }
+    if (!o.cut) {
+      out += caps();
+      out += rc(bx0, by, bw, bodyH, o.body, 'rx="' + F(D * 0.05) + '"') + bandList(o.nb, o.cols, o.L, x0, s, by, bodyH, o.bandAlpha || 0) + ov(p, bx0, by, bw, bodyH, D * 0.05);
+      out += '<rect x="' + F(bx0 + 3) + '" y="' + F(by + bodyH * 0.1) + '" width="' + F(bw - 6) + '" height="' + F(Math.max(1.5, bodyH * 0.05)) + '" rx="1.5" fill="#fff" opacity=".28"/>';
+    } else {
+      var rodH = D * 0.7, ry = cy - rodH / 2, rx0 = x0 + capL * 0.5, rx1 = x1 - capL * 0.5, id = p + 'rod';
+      out += '<clipPath id="' + id + '"><rect x="' + F(rx0) + '" y="' + F(ry) + '" width="' + F(rx1 - rx0) + '" height="' + F(rodH) + '" rx="' + F(rodH * 0.1) + '"/></clipPath>';
+      out += rc(rx0, ry, rx1 - rx0, rodH, '#ece6d6', 'rx="' + F(rodH * 0.1) + '"');
+      out += '<g clip-path="url(#' + id + ')">' + rc(rx0, ry, rx1 - rx0, rodH, o.film);
+      var pitch = 0.9 * s, gw = 0.2 * s, gx;
+      for (gx = bx0 + 0.25 * s; gx < bx1 - 0.6 * s; gx += pitch) out += '<polygon points="' + F(gx) + ',' + F(ry - 2) + ' ' + F(gx + gw) + ',' + F(ry - 2) + ' ' + F(gx + gw + pitch * 0.5) + ',' + F(ry + rodH + 2) + ' ' + F(gx + pitch * 0.5) + ',' + F(ry + rodH + 2) + '" fill="#ece6d6"/>';
+      out += '</g>' + ov(p, rx0, ry, rx1 - rx0, rodH, rodH * 0.1);
+      out += caps();
+      out += rc(bx0, by, bw, bodyH, o.body, 'rx="' + F(D * 0.05) + '" opacity=".24" stroke="' + o.body + '" stroke-width="1.5"') + bandList(o.nb, o.cols, o.L, x0, s, by, bodyH, 0.5);
+      out += callout(bx0 + bw * 0.62, by + 3, bx0 + bw * 0.62 + 40, by - 34, 'Lacquer coat (transparent here, so you can see inside)', 'start');
+      out += callout(bx0 + bw * 0.24, cy + 4, bx0 + bw * 0.24 - 20, cy + D / 2 + 40, o.filmName + ', spiral cut', 'middle');
+      out += callout(x0 + capL * 0.5, cy - D / 2 + 3, x0 + capL * 0.5 - 8, by - 34, 'end cap', 'end');
+      out += callout(bx0 + bw * 0.5 + 12, cy + 2 + rodH * 0.25, bx0 + bw * 0.5 + 60, cy + D / 2 + 66, 'ceramic rod shows in the groove', 'start');
+      out += callout(o.W - 90, cy, o.W - 90, cy - D / 2 - 24, 'tinned lead', 'end');
+    }
+    return fixSH(p, out);
+  }
+
+  /* ---------- carbon composition ---------- */
+  function drawCC(p, cut) {
+    var s = 36, cx = 280, cy = 120, L = 6.6 * s, D = 2.6 * s, x0 = cx - L / 2, x1 = cx + L / 2, ld = 0.62 * s, out = '', id = p + 'cc', r = D * 0.42, i;
+    out += shadow(cx, cy + D / 2 + 16, L * 0.6, 9);
+    out += leadH(p, -30, x0 + 6, cy, ld) + leadH(p, x1 - 6, 590, cy, ld);
+    out += '<clipPath id="' + id + '"><rect x="' + F(x0) + '" y="' + F(cy - D / 2) + '" width="' + F(L) + '" height="' + F(D) + '" rx="' + F(r) + '"/></clipPath>';
+    out += rc(x0, cy - D / 2, L, D, '#c59d62', 'rx="' + F(r) + '"');
+    seed = 11; out += '<g clip-path="url(#' + id + ')">';
+    for (i = 0; i < 90; i++) out += '<circle cx="' + F(x0 + rnd() * L) + '" cy="' + F(cy - D / 2 + rnd() * D) + '" r="' + F(0.8 + rnd() * 1.5) + '" fill="' + (rnd() < 0.5 ? '#8c6a3a' : '#e6c996') + '" opacity=".5"/>';
+    out += '</g>';
+    var cols = ['yellow', 'violet', 'red', 'gold'], pos = [1.5, 2.4, 3.3, 5.0];
+    cols.forEach(function (c, k) { out += rc(x0 + pos[k] * s - 0.3 * s, cy - D / 2, 0.6 * s, D, COL[c], 'clip-path="url(#' + id + ')" stroke="rgba(0,0,0,.25)" stroke-width=".8"'); });
+    out += ov(p, x0, cy - D / 2, L, D, r);
+    if (cut) {
+      out += '<clipPath id="' + id + 'u"><rect x="' + F(x0) + '" y="' + F(cy - D / 2 - 2) + '" width="' + F(L) + '" height="' + F(D / 2 + 2) + '"/></clipPath>';
+      out += '<g clip-path="url(#' + id + ')"><g clip-path="url(#' + id + 'u)">' + rc(x0, cy - D / 2, L, D, '#2a2420');
+      seed = 5; for (i = 0; i < 260; i++) out += '<circle cx="' + F(x0 + rnd() * L) + '" cy="' + F(cy - D / 2 + rnd() * D / 2) + '" r="' + F(0.7 + rnd() * 1.6) + '" fill="' + (rnd() < 0.35 ? '#7a6a58' : rnd() < 0.5 ? '#14110f' : '#4a3f35') + '"/>';
+      out += rc(x0 + 5, cy - ld * 0.5, 0.95 * s, ld, 'url(#' + p + 'lead)') + rc(x0 + 0.95 * s, cy - ld * 0.95, 0.22 * s, ld * 1.9, 'url(#' + p + 'lead)', 'rx="3"');
+      out += rc(x1 - 0.95 * s - 5, cy - ld * 0.5, 0.95 * s, ld, 'url(#' + p + 'lead)') + rc(x1 - 1.17 * s, cy - ld * 0.95, 0.22 * s, ld * 1.9, 'url(#' + p + 'lead)', 'rx="3"');
+      out += '</g></g><line x1="' + F(x0 + 4) + '" y1="' + F(cy) + '" x2="' + F(x1 - 4) + '" y2="' + F(cy) + '" stroke="#FFB347" stroke-width="1.2" stroke-dasharray="5 4"/>';
+      out += callout(cx - 20, cy - D / 4, cx - 90, cy - D / 2 - 36, 'carbon grains + ceramic filler + resin', 'middle');
+      out += callout(x0 + 1.06 * s, cy - ld * 0.7, x0 - 4, cy - D / 2 - 36, 'lead with a flattened head', 'start');
+      out += callout(cx + 70, cy + D / 4, cx + 100, cy + D / 2 + 34, 'moulded body (outside)', 'start');
+    }
+    out += scaleBar(30, 228, 5, s);
+    return fixSH(p, out);
+  }
+
+  /* ---------- ceramic-case wire-wound (cement) ---------- */
+  function drawWW(p, cut) {
+    var s = 14, cx = 280, cy = 118, L = 22 * s, H = 9 * s, x0 = cx - L / 2, x1 = cx + L / 2, ld = 0.8 * s, out = '', i, id = p + 'ww';
+    out += shadow(cx, cy + H / 2 + 14, L * 0.55, 10);
+    out += leadH(p, -30, x0 + 10, cy, ld * 0.8) + leadH(p, x1 - 10, 590, cy, ld * 0.8);
+    out += '<clipPath id="' + id + '"><rect x="' + F(x0) + '" y="' + F(cy - H / 2) + '" width="' + F(L) + '" height="' + F(H) + '" rx="10"/></clipPath>';
+    if (!cut) {
+      out += rc(x0, cy - H / 2, L, H, '#ece2cb', 'rx="10"');
+      seed = 3; out += '<g clip-path="url(#' + id + ')">'; for (i = 0; i < 220; i++) out += '<circle cx="' + F(x0 + rnd() * L) + '" cy="' + F(cy - H / 2 + rnd() * H) + '" r="' + F(0.6 + rnd() * 1.1) + '" fill="' + (rnd() < 0.5 ? '#bfb394' : '#fffaf0') + '" opacity=".55"/>'; out += '</g>';
+      out += ov(p, x0, cy - H / 2, L, H, 10);
+      out += tx(cx, cy - 6, '5W', { anchor: 'middle', size: 30, fill: '#1b1b1b', weight: 700 }) + tx(cx, cy + 28, '10Ω J', { anchor: 'middle', size: 30, fill: '#1b1b1b', weight: 700 });
+      out += rc(x0 + 3, cy - H / 2 + 8, 5, H - 16, 'rgba(0,0,0,.08)') + rc(x1 - 8, cy - H / 2 + 8, 5, H - 16, 'rgba(0,0,0,.08)');
+    } else {
+      out += rc(x0, cy - H / 2, L, H, '#efe7d4', 'rx="10" opacity=".35" stroke="#efe7d4" stroke-width="2"');
+      var cr = H * 0.58, cyy = cy - cr / 2, cl = x0 + 24, cr1 = x1 - 24;
+      out += rc(cl, cyy, cr1 - cl, cr, '#f4f1ea', 'rx="6"') + ov(p, cl, cyy, cr1 - cl, cr, 6);
+      for (var gx = cl + 8; gx < cr1 - 8; gx += 6.5) out += '<path d="M' + F(gx) + ' ' + F(cyy - 2) + ' Q' + F(gx + 4) + ' ' + F(cy) + ' ' + F(gx) + ' ' + F(cyy + cr + 2) + '" stroke="#7d6c5a" stroke-width="3" fill="none"/><path d="M' + F(gx + 1) + ' ' + F(cyy - 2) + ' Q' + F(gx + 5) + ' ' + F(cy) + ' ' + F(gx + 1) + ' ' + F(cyy + cr + 2) + '" stroke="#c4b6a2" stroke-width="1" fill="none" opacity=".35"/>';
+      out += rc(cl - 14, cy - cr / 2 - 2, 16, cr + 4, 'url(#' + p + 'alu)', 'rx="3"') + rc(cr1 - 2, cy - cr / 2 - 2, 16, cr + 4, 'url(#' + p + 'alu)', 'rx="3"');
+      out += callout(cx, cyy + 4, cx - 40, cy - H / 2 - 26, 'resistance wire, wound on the core', 'middle');
+      out += callout(cl + 40, cyy + cr - 4, cl + 40, cy + H / 2 + 28, 'ceramic core', 'middle');
+      out += callout(x1 - 16, cy - cr / 2, x1 - 30, cy - H / 2 - 26, 'end cap', 'start');
+      out += callout(x0 + 8, cy + H / 2 - 6, x0 - 10, cy + H / 2 + 28, 'ceramic case + cement', 'start');
+    }
+    out += scaleBar(30, 232, 10, s);
+    return fixSH(p, out);
+  }
+
+  /* ---------- aluminium-housed power resistor ---------- */
+  function drawPW(p, cut) {
+    var s = 7, cx = 280, cy = 116, L = 50 * s, H = 14.7 * s, x0 = cx - L / 2, x1 = cx + L / 2, out = '', i;
+    out += shadow(cx, cy + H / 2 + 14, L * 0.55, 10);
+    out += leadH(p, -30, x0 + 10, cy, 5.6) + leadH(p, x1 - 10, 590, cy, 5.6);
+    out += rc(x0 - 14, cy - H / 2 - 6, 18, H + 12, 'url(#' + p + 'alu)', 'rx="4"') + rc(x1 - 4, cy - H / 2 - 6, 18, H + 12, 'url(#' + p + 'alu)', 'rx="4"');
+    out += '<circle cx="' + F(x0 - 5) + '" cy="' + F(cy - H / 2 + 4) + '" r="3.5" fill="#05090c" stroke="#555" stroke-width="1"/><circle cx="' + F(x1 + 5) + '" cy="' + F(cy - H / 2 + 4) + '" r="3.5" fill="#05090c" stroke="#555" stroke-width="1"/>';
+    out += '<circle cx="' + F(x0 - 5) + '" cy="' + F(cy + H / 2 - 4) + '" r="3.5" fill="#05090c" stroke="#555" stroke-width="1"/><circle cx="' + F(x1 + 5) + '" cy="' + F(cy + H / 2 - 4) + '" r="3.5" fill="#05090c" stroke="#555" stroke-width="1"/>';
+    if (!cut) {
+      out += rc(x0, cy - H / 2, L, H, 'url(#' + p + 'alu)', 'rx="6"');
+      for (i = 0; i < 4; i++) { var yy = cy - H / 2 + 8 + i * 4.2; out += '<line x1="' + F(x0 + 4) + '" y1="' + F(yy) + '" x2="' + F(x1 - 4) + '" y2="' + F(yy) + '" stroke="rgba(0,0,0,.28)" stroke-width="1.4"/><line x1="' + F(x0 + 4) + '" y1="' + F(yy + 1.4) + '" x2="' + F(x1 - 4) + '" y2="' + F(yy + 1.4) + '" stroke="rgba(255,255,255,.55)" stroke-width="1"/>'; }
+      for (i = 0; i < 4; i++) { var y2 = cy + H / 2 - 8 - i * 4.2; out += '<line x1="' + F(x0 + 4) + '" y1="' + F(y2) + '" x2="' + F(x1 - 4) + '" y2="' + F(y2) + '" stroke="rgba(0,0,0,.28)" stroke-width="1.4"/><line x1="' + F(x0 + 4) + '" y1="' + F(y2 + 1.4) + '" x2="' + F(x1 - 4) + '" y2="' + F(y2 + 1.4) + '" stroke="rgba(255,255,255,.55)" stroke-width="1"/>'; }
+      out += rc(cx - 120, cy - 14, 240, 28, '#2b3238', 'rx="2" opacity=".9"') + tx(cx, cy + 8, '50 W  10 Ω  J', { anchor: 'middle', size: 21, fill: '#e8edf0', weight: 600 });
+      out += ov(p, x0, cy - H / 2, L, H, 6);
+      out += callout(cx + 130, cy - H / 2 + 6, cx + 120, cy - H / 2 - 36, 'ribbed aluminium case', 'middle');
+      out += callout(x1 + 5, cy + H / 2 - 4, x1 - 20, cy + H / 2 + 36, 'mounting hole for a screw', 'end');
+    } else {
+      out += rc(x0, cy - H / 2, L, H, 'url(#' + p + 'alu)', 'rx="6" opacity=".4" stroke="#aeb5ba" stroke-width="2"');
+      var cr = H * 0.62, cyy = cy - cr / 2;
+      out += rc(x0 + 12, cy - H / 2 + 5, L - 24, H - 10, '#d9d5c8', 'rx="4"');
+      out += rc(x0 + 26, cyy, L - 52, cr, '#f1eee6', 'rx="5"') + ov(p, x0 + 26, cyy, L - 52, cr, 5);
+      for (var gx = x0 + 32; gx < x1 - 32; gx += 5) out += '<path d="M' + F(gx) + ' ' + F(cyy - 1) + ' Q' + F(gx + 3) + ' ' + F(cy) + ' ' + F(gx) + ' ' + F(cyy + cr + 1) + '" stroke="#756552" stroke-width="2.6" fill="none"/>';
+      out += callout(cx - 40, cyy + 6, cx - 70, cy - H / 2 - 36, 'resistance wire', 'middle');
+      out += callout(cx + 60, cy + 4, cx + 100, cy + H / 2 + 36, 'ceramic core', 'middle');
+      out += callout(x0 + 16, cy + H / 2 - 8, x0 - 5, cy + H / 2 + 36, 'insulating filler: carries the heat to the case', 'start');
+    }
+    out += scaleBar(30, 232, 10, s);
+    return fixSH(p, out);
+  }
+
+  /* ---------- SMD chip: board view and section ---------- */
+  function drawSMD(p, cut) {
+    var out = '', i;
+    if (!cut) {
+      var s = 70, cx = 280, cy = 112, out0;
+      out += rc(20, 20, 520, 190, '#14573a', 'rx="12"') + '<rect x="20" y="20" width="520" height="190" rx="12" fill="none" stroke="#0c3a26" stroke-width="3"/>';
+      for (i = 0; i < 40; i++) { seed = i + 3; }
+      [[-1.5, 1], [1.5, -1]].forEach(function (pd) {
+        var px = cx + (pd[0] * s) - 0.8 * s, py = cy - 0.9 * s;
+        out += rc(px, py, 1.6 * s, 1.8 * s, '#d9dde0', 'rx="3"') + ov(p, px, py, 1.6 * s, 1.8 * s, 3);
+      });
+      out += shadow(cx, cy + 62, 2.2 * s, 7);
+      /* solder fillets */
+      out += '<path d="M' + F(cx - 1.6 * s) + ' ' + F(cy - 0.8 * s) + ' L' + F(cx - 2.15 * s) + ' ' + F(cy - 0.7 * s) + ' Q' + F(cx - 2.2 * s) + ' ' + F(cy) + ' ' + F(cx - 2.15 * s) + ' ' + F(cy + 0.7 * s) + ' L' + F(cx - 1.6 * s) + ' ' + F(cy + 0.8 * s) + ' Z" fill="#bcc1c6"/>';
+      out += '<path d="M' + F(cx + 1.6 * s) + ' ' + F(cy - 0.8 * s) + ' L' + F(cx + 2.15 * s) + ' ' + F(cy - 0.7 * s) + ' Q' + F(cx + 2.2 * s) + ' ' + F(cy) + ' ' + F(cx + 2.15 * s) + ' ' + F(cy + 0.7 * s) + ' L' + F(cx + 1.6 * s) + ' ' + F(cy + 0.8 * s) + ' Z" fill="#bcc1c6"/>';
+      out += rc(cx - 1.6 * s, cy - 0.8 * s, 3.2 * s, 1.6 * s, '#1d1f23', 'rx="2"');
+      out += rc(cx - 1.6 * s, cy - 0.8 * s, 0.5 * s, 1.6 * s, '#cfd3d7', 'rx="2"') + rc(cx + 1.1 * s, cy - 0.8 * s, 0.5 * s, 1.6 * s, '#cfd3d7', 'rx="2"');
+      out += ov(p, cx - 1.6 * s, cy - 0.8 * s, 3.2 * s, 1.6 * s, 2);
+      out += tx(cx, cy + 12, '472', { anchor: 'middle', size: 40, fill: '#f2f2f2', weight: 700 });
+      out += tx(cx, cy - 1.15 * s, 'R12', { anchor: 'middle', size: 16, fill: '#e8efe8' }) + tx(36, 46, 'circuit board (green solder mask)', { size: 13, fill: '#b8e3c8' });
+      out += callout(cx - 1.35 * s, cy - 0.7 * s, cx - 2.1 * s, 196, 'tin-plated termination', 'start');
+      out += callout(cx + 0.1 * s, cy + 0.6 * s, cx + 1.1 * s, 196, 'glass-covered resistive layer', 'start');
+      out += callout(cx + 2.0 * s, cy - 0.6 * s, cx + 2.4 * s, 62, 'solder', 'middle');
+      out += scaleBar(40, 190, 1, s);
+    } else {
+      var k = 120, x0 = 280 - 1.6 * k, top = 100, sub = 0.5 * 40;
+      out += tx(280, 24, 'Section: thicknesses exaggerated', { anchor: 'middle', size: 12, fill: '#9fb3bf' });
+      out += rc(x0, top, 3.2 * k, 44, '#e9e6dd', 'rx="3"') + rc(x0, top, 3.2 * k, 44, 'url(#' + p + 'cyl)', 'rx="3"');
+      out += rc(x0, top - 10, 0.55 * k, 10, '#9aa0a6') + rc(x0 + 3.2 * k - 0.55 * k, top - 10, 0.55 * k, 10, '#9aa0a6');
+      out += rc(x0 + 0.45 * k, top - 8, 3.2 * k - 0.9 * k, 8, '#23272b');
+      out += rc(x0 + 0.58 * k, top - 20, 3.2 * k - 1.16 * k, 12, '#2c5a66', 'rx="2" opacity=".95"');
+      out += rc(x0 - 8, top - 14, 8, 72, '#cfd3d7', 'rx="2"') + rc(x0 + 3.2 * k, top - 14, 8, 72, '#cfd3d7', 'rx="2"');
+      out += rc(x0 - 8, top + 44, 0.55 * k, 14, '#cfd3d7', 'rx="2"') + rc(x0 + 3.2 * k - 0.55 * k + 8, top + 44, 0.55 * k, 14, '#cfd3d7', 'rx="2"');
+      out += callout(x0 + 1.5 * k, top + 28, x0 + 1.2 * k, top + 108, 'alumina (ceramic) base', 'middle');
+      out += callout(x0 + 1.4 * k, top - 4, x0 + 0.5 * k, top - 64, 'thick-film resistive layer', 'middle');
+      out += callout(x0 + 1.9 * k, top - 14, x0 + 2.6 * k, top - 64, 'glass overcoat', 'middle');
+      out += callout(x0 + 0.2 * k, top - 8, x0 - 20, top - 38, 'silver–palladium electrode', 'start').replace('x="' + F(x0 - 20 + 5) + '"', 'x="' + F(x0 - 15) + '"');
+      out += callout(x0 - 4, top + 20, x0 - 40, top + 78, 'nickel + tin plating', 'start');
+    }
+    return fixSH(p, out);
+  }
+
+  /* ---------- rotary potentiometer: outside, or the inside seen from above ---------- */
+  function drawPot(p, cut, ang) {
+    var out = '', i;
+    if (!cut) {
+      var s = 7.5, cx = 280, top = 14, sw = 6 * s, sh = 13 * s, bw = 7 * s, bh = 5 * s, cw = 16 * s, ch = 9.5 * s;
+      out += shadow(cx, 232, 100, 8);
+      out += rc(cx - sw / 2, top, sw, sh, 'url(#' + p + 'alu)') + ov(p, cx - sw / 2, top, sw, sh, 3, true);
+      for (i = 0; i < 12; i++) out += '<line x1="' + F(cx - sw / 2 + 3 + i * (sw - 6) / 11) + '" y1="' + F(top + 4) + '" x2="' + F(cx - sw / 2 + 3 + i * (sw - 6) / 11) + '" y2="' + F(top + sh * 0.62) + '" stroke="rgba(0,0,0,.28)" stroke-width="1"/>';
+      var by = top + sh - 6;
+      out += rc(cx - bw / 2, by, bw, bh + 6, 'url(#' + p + 'alu)') + ov(p, cx - bw / 2, by, bw, bh + 6, 2, true);
+      for (i = 0; i < 6; i++) out += '<line x1="' + F(cx - bw / 2) + '" y1="' + F(by + 6 + i * 6) + '" x2="' + F(cx + bw / 2) + '" y2="' + F(by + 6 + i * 6) + '" stroke="rgba(0,0,0,.3)" stroke-width="1.2"/>';
+      var cy2 = by + bh + 6;
+      out += rc(cx - cw / 2, cy2, cw, ch, 'url(#' + p + 'alu)', 'rx="5"') + ov(p, cx - cw / 2, cy2, cw, ch, 5);
+      out += '<line x1="' + F(cx - cw / 2 + 8) + '" y1="' + F(cy2 + ch * 0.2) + '" x2="' + F(cx + cw / 2 - 8) + '" y2="' + F(cy2 + ch * 0.2) + '" stroke="rgba(0,0,0,.25)" stroke-width="1"/>';
+      out += tx(cx, cy2 + ch * 0.62, 'B10K', { anchor: 'middle', size: 15, fill: '#222', weight: 700 });
+      [-1, 0, 1].forEach(function (k) { out += leadV(p, cx + k * 5 * s * 0.8, cy2 + ch - 2, cy2 + ch + 26, 2.3 * s * 0.55); });
+      out += callout(cx + sw / 2 - 2, top + 20, cx + 90, top + 6, 'shaft (turned by the knob)', 'start');
+      out += callout(cx + bw / 2, by + 18, cx + 110, by + 30, 'threaded bush', 'start');
+      out += callout(cx + cw / 2 - 4, cy2 + ch * 0.6, cx + 130, cy2 + ch * 0.5 + 12, 'metal case', 'start');
+      out += callout(cx + 4, cy2 + ch + 20, cx + 68, cy2 + ch + 18, '3 terminals: end · wiper · end', 'start');
+      out += scaleBar(30, 238, 10, s);
+    } else {
+      var r = 112, cx2 = 190, cy3 = 124, a0 = -225 * Math.PI / 180, a1 = 45 * Math.PI / 180, pt = function (a, rr) { return [cx2 + rr * Math.cos(a), cy3 + rr * Math.sin(a)]; }, n = ang === undefined ? 0.4 : ang;
+      out += shadow(cx2, cy3 + r + 8, r * 0.9, 8);
+      out += '<circle cx="' + cx2 + '" cy="' + cy3 + '" r="' + r + '" fill="#b88a55"/><circle cx="' + cx2 + '" cy="' + cy3 + '" r="' + r + '" fill="none" stroke="#9aa1a7" stroke-width="5"/>';
+      seed = 21; for (i = 0; i < 160; i++) { var aa = rnd() * 6.2832, rr = Math.sqrt(rnd()) * (r - 6); out += '<circle cx="' + F(cx2 + rr * Math.cos(aa)) + '" cy="' + F(cy3 + rr * Math.sin(aa)) + '" r="' + F(0.6 + rnd() * 1.3) + '" fill="' + (rnd() < 0.5 ? '#946a3a' : '#d3a870') + '" opacity=".5"/>'; }
+      var p0 = pt(a0, 82), p1 = pt(a1, 82), p2 = pt(a1, 60), p3 = pt(a0, 60);
+      out += '<path d="M' + F(p0[0]) + ' ' + F(p0[1]) + ' A82 82 0 1 1 ' + F(p1[0]) + ' ' + F(p1[1]) + '" fill="none" stroke="#2a211c" stroke-width="22" stroke-linecap="butt"/>';
+      out += '<path d="M' + F(p0[0]) + ' ' + F(p0[1]) + ' A82 82 0 1 1 ' + F(p1[0]) + ' ' + F(p1[1]) + '" fill="none" stroke="#4a3d33" stroke-width="3" opacity=".7" transform="translate(0,-2)"/>';
+      [a0, a1].forEach(function (a) { var q = pt(a, 82); out += '<circle cx="' + F(q[0]) + '" cy="' + F(q[1]) + '" r="9" fill="url(#' + p + 'alu)" stroke="#555" stroke-width="1"/>'; });
+      var aw = a0 + n * (a1 - a0 + 6.2832 * 0) , wa = a0 + n * 270 * Math.PI / 180, wp = pt(wa, 82), hub = [cx2, cy3];
+      out += '<path d="M' + hub[0] + ' ' + hub[1] + ' L' + F(wp[0]) + ' ' + F(wp[1]) + '" stroke="#e9edf0" stroke-width="9" stroke-linecap="round"/><path d="M' + hub[0] + ' ' + hub[1] + ' L' + F(wp[0]) + ' ' + F(wp[1]) + '" stroke="#8a9299" stroke-width="2.5" stroke-linecap="round"/>';
+      out += '<circle cx="' + hub[0] + '" cy="' + hub[1] + '" r="22" fill="url(#' + p + 'alu)" stroke="#6c737a" stroke-width="2"/><circle cx="' + hub[0] + '" cy="' + hub[1] + '" r="9" fill="#555e66"/>';
+      out += '<circle cx="' + F(wp[0]) + '" cy="' + F(wp[1]) + '" r="5" fill="#f2f4f5" stroke="#555" stroke-width="1"/>';
+      out += callout(pt(a0 + 0.55, 82)[0], pt(a0 + 0.55, 82)[1], 380, 52, 'carbon track (resistive)', 'start');
+      out += callout(wp[0], wp[1], 380, 112, 'wiper: springy metal contact', 'start');
+      out += callout(p0[0], p0[1], 380, 172, 'rivet = fixed end terminal', 'start');
+      out += callout(hub[0] + 10, hub[1] + 10, 380, 222, 'hub joined to the middle terminal', 'start');
+    }
+    return fixSH(p, out);
+  }
+
+  /* ---------- multi-turn trimmer ---------- */
+  function drawTrim(p) {
+    var s = 14, cx = 280, out = '', top = 22, bw = 9.5 * s, bh = 10 * s * 0.9, x0 = cx - bw / 2, i;
+    out += shadow(cx, 232, 100, 8);
+    [-1, 0, 1].forEach(function (k) { out += leadV(p, cx + k * 2.54 * 2 * s * 0.55, top + bh - 2, top + bh + 36, 0.5 * s * 0.8); });
+    out += rc(x0, top, bw, bh, '#1f5bb4', 'rx="7"') + ov(p, x0, top, bw, bh, 7);
+    out += '<rect x="' + F(x0 + 8) + '" y="' + F(top + 6) + '" width="' + F(bw - 16) + '" height="5" rx="2.5" fill="#fff" opacity=".28"/>';
+    out += rc(x0 + bw * 0.62, top + 14, bw * 0.3, bh - 32, '#f1f1ee', 'rx="3"') + tx(x0 + bw * 0.77, top + bh * 0.52, '103', { anchor: 'middle', size: 24, fill: '#1b1b1b', weight: 700 });
+    out += rc(x0 + bw * 0.16, top - 16, bw * 0.34, 20, 'url(#' + p + 'brass)', 'rx="3"') + ov(p, x0 + bw * 0.16, top - 16, bw * 0.34, 20, 3);
+    out += '<line x1="' + F(x0 + bw * 0.24) + '" y1="' + F(top - 6) + '" x2="' + F(x0 + bw * 0.42) + '" y2="' + F(top - 6) + '" stroke="#3b2a08" stroke-width="3"/>';
+    out += '<rect x="' + F(x0 + bw * 0.1) + '" y="' + F(top + bh * 0.2) + '" width="10" height="' + F(bh * 0.5) + '" rx="3" fill="#0f2f60" opacity=".7"/>';
+    out += callout(x0 + bw * 0.33, top - 14, cx + 160, top - 8, 'brass screw: 25 turns end to end', 'start');
+    out += callout(x0 + bw, top + bh * 0.5, cx + 160, top + bh * 0.5 + 8, '“103” = 10 × 10³ = 10 kΩ', 'start');
+    out += callout(cx + 6, top + bh + 20, cx + 160, top + bh + 24, 'three pins', 'start');
+    out += scaleBar(30, 238, 10, s);
+    return fixSH(p, out);
+  }
+
+  /* ---------- lab slide rheostat (x = slider position 0..1 from end A) ---------- */
+  function rheoFig(p, x, showLab) {
+    var out = '', i, tx0 = 70, tx1 = 490, ty = 150, tH = 56, w0 = tx0 + 10, w1 = tx1 - 10, pos = w0 + x * (w1 - w0);
+    out += shadow(280, ty + tH / 2 + 22, 250, 10);
+    /* end plates with feet */
+    [[tx0 - 30, 1], [tx1 + 8, 0]].forEach(function (e) {
+      out += rc(e[0], ty - 62, 22, 124, '#232323', 'rx="5"') + ov(p, e[0], ty - 62, 22, 124, 5, true) + rc(e[0] - 4, ty + 56, 30, 12, '#232323', 'rx="3"') + rc(e[0] + 7, ty - 62, 6, 124, 'rgba(255,255,255,.06)');
+    });
+    /* rod */
+    out += rc(tx0 - 20, ty - 78, tx1 - tx0 + 56, 11, 'url(#' + p + 'alu)', 'rx="2"');
+    /* tube */
+    out += rc(tx0 - 8, ty - tH / 2, tx1 - tx0 + 16, tH, '#e8dfc9', 'rx="10"');
+    out += rc(w0, ty - tH / 2, w1 - w0, tH, '#d8cdb3');
+    for (var gx = w0; gx < w1; gx += 3.6) out += '<line x1="' + F(gx) + '" y1="' + F(ty - tH / 2) + '" x2="' + F(gx) + '" y2="' + F(ty + tH / 2) + '" stroke="#4a4236" stroke-width="2.3"/><line x1="' + F(gx + 1.5) + '" y1="' + F(ty - tH / 2) + '" x2="' + F(gx + 1.5) + '" y2="' + F(ty + tH / 2) + '" stroke="#a89b84" stroke-width=".8"/>';
+    out += ov(p, tx0 - 8, ty - tH / 2, tx1 - tx0 + 16, tH, 10);
+    /* contact finger and carriage */
+    out += '<path d="M' + F(pos - 3) + ' ' + F(ty - tH / 2 - 6) + ' L' + F(pos - 3) + ' ' + F(ty - tH / 2 - 26) + ' L' + F(pos + 3) + ' ' + F(ty - tH / 2 - 26) + ' L' + F(pos + 3) + ' ' + F(ty - tH / 2 - 4) + ' L' + F(pos) + ' ' + F(ty - tH / 2 + 1) + ' Z" fill="url(#' + p + 'brassv)"/>';
+    out += rc(pos - 24, ty - 100, 48, 36, '#171616', 'rx="6"') + ov(p, pos - 24, ty - 100, 48, 36, 6) + rc(pos - 16, ty - 96, 32, 4, 'rgba(255,255,255,.18)', 'rx="2"');
+    out += rc(pos - 11, ty - 70, 22, 8, 'url(#' + p + 'brassv)', 'rx="2"');
+    /* binding posts */
+    function post(px, py, lab, dx) {
+      var r = rc(px - 8, py, 16, 12, 'url(#' + p + 'brassv)', 'rx="2"') + rc(px - 6, py - 16, 12, 18, 'url(#' + p + 'brassv)', 'rx="3"') + rc(px - 10, py - 22, 20, 8, 'url(#' + p + 'brassv)', 'rx="4"');
+      r += tx(px + (dx || 0), py - 28, lab, { anchor: 'middle', size: 18, fill: '#FFB347', weight: 700 });
+      return r;
+    }
+    out += post(tx0 - 19, ty - 62, 'A', 0) + post(tx1 + 19, ty - 62, 'B', 0) + post(tx1 + 32, ty - 78, 'C', 12);
+    if (showLab) out += tx(280, ty + tH / 2 + 42, 'Slide rheostat, about 100 Ω, 3 A', { anchor: 'middle', size: 14, fill: '#9fb3bf' });
+    return out;
+  }
+  function drawRheo(p) {
+    var out = rheoFig(p, 0.35, true);
+    out += callout(310, 100, 140, 48, 'slider with sprung contact', 'middle');
+    out += callout(200, 160, 150, 232, 'bare resistance wire, one turn touching the next only through the slider', 'start');
+    out += callout(46, 156, 24, 34, 'terminal A', 'start');
+    return fixSH(p, out);
+  }
+
+  /* ---------- the gallery: one entry point ---------- */
+
+  function galleryBase(id, cut) {
+    var p = 'gl';
+    switch (id) {
+      case 'cc': return svgWrap(p, 560, 250, drawCC(p, cut), 'Carbon composition resistor' + (cut ? ', cut open' : ''));
+      case 'cf': return svgWrap(p, 560, 250, fixSH(p, drawFilm(p, { s: 40, L: 6.3, D: 2.3, cap: 1.0, cx: 280, cy: 118, W: 560, body: '#d6b383', capCol: '#a9a8a2', film: '#2e2e30', filmName: 'carbon film', nb: 4, cols: ['yellow', 'violet', 'red', 'gold'], cut: cut }) + scaleBar(30, 230, 5, 40)), 'Carbon film resistor' + (cut ? ', cut open' : ''));
+      case 'mf': return svgWrap(p, 560, 250, fixSH(p, drawFilm(p, { s: 40, L: 6.3, D: 2.4, cap: 1.0, cx: 280, cy: 118, W: 560, body: '#8dbbd9', capCol: '#c4a35a', film: '#9aa1a8', filmName: 'nickel–chromium film', nb: 5, cols: ['yellow', 'violet', 'black', 'brown', 'brown'], cut: cut }) + scaleBar(30, 230, 5, 40)), 'Metal film resistor' + (cut ? ', cut open' : ''));
+      case 'ww': return svgWrap(p, 560, 250, drawWW(p, cut), 'Ceramic-case wire-wound resistor' + (cut ? ', cut open' : ''));
+      case 'pw': return svgWrap(p, 560, 250, drawPW(p, cut), 'Aluminium-housed power resistor' + (cut ? ', cut open' : ''));
+      case 'smd': return svgWrap(p, 560, cut ? 220 : 250, drawSMD(p, cut), 'Surface-mount chip resistor' + (cut ? ', section' : ''));
+      case 'pot': return svgWrap(p, 560, 250, drawPot(p, cut), 'Rotary potentiometer' + (cut ? ', inside' : ''));
+      case 'trim': return svgWrap(p, 560, 250, drawTrim(p), 'Multi-turn trimmer');
+      case 'rheo': return svgWrap(p, 560, 250, drawRheo(p), 'Laboratory slide rheostat');
+    }
+    return '';
+  }
+  function galleryHTML(id, cut) {
+    KEY = [];
+    var svgs = galleryBase(id, cut);
+    var key = KEY.length ? '<ol class="key">' + KEY.map(function (k) { return '<li>' + k + '</li>'; }).join('') + '</ol>' : '';
+    return svgs + key;
+  }
+
+/* =====================  PANELS  ===================== */
+  function buildSeg(host, items, on) {
+    host.innerHTML = '';
+    items.forEach(function (it) { var b = document.createElement('button'); b.type = 'button'; b.textContent = it[1]; b.setAttribute('data-v', it[0]); b.addEventListener('click', function () { on(it[0]); }); host.appendChild(b); });
+  }
+  function setSeg(host, v) { $$('button', host).forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-v') === String(v) ? 'true' : 'false'); }); }
+  function kvHTML(rows) { return rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join(''); }
+  function nonCut(id) { return id === 'trim' || id === 'rheo'; }
+
+  /* ---------- panel 1: the family ---------- */
+  function renderGallery() {
+    var t = typeOf(s.type);
+    if (nonCut(s.type)) s.cut = false;
+    $('#gal').innerHTML = galleryHTML(s.type, s.cut);
+    $$('#tsel .pb').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-v') === s.type ? 'true' : 'false'); });
+    var cb = $('#cutbtn'); cb.setAttribute('aria-pressed', s.cut ? 'true' : 'false'); cb.textContent = s.cut ? 'Show the outside' : 'Look inside'; cb.disabled = nonCut(s.type);
+    $('#cuthint').textContent = nonCut(s.type) ? 'This part is shown as it looks; its inside works on the same idea as the others.' : s.cut ? 'Inside: ' + t.cut + '.' : '';
+    $('#gfacts').innerHTML = kvHTML(t.kv);
+    $('#ex1').innerHTML = '<b>' + t.name + '.</b> ' + t.ex;
+  }
+
+  /* ---------- panel 2: the colour code ---------- */
+  var ROLES = { 4: ['1st digit', '2nd digit', 'Multiplier', 'Tolerance'], 5: ['1st digit', '2nd digit', '3rd digit', 'Multiplier', 'Tolerance'], 6: ['1st digit', '2nd digit', '3rd digit', 'Multiplier', 'Tolerance', 'Temp. coefficient'] };
+  function roleKind(nb, i) { var nd = nb === 4 ? 2 : 3; return i < nd ? 'dig' : i === nd ? 'mult' : i === nd + 1 ? 'tol' : 'tc'; }
+  function listFor(kind) { return kind === 'dig' ? DIG : kind === 'mult' ? MULT_ORDER : kind === 'tol' ? TOL_ORDER : TC_ORDER; }
+  function bandMeaning(nb, i, c) {
+    var k = roleKind(nb, i);
+    if (k === 'dig') return String(DIG.indexOf(c));
+    if (k === 'mult') return '× ' + sig3(Math.pow(10, MULT[c]));
+    if (k === 'tol') return fmtTol(TOL[c]) + (c === 'none' ? ' (no band)' : '');
+    return '±' + TC[c] + ' ppm/K';
+  }
+  function currentBands() {
+    if (s.mode === 'encode') {
+      var R = parseR(s.enc), e = encode(R, s.nb);
+      if (isNaN(R) || e.err) return null;
+      var nd = s.nb === 4 ? 2 : 3, b = e.digs.map(function (d) { return DIG[d]; });
+      b.push(multName(e.mx)); b.push(s.tolE); if (s.nb === 6) b.push(s.tcE);
+      return b;
+    }
+    return s.bands;
+  }
+  function resize5(nb) { /* keep the bands that still make sense when the number of bands changes */
+    var old = decode(s.nb, s.bands), R = old.R, e = encode(R > 0 ? R : 100, nb), tol = s.bands[s.nb === 6 ? 4 : s.nb - 1] || 'gold', tc = s.nb === 6 ? s.bands[5] : 'brown';
+    if (e.err) e = encode(100, nb);
+    var b = e.digs.map(function (d) { return DIG[d]; }); b.push(multName(e.mx)); b.push(nb === 4 || tol !== 'none' ? tol : 'brown'); if (nb === 6) b.push(tc);
+    s.bands = b;
+  }
+  function stdTolFor(nb) { return nb === 4 ? 'gold' : 'brown'; }
+  function buildBandRows() {
+    var host = $('#bandrows'); host.innerHTML = '';
+    for (var i = 0; i < s.nb; i++) (function (i) {
+      var kind = roleKind(s.nb, i), row = document.createElement('div'); row.className = 'bandrow';
+      row.innerHTML = '<b>Band ' + (i + 1) + '<small>' + ROLES[s.nb][i] + '</small></b>';
+      var sw = document.createElement('div'); sw.className = 'swlist'; sw.setAttribute('role', 'group'); sw.setAttribute('aria-label', 'Colour of band ' + (i + 1));
+      listFor(kind).forEach(function (c) {
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'cs' + (c === 'none' ? ' nonec' : ''); if (c !== 'none') b.style.background = COL[c];
+        b.setAttribute('aria-label', cname(c) + ' (' + bandMeaning(s.nb, i, c) + ')'); b.title = cname(c) + ': ' + bandMeaning(s.nb, i, c);
+        b.setAttribute('data-c', c); b.setAttribute('aria-pressed', s.bands[i] === c ? 'true' : 'false');
+        b.addEventListener('click', function () { s.bands[i] = c; renderColour(); });
+        sw.appendChild(b);
+      });
+      row.appendChild(sw); host.appendChild(row);
+    })(i);
+  }
+  function updateBandPressed() { $$('#bandrows .bandrow').forEach(function (row, i) { $$('.cs', row).forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-c') === s.bands[i] ? 'true' : 'false'); }); }); }
+  function bigResistor(b) {
+    var cols = b || ['grey', 'grey', 'grey', 'grey'], nb = s.nb, blue = nb >= 5, out = '', p = 'rs', sc = 62, cx = 320, cy = 128;
+    var nd = nb === 4 ? 2 : 3;
+    out += drawFilm(p, { s: sc, L: 6.3, D: 2.3, cap: 1.0, cx: cx, cy: cy, W: 640, body: blue ? '#8dbbd9' : '#d6b383', capCol: blue ? '#c4a35a' : '#a9a8a2', film: '#2e2e30', filmName: '', nb: nb, cols: cols, cut: false });
+    if (b) {
+      var x0 = cx - 6.3 * sc / 2, k = 1;
+      cols.forEach(function (c, i) {
+        if (c === 'none') return;
+        var xc = x0 + BPOS[nb][i] * sc, kind = roleKind(nb, i), lab = kind === 'dig' ? String(DIG.indexOf(c)) : kind === 'mult' ? '×' + sig3(Math.pow(10, MULT[c])) : kind === 'tol' ? '±' + sig3(TOL[c]) + '%' : TC[c] + 'ppm';
+        out += '<line x1="' + F(xc) + '" y1="' + F(cy - 2.3 * sc / 2 - 4) + '" x2="' + F(xc) + '" y2="' + F(cy - 2.3 * sc / 2 - 18) + '" stroke="#7f95a1" stroke-width="1.2"/>' + tx(xc, cy - 2.3 * sc / 2 - 24, lab, { anchor: 'middle', size: 15, fill: kind === 'tol' || kind === 'tc' ? '#FF86B4' : kind === 'mult' ? '#4FD1E0' : '#FFB347', weight: 600 });
+      });
+      var xa = x0 + 0.9 * sc, xb = x0 + 6.3 * sc - 0.9 * sc;
+      out += '<line x1="' + F(xa) + '" y1="' + F(cy + 2.3 * sc / 2 + 34) + '" x2="' + F(xb - 6) + '" y2="' + F(cy + 2.3 * sc / 2 + 34) + '" stroke="#9fb3bf" stroke-width="1.5"/><path d="M' + F(xb) + ' ' + F(cy + 2.3 * sc / 2 + 34) + ' l-9 -5 l0 10 z" fill="#9fb3bf"/>' + tx(cx + 40, cy + 2.3 * sc / 2 + 56, 'read from the end where the bands crowd together', { anchor: 'middle', size: 14, fill: '#9fb3bf' });
+    }
+    out += scaleBar(24, 258, 2, sc);
+    return svgWrap(p, 640, 272, out, 'A ' + nb + '-band resistor with the selected colours');
+  }
+  function sigN(x, n) { return String(Number(x.toPrecision(n))); }
+  function fmtR4(R) { if (R < 1) return sigN(R * 1000, 4) + ' mΩ'; var u = ['Ω', 'kΩ', 'MΩ', 'GΩ'], k = 0; while (R >= 999.95 && k < 3) { R /= 1000; k++; } return sigN(R, 4) + ' ' + u[k]; }
+  function rangeText(R, tol) { return fmtR4(R * (1 - tol / 100)) + ' … ' + fmtR4(R * (1 + tol / 100)); }
+  function renderColour() {
+    var b = currentBands(), msg = '';
+    setSeg($('#mode'), s.mode); setSeg($('#nb'), s.nb);
+    $('#decbox').hidden = s.mode !== 'decode'; $('#encbox').hidden = s.mode !== 'encode'; $('#tcfield').hidden = s.nb !== 6;
+    $('#hide').setAttribute('aria-pressed', s.hidden ? 'true' : 'false'); $('#hide').textContent = s.hidden ? 'Reveal the answer' : 'Hide the answer';
+    var cb = b || s.bands;
+    $('#rsvg').innerHTML = bigResistor(s.hidden ? cb.map(function (c, i) { return c; }) : cb);
+    if (s.hidden) { $$('#rsvg text').forEach(function (t) { if (/^[×±\d]/.test(t.textContent) && !/read/.test(t.textContent)) t.parentNode.removeChild(t); }); $$('#rsvg line[stroke="#7f95a1"]').forEach(function (l) { l.parentNode.removeChild(l); }); }
+    updateBandPressed();
+    var chips = '', rows = '', R, d;
+    if (s.mode === 'encode') {
+      var Rv = parseR(s.enc), e = isNaN(Rv) ? { err: 'Could not read that. Try 4.7k, 4k7, 220, 1M5 or 0.47.' } : encode(Rv, s.nb);
+      if (e.err) { msg = '<span class="bad">' + e.err + '</span>'; }
+      else if (!e.exact) msg = '<span class="bad">' + fmtR(Rv) + ' needs more digits than ' + s.nb + ' bands can hold. With ' + s.nb + ' bands the nearest value is ' + fmtR(e.val) + '' + (s.nb === 4 ? '; use 5 bands for this one.' : '.') + '</span>';
+    }
+    if (!b) { $('#resrow').innerHTML = '<span class="bigval">—</span>'; $('#chips').innerHTML = ''; $('#btab').innerHTML = ''; $('#smd').innerHTML = ''; $('#ex2').innerHTML = msg; return; }
+    d = decode(s.nb, b); R = d.R;
+    $('#resrow').innerHTML = s.hidden ? '<span class="bigval">? <small>decode the bands on paper, then press “Reveal the answer”</small></span>' : '<span class="bigval">' + fmtR(R) + '<small>' + fmtTol(d.tol) + (d.tc !== null ? ' · ±' + d.tc + ' ppm/K' : '') + '</small></span>';
+    var ser = seriesFor(d.tol), found = null, nearest = R > 0 ? nearestE(R, ser) : 0;
+    if (R > 0) Object.keys(ETOL).forEach(function (k) { if (!found && (ETOL[k] >= d.tol || (k === 'E96' && d.tol < 1)) && inSeries(R, k)) found = k; });
+    if (!s.hidden) {
+      chips += '<span class="chip">true value between <b>' + rangeText(R, d.tol) + '</b></span>';
+      chips += '<span class="chip">tolerance ' + fmtTol(d.tol) + ' → series <b>' + ser + '</b> (or a coarser one)</span>';
+      chips += found ? '<span class="chip"><b class="good">✓</b> ' + fmtR(R) + ' is a standard value (' + found + ')</span>' : '<span class="chip"><b class="bad">✗</b> not a standard value for ' + fmtTol(d.tol) + ' (nearest in ' + ser + ': ' + fmtR(nearest) + '): check the colours and the reading direction</span>';
+    }
+    $('#chips').innerHTML = chips;
+    rows = '<thead><tr><th>Band</th><th>Colour</th><th>Role</th><th>Meaning</th></tr></thead><tbody>';
+    b.forEach(function (c, i) { if (c === 'none') return; rows += '<tr><td>' + (i + 1) + '</td><td><span class="swatch" style="background:' + COL[c] + '"></span>' + cname(c) + '</td><td>' + ROLES[s.nb][i] + '</td><td class="mono">' + (s.hidden ? '?' : bandMeaning(s.nb, i, c)) + '</td></tr>'; });
+    if (b[roleKind(s.nb, 0) === 'dig' ? (s.nb === 4 ? 3 : 4) : 0] === 'none' && s.nb === 4) rows += '<tr><td>—</td><td>(no band)</td><td>Tolerance</td><td class="mono">' + (s.hidden ? '?' : '±20 %') + '</td></tr>';
+    $('#btab').innerHTML = rows + '</tbody>';
+    var nd = d.nd, digs = b.slice(0, nd).map(function (c) { return DIG.indexOf(c); }).join(''), mc = b[nd];
+    $('#ex2').innerHTML = s.hidden ? '' : msg + (msg ? '<br>' : '') + b.slice(0, nd).map(function (c) { return cname(c) + ' (' + DIG.indexOf(c) + ')'; }).join(', ') + '; ' + cname(mc) + ' (× ' + sig3(Math.pow(10, d.mx)) + '): <b>' + digs + ' × ' + sig3(Math.pow(10, d.mx)) + ' = ' + fmtR(R) + '</b>' + (b[nd + 1] === 'none' ? '; no tolerance band means ±20 %.' : '; ' + cname(b[nd + 1]) + ' means ' + fmtTol(d.tol) + '.');
+    var codes = R > 0 ? smdCode(R) : [];
+    $('#smdh').hidden = s.hidden; $('#smd').innerHTML = s.hidden ? '' : (codes.length ? codes.map(function (c) { return '<span class="chip">' + c[0] + ' <b>' + c[1] + '</b></span>'; }).join('') : '<span class="chip">no short code for this value</span>');
+  }
+  function randomResistor() {
+    var nb = s.nb, e24 = eMant('E24'), e96 = eMant('E96'), ex = Math.floor(Math.random() * 6), m = (nb === 4 ? e24 : e96)[Math.floor(Math.random() * (nb === 4 ? 24 : 96))], R = m * Math.pow(10, ex);
+    var e = encode(R, nb), b = e.digs.map(function (d) { return DIG[d]; });
+    b.push(multName(e.mx));
+    var tolList = nb === 4 ? ['gold', 'gold', 'gold', 'silver', 'none'] : ['brown', 'brown', 'brown', 'red', 'green', 'blue'];
+    b.push(tolList[Math.floor(Math.random() * tolList.length)]);
+    if (nb === 6) b.push(TC_ORDER[1 + Math.floor(Math.random() * 3)]);
+    s.mode = 'decode'; s.bands = b; s.hidden = true; buildBandRows(); renderColour();
+  }
+
+  /* ---------- panel 3: preferred values ---------- */
+  function tolNow() { return s.tolOv ? s.tolSl : ETOL[s.ser]; }
+  function renderSeries() {
+    setSeg($('#ser'), s.ser); $('#tolov').checked = s.tolOv; $('#tolfield').hidden = !s.tolOv; $('#sl-tol').value = s.tolSl; $('#tol-out').textContent = '±' + sig3(s.tolSl) + ' %';
+    var cv = $('#c3'), W0 = Math.floor(cv.parentNode.clientWidth), H = W0 < 560 ? 300 : 280, f = fit(cv, H), c = f.c, W = f.W, ml = 14, mr = 14, pw = W - ml - mr, tol = tolNow(), mant = eMant(s.ser);
+    var lo = Math.log10(0.7), hi = Math.log10(14);
+    function mx(v) { return ml + (Math.log10(v) - lo) / (hi - lo) * pw; }
+    var top = 36, rowH = 22, y1 = top + 30, y2 = y1 + rowH + 4, stripY = y2 + rowH + 36, base = stripY + 24;
+    var all = [], dec;
+    for (dec = -1; dec <= 1; dec++) mant.forEach(function (m, k) { all.push({ v: m * Math.pow(10, dec), k: k, dec: dec }); });
+    all.push({ v: 100 * mant[0] / 10, k: 0, dec: 2 });
+    /* decade shading and ticks */
+    c.fillStyle = 'rgba(79,209,224,0.06)'; c.fillRect(mx(1), top - 10, mx(10) - mx(1), base - top + 10);
+    for (var tv = 1; tv <= 10; tv++) { line(c, mx(tv), top - 10, mx(tv), base, GRID, 1); text(c, String(tv), mx(tv), base + 16, DIM, 'center', MONO); }
+    text(c, 'value ÷ 10ⁿ  (one decade, logarithmic axis)', ml + pw / 2, base + 34, DIM, 'center', MONO);
+    all.forEach(function (a) {
+      if (a.v < 0.69 || a.v > 14.5) return;
+      var inMain = a.dec === 0, y = (a.k % 2 === 0 ? y1 : y2), xa = mx(a.v * (1 - tol / 100)), xb = mx(a.v * (1 + tol / 100)), col = a.k % 2 === 0 ? CY : AMB;
+      c.globalAlpha = inMain ? 1 : 0.35;
+      c.fillStyle = col + '55'; c.fillRect(xa, y - 7, Math.max(1.5, xb - xa), 14);
+      c.strokeStyle = col; c.lineWidth = 1; c.strokeRect(xa + 0.5, y - 6.5, Math.max(1.5, xb - xa) - 1, 13);
+      disc(c, mx(a.v), y, 3, col, false); c.globalAlpha = 1;
+    });
+    text(c, 'each bar: the value ± tolerance (' + (s.tolOv ? 'your tolerance ' : 'standard tolerance ') + '±' + sig3(tol) + ' %)', ml, top - 14, TXT, 'left', MONO);
+    /* coverage strip */
+    var gapPx = 0, n = Math.floor(pw), covLog = 0, tot = 0, gapStart = null, gaps = [];
+    function covered(v) { for (var i = 0; i < all.length; i++) { var a = all[i].v; if (v >= a * (1 - tol / 100) - 1e-12 && v <= a * (1 + tol / 100) + 1e-12) return true; } return false; }
+    for (var i = 0; i < n; i++) {
+      var v = Math.pow(10, lo + (i + 0.5) / n * (hi - lo)), cov = covered(v); c.fillStyle = cov ? '#2c7a4b' : '#c4363c'; c.fillRect(ml + i, stripY, 1.2, 18);
+      if (v >= 1 && v < 10) { tot++; if (cov) covLog++; else if (gapStart === null) gapStart = v; } if (cov && gapStart !== null) { gaps.push(gapStart); gapStart = null; }
+    }
+    if (gapStart !== null) gaps.push(gapStart);
+    text(c, 'Is every resistance in the decade within tolerance of some standard value?   green = yes, red = gap', ml, stripY - 8, TXT, 'left', MONO);
+    /* the resistor from panel 2 */
+    var cb = currentBands(), R = cb ? decode(s.nb, cb).R : 0;
+    if (R > 0 && !s.hidden) { var mm = R / Math.pow(10, Math.floor(Math.log10(R) + 1e-12)); line(c, mx(mm), top - 6, mx(mm), stripY + 18, '#ffffff', 1.5, [4, 3]); label(c, 'your resistor ' + fmtR(R), clamp(mx(mm) + 6, ml, W - 150), y2 + 36, '#ffffff', 'left', MONO, W); }
+    var pc = tot ? 100 * covLog / tot : 0, ratio = Math.pow(10, 1 / ENUM[s.ser]), maxStep = 0; mant.concat([10]).forEach(function (v, k, arr) { if (k) maxStep = Math.max(maxStep, (v / arr[k - 1] - 1) * 100); });
+    $('#vals').innerHTML = '<span class="chip">' + ENUM[s.ser] + ' values per decade</span><span class="chip">ratio of neighbours <b>10<sup>1/' + ENUM[s.ser] + '</sup> = ' + ratio.toFixed(4) + '</b></span><span class="chip">neighbours differ by <b>' + sig3((ratio - 1) * 100) + ' %</b></span><span class="chip">two tolerances = <b>±' + sig3(tol) + ' % → ' + sig3((1 + tol / 100) / (1 - tol / 100) * 100 - 100) + ' % wide</b></span><span class="chip">' + (pc > 99.9 ? '<b class="good">whole decade covered</b>' : '<b class="bad">' + sig3(100 - pc) + ' % of the decade is not covered</b>') + '</span>';
+    $('#ex3').innerHTML = '<b>' + s.ser + ':</b> ' + mant.map(function (m) { return m.toFixed(s.ser === 'E48' || s.ser === 'E96' ? 2 : 1); }).join(', ') + '. Each value is the one before multiplied by 10<sup>1/' + ENUM[s.ser] + '</sup> = ' + ratio.toFixed(4) + ' and then rounded' + (s.ser === 'E6' || s.ser === 'E12' || s.ser === 'E24' ? ' to two figures (a few values are adjusted by the standard, such as 2.7 for 2.61 in E24)' : ' to three figures') + '. ' + (pc > 99.9 ? 'The tolerance bars overlap, so every resistance in the decade is within tolerance of at least one standard value.' : (s.tolOv ? 'With this tolerance there are gaps: some resistances are not within tolerance of any value in the series. ' : 'With its standard tolerance the bars of neighbouring values nearly touch, and thin gaps remain where the step is a little more than twice the tolerance (or where rounding to two figures widens a step). ') + 'The biggest step in this series is ' + sig3(maxStep) + ' %, so any resistance you want is within about ' + sig3(maxStep / 2) + ' % of a standard value.');
+  }
+
+  /* ---------- panel 4: the resistance of a wire ---------- */
+  function wireCalc() {
+    var m = matOf(s.mat), L = s.L, d = s.d * 1e-3, A = PI * d * d / 4, rho = rhoAt(m, s.T), R = rho * L / A, I = s.I;
+    return { m: m, L: L, d: d, A: A, rho: rho, R: R, R20: m.rho * L / A, I: I, V: I * R, P: I * I * R, J: I / A, E: I * R / L, vd: m.n ? I / (m.n * E_CHARGE * A) : null, tau: m.n ? M_E / (m.n * E_CHARGE * E_CHARGE * rho) : null, ratio: 1 + m.al * (s.T - 20) };
+  }
+  function fmtLen(L) { return L < 1 ? sig3(L * 100) + ' cm' : sig3(L) + ' m'; }
+  function fmtI(I) { return I < 1 ? sig3(I * 1000) + ' mA' : sig3(I) + ' A'; }
+  function fmtV(V) { return V < 1 ? sig3(V * 1000) + ' mV' : sig3(V) + ' V'; }
+  function fmtP(P) { return P < 1 ? sig3(P * 1000) + ' mW' : P >= 1000 ? sig3(P / 1000) + ' kW' : sig3(P) + ' W'; }
+  var ions = [], elecs = [], lastT = 0;
+  function initWire(W, H) {
+    var x0 = 70, x1 = W - 70, y0 = 62, y1 = H - 62, i, j; ions = []; elecs = [];
+    var sp = 40; for (i = x0 + 20; i < x1 - 10; i += sp) for (j = y0 + 22; j < y1 - 10; j += sp) ions.push({ x: i, y: j, ph: Math.random() * 6.28, ph2: Math.random() * 6.28 });
+    for (i = 0; i < 70; i++) { var a = Math.random() * 6.28; elecs.push({ x: x0 + Math.random() * (x1 - x0), y: y0 + Math.random() * (y1 - y0), vx: Math.cos(a) * 80, vy: Math.sin(a) * 80 }); }
+  }
+  function drawWire(dt) {
+    var cv = $('#c4'), f = fit(cv, 270), c = f.c, W = f.W, H = f.H, w = wireCalc(), m = w.m, x0 = 70, x1 = W - 70, y0 = 62, y1 = H - 62, i;
+    if (!ions.length || cv._W !== W) { initWire(W, H); cv._W = W; }
+    var thick = clamp(40 + 36 * (Math.log10(s.d) + 1.3) / 2.0, 40, 76), cy = H / 2;
+    /* outside of the wire */
+    var g = c.createLinearGradient(0, cy - thick / 2, 0, cy + thick / 2); g.addColorStop(0, mixHex(m.col, '#ffffff', 0.55)); g.addColorStop(0.3, m.col); g.addColorStop(0.75, mixHex(m.col, '#000000', 0.35)); g.addColorStop(1, mixHex(m.col, '#000000', 0.6));
+    c.fillStyle = g; c.fillRect(8, cy - thick / 2, W - 16, thick);
+    line(c, 8, cy - thick / 2 + 2, W - 8, cy - thick / 2 + 2, 'rgba(255,255,255,0.35)', 1.5);
+    /* magnified window */
+    c.fillStyle = '#0a141a'; c.strokeStyle = '#4FD1E0'; c.lineWidth = 1.5; c.beginPath(); c.rect(x0 - 10, y0 - 12, x1 - x0 + 20, y1 - y0 + 24); c.fill(); c.stroke();
+    c.save(); c.beginPath(); c.rect(x0 - 10, y0 - 12, x1 - x0 + 20, y1 - y0 + 24); c.clip();
+    var Tk = s.T + 273.15, amp = 1.2 + 4.2 * Math.sqrt(Tk / 293), tt = lastT / 1000;
+    ions.forEach(function (n) {
+      var px = n.x + amp * Math.sin(tt * 7 + n.ph), py = n.y + amp * Math.sin(tt * 6.3 + n.ph2);
+      var rg = c.createRadialGradient(px - 3, py - 3, 1, px, py, 11); rg.addColorStop(0, '#f2f6f8'); rg.addColorStop(1, '#6f8794'); c.fillStyle = rg; c.beginPath(); c.arc(px, py, 10, 0, TAU); c.fill();
+      text(c, '+', px, py + 4, '#07121a', 'center', MONOB);
+    });
+    var taup = 0.30 * clamp(Math.sqrt(1.68e-8 / w.rho), 0.1, 1.3), vth = 85 * Math.sqrt(Tk / 293), vdv = clamp(8 * (Math.log10(Math.max(w.J, 1)) - 2), 3, 65), acc = vdv / taup;
+    elecs.forEach(function (e) {
+      if (dt > 0) {
+        if (Math.random() < dt / taup) { var a = Math.random() * TAU; e.vx = vth * Math.cos(a); e.vy = vth * Math.sin(a); }
+        e.vx -= acc * dt; e.x += e.vx * dt; e.y += e.vy * dt;
+        if (e.x < x0 - 6) e.x += x1 - x0 + 12; if (e.x > x1 + 6) e.x -= x1 - x0 + 12;
+        if (e.y < y0 - 6) { e.y = y0 - 6; e.vy = Math.abs(e.vy); } if (e.y > y1 + 6) { e.y = y1 + 6; e.vy = -Math.abs(e.vy); }
+      }
+      disc(c, e.x, e.y, 3.2, CY, true);
+    });
+    c.restore();
+    text(c, 'magnified view of the metal', x0 - 6, y0 - 18, CY, 'left', MONO);
+    /* current and electron arrows, length mark, section */
+    arrow(c, x0, 24, x0 + 90, 24, AMB, 3); text(c, 'conventional current I  →', x0 + 100, 28, AMB, 'left', MONO);
+    arrow(c, x1, 44, x1 - 70, 44, CY, 2); text(c, 'electrons drift ←', x1 - 78, 48, CY, 'right', MONO);
+    line(c, 8, H - 22, W - 8, H - 22, DIM, 1); line(c, 8, H - 28, 8, H - 16, DIM, 1); line(c, W - 8, H - 28, W - 8, H - 16, DIM, 1);
+    label(c, 'length L = ' + fmtLen(w.L) + '   (drawing not to scale)', W / 2, H - 26, TXT, 'center', MONO, W);
+    var sr = clamp(thick / 2 - 6, 8, 34), sx = W - 36, sy = 130;
+    $('#t4').textContent = m.name + ', d = ' + sig3(s.d) + ' mm, ' + sig3(s.T) + ' °C';
+  }
+  function renderWireFacts() {
+    var w = wireCalc(), m = w.m;
+    $('#L-out').textContent = fmtLen(s.L); $('#d-out').textContent = sig3(s.d) + ' mm'; $('#T-out').textContent = sig3(s.T) + ' °C'; $('#I-out').textContent = fmtI(s.I);
+    $('#wfacts').innerHTML = kvHTML([
+      ['Resistivity ρ at 20 °C', sci(m.rho, 3) + ' Ω m'], ['Temperature coefficient α', sci(m.al, 3) + ' per K'], ['Resistivity at ' + sig3(s.T) + ' °C', sci(w.rho, 3) + ' Ω m'],
+      ['Cross-section A = πd²/4', sci(w.A * 1e6, 3) + ' mm²'], ['Resistance R = ρL/A', fmtR(w.R)], ['… of the same wire at 20 °C', fmtR(w.R20)],
+      ['Voltage needed, V = IR', fmtV(w.V)], ['Power turned into heat, I²R', fmtP(w.P)], ['Current density J = I/A', sci(w.J / 1e6, 3) + ' A/mm²'], ['Electric field in the wire, E = V/L', sci(w.E, 3) + ' V/m'],
+      ['Drift speed v = I/(neA)', w.vd !== null ? sci(w.vd, 3) + ' m/s' : '(free-electron density not tabulated here)'], ['Time between collisions τ = m/(ne²ρ)', w.tau !== null ? sci(w.tau, 3) + ' s' : '—']
+    ]);
+    $('#ex4').innerHTML = 'R = ρL/A = ' + sci(w.rho, 3) + ' × ' + sig3(w.L) + ' / ' + sci(w.A, 3) + ' = <b>' + fmtR(w.R) + '</b>. ' + (w.vd !== null ? 'The electrons move at only <b>' + sci(w.vd * 1000, 3) + ' mm/s</b> on average (the “drift” speed), though the signal travels at nearly the speed of light, because the whole sea of electrons starts moving at once. The animation exaggerates the drift enormously.' : 'The same law holds for every metal; only ρ and α change.') + (w.P > 5 ? ' <span class="warn">At ' + fmtP(w.P) + ' this wire would get dangerously hot; the numbers assume it stays at ' + sig3(s.T) + ' °C.</span>' : '');
+  }
+  function renderWirePlot() {
+    var m = matOf(s.mat), ymax = 1, ser = [], names = [['copper', CY], ['nichrome', PK], ['manganin', GR]];
+    function pts(mm) { var a = []; for (var T = -50; T <= 600; T += 25) a.push([T, 1 + mm.al * (T - 20)]); return a; }
+    names.forEach(function (nn) { if (nn[0] !== s.mat) ser.push({ name: matOf(nn[0]).name, pts: pts(matOf(nn[0])), col: nn[1], w: 2, dash: [6, 4] }); });
+    ser.push({ name: m.name + ' (selected)', pts: pts(m), col: AMB, w: 3.5 });
+    ymax = Math.max(1.2, 1 + m.al * 580) * 1.08;
+    var r = 1 + m.al * (s.T - 20);
+    plotXY($('#c4b'), { H: 330, xlo: -50, xhi: 600, ylo: 0, yhi: ymax, xtit: 'temperature (°C)', ytit: 'R / R at 20 °C', series: ser, hlines: [[1, 'R(20 °C)']], vlines: [[20, '20 °C']], marks: [{ x: s.T, y: r, col: AMB, lab: 'R = ' + r.toFixed(3) + ' × R(20 °C)' }] });
+    $('#ex4b').innerHTML = 'Over this range the resistance of ' + m.name.toLowerCase() + ' changes by <b>' + sig3((1 + m.al * 580 - (1 - m.al * 70)) * 100) + ' %</b> between −50 °C and 600 °C (linear law R = R<sub>20</sub>[1 + α(T − 20 °C)]). ' + (m.al < 1e-3 ? 'It is almost flat: that is why standard resistors and meter shunts are made of manganin and constantan.' : m.al > 3e-3 ? 'A pure metal: resistance rises almost in proportion to the absolute temperature.' : 'Nichrome rises slowly, which keeps the heating element’s power nearly steady as it warms.');
+  }
+
+  /* ---------- panel 5: power rating ---------- */
+  function powCalc() {
+    var Pr = s.rate, R = s.R5, Vlim = VLIM[Pr] || 500, Vmax = Math.min(Math.sqrt(6 * Pr * R), Vlim * 1.6), V = s.f5 * Vmax, I = V / R, P = V * V / R;
+    var der = s.Ta <= 70 ? 1 : Math.max(0, (155 - s.Ta) / 85), Pa = Pr * der, h = Pa > 0 ? P / Pa : 99;
+    return { Pr: Pr, R: R, Vlim: Vlim, Vmax: Vmax, V: V, I: I, P: P, der: der, Pa: Pa, h: h, Vsafe: Math.min(Math.sqrt(Pa * R), Vlim), Isafe: Math.sqrt(Pa / R) };
+  }
+  function heatSVG(w) {
+    var p = 'ht', size = RSIZE[w.Pr], L = size[0], D = size[1], sc = 34, cx = 320, cy = 120, h = w.h, out = '';
+    var e = encode(nearestE(w.R, 'E24'), 4), cols = e.digs.map(function (d) { return DIG[d]; }); cols.push(multName(e.mx)); cols.push('gold');
+    var body = h < 2 ? mixHex('#d6b383', '#7b4a26', (h - 1) / 1.0) : mixHex('#7b4a26', '#171210', (h - 2) / 2);
+    if (h <= 1) body = '#d6b383';
+    var glow = clamp((h - 1.2) / 2.2, 0, 1);
+    if (glow > 0) out += '<defs><radialGradient id="htglow"><stop offset="0" stop-color="#ff8a2a" stop-opacity="' + F(0.9 * glow) + '"/><stop offset="1" stop-color="#ff5a00" stop-opacity="0"/></radialGradient></defs><ellipse cx="' + cx + '" cy="' + cy + '" rx="' + F(L * sc * 0.75 + 30) + '" ry="' + F(D * sc * 1.8 + 20) + '" fill="url(#htglow)"/>';
+    out += drawFilm(p, { s: sc, L: L, D: D, cap: Math.max(0.6, L * 0.14), cx: cx, cy: cy, W: 640, body: body, capCol: h > 3 ? '#4a4a48' : '#a9a8a2', film: '#2e2e30', filmName: '', nb: 4, cols: cols, bandAlpha: clamp(1 - (h - 2) / 2, 0.15, 1), cut: false });
+    if (h > 1.2) { var k; for (k = 0; k < 3; k++) out += '<circle cx="' + F(cx - 24 + k * 24) + '" cy="' + F(cy - D * sc / 2 - 8) + '" r="' + (7 + k * 2) + '" fill="#9aa4a9" opacity="0"><animate attributeName="cy" from="' + F(cy - D * sc / 2 - 8) + '" to="' + F(cy - D * sc / 2 - 90) + '" dur="' + (2.2 + k * 0.5) + 's" repeatCount="indefinite" begin="' + k * 0.6 + 's"/><animate attributeName="opacity" values="0;' + F(clamp(0.2 + glow * 0.5, 0, 0.7)) + ';0" dur="' + (2.2 + k * 0.5) + 's" repeatCount="indefinite" begin="' + k * 0.6 + 's"/><animate attributeName="r" from="' + (6 + k) + '" to="' + (22 + k * 4) + '" dur="' + (2.2 + k * 0.5) + 's" repeatCount="indefinite" begin="' + k * 0.6 + 's"/></circle>'; }
+    if (h >= 5) out += '<polyline points="' + F(cx - 6) + ',' + F(cy - D * sc / 2) + ' ' + F(cx + 5) + ',' + F(cy - D * sc * 0.15) + ' ' + F(cx - 4) + ',' + F(cy + D * sc * 0.1) + ' ' + F(cx + 6) + ',' + F(cy + D * sc / 2) + '" stroke="#000" stroke-width="3" fill="none"/>';
+    var status = h <= 1 ? 'within the rating' : h <= 2 ? 'overloaded: hot' : h < 5 ? 'badly overloaded: smoking' : 'burnt out: open circuit';
+    out += tx(320, 28, fmtP(w.P) + ' dissipated: ' + sig3(100 * h) + ' % of the permitted ' + fmtP(w.Pa), { anchor: 'middle', size: 18, fill: h <= 1 ? '#6EE29A' : h <= 2 ? '#FFB347' : '#FF5C5C', weight: 700 }) + tx(320, 50, status, { anchor: 'middle', size: 15, fill: '#c6d6dd' });
+    return svgWrap(p, 640, 250, out + scaleBar(24, 236, 5, sc), 'A ' + RATE_LAB[RATES.indexOf(w.Pr)] + ' resistor carrying ' + fmtP(w.P));
+  }
+  function renderPower() {
+    var w = powCalc();
+    $('#R5-out').textContent = fmtR(s.R5); $('#V5-out').textContent = fmtV(w.V); $('#Ta-out').textContent = sig3(s.Ta) + ' °C'; $('#sl-R5').value = Math.log10(s.R5); $('#sl-V5').value = s.f5; $('#sl-Ta').value = s.Ta;
+    setSeg($('#rate'), s.rate);
+    $('#hsvg').innerHTML = heatSVG(w);
+    $('#hfacts').innerHTML = kvHTML([
+      ['Current I = V/R', fmtI(w.I)], ['Power P = V²/R = VI', fmtP(w.P)], ['Rated power (at 70 °C or below)', fmtP(w.Pr)], ['Permitted at ' + sig3(s.Ta) + ' °C air', fmtP(w.Pa) + ' (' + sig3(100 * w.der) + ' % of rating)'],
+      ['Highest safe voltage, √(PR)', fmtV(Math.sqrt(w.Pa * w.R))], ['Highest safe current, √(P/R)', fmtI(w.Isafe)], ['Maximum working voltage (typical)', w.Vlim + ' V'], ['Heat produced in 1 minute', sig3(w.P * 60) + ' J']
+    ]);
+    var ov = w.V > w.Vlim;
+    $('#ex5').innerHTML = 'P = V²/R = ' + sig3(w.V) + '² / ' + sig3(w.R) + ' = <b>' + fmtP(w.P) + '</b>. ' + (w.h <= 1 ? 'The resistor can take this.' : 'This is more than the permitted ' + fmtP(w.Pa) + '. Because P ∝ V², doubling the voltage makes the heat four times larger.') + (ov ? ' <span class="warn">The voltage is above the typical maximum working voltage (' + w.Vlim + ' V) of this size: it may arc over before it overheats.</span>' : '') + (w.der < 1 ? ' At ' + sig3(s.Ta) + ' °C the permitted power is lower, because the body is already warm.' : '');
+    var H = 300, nn = 60, a = [], i, Vm = w.Vmax;
+    for (i = 0; i <= nn; i++) { var v = Vm * i / nn; a.push([v, v * v / w.R]); }
+    var ymax = Math.max(6.5 * w.Pr, 1e-9);
+    var hl = [[w.Pr, 'rated ' + fmtP(w.Pr)]]; if (Math.abs(w.Pa - w.Pr) > 1e-9) hl.push([w.Pa, 'permitted now']);
+    plotXY($('#c5a'), { H: H, xlo: 0, xhi: Vm, ylo: 0, yhi: ymax, xtit: 'voltage across it (V)', ytit: 'power P (W)', series: [{ name: 'P = V²/R', pts: a, col: CY, w: 3 }], hlines: hl, vlines: [[Math.sqrt(w.Pa * w.R), 'safe V']], marks: [{ x: w.V, y: w.P, col: w.h <= 1 ? GR : RED, lab: fmtP(w.P) }] });
+    var d = []; for (var T = -20; T <= 155; T += 5) d.push([T, T <= 70 ? 1 : (155 - T) / 85]);
+    plotXY($('#c5b'), { H: H, xlo: -20, xhi: 155, ylo: 0, yhi: 1.6, xtit: 'air temperature (°C)', ytit: 'power ÷ rated power', series: [{ name: 'permitted (typical derating)', pts: d, col: AMB, w: 3 }], hlines: [[1, 'rated']], vlines: [[70, '70 °C']], marks: [{ x: s.Ta, y: Math.min(w.P / w.Pr, 1.55), col: w.h <= 1 ? GR : RED, lab: sig3(100 * w.P / w.Pr) + ' % of rating' }] });
+  }
+
+  /* ---------- panel 6: rheostat ---------- */
+  function rhCalc() {
+    var Rt = s.Rt, x = s.x, RL = s.RL, Vs = s.Vs, o = { Rt: Rt, x: x, RL: RL, Vs: Vs }, Rac = x * Rt, Rcb = (1 - x) * Rt;
+    if (s.vmode === 'rheo') { o.Rin = Rac; o.I = Vs / (Rac + RL); o.VL = o.I * RL; o.Prh = o.I * o.I * Rac; o.Pbat = Vs * o.I; }
+    else if (s.vmode === 'ab') { o.Rin = Rt; o.I = Vs / (Rt + RL); o.VL = o.I * RL; o.Prh = o.I * o.I * Rt; o.Pbat = Vs * o.I; }
+    else {
+      var Rp = Rac > 0 ? Rac * RL / (Rac + RL) : 0, Rtot = Rp + Rcb; o.Rp = Rp; o.Rin = Rtot; o.I = Vs / Rtot; o.VL = o.I * Rp; o.IL = o.VL / RL; o.Prh = o.I * o.I * Rcb + (o.I - o.IL) * (o.I - o.IL) * Rac; o.Pbat = Vs * o.I; o.Vnl = Vs * x;
+    }
+    o.PL = o.VL * o.VL / RL; return o;
+  }
+  function circuitSVG(o) {
+    var p = 'ci', out = '', W = 560, wire = '#9fb3bf', act = '#FFB347', rx0 = 130, rx1 = 410, ry = 112, xs = rx0 + s.x * (rx1 - rx0), mode = s.vmode;
+    function ln(x1, y1, x2, y2, col, w) { return '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + (col || wire) + '" stroke-width="' + (w || 2.5) + '" stroke-linecap="round"/>'; }
+    function resBox(x, y, w, h, col) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="#0d1a22" stroke="' + (col || wire) + '" stroke-width="2.5" rx="2"/>'; }
+    out += tx(280, 22, mode === 'rheo' ? 'Circuit: rheostat used as a variable resistor (terminals A and C)' : mode === 'pot' ? 'Circuit: rheostat used as a potential divider (A, B and C)' : 'Circuit: only A and B used, the slider does nothing', { anchor: 'middle', size: 13, fill: '#c6d6dd' });
+    /* rheostat body */
+    out += resBox(rx0, ry - 11, rx1 - rx0, 22, mode === 'ab' ? act : wire);
+    if (mode === 'rheo') out += resBox(rx0, ry - 11, xs - rx0, 22, act).replace('fill="#0d1a22"', 'fill="rgba(255,179,71,0.22)"');
+    if (mode === 'pot') { out += resBox(rx0, ry - 11, xs - rx0, 22, CY).replace('fill="#0d1a22"', 'fill="rgba(79,209,224,0.2)"'); }
+    out += '<path d="M' + F(xs) + ' 52 L' + F(xs) + ' ' + (ry - 13) + '" stroke="' + (mode === 'ab' ? '#5f7380' : act) + '" stroke-width="2.5" fill="none"/><path d="M' + F(xs - 7) + ' ' + (ry - 24) + ' L' + F(xs) + ' ' + (ry - 12) + ' L' + F(xs + 7) + ' ' + (ry - 24) + ' Z" fill="' + (mode === 'ab' ? '#5f7380' : act) + '"/>';
+    out += tx(rx0 - 10, ry + 5, 'A', { anchor: 'end', size: 16, fill: '#FFB347', weight: 700 }) + tx(rx1 + 10, ry + 5, 'B', { anchor: 'start', size: 16, fill: '#FFB347', weight: 700 }) + tx(xs + 10, 66, 'C', { size: 16, fill: '#FFB347', weight: 700 });
+    /* battery at the bottom */
+    var by = 196;
+    out += ln(92, by, 262, by) + ln(300, by, 468, by);
+    out += '<line x1="266" y1="' + (by - 16) + '" x2="266" y2="' + (by + 16) + '" stroke="#fff" stroke-width="3"/><line x1="282" y1="' + (by - 9) + '" x2="282" y2="' + (by + 9) + '" stroke="#fff" stroke-width="3"/><line x1="298" y1="' + (by - 16) + '" x2="298" y2="' + (by + 16) + '" stroke="#fff" stroke-width="3"/>';
+    out += tx(262, by - 22, '−', { anchor: 'middle', size: 16 }) + tx(302, by - 22, '+', { anchor: 'middle', size: 16 }) + tx(282, by + 36, sig3(o.Vs) + ' V', { anchor: 'middle', size: 13, fill: '#c6d6dd' });
+    if (mode === 'pot') {
+      /* A to battery minus, B to battery plus; load between C and A */
+      out += ln(rx0, ry, 92, ry) + ln(92, ry, 92, by) + ln(rx1, ry, 468, ry) + ln(468, ry, 468, by);
+      out += ln(xs, 52, 40, 52) + ln(40, 52, 40, 84) + resBox(30, 84, 20, 56, '#FF86B4') + ln(40, 140, 40, by) + ln(40, by, 92, by);
+      out += tx(58, 118, 'R', { size: 14, fill: '#FF86B4', weight: 700 }) + '<text x="66" y="122" font-size="10" fill="#FF86B4">L</text>';
+      out += '<circle cx="14" cy="112" r="11" fill="#0d1a22" stroke="#6EE29A" stroke-width="2"/>' + tx(14, 117, 'V', { anchor: 'middle', size: 14, fill: '#6EE29A', weight: 700 }) + ln(14, 101, 14, 66, '#6EE29A', 1.8) + ln(14, 66, 40, 66, '#6EE29A', 1.8) + ln(14, 123, 14, 150, '#6EE29A', 1.8) + ln(14, 150, 40, 150, '#6EE29A', 1.8);
+    } else {
+      /* A to battery minus, slider C or B to the load, load to battery plus */
+      out += ln(rx0, ry, 92, ry) + ln(92, ry, 92, by);
+      var outx = mode === 'ab' ? rx1 : xs;
+      if (mode === 'ab') { out += ln(rx1, ry, 468, ry); out += ln(468, ry, 468, 84); } else { out += ln(xs, 52, 468, 52) + ln(468, 52, 468, 84); }
+      out += resBox(458, 84, 20, 56, '#FF86B4') + ln(468, 140, 468, by);
+      out += tx(448, 118, 'R', { anchor: 'end', size: 14, fill: '#FF86B4', weight: 700 });
+      out += '<circle cx="520" cy="112" r="11" fill="#0d1a22" stroke="#6EE29A" stroke-width="2"/>' + tx(520, 117, 'V', { anchor: 'middle', size: 14, fill: '#6EE29A', weight: 700 }) + ln(520, 101, 520, 66, '#6EE29A', 1.8) + ln(520, 66, 468, 66, '#6EE29A', 1.8) + ln(520, 123, 520, 150, '#6EE29A', 1.8) + ln(520, 150, 468, 150, '#6EE29A', 1.8);
+      out += '<circle cx="180" cy="' + by + '" r="11" fill="#0d1a22" stroke="#FFB347" stroke-width="2"/>' + tx(180, by + 5, 'A', { anchor: 'middle', size: 14, fill: '#FFB347', weight: 700 });
+      if (mode === 'rheo') out += '<circle cx="' + rx1 + '" cy="' + ry + '" r="4" fill="none" stroke="#7f95a1" stroke-width="2"/>';
+    }
+    return svgWrap(p, W, 244, out, 'Circuit diagram of the rheostat connection chosen');
+  }
+  function renderRheo() {
+    var o = rhCalc();
+    $('#x-out').textContent = sig3(s.x * 100) + ' % of the way from A to B'; $('#Rt-out').textContent = fmtR(s.Rt); $('#RL-out').textContent = fmtR(s.RL); $('#Vs-out').textContent = sig3(s.Vs) + ' V';
+    setSeg($('#vmode'), s.vmode); $('#sl-x').value = s.x; $('#sl-Rt').value = Math.log10(s.Rt); $('#sl-RL').value = Math.log10(s.RL); $('#sl-Vs').value = s.Vs;
+    var fig = rheoFig('rh', s.x, false), Rt = s.Rt;
+    $('#rhsvg').innerHTML = svgWrap('rh', 560, 250, fixSH('rh', fig), 'Slide rheostat with the slider at ' + sig3(s.x * 100) + ' percent');
+    $('#circ').innerHTML = circuitSVG(o);
+    var rows = [['Resistance of the rheostat in the circuit', s.vmode === 'pot' ? 'A–C: ' + fmtR(s.x * Rt) + ', C–B: ' + fmtR((1 - s.x) * Rt) : fmtR(o.Rin)], ['Current from the battery', fmtI(o.I)], ['Voltage across the load', fmtV(o.VL)], ['Load power', fmtP(o.PL)], ['Heat in the rheostat', fmtP(o.Prh)], ['Battery power', fmtP(o.Pbat)]];
+    if (s.vmode === 'pot') rows.push(['Unloaded divider would give, V·x', fmtV(o.Vnl)], ['Loading error', sig3(100 * (o.VL - o.Vnl) / (o.Vnl || 1)) + ' %']);
+    $('#vfacts').innerHTML = kvHTML(rows);
+    var msg;
+    if (s.vmode === 'rheo') msg = 'Rheostat: only part A–C of the winding carries the current. Moving the slider changes the resistance from 0 to ' + fmtR(Rt) + ', so the current changes between ' + fmtI(s.Vs / s.RL) + ' and ' + fmtI(s.Vs / (Rt + s.RL)) + '. The load voltage can never be made zero.';
+    else if (s.vmode === 'ab') msg = '<span class="bad">A common mistake:</span> with the load wired across A and B, the whole winding (' + fmtR(Rt) + ') is always in the circuit, so the slider has no effect at all.';
+    else msg = 'Potential divider: the whole winding is across the battery, and the load takes the voltage between C and A. Unloaded this is V·x = ' + fmtV(o.Vnl) + '. With the load it is ' + fmtV(o.VL) + ', because R<sub>L</sub> in parallel with part A–C lowers that part’s resistance. The divider is linear only if the load resistance is much larger than the rheostat’s: here R<sub>L</sub>/R = ' + sig3(s.RL / Rt) + '.';
+    $('#ex6').innerHTML = msg;
+    var curves = [], i, xs = [], n = 80;
+    function mk(f) { var a = []; for (i = 0; i <= n; i++) { var xx = i / n; a.push([xx, f(xx)]); } return a; }
+    function divider(kk) { return function (xx) { var Rac = xx, Rp = Rac * kk / (Rac + kk || 1); if (Rac === 0) return 0; return Rp / (Rp + (1 - xx)); }; }
+    curves.push({ name: 'divider, no load', pts: mk(function (xx) { return xx; }), col: VI, w: 2, dash: [6, 4] });
+    curves.push({ name: 'divider, RL = 10 R', pts: mk(divider(10)), col: CY, w: 2 });
+    curves.push({ name: 'divider, RL = R', pts: mk(divider(1)), col: GR, w: 2 });
+    curves.push({ name: 'divider, RL = 0.1 R', pts: mk(divider(0.1)), col: PK, w: 2 });
+    curves.push({ name: 'rheostat, RL = R', pts: mk(function (xx) { return 1 / (xx + 1); }), col: AMB, w: 2, dash: [3, 3] });
+    var kk = s.RL / Rt, yy = s.vmode === 'pot' ? divider(kk)(s.x) : s.vmode === 'rheo' ? kk / (s.x + kk) : kk / (1 + kk);
+    curves.push({ name: 'your setting (' + (s.vmode === 'pot' ? 'divider' : s.vmode === 'rheo' ? 'rheostat' : 'A–B') + ', RL = ' + sig3(kk) + ' R)', pts: s.vmode === 'pot' ? mk(divider(kk)) : s.vmode === 'rheo' ? mk(function (xx) { return kk / (xx + kk); }) : mk(function () { return kk / (1 + kk); }), col: '#ffffff', w: 3.5 });
+    plotXY($('#c6'), { H: 360, xlo: 0, xhi: 1, ylo: 0, yhi: 1.05, xtit: 'slider position x (0 = at A, 1 = at B)', ytit: 'V across load ÷ battery voltage', series: curves, marks: [{ x: s.x, y: yy, col: AMB, lab: 'now: ' + sig3(yy) + ' V_s' }] });
+    $('#ex6b').innerHTML = 'The straight dashed line is the ideal divider. The smaller the load resistance compared with the rheostat’s R, the more the curve sags in the middle (the heavy load pulls the voltage down) while still reaching V<sub>s</sub> at x = 1. A rheostat in series (amber) can only bring the load voltage down to ' + sig3(100 / 2) + ' % of the battery voltage when R<sub>L</sub> = R: to reach zero, use it as a divider.';
+  }
+
+  /* ---------- wiring ---------- */
+  function renderAll() { renderGallery(); renderColour(); renderSeries(); renderWireFacts(); renderWirePlot(); renderPower(); renderRheo(); }
+  var dirty4 = true;
+  function frame(t) {
+    var dt = Math.min(0.05, (t - (frame.last || t)) / 1000); frame.last = t; lastT = t;
+    var cv = $('#c4'); if (cv && inView(cv)) drawWire(dt);
+    requestAnimationFrame(frame);
+  }
+  function inView(el) { var r = el.getBoundingClientRect(); return r.bottom > -50 && r.top < (window.innerHeight || 800) + 50; }
+
+  function init() {
+    buildSeg($('#tsel'), TYPES.map(function (t) { return [t.id, t.sh]; }), function (v) { s.type = v; renderGallery(); });
+    $$('#tsel button').forEach(function (b) { b.className = 'pb'; });
+    $('#cutbtn').addEventListener('click', function () { s.cut = !s.cut; renderGallery(); });
+    buildSeg($('#mode'), [['decode', 'Decode: pick the colours'], ['encode', 'Encode: type a value']], function (v) { s.mode = v; renderColour(); renderSeries(); });
+    buildSeg($('#nb'), [[4, '4 bands'], [5, '5 bands'], [6, '6 bands']], function (v) { v = +v; if (v === s.nb) return; if (s.mode === 'decode') resize5(v); s.nb = v; if (s.mode === 'encode') { s.tolE = TOL[s.tolE] !== undefined && (v === 4 || s.tolE !== 'none') ? s.tolE : stdTolFor(v); } buildBandRows(); fillSelects(); renderColour(); renderSeries(); });
+    function fillSelects() {
+      var ts = $('#tolsel'), cs = $('#tcsel'); ts.innerHTML = ''; cs.innerHTML = '';
+      TOL_ORDER.filter(function (c) { return c !== 'none' || s.nb === 4; }).forEach(function (c) { var o = document.createElement('option'); o.value = c; o.textContent = cname(c) + (c === 'none' ? ' (no band)' : '') + ': ' + fmtTol(TOL[c]); ts.appendChild(o); });
+      TC_ORDER.forEach(function (c) { var o = document.createElement('option'); o.value = c; o.textContent = cname(c) + ': ' + TC[c] + ' ppm/K'; cs.appendChild(o); });
+      ts.value = s.tolE; cs.value = s.tcE;
+    }
+    fillSelects();
+    $('#val').addEventListener('input', function () { s.enc = this.value; renderColour(); renderSeries(); });
+    $('#tolsel').addEventListener('change', function () { s.tolE = this.value; renderColour(); renderSeries(); });
+    $('#tcsel').addEventListener('change', function () { s.tcE = this.value; renderColour(); });
+    $('#rand').addEventListener('click', randomResistor);
+    $('#hide').addEventListener('click', function () { s.hidden = !s.hidden; renderColour(); renderSeries(); });
+    buildBandRows();
+    buildSeg($('#ser'), Object.keys(ETOL).map(function (k) { return [k, k + ' (±' + ETOL[k] + ' %)']; }), function (v) { s.ser = v; renderSeries(); });
+    $('#tolov').addEventListener('change', function () { s.tolOv = this.checked; renderSeries(); });
+    $('#sl-tol').addEventListener('input', function () { s.tolSl = +this.value; renderSeries(); });
+    var sel = $('#mat'); MATS.forEach(function (m) { var o = document.createElement('option'); o.value = m.id; o.textContent = m.name; sel.appendChild(o); }); sel.value = s.mat;
+    sel.addEventListener('change', function () { s.mat = this.value; renderWireFacts(); renderWirePlot(); });
+    $('#sl-L').value = Math.log10(s.L); $('#sl-d').value = Math.log10(s.d); $('#sl-T').value = s.T; $('#sl-I').value = Math.log10(s.I);
+    $('#sl-L').addEventListener('input', function () { s.L = Math.pow(10, +this.value); renderWireFacts(); });
+    $('#sl-d').addEventListener('input', function () { s.d = Math.pow(10, +this.value); renderWireFacts(); });
+    $('#sl-T').addEventListener('input', function () { s.T = +this.value; renderWireFacts(); renderWirePlot(); });
+    $('#sl-I').addEventListener('input', function () { s.I = Math.pow(10, +this.value); renderWireFacts(); });
+    buildSeg($('#rate'), RATES.map(function (r, i) { return [r, RATE_LAB[i]]; }), function (v) { s.rate = +v; renderPower(); });
+    $('#sl-R5').addEventListener('input', function () { s.R5 = Math.pow(10, +this.value); renderPower(); });
+    $('#sl-V5').addEventListener('input', function () { s.f5 = +this.value; renderPower(); });
+    $('#sl-Ta').addEventListener('input', function () { s.Ta = +this.value; renderPower(); });
+    buildSeg($('#vmode'), [['rheo', 'Variable resistor (A and C)'], ['pot', 'Potential divider (A, B and C)'], ['ab', 'Mistake: A and B only']], function (v) { s.vmode = v; renderRheo(); });
+    $('#sl-x').addEventListener('input', function () { s.x = +this.value; renderRheo(); });
+    $('#sl-Rt').addEventListener('input', function () { s.Rt = Math.pow(10, +this.value); renderRheo(); });
+    $('#sl-RL').addEventListener('input', function () { s.RL = Math.pow(10, +this.value); renderRheo(); });
+    $('#sl-Vs').addEventListener('input', function () { s.Vs = +this.value; renderRheo(); });
+    renderAll();
+    var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { renderSeries(); renderWirePlot(); renderPower(); renderRheo(); }, 120); });
+    requestAnimationFrame(frame);
+  }
+
+  /* ---------- API for the practice problems and for tests ---------- */
+  window.Res = {
+    snapshot: function () {
+      var cb = currentBands() || s.bands, d = decode(s.nb, cb), w = wireCalc(), pw = powCalc(), rh = rhCalc();
+      return { type: s.type, cut: s.cut, mode: s.mode, nb: s.nb, bands: cb.slice(), R: d.R, tol: d.tol, tc: d.tc, hidden: s.hidden, enc: s.enc,
+        ser: s.ser, tolOv: s.tolOv, tolSl: s.tolSl, tolNow: tolNow(),
+        mat: s.mat, L: s.L, dmm: s.d, T: s.T, I: s.I, wire: w,
+        rate: s.rate, R5: s.R5, f5: s.f5, Ta: s.Ta, pow: pw,
+        vmode: s.vmode, x: s.x, Rt: s.Rt, RL: s.RL, Vs: s.Vs, rh: rh };
+    },
+    set: function (o) {
+      ['type', 'cut', 'mode', 'enc', 'tolE', 'tcE', 'hidden', 'ser', 'tolOv', 'tolSl', 'mat', 'L', 'd', 'T', 'I', 'R5', 'rate', 'f5', 'Ta', 'vmode', 'x', 'Rt', 'RL', 'Vs'].forEach(function (k) { if (o[k] !== undefined) s[k] = o[k]; });
+      if (o.nb !== undefined) { s.nb = o.nb; }
+      if (o.bands !== undefined) s.bands = o.bands.slice();
+      if (o.V5 !== undefined) { s.f5 = clamp(o.V5 / powCalc().Vmax, 0, 1); }
+      buildBandRows(); renderAll();
+      var ts = $('#tolsel'), cs = $('#tcsel'); if (ts) { ts.value = s.tolE; cs.value = s.tcE; }
+      $('#val').value = s.enc;
+    },
+    decode: decode, encode: encode, parseR: parseR, fmtR: fmtR, nearestE: nearestE, eMant: eMant, smdCode: smdCode, powCalc: powCalc, wireCalc: wireCalc, rhCalc: rhCalc
+  };
+  init();
+
+})();
+</script>
+
+<section id="theory" class="at-sec">
+  <div class="at-sec-h"><h2>Theory</h2><span>What a resistor is, where its resistance comes from, how to read it, and what limits it</span></div>
+  <div class="panel theory"><div class="col">
+    <div class="callout" style="margin-top:0"><b>How to read this section.</b> A resistor turns the idea “current is pushed through something that resists” into a part you can hold. We start with the idea behind Ohm’s law (derived from the motion of electrons, then used), then the temperature dependence that makes some metals good for heaters and others good for standards, then the practical things: the colour code, the standard values, the power rating, and the variable resistor. Sizes, tolerances and temperature coefficients of the real types are <i>typical</i> values: the datasheet of a real part always has the last word.</div>
+
+    <h3>1. What is inside a resistor</h3>
+    <p>The picture panel shows nine kinds. They differ in how the resistive material is made, and the material decides what the part is good for.</p>
+    <ul>
+      <li><b>Carbon composition:</b> carbon grains mixed with ceramic powder and resin, moulded into a rod. Cheap, noisy, drifts with humidity. Good at surviving large pulses.</li>
+      <li><b>Carbon film and metal film:</b> a thin film is deposited on a ceramic rod and a <i>spiral groove</i> is cut in it to trim the resistance, as panel 1 shows. A longer, narrower track means more resistance. Metal film (usually nickel–chromium) is more stable and quieter than carbon film.</li>
+      <li><b>Wire-wound:</b> resistance wire on a ceramic core. The only kind that handles tens or hundreds of watts. It is a coil, so it has inductance.</li>
+      <li><b>Thick-film chips (SMD):</b> a printed resistive layer on an alumina base, with terminations at the ends. Nearly all modern boards.</li>
+      <li><b>Variable resistors:</b> a track and a wiper (potentiometer, trimmer), or a long winding with a sliding contact (the lab rheostat).</li>
+    </ul>
+    <p>In every case the physics is the same: the resistance of a uniform piece of material is R = ρL/A, which we now derive.</p>
+
+    <h3>2. Ohm’s law, from the electrons</h3>
+    <p>Take a metal wire of length L and cross-section A, with a potential difference V across its ends. The electric field inside is uniform, so</p>
+    <div class="eq">E = V/L</div>
+    <p>A free electron (charge −e, mass m) feels the force F = −eE, so between collisions it accelerates at a = −eE/m. But it does not go on accelerating: every so often it collides with an ion or an imperfection and its direction is scrambled. Just after a collision its velocity is in a random direction, so on average it carries no extra velocity from the field. The average time since an electron’s last collision is τ (the mean time between collisions), so on average each electron has gained the extra velocity aτ since then. This average is the <b>drift velocity</b>:</p>
+    <div class="eq">v<sub>d</sub> = aτ = − <span class="fr"><span>eτ</span><span>m</span></span> E</div>
+    <p>If there are n free electrons per unit volume, the current density (current per unit cross-section) is the charge crossing unit area per second:</p>
+    <div class="eq">J = n(−e)v<sub>d</sub> = <span class="fr"><span>ne<sup>2</sup>τ</span><span>m</span></span> E = σE, &nbsp; σ = <span class="fr"><span>ne<sup>2</sup>τ</span><span>m</span></span>, &nbsp; ρ = <span class="fr"><span>1</span><span>σ</span></span> = <span class="fr"><span>m</span><span>ne<sup>2</sup>τ</span></span></div>
+    <p>σ is the <b>conductivity</b> and ρ the <b>resistivity</b>. Now use the two relations for the whole wire: J = I/A and E = V/L. Then I/A = V/(ρL), that is</p>
+    <div class="eq">V = <span class="fr"><span>ρL</span><span>A</span></span> I = R I, &nbsp; R = <span class="fr"><span>ρL</span><span>A</span></span></div>
+    <p>This is <b>Ohm’s law</b>: V is proportional to I, with R independent of V. The resistance R depends on the material (ρ) and the shape (L/A), not on how much current flows. Longer wire: more collisions to go through. Thicker wire: more parallel paths.</p>
+    <p><b>Numbers for copper</b> (panel 4, n = 8.47 × 10<sup>28</sup> m<sup>−3</sup>, ρ = 1.68 × 10<sup>−8</sup> Ω m at 20 °C): the time between collisions is τ = m/(ne<sup>2</sup>ρ) = 2.5 × 10<sup>−14</sup> s. A current of 1 A in a wire of cross-section 1 mm<sup>2</sup> gives</p>
+    <div class="eq">v<sub>d</sub> = <span class="fr"><span>I</span><span>neA</span></span> = <span class="fr"><span>1</span><span>8.47 × 10<sup>28</sup> × 1.60 × 10<sup>−19</sup> × 10<sup>−6</sup></span></span> = 7.4 × 10<sup>−5</sup> m/s = 0.074 mm/s</div>
+    <p>The electrons crawl: a hand-width in about two hours. Yet the lamp lights at once, because the electric field is set up along the whole wire at nearly the speed of light and every electron starts to drift together.</p>
+    <p><b>A limit of the picture.</b> The classical argument has the right form, but the speed that sets how far an electron travels between collisions is not the classical thermal speed. Quantum mechanics (the Fermi speed, about 1.6 × 10<sup>6</sup> m/s for copper) gives a mean free path of about 40 nm, some 150 atom spacings. That belongs to the modern-physics modules.</p>
+    <p><b>Not every conductor obeys Ohm’s law.</b> A part is <i>ohmic</i> if its V–I graph is a straight line through the origin. A resistor at constant temperature is ohmic; a filament lamp, a diode or a thermistor is not (their resistance depends on the current, through temperature or through the physics inside).</p>
+
+    <h3>3. Temperature</h3>
+    <p>When the metal is warmer, the ions vibrate more and collide with the electrons more often, so τ becomes smaller and ρ larger. Over a modest range the change is linear:</p>
+    <div class="eq">ρ(T) = ρ<sub>20</sub> [1 + α (T − 20 °C)], &nbsp; R(T) = R<sub>20</sub> [1 + α (T − 20 °C)]</div>
+    <p>R follows the same law because the shape changes very little (copper expands by only 0.002 % per degree). α is the <b>temperature coefficient of resistivity</b>. If you measure R<sub>1</sub> at T<sub>1</sub> and R<sub>2</sub> at T<sub>2</sub>, then α = (R<sub>2</sub> − R<sub>1</sub>) / [R<sub>1</sub>(T<sub>2</sub> − T<sub>1</sub>)] when T<sub>1</sub> is the reference temperature.</p>
+    <p><b>Worked example, a filament lamp.</b> A 60 W lamp on 230 V runs at R = V<sup>2</sup>/P = 230<sup>2</sup>/60 = 882 Ω. Its tungsten filament is at about 2700 K = 2430 °C (α = 4.5 × 10<sup>−3</sup> K<sup>−1</sup>). With the linear law the resistance at 20 °C would be 882/[1 + 0.0045 × 2410] = 882/11.8 = 75 Ω. The cold lamp therefore draws 230/75 ≈ 3 A at the instant of switching on, against 0.26 A when hot. (The linear law is only a rough guide over such a wide range: the real ratio is somewhat larger.) That is why lamps tend to fail at the moment they are switched on.</p>
+    <p><b>Which metal for which use?</b> Panel 4 shows the answer in one graph. Copper and the other pure metals change by about 0.4 % per kelvin: a good sensor (platinum thermometers!) but a bad standard resistor. Manganin (α ≈ 2 × 10<sup>−6</sup> K<sup>−1</sup>) and constantan (8 × 10<sup>−6</sup> K<sup>−1</sup>) are almost flat: standard resistors, meter shunts, the wire of the rheostat. Nichrome has a high resistivity (1.1 × 10<sup>−6</sup> Ω m), a modest α (4 × 10<sup>−4</sup> K<sup>−1</sup>) and does not oxidise away when red-hot: heaters, toasters, kettles.</p>
+    <p>Semiconductors behave the opposite way: raising the temperature frees more charge carriers, so their resistance falls (thermistors; the modules on diodes and sensors).</p>
+    <div class="callout"><b>Worked example, a heater element.</b> Nichrome wire of diameter 0.50 mm is to dissipate 1 kW at 230 V. <br>R = V<sup>2</sup>/P = 230<sup>2</sup>/1000 = 52.9 Ω; A = π(0.25 × 10<sup>−3</sup>)<sup>2</sup> = 1.96 × 10<sup>−7</sup> m<sup>2</sup>; <br>L = RA/ρ = 52.9 × 1.96 × 10<sup>−7</sup>/(1.10 × 10<sup>−6</sup>) = 9.4 m (using the 20 °C value of ρ: hot, the wire has a higher resistance, so a little less length is needed).</div>
+
+    <h3>4. The colour code</h3>
+    <p>Small resistors are too small for numbers, so the value is painted as rings. Each colour stands for a digit; the table is the one agreed in the IEC 60062 standard (as tabulated on Wikipedia; some older charts give a few of the rare tolerance and temperature-coefficient colours differently, for example ±0.05 % for grey, so for the rare colours the datasheet decides).</p>
+    <div class="tw"><table class="mini lc"><thead><tr><th>Colour</th><th>Digit</th><th>Multiplier</th><th>Tolerance</th><th>Temp. coeff.</th></tr></thead><tbody>
+      <tr><td><span class="swatch" style="background:#1b1b1d"></span>Black</td><td>0</td><td>×1</td><td>—</td><td>±250 ppm/K</td></tr>
+      <tr><td><span class="swatch" style="background:#6e3b1c"></span>Brown</td><td>1</td><td>×10</td><td>±1 %</td><td>±100 ppm/K</td></tr>
+      <tr><td><span class="swatch" style="background:#c4262c"></span>Red</td><td>2</td><td>×100</td><td>±2 %</td><td>±50 ppm/K</td></tr>
+      <tr><td><span class="swatch" style="background:#ea7420"></span>Orange</td><td>3</td><td>×1 k</td><td>±0.05 %</td><td>±15 ppm/K</td></tr>
+      <tr><td><span class="swatch" style="background:#f3d02c"></span>Yellow</td><td>4</td><td>×10 k</td><td>±0.02 %</td><td>±25 ppm/K</td></tr>
+      <tr><td><span class="swatch" style="background:#2d9a47"></span>Green</td><td>5</td><td>×100 k</td><td>±0.5 %</td><td>±20 ppm/K</td></tr>
+      <tr><td><span class="swatch" style="background:#2c5bbd"></span>Blue</td><td>6</td><td>×1 M</td><td>±0.25 %</td><td>±10 ppm/K</td></tr>
+      <tr><td><span class="swatch" style="background:#7b3fa2"></span>Violet</td><td>7</td><td>×10 M</td><td>±0.1 %</td><td>±5 ppm/K</td></tr>
+      <tr><td><span class="swatch" style="background:#8b8f94"></span>Grey</td><td>8</td><td>×100 M</td><td>±0.01 %</td><td>±1 ppm/K</td></tr>
+      <tr><td><span class="swatch" style="background:#f4f3ec;border:1px solid #888"></span>White</td><td>9</td><td>×1 G</td><td>—</td><td>—</td></tr>
+      <tr><td><span class="swatch" style="background:#d0a73c"></span>Gold</td><td>—</td><td>×0.1</td><td>±5 %</td><td>—</td></tr>
+      <tr><td><span class="swatch" style="background:#c3c7cc"></span>Silver</td><td>—</td><td>×0.01</td><td>±10 %</td><td>—</td></tr>
+      <tr><td>(no band)</td><td>—</td><td>—</td><td>±20 %</td><td>—</td></tr>
+    </tbody></table></div>
+    <p><b>How the value is built.</b> With four bands, the first two are digits d<sub>1</sub>d<sub>2</sub>, the third is the multiplier 10<sup>m</sup> and the fourth the tolerance:</p>
+    <div class="eq">R = (10 d<sub>1</sub> + d<sub>2</sub>) × 10<sup>m</sup>, &nbsp; with five or six bands: R = (100 d<sub>1</sub> + 10 d<sub>2</sub> + d<sub>3</sub>) × 10<sup>m</sup></div>
+    <p>The sixth band, when present, is the temperature coefficient. <b>Example.</b> Yellow, violet, red, gold: d<sub>1</sub> = 4, d<sub>2</sub> = 7, m = 2, so R = 47 × 100 = 4700 Ω = 4.7 kΩ, and gold means ±5 %, so the resistance lies between 4700 × 0.95 = 4465 Ω and 4700 × 1.05 = 4935 Ω. With five bands: brown, black, black, red, brown is 100 × 10<sup>2</sup> = 10 kΩ ±1 %.</p>
+    <p><b>Which end to start from.</b> Gold and silver can never be digits, so a gold or silver band is at the tail. The tolerance band is often set a little apart from the others. If neither helps, the value that is a standard value (next section) is probably the right one: reading it backwards usually gives a non-standard number.</p>
+    <p><b>Surface-mount codes.</b> A three-digit code is two digits and a power of ten: 472 = 47 × 10<sup>2</sup> = 4.7 kΩ. A four-digit code has three digits: 4701 = 470 × 10<sup>1</sup>. “R” marks the decimal point for small values: 4R7 = 4.7 Ω, R47 = 0.47 Ω. The very small 1 % parts use the EIA-96 code: two digits that give the position of the value in the E96 list (01 = 1.00, 02 = 1.02, …, 96 = 9.76) and a letter for the multiplier (A = 1, B = 10, C = 100, D = 1000, …). So 68B = 4.99 × 10 = 4.99 kΩ. (The EIA-96 letters are given from memory; the standard has the last word.)</p>
+
+    <h3>5. Why the standard values are 10, 12, 15, 18, 22…</h3>
+    <p>A shop cannot stock every resistance, and no resistor is exact. Suppose the tolerance is ±t (as a fraction). A resistor of nominal value R<sub>k</sub> may really be anywhere in R<sub>k</sub>(1 − t) … R<sub>k</sub>(1 + t). The best choice of nominal values is one in which the ranges of neighbours just touch, so that every resistance lies in at least one range, with no waste. If each value is r times the one before, the ranges touch when</p>
+    <div class="eq">R<sub>k</sub>(1 + t) = R<sub>k+1</sub>(1 − t) = r R<sub>k</sub>(1 − t) &nbsp;⇒&nbsp; r = <span class="fr"><span>1 + t</span><span>1 − t</span></span> ≈ 1 + 2t</div>
+    <p>Values spaced by a constant ratio r form a geometric progression; to repeat every decade, N steps must multiply by 10: r<sup>N</sup> = 10, so r = 10<sup>1/N</sup> and</p>
+    <div class="eq">N = <span class="fr"><span>ln 10</span><span>ln[(1 + t)/(1 − t)]</span></span></div>
+    <div class="tw"><table class="mini lc"><thead><tr><th>Tolerance t</th><th>N from the formula</th><th>Series chosen</th><th>Neighbour ratio 10<sup>1/N</sup></th><th>Needed for full cover</th></tr></thead><tbody>
+      <tr><td>±20 %</td><td>5.7</td><td>E6</td><td>1.468</td><td>±20.0 %</td></tr>
+      <tr><td>±10 %</td><td>11.5</td><td>E12</td><td>1.212</td><td>±11.1 %</td></tr>
+      <tr><td>±5 %</td><td>23.0</td><td>E24</td><td>1.101</td><td>±7.1 %</td></tr>
+      <tr><td>±2 %</td><td>57.6</td><td>E48</td><td>1.049</td><td>±2.6 %</td></tr>
+      <tr><td>±1 %</td><td>115.1</td><td>E96</td><td>1.024</td><td>±1.5 %</td></tr>
+    </tbody></table></div>
+    <p>The last column (the tolerance needed for the ranges to cover the whole decade with the listed values) comes from checking each pair of neighbouring values in the lists: two ranges touch when (b − a)/(b + a) ≤ t, so the largest such ratio in the list sets the tolerance needed. (I calculated it from the lists used in this simulation: the E6, E12 and E24 lists as printed in the standard, and E48 and E96 as 10<sup>k/N</sup> rounded to three figures.) It is a little more than the nominal tolerance in every row except E6, for two reasons. First, the standard chose <i>fewer</i> values than the formula asks for in the finer series (48 against 57.6, 96 against 115). Second, the values are rounded to two or three figures, which makes some steps bigger than others: in E12 the step 12 → 15 is 25 %, the biggest, and in E24 the step 13 → 15 is 15.4 %. So with the stated tolerance a few thin gaps remain, and panel 3 shows exactly where. This does not matter in practice: you pick the nearest standard value, and the worst mismatch is half the biggest step of the series.</p>
+    <p>The values themselves are 10<sup>k/N</sup> rounded to two figures (E6, E12, E24) or three (E48, E96), but the E6, E12 and E24 lists contain a few values that differ from plain rounding: 10<sup>10/24</sup> = 2.61 would round to 2.6, but the E24 list has 2.7 (the 2.7 kΩ resistor is a very common one). Every E12 value is in E24, and every E6 value is in E12.</p>
+
+    <h3>6. Power rating and heat</h3>
+    <p>The work done by the source on the charge that goes through a resistor appears as heat. In a time t, a charge q = It crosses a potential difference V, so the energy is W = qV = VIt and the power is</p>
+    <div class="eq">P = VI = I<sup>2</sup>R = <span class="fr"><span>V<sup>2</sup></span><span>R</span></span></div>
+    <p>(The three forms are the same, by V = IR; use the one for which you know the quantities. The V in P = V<sup>2</sup>/R is the voltage <i>across that resistor</i>, not the battery voltage.) The resistor warms until it loses heat to the air as fast as it produces it. The temperature rise is about ΔT = P θ, where θ is the “thermal resistance” of the part (K/W) and depends mostly on its surface area. That is why higher power ratings come in bigger bodies: ⅛ W, ¼ W, ½ W, 1 W, 2 W.</p>
+    <p><b>Derating.</b> The rating is for an air temperature of up to 70 °C. A typical film resistor may reach a body temperature of 155 °C; if the air is warmer, there is less headroom, and the permitted power falls linearly, reaching zero at 155 °C:</p>
+    <div class="eq">P<sub>allowed</sub> = P<sub>rated</sub> × <span class="fr"><span>155 °C − T<sub>air</sub></span><span>85 °C</span></span> &nbsp; (70 °C &lt; T<sub>air</sub> &lt; 155 °C)</div>
+    <p>(These are typical values for film resistors, from memory of datasheets.) <b>Highest safe voltage and current</b> follow from P = V<sup>2</sup>/R:</p>
+    <div class="eq">V<sub>max</sub> = √(P R), &nbsp; I<sub>max</sub> = √(P/R)</div>
+    <p>For a ¼ W, 1 kΩ resistor: V<sub>max</sub> = √(0.25 × 1000) = 15.8 V and I<sub>max</sub> = 15.8 mA. At 20 V the power is 20<sup>2</sup>/1000 = 0.4 W, 160 % of the rating. At an air temperature of 100 °C the permitted power is 0.25 × (155 − 100)/85 = 0.162 W and V<sub>max</sub> falls to 12.7 V. A good designer keeps the power below half of the rating.</p>
+    <p>High resistances have a second limit: the <b>maximum working voltage</b> (typically 250 V for a ¼ W part), because above it the insulation of the body or the gap between the spiral turns can break down, even though the power is tiny.</p>
+
+    <h3>7. The rheostat and the potentiometer</h3>
+    <p>A winding of resistance R with a slider at fraction x of the way from end A to end B has R<sub>AC</sub> = xR between A and the slider C, and R<sub>CB</sub> = (1 − x)R. The same device is used in two quite different ways.</p>
+    <p><b>(a) As a variable resistor (rheostat).</b> The current goes through terminals A and C only, so the part of the winding in the circuit is xR and it is in series with the load R<sub>L</sub>:</p>
+    <div class="eq">I = <span class="fr"><span>V</span><span>R<sub>L</sub> + xR</span></span>, &nbsp; V<sub>L</sub> = IR<sub>L</sub> = V <span class="fr"><span>R<sub>L</sub></span><span>R<sub>L</sub> + xR</span></span></div>
+    <p>The load voltage runs from V (x = 0) down to VR<sub>L</sub>/(R<sub>L</sub> + R) at x = 1, never to zero. If you connect the load across A and B by mistake, the whole winding is always in the circuit and the slider does nothing (third button in panel 6).</p>
+    <p><b>(b) As a potential divider (potentiometer).</b> The whole winding is across the battery, and the load is connected between C and A. First, with no load, the same current I = V/R flows through the whole winding, so the voltage across A–C is I(xR) = xV: linear in the position. With a load, R<sub>L</sub> is in parallel with R<sub>AC</sub>:</p>
+    <div class="eq">R<sub>p</sub> = <span class="fr"><span>xR · R<sub>L</sub></span><span>xR + R<sub>L</sub></span></span>, &nbsp; V<sub>L</sub> = V <span class="fr"><span>R<sub>p</sub></span><span>R<sub>p</sub> + (1 − x)R</span></span></div>
+    <p>Multiply the numerator and the denominator by (xR + R<sub>L</sub>):</p>
+    <div class="eq">V<sub>L</sub> = V <span class="fr"><span>xR R<sub>L</sub></span><span>xR R<sub>L</sub> + (1 − x)R(xR + R<sub>L</sub>)</span></span> = V <span class="fr"><span>xR R<sub>L</sub></span><span>R R<sub>L</sub> + x(1 − x)R<sup>2</sup></span></span> = V <span class="fr"><span>x</span><span>1 + x(1 − x) R/R<sub>L</sub></span></span></div>
+    <p>If R ≪ R<sub>L</sub>, the denominator is nearly 1 and V<sub>L</sub> ≈ xV: linear. The error is largest in the middle: for small k = R/R<sub>L</sub>, the shortfall xV − V<sub>L</sub> ≈ k x<sup>2</sup>(1 − x)V, whose maximum (at x = 2/3) is (4/27)kV ≈ 0.15 kV. <b>Rule of thumb:</b> choose a divider resistance of at most one tenth of the load resistance: the error is then below 1.5 % of V. Check with the simulation: R = R<sub>L</sub> and x = 0.5 give V<sub>L</sub> = V × 0.5/(1 + 0.25) = 0.4 V, not 0.5 V.</p>
+    <p><b>The price of the divider.</b> The winding wastes power all the time (V<sup>2</sup>/R), whatever the load: a small R makes the divider “stiff” but wasteful. A rheostat in series wastes power in the part of the winding that carries the current.</p>
+    <p><b>Taper.</b> Volume controls use a logarithmic (“audio”, A) track, so that equal turns give equal steps in loudness, which we hear on a logarithmic scale; linear (B) tracks suit most other jobs. The marking “B10K” means linear, 10 kΩ.</p>
+
+    <h3>8. Resistors in combination</h3>
+    <p><b>In series</b> the same current I goes through each, and the voltages add: V = IR<sub>1</sub> + IR<sub>2</sub> + … = I(R<sub>1</sub> + R<sub>2</sub> + …), so R<sub>s</sub> = ΣR. <b>In parallel</b> the same voltage V is across each and the currents add: I = V/R<sub>1</sub> + V/R<sub>2</sub> + … = V(1/R<sub>1</sub> + 1/R<sub>2</sub> + …), so 1/R<sub>p</sub> = Σ(1/R). For two resistors, R<sub>p</sub> = R<sub>1</sub>R<sub>2</sub>/(R<sub>1</sub> + R<sub>2</sub>), which is always smaller than the smaller of the two. The circuit sandbox (coming up in this atlas) lets you build and solve such networks.</p>
+
+    <div class="callout"><b>Common mistakes.</b> (1) Starting the colour code from the wrong end: gold or silver can never be a digit. (2) Mixing up mΩ and MΩ, or k and K in the code. (3) Using the battery voltage in P = V<sup>2</sup>/R when the resistor has only part of it. (4) Choosing a resistor whose rating equals the power: leave a margin, especially in a warm box. (5) Connecting a rheostat across A and B and wondering why the slider does nothing. (6) Believing that electrons travel through the wire at the speed of light: it is the field that does; the electrons drift at fractions of a millimetre per second. (7) Measuring a resistor while it is still soldered in a circuit: other branches in parallel give a smaller reading.</div>
+  </div></div>
+</section>
+
+<section id="formulae" class="at-sec">
+  <div class="at-sec-h"><h2>Formula sheet</h2><span>SI units unless stated. V = voltage across the part, I = current through it, R = resistance, ρ = resistivity, α = temperature coefficient.</span></div>
+  <div class="panel" style="padding:0">
+    <div class="tablewrap" style="margin:0;border:0">
+      <table class="fsheet">
+        <thead><tr><th>Physical quantity</th><th>Formula</th></tr></thead>
+        <tbody>
+          <tr class="grp"><td colspan="2">Ohm’s law and the electrons</td></tr>
+          <tr><td>Ohm’s law</td><td>V = IR</td></tr>
+          <tr><td>Resistance of a uniform conductor (length L, cross-section A)</td><td>R = ρL/A</td></tr>
+          <tr><td>Conductivity and resistivity (free-electron model)</td><td>σ = ne<sup>2</sup>τ/m; &nbsp; ρ = 1/σ = m/(ne<sup>2</sup>τ)</td></tr>
+          <tr><td>Drift velocity</td><td>v<sub>d</sub> = eEτ/m = I/(neA)</td></tr>
+          <tr><td>Current density; electric field in the wire</td><td>J = I/A = σE; &nbsp; E = V/L</td></tr>
+          <tr><td>Resistance of a wire of circular cross-section (diameter d)</td><td>R = 4ρL/(πd<sup>2</sup>)</td></tr>
+          <tr class="grp"><td colspan="2">Temperature</td></tr>
+          <tr><td>Resistivity and resistance at temperature T</td><td>ρ = ρ<sub>20</sub>[1 + α(T − 20 °C)]; &nbsp; R = R<sub>20</sub>[1 + α(T − 20 °C)]</td></tr>
+          <tr><td>Temperature coefficient from two readings (R<sub>1</sub> at T<sub>1</sub>, R<sub>2</sub> at T<sub>2</sub>)</td><td>α = (R<sub>2</sub> − R<sub>1</sub>)/[R<sub>1</sub>(T<sub>2</sub> − T<sub>1</sub>)]</td></tr>
+          <tr><td>Temperature coefficient in ppm/K</td><td>1 ppm/K = 10<sup>−6</sup> K<sup>−1</sup>; &nbsp; ΔR/R = (TCR)(ΔT)</td></tr>
+          <tr class="grp"><td colspan="2">The colour code</td></tr>
+          <tr><td>4 bands (d<sub>1</sub> d<sub>2</sub>, multiplier m, tolerance)</td><td>R = (10d<sub>1</sub> + d<sub>2</sub>) × 10<sup>m</sup></td></tr>
+          <tr><td>5 or 6 bands (d<sub>1</sub> d<sub>2</sub> d<sub>3</sub>, multiplier m, tolerance, [TCR])</td><td>R = (100d<sub>1</sub> + 10d<sub>2</sub> + d<sub>3</sub>) × 10<sup>m</sup></td></tr>
+          <tr><td>Range allowed by the tolerance ±t %</td><td>R(1 − t/100) … R(1 + t/100)</td></tr>
+          <tr><td>SMD code “abc” (3-digit); “abcd” (4-digit)</td><td>R = (10a + b) × 10<sup>c</sup>; &nbsp; R = (100a + 10b + c) × 10<sup>d</sup>; &nbsp; R marks the decimal point (4R7 = 4.7 Ω)</td></tr>
+          <tr class="grp"><td colspan="2">Preferred values</td></tr>
+          <tr><td>Ratio of neighbours in series E<i>N</i></td><td>r = 10<sup>1/N</sup></td></tr>
+          <tr><td>Values per decade for tolerance ±t (ranges just touching)</td><td>N = ln 10 / ln[(1 + t)/(1 − t)]</td></tr>
+          <tr><td>E6, E12, E24, E48, E96 and their usual tolerance</td><td>±20 %, ±10 %, ±5 %, ±2 %, ±1 %</td></tr>
+          <tr class="grp"><td colspan="2">Power and heat</td></tr>
+          <tr><td>Power dissipated</td><td>P = VI = I<sup>2</sup>R = V<sup>2</sup>/R</td></tr>
+          <tr><td>Highest safe voltage and current for rating P</td><td>V<sub>max</sub> = √(PR); &nbsp; I<sub>max</sub> = √(P/R)</td></tr>
+          <tr><td>Energy converted to heat in time t</td><td>W = Pt = VIt</td></tr>
+          <tr><td>Derating above 70 °C (typical film resistor)</td><td>P<sub>allowed</sub> = P<sub>rated</sub>(155 °C − T<sub>air</sub>)/85 °C</td></tr>
+          <tr><td>Temperature rise of the body</td><td>ΔT = Pθ (θ = thermal resistance in K/W)</td></tr>
+          <tr class="grp"><td colspan="2">Combinations</td></tr>
+          <tr><td>Series</td><td>R<sub>s</sub> = R<sub>1</sub> + R<sub>2</sub> + …</td></tr>
+          <tr><td>Parallel</td><td>1/R<sub>p</sub> = 1/R<sub>1</sub> + 1/R<sub>2</sub> + …; &nbsp; two resistors: R<sub>p</sub> = R<sub>1</sub>R<sub>2</sub>/(R<sub>1</sub> + R<sub>2</sub>)</td></tr>
+          <tr class="grp"><td colspan="2">Rheostat and potentiometer (slider at fraction x from A, total R, load R<sub>L</sub>, battery V)</td></tr>
+          <tr><td>Rheostat (A and C used), current and load voltage</td><td>I = V/(R<sub>L</sub> + xR); &nbsp; V<sub>L</sub> = VR<sub>L</sub>/(R<sub>L</sub> + xR)</td></tr>
+          <tr><td>Divider with no load</td><td>V<sub>out</sub> = xV</td></tr>
+          <tr><td>Divider with load R<sub>L</sub> between C and A</td><td>V<sub>L</sub> = V · x / [1 + x(1 − x)R/R<sub>L</sub>]</td></tr>
+          <tr><td>Largest error of a lightly loaded divider (at x = 2/3)</td><td>≈ (4/27)(R/R<sub>L</sub>) V</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="practice" class="at-sec">
+  <div class="at-sec-h"><h2>Practice</h2><span>Work them out, click the answer, or set the simulation above</span></div>
+  <div class="panel"><div id="quiz"></div></div>
+</section>
+
+</div>
+
+<script src="atlas.js"></script>
+<script>
+(function () {
+  'use strict';
+  var A = window.Atlas, S = window.Res, MINUS = '−';
+  A.top('res1', [['simulate', 'Simulate'], ['theory', 'Theory'], ['formulae', 'Formulae'], ['practice', 'Practice']]);
+  function g3(x) { return String(Number(x.toPrecision(3))).replace('-', MINUS); }
+  var DB = { 4: ['yellow', 'violet', 'red', 'gold'], 5: ['brown', 'black', 'black', 'red', 'brown'], 6: ['green', 'blue', 'black', 'orange', 'brown', 'red'] };
+  /* put every control back to a known state, then apply what the problem needs */
+  function go(o) {
+    var base = { type: 'cf', cut: false, mode: 'decode', nb: 4, hidden: false, enc: '4.7k', tolE: 'gold', tcE: 'brown',
+      ser: 'E12', tolOv: false, tolSl: 5, mat: 'copper', L: 10, d: 0.5, T: 20, I: 1,
+      R5: 1000, rate: 0.25, f5: 0.3, Ta: 25, vmode: 'pot', x: 0.5, Rt: 100, RL: 100, Vs: 12 };
+    var m = Object.assign(base, o);
+    if (!o.bands) m.bands = DB[m.nb].slice();
+    S.set(m);
+  }
+  function same(a, b) { return a.length === b.length && a.every(function (v, i) { return v === b[i]; }); }
+
+  var problems = [
+    /* ---------- theory: click ---------- */
+    { id: 't1', group: 'Theory', kind: 'mcq',
+      q: 'A conductor obeys Ohm\'s law if:',
+      options: ['Its V–I graph is a straight line through the origin (R does not depend on V or I)', 'Its resistance is zero', 'It carries a current that is always constant', 'Its resistance falls as the current rises'],
+      answer: 0,
+      explain: 'Ohm\'s law says V ∝ I, i.e. R = V/I is the same whatever V is. A resistor at constant temperature does this; a filament lamp (R rises as it heats), a diode and a thermistor do not.' },
+
+    { id: 't2', group: 'Theory', kind: 'mcq',
+      q: 'A copper wire is replaced by another of the same copper that is twice as long and has twice the diameter. Its resistance becomes:',
+      options: ['½ of the first', 'The same', '2 times', '¼ of the first'],
+      answer: 0,
+      explain: 'R = ρL/A. L doubles (×2) but A ∝ d<sup>2</sup> is four times bigger (÷4), so R changes by 2/4 = <b>½</b>.' },
+
+    { id: 't3', group: 'Theory', kind: 'mcq',
+      q: 'A wire is drawn through a die until it is twice as long (its volume does not change). Its resistance becomes:',
+      options: ['4 times', '2 times', '8 times', 'The same'],
+      answer: 0,
+      explain: 'The volume AL is fixed, so doubling L halves A. Then R = ρL/A is multiplied by 2 × 2 = <b>4</b>. (In general R ∝ L<sup>2</sup> at constant volume.)' },
+
+    { id: 't4', group: 'Theory', kind: 'mcq',
+      q: 'The electrons in a copper wire drift at less than a millimetre per second, yet a lamp lights the moment the switch is closed. Why?',
+      options: ['The electric field is set up along the whole wire at nearly the speed of light, and all the electrons start to drift together', 'A few very fast electrons run from the battery to the lamp', 'The lamp does not need any current to light', 'The drift speed is really about 3 × 10<sup>8</sup> m/s'],
+      answer: 0,
+      explain: 'The electrons are already present everywhere in the wire. What travels quickly is the change of the field, not the electrons. v<sub>d</sub> = I/(neA) is tiny because n is so large.' },
+
+    { id: 't5', group: 'Theory', kind: 'mcq',
+      q: 'Which of these is <i>not</i> an ohmic part?',
+      options: ['A filament lamp', 'A carbon-film resistor at constant temperature', 'A constantan wire at constant temperature', 'A metal-film resistor at constant temperature'],
+      answer: 0,
+      explain: 'The filament heats from 20 °C to about 2400 °C as the current rises, so its resistance rises about twelve times and V–I is a curve. The others have a constant R (so long as their temperature is constant).' },
+
+    { id: 't6', group: 'Theory', kind: 'mcq',
+      q: 'In the free-electron model the resistivity of a metal rises with temperature because:',
+      options: ['The ions vibrate more, so the time τ between collisions falls', 'The number of free electrons rises', 'The charge of each electron grows', 'The wire gets much longer'],
+      answer: 0,
+      explain: 'ρ = m/(ne<sup>2</sup>τ). In a metal n stays almost constant, but hotter ions are bigger obstacles, so τ is smaller and ρ larger. (Copper expands by only 0.002 % per kelvin, which is negligible.)' },
+
+    { id: 't7', group: 'Theory', kind: 'mcq',
+      q: 'Why are standard resistors and meter shunts made of manganin or constantan rather than copper?',
+      options: ['Their resistance hardly changes with temperature (α is about 10<sup>−5</sup> K<sup>−1</sup> or less)', 'They have a lower resistivity than copper', 'They are cheaper than all other metals', 'They are magnetic'],
+      answer: 0,
+      explain: 'Copper changes by about 0.4 % per kelvin, which is far too much for a standard. Manganin changes by 0.0002 % per kelvin. Both have a resistivity about 30 times that of copper, so a short length is enough, which is also useful.' },
+
+    { id: 't8', group: 'Theory', kind: 'mcq',
+      q: 'Which statement about temperature and resistance is right?',
+      options: ['A metal\'s resistance rises with temperature; a semiconductor\'s usually falls', 'A metal\'s and a semiconductor\'s resistance both rise', 'A metal\'s resistance falls with temperature; a semiconductor\'s rises', 'Neither changes with temperature'],
+      answer: 0,
+      explain: 'In a semiconductor, heating frees more charge carriers (n rises a lot), which wins over the extra scattering. That is how a thermistor works (NTC type).' },
+
+    { id: 't9', group: 'Theory', kind: 'mcq',
+      q: 'Which pair of colours can <i>never</i> be a digit band, so they show which end of a resistor to start from?',
+      options: ['Gold and silver', 'Black and white', 'Red and orange', 'Brown and grey'],
+      answer: 0,
+      explain: 'Gold and silver mean ×0.1 and ×0.01 (as a multiplier) or ±5 %, ±10 % (as a tolerance); they are never a digit. A gold or silver band is therefore at the tail end.' },
+
+    { id: 't10', group: 'Theory', kind: 'mcq',
+      q: 'In a 4-band resistor the third band is:',
+      options: ['The multiplier (power of ten)', 'The third digit', 'The tolerance', 'The temperature coefficient'],
+      answer: 0,
+      explain: 'Four bands = two digits, the multiplier, and the tolerance. (With five or six bands there are three digits and the multiplier is the fourth band.)' },
+
+    { id: 't11', group: 'Theory', kind: 'mcq',
+      q: 'Orange, orange, orange, gold. The resistor is:',
+      options: ['33 kΩ ± 5 %', '333 Ω ± 5 %', '3.3 kΩ ± 5 %', '33 Ω ± 5 %'],
+      answer: 0,
+      explain: 'Digits 3 and 3, multiplier orange = 10<sup>3</sup>: 33 × 10<sup>3</sup> = 33 kΩ; gold = ± 5 %.' },
+
+    { id: 't12', group: 'Theory', kind: 'mcq',
+      q: 'The values 10, 12, 15, 18, 22, 27, 33, … (E12) are spaced so that:',
+      options: ['Each is about 1.21 times the one before, so the steps are equal in <i>percent</i>', 'Each is 2 more than the one before', 'The steps are equal in ohms', 'The values are random'],
+      answer: 0,
+      explain: 'A constant ratio r = 10<sup>1/12</sup> = 1.21 means the gaps are a constant fraction of the value, which matches a tolerance that is a fraction of the value. Small values are close together in ohms, large values far apart.' },
+
+    { id: 't13', group: 'Theory', kind: 'mcq',
+      q: 'Why is the tolerance of the E12 series ±10 % and not ±20 %?',
+      options: ['The values are 21 % apart, so ±10 % ranges nearly reach their neighbours; ±20 % would overlap so much that half of the values are not needed', 'Because ±10 % is cheaper to make', 'Because the E12 series has 12 resistors in a pack', 'It is an accident of history with no reason'],
+      answer: 0,
+      explain: 'The ranges of neighbours touch when (1 + t)/(1 − t) equals the ratio of the values: for r = 1.21 this is t = 0.1. Then every resistance lies in some range with no waste. For E6, r = 1.47 and t = 0.2.' },
+
+    { id: 't14', group: 'Theory', kind: 'mcq',
+      q: 'A 100 Ω resistor is wired in series with a 100 Ω lamp-load across a 12 V battery. The power in the resistor is:',
+      options: ['0.36 W, from (6 V)<sup>2</sup>/100 Ω', '1.44 W, from (12 V)<sup>2</sup>/100 Ω', '0.72 W', '6 W'],
+      answer: 0,
+      explain: 'Each gets 6 V, so P = V<sup>2</sup>/R = 36/100 = <b>0.36 W</b>. Using the battery voltage (12 V) is the usual mistake: the formula takes the voltage <i>across that resistor</i>.' },
+
+    { id: 't15', group: 'Theory', kind: 'mcq',
+      q: 'You need a 5 Ω resistor that dissipates 40 W. The best choice is:',
+      options: ['A wire-wound power resistor on a heat-sink', 'A ¼ W carbon-film resistor', 'A 100 kΩ resistor with a 4 kΩ resistor in parallel', 'An SMD resistor'],
+      answer: 0,
+      explain: 'Only a big body with a large surface (or a metal case) can get rid of 40 W. Wire-wound parts have some inductance, which is fine at 50 Hz but not at radio frequency.' },
+
+    { id: 't16', group: 'Theory', kind: 'mcq',
+      q: 'A rheostat is connected to the supply across its end terminals A and B only (the slider is not used). Moving the slider:',
+      options: ['Does nothing: the whole winding is always in the circuit', 'Changes the current from zero to full', 'Short-circuits the supply', 'Reverses the current'],
+      answer: 0,
+      explain: 'The current enters at A and leaves at B, through the whole winding. The slider is not in the path, so moving it changes nothing. To vary the resistance you must use A (or B) and the slider C.' },
+
+    { id: 't17', group: 'Theory', kind: 'mcq',
+      q: 'A potential divider of total resistance R feeds a load R<sub>L</sub>. The output is nearly proportional to the slider position when:',
+      options: ['R is much smaller than R<sub>L</sub>', 'R is much larger than R<sub>L</sub>', 'R equals R<sub>L</sub>', 'The load is removed and R is 0'],
+      answer: 0,
+      explain: 'V<sub>L</sub> = V x/[1 + x(1 − x)R/R<sub>L</sub>]. The correction is small if R/R<sub>L</sub> is small. With R much larger than R<sub>L</sub> the output sags badly in the middle.' },
+
+    { id: 't18', group: 'Theory', kind: 'mcq',
+      q: 'The panel-1 spiral on a film resistor is cut to:',
+      options: ['Lengthen the conducting track and so raise the resistance to the wanted value', 'Make the resistor look neat', 'Let heat escape', 'Cut the resistor in two'],
+      answer: 0,
+      explain: 'A film of fixed thickness has a fixed sheet resistance; a longer and narrower track (a spiral) has more resistance, R = ρL/(wt). A laser or grinding wheel trims it until the value is right.' },
+
+    { id: 't19', group: 'Theory', kind: 'mcq',
+      q: 'You measure a resistor with a multimeter while it is still soldered in a circuit. The reading is usually:',
+      options: ['Lower than its true value, because other branches are in parallel with it', 'Higher than its true value', 'Exactly right', 'Infinite'],
+      answer: 0,
+      explain: 'Parallel paths always lower the total resistance (1/R<sub>p</sub> = Σ 1/R). Unsolder one end of the part to measure it. (The battery must also be disconnected; the meter supplies its own small current.)' },
+
+    { id: 't20', group: 'Theory', kind: 'mcq',
+      q: 'Above an air temperature of 70 °C the power a film resistor may dissipate:',
+      options: ['Falls with temperature, reaching zero at about 155 °C', 'Rises, because it is already hot', 'Stays the same', 'Doubles'],
+      answer: 0,
+      explain: 'The resistor may not exceed its maximum body temperature, about 155 °C. The hotter the surroundings, the less temperature rise (and so power) is left. The curve is a straight line down to zero (derating).' },
+
+    { id: 't21', group: 'Theory', kind: 'mcq',
+      q: 'The surface-mount code 472 means:',
+      options: ['4.7 kΩ', '472 Ω', '47.2 kΩ', '4.72 Ω'],
+      answer: 0,
+      explain: 'Three-digit code: the first two digits are 47, the third digit is the power of ten: 47 × 10<sup>2</sup> = 4700 Ω = 4.7 kΩ.' },
+
+    { id: 't22', group: 'Theory', kind: 'mcq',
+      q: 'Which resistor has the <i>smallest</i> change of resistance with temperature?',
+      options: ['Metal film, 10 ppm/K', 'Carbon film, −500 ppm/K', 'Carbon composition, about +/− 1000 ppm/K', 'Copper wire, 4040 ppm/K'],
+      answer: 0,
+      explain: '10 ppm/K = 0.001 % per kelvin. For carbon the change is 50 to 100 times larger (and of the opposite sign for carbon film, since carbon is like a semiconductor). (The figures for carbon are typical, from memory of datasheets.)' },
+
+    { id: 't23', group: 'Theory', kind: 'order',
+      q: 'Put the steps that give R = ρL/A in order.',
+      steps: [
+        'The field in the wire is uniform: E = V/L',
+        'Electrons drift with speed v<sub>d</sub> = eEτ/m',
+        'The current density is J = nev<sub>d</sub> = (ne<sup>2</sup>τ/m)E = σE',
+        'Replace J by I/A and E by V/L: I/A = σV/L',
+        'Rearrange: V = (L/σA) I, so R = ρL/A with ρ = 1/σ'
+      ] },
+
+    { id: 't24', group: 'Theory', kind: 'order',
+      q: 'Put the steps that give the output voltage of a <i>loaded</i> potential divider in order.',
+      steps: [
+        'The load R<sub>L</sub> is in parallel with the upper part xR: R<sub>p</sub> = xR·R<sub>L</sub>/(xR + R<sub>L</sub>)',
+        'R<sub>p</sub> is in series with the lower part (1 − x)R',
+        'The battery sees R<sub>p</sub> + (1 − x)R, so I = V/[R<sub>p</sub> + (1 − x)R]',
+        'The load voltage is the voltage across R<sub>p</sub>: V<sub>L</sub> = V R<sub>p</sub>/[R<sub>p</sub> + (1 − x)R]',
+        'Simplify: V<sub>L</sub> = V x/[1 + x(1 − x)R/R<sub>L</sub>]'
+      ] },
+
+    { id: 't25', group: 'Theory', kind: 'order',
+      q: 'Put the steps for reading a 4-band resistor in order.',
+      steps: [
+        'Find the end to start from: the tolerance band (gold or silver) is at the far end',
+        'Read the first two bands as digits',
+        'Read the third band as the power of ten and multiply',
+        'Read the fourth band as the tolerance',
+        'State the range: R(1 − t) to R(1 + t)'
+      ] },
+
+    /* ---------- practical: use the simulation ---------- */
+    { id: 'p1', group: 'Practical', kind: 'task',
+      q: 'In panel 1, open the <b>metal-film</b> resistor and show its cross-section (“Look inside”).',
+      setupLabel: 'Reset panel 1',
+      setup: function () { go({ type: 'cf', cut: false }); },
+      hint: 'Choose the type, then press “Look inside”.',
+      check: function () {
+        var s = S.snapshot();
+        if (s.type !== 'mf') return { ok: false, msg: 'The metal-film type is not selected.' };
+        if (!s.cut) return { ok: false, msg: 'Now press “Look inside”.' };
+        return { ok: true, msg: 'You see the spiral cut in the thin metal film on the ceramic rod: the length of the track sets the resistance.' };
+      } },
+
+    { id: 'p2', group: 'Practical', kind: 'num', unit: 'kΩ', answer: 27, rel: 0.005, abs: 0.1,
+      q: 'Panel 2 shows red, violet, orange, gold. What is the resistance in kΩ?',
+      setupLabel: 'Set the bands',
+      setup: function () { go({ bands: ['red', 'violet', 'orange', 'gold'] }); },
+      hint: '27 × 10<sup>3</sup>.',
+      explain: 'Digits 2 and 7, multiplier 10<sup>3</sup>: 27 000 Ω = <b>27 kΩ</b>, ± 5 % (gold).' },
+
+    { id: 'p3', group: 'Practical', kind: 'num', unit: 'kΩ', answer: 10.1, rel: 0.003, abs: 0.02,
+      q: 'The five bands brown, black, black, red, brown are shown. What is the <i>largest</i> resistance the part may have, in kΩ?',
+      setupLabel: 'Set the bands',
+      setup: function () { go({ nb: 5, bands: ['brown', 'black', 'black', 'red', 'brown'] }); },
+      hint: 'Value 100 × 10<sup>2</sup> Ω; tolerance brown = ±1 %.',
+      explain: 'R = 100 × 10<sup>2</sup> = 10 kΩ, ± 1 %. The upper limit is 10 × 1.01 = <b>10.1 kΩ</b> (the range is 9.9 to 10.1 kΩ).' },
+
+    { id: 'p4', group: 'Practical', kind: 'num', unit: 'Ω', answer: 1680, rel: 0.01, abs: 5,
+      q: 'The six-band resistor green, blue, black, orange, brown, red is shown. By how many ohms does its resistance change when the temperature rises by 60 K? (Use the temperature-coefficient band.)',
+      setupLabel: 'Set the bands',
+      setup: function () { go({ nb: 6, bands: ['green', 'blue', 'black', 'orange', 'brown', 'red'] }); },
+      hint: 'R = 560 × 10<sup>3</sup> Ω; the sixth band red = 50 ppm/K; ΔR = R (TCR) ΔT.',
+      explain: 'R = 560 kΩ, TCR = 50 ppm/K = 5 × 10<sup>−5</sup> K<sup>−1</sup>. ΔR = 560 000 × 5 × 10<sup>−5</sup> × 60 = <b>1680 Ω</b>, which is 0.3 % of the resistance.' },
+
+    { id: 'p5', group: 'Practical', kind: 'task',
+      q: 'Encode a <b>47 kΩ, ± 1 %</b> resistor with <b>5 bands</b> (use “Encode” mode).',
+      setupLabel: 'Open panel 2',
+      setup: function () { go({}); },
+      hint: '47 000 = 470 × 10<sup>2</sup>: yellow, violet, black, red; then brown for ±1 %.',
+      check: function () {
+        var s = S.snapshot();
+        if (s.mode !== 'encode') return { ok: false, msg: 'Switch panel 2 to Encode mode.' };
+        if (s.nb !== 5) return { ok: false, msg: 'You are using ' + s.nb + ' bands; use 5.' };
+        if (Math.abs(s.R - 47000) > 1) return { ok: false, msg: 'The bands give ' + S.fmtR(s.R) + '.' };
+        if (s.tol !== 1) return { ok: false, msg: 'The tolerance is ±' + g3(s.tol) + ' %; you need ±1 % (brown).' };
+        return { ok: true, msg: 'Yellow, violet, black, red, brown: 470 × 10<sup>2</sup> Ω = 47 kΩ, ±1 %.' };
+      } },
+
+    { id: 'p6', group: 'Practical', kind: 'task',
+      q: 'In “Decode” mode set the four bands for <b>100 Ω, ± 10 %</b>.',
+      setupLabel: 'Open panel 2',
+      setup: function () { go({}); },
+      hint: '100 = 10 × 10<sup>1</sup>: brown, black, brown; silver is ±10 %.',
+      check: function () {
+        var s = S.snapshot();
+        if (s.mode !== 'decode') return { ok: false, msg: 'Switch panel 2 to Decode mode.' };
+        if (s.nb !== 4) return { ok: false, msg: 'Use 4 bands.' };
+        if (Math.abs(s.R - 100) > 0.01) return { ok: false, msg: 'Your bands read ' + S.fmtR(s.R) + '.' };
+        if (s.tol !== 10) return { ok: false, msg: 'The tolerance is ±' + g3(s.tol) + ' %; you need ±10 % (silver).' };
+        return { ok: true, msg: 'Brown, black, brown, silver = 10 × 10<sup>1</sup> = 100 Ω, ±10 %.' };
+      } },
+
+    { id: 'p7', group: 'Practical', kind: 'num', unit: 'kΩ', answer: 4.7, rel: 0.005, abs: 0.02,
+      q: 'In Encode mode, 4 bands, the value 4.72k is typed in. What resistance do the bands actually give, in kΩ?',
+      setupLabel: 'Type 4.72k',
+      setup: function () { go({ mode: 'encode', nb: 4, enc: '4.72k', tolE: 'gold' }); },
+      hint: 'Two digits only: 47 × 100.',
+      explain: 'Two digits cannot hold 472. The nearest two-digit value is 47 × 10<sup>2</sup> = <b>4.7 kΩ</b>, which is within the ±5 % tolerance anyway. With 5 bands it would be exact.' },
+
+    { id: 'p8', group: 'Practical', kind: 'num', unit: '', answer: 68, rel: 0.001, abs: 0.5,
+      q: 'A 1 % surface-mount resistor of 4.99 kΩ is marked with an EIA-96 code “nnB”. What is the number nn?',
+      setupLabel: 'Type 4.99k',
+      setup: function () { go({ mode: 'encode', nb: 5, enc: '4.99k', tolE: 'brown' }); },
+      hint: 'See the SMD codes below the colour table.',
+      explain: '4.99 is the 68th value in the E96 list (100, 102, 105, …, 499), so nn = <b>68</b>; the letter B means ×10, giving 499 × 10 = 4.99 kΩ: “68B”.' },
+
+    { id: 'p9', group: 'Practical', kind: 'num', unit: '', answer: 221, rel: 0.001, abs: 0.5,
+      q: 'What is the 3-digit surface-mount code of a 220 Ω resistor?',
+      setupLabel: 'Type 220',
+      setup: function () { go({ mode: 'encode', nb: 4, enc: '220', tolE: 'gold' }); },
+      hint: '220 = 22 × 10<sup>1</sup>.',
+      explain: 'The first two digits are 22; the third is the power of ten, 1: <b>221</b>. (Beware: 220 would mean 22 × 10<sup>0</sup> = 22 Ω.)' },
+
+    { id: 'p10', group: 'Practical', kind: 'num', unit: '', answer: 1.21, rel: 0.005, abs: 0.005,
+      q: 'In panel 3 choose E12. By what factor is each preferred value larger than the one before it (as an average ratio)?',
+      setupLabel: 'Choose E12',
+      setup: function () { go({ ser: 'E12' }); },
+      hint: 'Twelve equal multiplications give a factor 10.',
+      explain: 'r<sup>12</sup> = 10, so r = 10<sup>1/12</sup> = <b>1.21</b>.' },
+
+    { id: 'p11', group: 'Practical', kind: 'num', unit: 'kΩ', answer: 5.1, rel: 0.005, abs: 0.02,
+      q: 'Which E24 value is nearest to 5.0 kΩ (the choices are on the chart in panel 3)? Give it in kΩ.',
+      setupLabel: 'Choose E24',
+      setup: function () { go({ ser: 'E24' }); },
+      hint: 'E24 includes 47, 51 and 56.',
+      explain: 'The neighbours are 4.7 kΩ and 5.1 kΩ; 5.0 − 4.7 = 0.3 but 5.1 − 5.0 = 0.1, so <b>5.1 kΩ</b>. (In E12 there is no 5.1: the nearest would be 4.7 kΩ.)' },
+
+    { id: 'p12', group: 'Practical', kind: 'num', unit: '', answer: 23, rel: 0.01, abs: 0.2,
+      q: 'How many values per decade N would a series need if each value\'s ± 5 % range just touched the next? Use N = ln 10 / ln[(1 + t)/(1 − t)].',
+      setupLabel: 'Choose E24',
+      setup: function () { go({ ser: 'E24' }); },
+      hint: '(1.05)/(0.95) = 1.1053.',
+      explain: 'ln 10 = 2.3026 and ln(1.05/0.95) = ln 1.1053 = 0.1001, so N = 2.3026/0.1001 = <b>23.0</b>. The standard rounds it to 24.' },
+
+    { id: 'p13', group: 'Practical', kind: 'num', unit: '%', answer: 11.2, rel: 0.001, abs: 0.15,
+      q: 'Panel 3, E12, “Choose the tolerance myself”. Raise the tolerance in steps of 0.1 until the coverage strip is green all the way. What is the smallest tolerance that does it, in %?',
+      setupLabel: 'E12, own tolerance 10 %',
+      setup: function () { go({ ser: 'E12', tolOv: true, tolSl: 10 }); },
+      hint: 'Find the widest gap between neighbours: 12 and 15.',
+      explain: 'The widest step in the E12 list is 12 → 15. The ranges touch when 12(1 + t) = 15(1 − t), so t = 3/27 = 0.1111. On the slider this is <b>11.2 %</b> (at 11.1 % a gap of 0.003 is left). So at its nominal ±10 % the E12 series leaves a thin gap between 12 and 15; no practical problem.' },
+
+    { id: 'p14', group: 'Practical', kind: 'num', unit: '%', answer: 1.5, rel: 0.001, abs: 0.06,
+      q: 'The same test for E96: what is the smallest tolerance on the slider (steps of 0.1 %) that colours the whole strip green?',
+      setupLabel: 'E96, own tolerance 1 %',
+      setup: function () { go({ ser: 'E96', tolOv: true, tolSl: 1 }); },
+      hint: 'The widest step is 133 → 137.',
+      explain: 'The widest step is 133 → 137: t = (137 − 133)/(137 + 133) = 0.0148. On the slider that is <b>1.5 %</b>; at the standard ±1 % there are thin gaps.' },
+
+    { id: 'p15', group: 'Practical', kind: 'task',
+      q: 'For the E24 series find (and set) the smallest tolerance, in steps of 0.1 %, that gives full coverage of the decade.',
+      setupLabel: 'E24, own tolerance 5 %',
+      setup: function () { go({ ser: 'E24', tolOv: true, tolSl: 5 }); },
+      hint: 'Largest step: 13 → 15. t = (15 − 13)/(15 + 13).',
+      check: function () {
+        var s = S.snapshot();
+        if (s.ser !== 'E24' || !s.tolOv) return { ok: false, msg: 'Choose E24 and tick “Choose the tolerance myself”.' };
+        if (Math.abs(s.tolSl - 7.2) > 0.06) return { ok: false, msg: 'The tolerance is ±' + g3(s.tolSl) + ' %. Look for the smallest value where the strip is all green.' };
+        return { ok: true, msg: 'The widest step is 13 → 15, so t = 2/28 = 7.14 %: on the slider 7.2 %. At the nominal ±5 % the E24 series has small gaps near 13–15 and a few other places.' };
+      } },
+
+    { id: 'p16', group: 'Practical', kind: 'num', unit: 'Ω', answer: 2.14, rel: 0.01, abs: 0.02,
+      q: 'What is the resistance at 20 °C of 100 m of copper wire of diameter 1.0 mm? (ρ = 1.68 × 10<sup>−8</sup> Ω m)',
+      setupLabel: 'Set the wire',
+      setup: function () { go({ mat: 'copper', L: 100, d: 1.0, T: 20 }); },
+      hint: 'R = ρL/A with A = πd<sup>2</sup>/4.',
+      explain: 'A = π(0.5 × 10<sup>−3</sup>)<sup>2</sup> = 7.854 × 10<sup>−7</sup> m<sup>2</sup>. R = 1.68 × 10<sup>−8</sup> × 100/7.854 × 10<sup>−7</sup> = <b>2.14 Ω</b>.' },
+
+    { id: 'p17', group: 'Practical', kind: 'num', unit: 'Ω', answer: 2.66, rel: 0.01, abs: 0.02,
+      q: 'The wire of the last question warms to 80 °C (α = 4.04 × 10<sup>−3</sup> K<sup>−1</sup>). What is its resistance now?',
+      setupLabel: 'Set the wire at 80 °C',
+      setup: function () { go({ mat: 'copper', L: 100, d: 1.0, T: 80 }); },
+      hint: 'R = R<sub>20</sub>[1 + α(T − 20)].',
+      explain: 'R = 2.139 × [1 + 4.04 × 10<sup>−3</sup> × 60] = 2.139 × 1.242 = <b>2.66 Ω</b>.' },
+
+    { id: 'p18', group: 'Practical', kind: 'num', unit: 'm', answer: 111, rel: 0.01, abs: 1,
+      q: 'What length of aluminium wire of diameter 2.0 mm has a resistance of 1.00 Ω at 20 °C? (ρ = 2.82 × 10<sup>−8</sup> Ω m)',
+      setupLabel: 'Choose aluminium, 2 mm',
+      setup: function () { go({ mat: 'aluminium', L: 100, d: 2.0, T: 20 }); },
+      hint: 'L = RA/ρ.',
+      explain: 'A = π(1.0 × 10<sup>−3</sup>)<sup>2</sup> = 3.142 × 10<sup>−6</sup> m<sup>2</sup>. L = 1.00 × 3.142 × 10<sup>−6</sup>/2.82 × 10<sup>−8</sup> = <b>111 m</b>.' },
+
+    { id: 'p19', group: 'Practical', kind: 'task',
+      q: 'Choose a copper wire of resistance <b>5 Ω</b> (within ± 5 %) at 20 °C with the length, diameter and temperature sliders.',
+      setupLabel: 'Open panel 4',
+      setup: function () { go({ mat: 'copper', L: 10, d: 0.5, T: 20 }); },
+      hint: 'For d = 0.5 mm: L = RA/ρ = 58 m. Or change d.',
+      check: function () {
+        var s = S.snapshot(), w = s.wire;
+        if (s.mat !== 'copper') return { ok: false, msg: 'Choose copper.' };
+        if (Math.abs(s.T - 20) > 1) return { ok: false, msg: 'Keep the temperature at 20 °C.' };
+        if (Math.abs(w.R - 5) / 5 > 0.05) return { ok: false, msg: 'This wire has ' + g3(w.R) + ' Ω; you need 5 Ω ± 5 %.' };
+        return { ok: true, msg: 'R = ρL/A = ' + g3(w.R) + ' Ω. (For d = 0.5 mm the length is 58 m.)' };
+      } },
+
+    { id: 'p20', group: 'Practical', kind: 'task',
+      q: 'Make a <b>tungsten</b> filament whose resistance is between 3.4 and 3.6 times its 20 °C value, using the temperature slider.',
+      setupLabel: 'Choose tungsten',
+      setup: function () { go({ mat: 'tungsten', T: 20 }); },
+      hint: 'R/R<sub>20</sub> = 1 + α(T − 20), with α = 4.5 × 10<sup>−3</sup> K<sup>−1</sup>.',
+      check: function () {
+        var s = S.snapshot(), r = s.wire.ratio;
+        if (s.mat !== 'tungsten') return { ok: false, msg: 'Choose tungsten.' };
+        if (r < 3.4 || r > 3.6) return { ok: false, msg: 'At ' + g3(s.T) + ' °C the ratio is ' + g3(r) + '. You need 3.4 to 3.6.' };
+        return { ok: true, msg: 'At ' + g3(s.T) + ' °C the ratio is ' + g3(r) + '. Exactly: T = 20 + 2.5/0.0045 = 576 °C. (A real filament runs at about 2700 K, where the linear law is no longer good.)' };
+      } },
+
+    { id: 'p21', group: 'Practical', kind: 'num', unit: 'mΩ', answer: 10, rel: 0.02, abs: 0.2,
+      q: 'A 100 Ω manganin standard (α = 2 × 10<sup>−6</sup> K<sup>−1</sup>) is warmed from 20 °C to 70 °C. By how many milliohms does it change?',
+      setupLabel: 'Choose manganin',
+      setup: function () { go({ mat: 'manganin', T: 70 }); },
+      hint: 'ΔR = R α ΔT.',
+      explain: 'ΔR = 100 × 2 × 10<sup>−6</sup> × 50 = 0.010 Ω = <b>10 mΩ</b>, 0.01 % of the value. A copper coil of 100 Ω would change by 20 Ω.' },
+
+    { id: 'p22', group: 'Practical', kind: 'num', unit: 'mm/s', answer: 0.188, rel: 0.02, abs: 0.003,
+      q: 'What is the drift speed of the electrons in a copper wire of diameter 1.0 mm carrying 2.0 A? (n = 8.47 × 10<sup>28</sup> m<sup>−3</sup>.) Give it in mm/s.',
+      setupLabel: 'Set the wire',
+      setup: function () { go({ mat: 'copper', L: 10, d: 1.0, I: 2 }); },
+      hint: 'v<sub>d</sub> = I/(neA).',
+      explain: 'A = 7.854 × 10<sup>−7</sup> m<sup>2</sup>. v<sub>d</sub> = 2.0/(8.47 × 10<sup>28</sup> × 1.602 × 10<sup>−19</sup> × 7.854 × 10<sup>−7</sup>) = 1.88 × 10<sup>−4</sup> m/s = <b>0.188 mm/s</b>.' },
+
+    { id: 'p23', group: 'Practical', kind: 'num', unit: '10⁻¹⁴ s', answer: 2.49, rel: 0.02, abs: 0.03,
+      q: 'From the resistivity of copper at 20 °C, find the mean time between collisions τ = m/(ne<sup>2</sup>ρ). Give it in units of 10<sup>−14</sup> s. (m = 9.109 × 10<sup>−31</sup> kg)',
+      setupLabel: 'Choose copper, 20 °C',
+      setup: function () { go({ mat: 'copper', T: 20 }); },
+      hint: 'ne<sup>2</sup>ρ = 8.47 × 10<sup>28</sup> × (1.602 × 10<sup>−19</sup>)<sup>2</sup> × 1.68 × 10<sup>−8</sup>.',
+      explain: 'ne<sup>2</sup>ρ = 8.47 × 10<sup>28</sup> × 2.567 × 10<sup>−38</sup> × 1.68 × 10<sup>−8</sup> = 3.65 × 10<sup>−17</sup>. τ = 9.109 × 10<sup>−31</sup>/3.65 × 10<sup>−17</sup> = <b>2.49 × 10⁻¹⁴ s</b>.' },
+
+    { id: 'p24', group: 'Practical', kind: 'num', unit: '10⁻¹⁴ s', answer: 1.44, rel: 0.02, abs: 0.03,
+      q: 'Now the copper is at 200 °C. What is τ, in units of 10<sup>−14</sup> s? (Take n as constant and α = 4.04 × 10<sup>−3</sup> K<sup>−1</sup>.)',
+      setupLabel: 'Set 200 °C',
+      setup: function () { go({ mat: 'copper', T: 200 }); },
+      hint: 'τ ∝ 1/ρ.',
+      explain: 'ρ is multiplied by 1 + 4.04 × 10<sup>−3</sup> × 180 = 1.727, so τ is divided by it: 2.49/1.727 = <b>1.44 × 10⁻¹⁴ s</b>. Hotter ions, shorter flights.' },
+
+    { id: 'p25', group: 'Practical', kind: 'num', unit: 'V', answer: 15.8, rel: 0.005, abs: 0.1,
+      q: 'What is the highest voltage a ¼ W, 1 kΩ resistor can carry in a 25 °C room?',
+      setupLabel: 'Choose ¼ W, 1 kΩ',
+      setup: function () { go({ R5: 1000, rate: 0.25, Ta: 25 }); },
+      hint: 'V = √(PR).',
+      explain: 'V<sub>max</sub> = √(0.25 × 1000) = <b>15.8 V</b> (and I = 15.8 mA).' },
+
+    { id: 'p26', group: 'Practical', kind: 'num', unit: 'mA', answer: 32.6, rel: 0.01, abs: 0.3,
+      q: 'What is the largest current that a ½ W, 470 Ω resistor can carry continuously at 25 °C? Give it in mA.',
+      setupLabel: 'Choose ½ W, 470 Ω',
+      setup: function () { go({ R5: 470, rate: 0.5, Ta: 25 }); },
+      hint: 'I = √(P/R).',
+      explain: 'I<sub>max</sub> = √(0.5/470) = 0.0326 A = <b>32.6 mA</b>.' },
+
+    { id: 'p27', group: 'Practical', kind: 'num', unit: 'W', answer: 0.368, rel: 0.01, abs: 0.004,
+      q: 'A 220 Ω resistor has 9.0 V across it. What power does it dissipate? Would a ¼ W part survive?',
+      setupLabel: 'Set 220 Ω, ¼ W, 9 V',
+      setup: function () { go({ R5: 220, rate: 0.25, V5: 9 }); },
+      hint: 'P = V<sup>2</sup>/R.',
+      explain: 'P = 81/220 = <b>0.368 W</b>, which is 147 % of ¼ W: a ¼ W part would overheat. A 1 W part (37 % of its rating) would be a good choice.' },
+
+    { id: 'p28', group: 'Practical', kind: 'num', unit: 'V', answer: 12.7, rel: 0.01, abs: 0.1,
+      q: 'The ¼ W, 1 kΩ resistor of an earlier question is now in an oven at an air temperature of 100 °C. What is the highest safe voltage?',
+      setupLabel: 'Set 100 °C',
+      setup: function () { go({ R5: 1000, rate: 0.25, Ta: 100 }); },
+      hint: 'Derating: P = P<sub>rated</sub> (155 − T)/85.',
+      explain: 'P<sub>allowed</sub> = 0.25 × (155 − 100)/85 = 0.162 W. V = √(0.162 × 1000) = <b>12.7 V</b>, against 15.8 V at 25 °C.' },
+
+    { id: 'p29', group: 'Practical', kind: 'num', unit: 'V', answer: 35.4, rel: 0.01, abs: 0.2,
+      q: 'What is the highest voltage a ⅛ W, 10 kΩ resistor can carry at 25 °C? (Its maximum working voltage is 200 V.)',
+      setupLabel: 'Choose ⅛ W, 10 kΩ',
+      setup: function () { go({ R5: 10000, rate: 0.125, Ta: 25 }); },
+      hint: 'V = √(PR); compare with 200 V.',
+      explain: 'V = √(0.125 × 10 000) = <b>35.4 V</b>, well below the working-voltage limit, so the power decides.' },
+
+    { id: 'p30', group: 'Practical', kind: 'task',
+      q: 'A 100 Ω resistor must carry 0.10 A (10 V across it) at 25 °C. Choose the smallest rating that leaves at least a factor 2 of headroom (rating ≥ 2 × the power).',
+      setupLabel: 'Open panel 5',
+      setup: function () { go({ R5: 1000, rate: 0.25, Ta: 25 }); },
+      hint: 'P = I<sup>2</sup>R = 1 W.',
+      check: function () {
+        var s = S.snapshot(), p = s.pow;
+        if (Math.abs(s.R5 - 100) / 100 > 0.03) return { ok: false, msg: 'The resistance is ' + S.fmtR(s.R5) + '; set 100 Ω.' };
+        if (Math.abs(p.V - 10) > 0.4) return { ok: false, msg: 'The voltage is ' + g3(p.V) + ' V; set 10 V.' };
+        if (p.Pr < 2 * p.P) return { ok: false, msg: 'The power is ' + g3(p.P) + ' W; a ' + g3(p.Pr) + ' W part has only a factor ' + g3(p.Pr / p.P) + ' of headroom.' };
+        if (p.Pr > 2.5 * p.P && p.Pr > 0.25) return { ok: false, msg: 'That works, but it is larger than needed: the smallest rating from the list with a factor of 2 is 2 W.' };
+        return { ok: true, msg: 'P = I<sup>2</sup>R = 1.0 W, so a 2 W part runs at half of its rating.' };
+      } },
+
+    { id: 'p31', group: 'Practical', kind: 'num', unit: 'V', answer: 4.8, rel: 0.01, abs: 0.05,
+      q: 'The rheostat is a potential divider with R = 100 Ω and a load of 100 Ω, slider at the middle, battery 12 V. What is the voltage on the load?',
+      setupLabel: 'Set the divider',
+      setup: function () { go({ vmode: 'pot', x: 0.5, Rt: 100, RL: 100, Vs: 12 }); },
+      hint: 'V<sub>L</sub> = V x/[1 + x(1 − x)R/R<sub>L</sub>].',
+      explain: 'V<sub>L</sub> = 12 × 0.5/[1 + 0.25 × 1] = 6/1.25 = <b>4.8 V</b>, not 6 V. The load pulls the output down.' },
+
+    { id: 'p32', group: 'Practical', kind: 'num', unit: 'V', answer: 5.85, rel: 0.01, abs: 0.03,
+      q: 'The load is now 1 kΩ (ten times the divider resistance); everything else is the same. What is V<sub>L</sub>?',
+      setupLabel: 'Set R<sub>L</sub> = 1 kΩ',
+      setup: function () { go({ vmode: 'pot', x: 0.5, Rt: 100, RL: 1000, Vs: 12 }); },
+      hint: 'R/R<sub>L</sub> = 0.1.',
+      explain: 'V<sub>L</sub> = 6/[1 + 0.25 × 0.1] = 6/1.025 = <b>5.85 V</b>, only 2.4 % below the no-load 6 V. This is the rule of thumb: choose R about one tenth of R<sub>L</sub>.' },
+
+    { id: 'p33', group: 'Practical', kind: 'num', unit: 'mA', answer: 160, rel: 0.01, abs: 2,
+      q: 'The rheostat is used as a <i>variable resistor</i> (A and the slider), with the slider a quarter of the way along a 100 Ω winding, in series with a 50 Ω load and a 12 V battery. What current flows?',
+      setupLabel: 'Set the rheostat',
+      setup: function () { go({ vmode: 'rheo', x: 0.25, Rt: 100, RL: 50, Vs: 12 }); },
+      hint: 'In use: xR = 25 Ω.',
+      explain: 'I = V/(R<sub>L</sub> + xR) = 12/(50 + 25) = 0.16 A = <b>160 mA</b>; the load gets 8.0 V.' },
+
+    { id: 'p34', group: 'Practical', kind: 'num', unit: 'mA', answer: 60, rel: 0.01, abs: 0.6,
+      q: 'The rheostat of 100 Ω is connected “A–B only” in series with a 100 Ω load and a 12 V battery, and the slider is at 0.9. What current flows?',
+      setupLabel: 'Set A–B only',
+      setup: function () { go({ vmode: 'ab', x: 0.9, Rt: 100, RL: 100, Vs: 12 }); },
+      hint: 'The slider is not in the circuit.',
+      explain: 'The whole winding is in the circuit: I = 12/(100 + 100) = 0.06 A = <b>60 mA</b>, whatever the slider position.' },
+
+    { id: 'p35', group: 'Practical', kind: 'task',
+      q: 'With a 12 V battery, R = 100 Ω and R<sub>L</sub> = 100 Ω, set the divider so that the load gets <b>4.0 V</b> (± 0.1 V).',
+      setupLabel: 'Set the divider',
+      setup: function () { go({ vmode: 'pot', x: 0.5, Rt: 100, RL: 100, Vs: 12 }); },
+      hint: '12x = 4[1 + x(1 − x)] gives x<sup>2</sup> + 2x − 1 = 0.',
+      check: function () {
+        var s = S.snapshot(), r = s.rh;
+        if (s.vmode !== 'pot') return { ok: false, msg: 'Use the potential-divider connection.' };
+        if (Math.abs(s.Rt - 100) > 1 || Math.abs(s.RL - 100) > 1 || Math.abs(s.Vs - 12) > 0.1) return { ok: false, msg: 'Keep R = 100 Ω, R<sub>L</sub> = 100 Ω, battery 12 V.' };
+        if (Math.abs(r.VL - 4) > 0.1) return { ok: false, msg: 'The load voltage is ' + g3(r.VL) + ' V.' };
+        return { ok: true, msg: 'V<sub>L</sub> = ' + g3(r.VL) + ' V at x = ' + g3(s.x) + '. Exactly: x<sup>2</sup> + 2x − 1 = 0, x = √2 − 1 = 0.414.' };
+      } },
+
+    { id: 'p36', group: 'Practical', kind: 'num', unit: 'mV', answer: 174, rel: 0.03, abs: 3,
+      q: 'The divider has R = 100 Ω and R<sub>L</sub> = 1 kΩ with 12 V. With the slider at x = 2/3 (where the error is largest), by how many millivolts is V<sub>L</sub> below the no-load value xV?',
+      setupLabel: 'Set x = 2/3',
+      setup: function () { go({ vmode: 'pot', x: 0.667, Rt: 100, RL: 1000, Vs: 12 }); },
+      hint: 'No load: 8.000 V. Loaded: 8/[1 + (2/9)(0.1)].',
+      explain: 'V<sub>L</sub> = 8/(1 + 0.0222) = 7.826 V. The shortfall is 8 − 7.826 = 0.174 V = <b>174 mV</b>. The estimate (4/27)(R/R<sub>L</sub>)V = 178 mV is close.' }
+  ];
+  window.Res_problems = problems;
+
+  A.quiz(document.getElementById('quiz'), { module: 'res1', problems: problems });
+})();
+</script>
+</body></html>

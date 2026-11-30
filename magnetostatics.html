@@ -1,0 +1,1456 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Magnetostatics</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="atlas.css">
+<style>
+.top { margin: 22px 0 18px; }
+.kicker { margin: 0 0 4px; font: 600 12px/1.4 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--disc); }
+h1 { margin: 0; font-family: var(--font-display); font-stretch: 85%; font-weight: 700; font-size: clamp(30px, 4.6vw, 46px); line-height: 1.05; letter-spacing: -0.01em; text-wrap: balance; }
+.lede { margin: 8px 0 0; max-width: 66ch; color: var(--ink-2); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 980px) {
+  .layout { grid-template-columns: 330px minmax(0, 1fr); align-items: start; }
+  .controls { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto; }
+}
+.stack { display: grid; gap: 16px; min-width: 0; }
+.duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.duo > * { min-width: 0; }
+.field { display: grid; gap: 6px; margin-bottom: 18px; }
+.field > label, .field > .lab { font-weight: 500; font-size: 14px; }
+.field .seg { width: 100%; }
+.field .seg button { flex: 1 1 0; }
+.hint { font-size: 12.5px; color: var(--ink-2); margin: 0; }
+select { width: 100%; font: 500 14px/1.3 var(--font-body); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.vrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; }
+.num { display: inline-flex; align-items: baseline; gap: 6px; }
+.num input { width: 70px; text-align: right; font: 500 14px/1.2 var(--font-mono); padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.slider { -webkit-appearance: none; appearance: none; grid-column: 1 / -1; width: 100%; height: 26px; background: transparent; margin: 0; cursor: pointer; display: block; }
+.slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; border-radius: 4px; }
+.vpre { display: flex; flex-wrap: wrap; gap: 6px; }
+.pb { flex: 1 1 52px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 4px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px/1.2 var(--font-body); }
+.pb small { font: 500 11px var(--font-mono); color: var(--ink-2); }
+.pb[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pb:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.togs { display: flex; flex-wrap: wrap; gap: 6px; }
+.togs .btn { flex: 1 1 130px; }
+.playrow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; }
+
+.stage { background: radial-gradient(ellipse 70% 95% at 50% 42%, #1c2d38 0, #070C10 100%); border-radius: 10px; border: 1px solid #1c2a33; overflow: hidden; }
+.stage svg, .plot svg { display: block; }
+.stage text, .plot text { font-family: var(--font-mono); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0 0 10px; }
+.chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; font: 500 12.5px/1.6 var(--font-mono); background: var(--panel-2); white-space: nowrap; }
+.chip b { font-weight: 600; color: var(--disc); }
+.kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 0 24px; margin: 10px 0 0; }
+.kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.kv dt { color: var(--ink-2); }
+.kv dd { margin: 0; font: 500 14px var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.sub-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 10px; }
+.sub-tools .field { margin: 0; flex: 1 1 200px; }
+.sub-tools .field.sm { flex: 0 1 120px; }
+.exp { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.exp li { padding-top: 14px; border-top: 1px solid var(--line); }
+.exp li:first-child { padding-top: 0; border-top: 0; }
+.exp p { margin: 0 0 4px; }
+.tablewrap table { min-width: 520px; }
+.tablewrap table.fsheet { min-width: 0; }
+tr.pick td { cursor: default; }
+tr.hl td { background: var(--accent-soft); }
+.theory .eq { overflow-x: auto; }
+.theory h3 small { font: 400 13px var(--font-body); color: var(--ink-2); }
+.warn { color: var(--vr); }
+.trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; }
+.trio > * { min-width: 0; }
+.cv { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: pan-y; }
+.cvwrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.cvwrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; font-size: 13px; color: var(--ink-2); align-items: center; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.legend .wheel { width: 90px; height: 12px; border-radius: 6px; display: inline-block; vertical-align: -2px; margin: 0 6px; background: linear-gradient(90deg, hsl(0,80%,60%), hsl(60,80%,55%), hsl(120,70%,50%), hsl(180,75%,50%), hsl(240,80%,65%), hsl(300,75%,60%), hsl(360,80%,60%)); }
+.eqline { margin: 12px 0 0; padding: 10px 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; font: 500 14px/1.6 var(--font-mono); text-align: center; overflow-x: auto; }
+.eqline b { color: var(--disc); }
+.mini { font-size: 12.5px; color: var(--ink-2); margin: 6px 0 0; text-align: center; }
+.mseg { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; width: 100%; }
+.mseg button { flex: 1 1 34px; font: 500 12px/1.2 var(--font-body); padding: 8px 4px; min-height: 36px; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; margin: 0 -1px -1px 0; }
+.mseg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.mseg button:focus-visible { outline: 2px solid var(--disc); outline-offset: -2px; }
+.tabrow { margin-bottom: 12px; }
+.trans td, .trans th { white-space: nowrap; }
+@media (max-width: 640px) { .fsheet td:last-child { white-space: normal; overflow-wrap: anywhere; } .fsheet td:first-child { width: 38%; } }
+
+.scene { width: 100%; display: block; border-radius: 10px; touch-action: pan-y; cursor: grab; }
+.scenewrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.scenewrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.ebar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); margin: 10px 0 4px; font: 600 12px/26px var(--font-mono); color: #07121a; }
+.ebar > div { white-space: nowrap; overflow: hidden; text-align: center; transition: none; }
+.lisgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start; }
+.lisgrid > * { min-width: 0; }
+.pillrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.pillrow .btn { padding: 6px 10px; min-height: 34px; font-size: 12.5px; }
+.state { margin: 6px 0 0; padding: 6px 10px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--line); font-size: 13px; }
+.medgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.medgrid .pb { flex: none; min-height: 52px; }
+.medgrid .pb[disabled] { opacity: 0.4; cursor: not-allowed; }
+.seg button[disabled] { opacity: 0.4; cursor: not-allowed; }
+.explain { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid var(--disc); background: var(--panel-2); border-radius: 0 8px 8px 0; font-size: 14px; }
+.sptab tr.sel td { background: var(--accent-soft); font-weight: 600; }
+.sptab { min-width: 640px; }
+.sptab td, .sptab th { text-align: left; vertical-align: top; }
+.sptab td:nth-child(3) { font-family: var(--font-mono); white-space: nowrap; }
+.sptab td:nth-child(1) { white-space: nowrap; }
+.sptab td:nth-child(2), .sptab td:nth-child(4) { white-space: normal; }
+
+.chk { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); color: var(--ink); }
+.phbox { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; margin: 0 0 10px; font: 500 13px/1.3 var(--font-mono); }
+.phbox > div { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); }
+.phbox > span { align-self: center; color: var(--ink-2); font-weight: 600; }
+.phbox b { display: block; font-size: 15px; }
+.phbox small { display: block; font: 500 11px var(--font-body); color: var(--ink-2); }
+.pb1 { border-left: 4px solid #FFB347 !important; } .pb2 { border-left: 4px solid #4FD1E0 !important; } .pb3 { border-left: 4px solid #FF86B4 !important; } .pb4 { border-left: 4px solid var(--disc) !important; }
+.phgrid { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 700px) { .phgrid { grid-template-columns: minmax(0, 1fr); } }
+.d3 { touch-action: pan-y; cursor: grab; }
+.togs .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pre { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.pre .btn { padding: 5px 10px; min-height: 32px; font-size: 12.5px; }
+
+.wsel { display: flex; flex-wrap: wrap; gap: 6px; }
+.wsel button { flex: 1 1 60px; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px var(--font-body); }
+.wsel button i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.wsel button.off i { opacity: 0.25; }
+.wsel button.off { color: var(--ink-2); font-weight: 500; }
+.wsel button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.wsel button:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.swrow { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.swrow input { width: 18px; height: 18px; accent-color: var(--disc); }
+.wlist { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font: 500 13px/1.5 var(--font-mono); }
+.wlist li { display: flex; gap: 8px; align-items: baseline; }
+.wlist i { flex: none; width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.wlist li.off { opacity: 0.4; }
+.cohgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px 18px; margin: 12px 0 0; }
+.cohgrid .field { margin: 0; }
+.bar2 { display: grid; gap: 6px; margin: 12px 0 0; font: 500 12.5px var(--font-mono); }
+.bar2 > div { display: grid; grid-template-columns: 150px minmax(0, 1fr) 70px; gap: 8px; align-items: center; }
+.bar2 .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.bar2 .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.bar2 .tr u { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ink); }
+@media (max-width: 520px) { .bar2 > div { grid-template-columns: 110px minmax(0, 1fr) 56px; } }
+
+details.grp { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 10px; }
+details.grp > summary { cursor: pointer; font: 600 12px var(--font-display); font-stretch: 90%; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); list-style: none; display: flex; justify-content: space-between; padding: 4px 0 10px; }
+details.grp > summary::after { content: '+'; font-weight: 700; }
+details.grp[open] > summary::after { content: '−'; }
+details.grp > summary::-webkit-details-marker { display: none; }
+.swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1px solid #0003; }
+.vb { display: grid; gap: 8px; margin: 6px 0 0; font: 500 13px var(--font-mono); }
+.vb > div { display: grid; grid-template-columns: 190px minmax(0, 1fr) 62px; gap: 8px; align-items: center; }
+.vb .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.vb .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.vb > div.tot { padding-top: 8px; border-top: 1px solid var(--line); font-weight: 600; }
+@media (max-width: 560px) { .vb > div { grid-template-columns: 120px minmax(0, 1fr) 54px; font-size: 12px; } }
+.mdl { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 0 0 10px; }
+.mdl .field { margin: 0; flex: 1 1 220px; }
+.phgrid.pg2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 700px) { .phgrid.pg2 { grid-template-columns: minmax(0, 1fr); } }
+
+.stages { margin: 0 0 16px; }
+.dsteps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.dstep { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: start; }
+.dn { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--disc); color: #fff; font: 700 13px var(--font-body); margin-top: 2px; }
+.dstep p { margin: 0 0 4px; }
+.dstep .eqline { text-align: left; margin: 6px 0 0; font-size: 13.5px; }
+.live { color: var(--disc); font-weight: 600; }
+.ok { color: var(--ok); font-weight: 600; }
+.predict { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.predict input { width: 110px; font: 500 14px/1.2 var(--font-mono); padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.sgn { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 8px 0 0; font-size: 13px; color: var(--ink-2); }
+.sgn b { color: var(--ink); }
+
+.brow { display: grid; grid-template-columns: 22px 1fr; gap: 6px 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.brow:first-child { border-top: 0; }
+.dotb { width: 18px; height: 18px; border-radius: 50%; display: inline-block; box-shadow: 0 0 8px currentColor; }
+.brow .num { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.brow .num input[type=text] { width: 86px; }
+.brow .rm { margin-left: auto; min-width: 32px; padding: 2px 8px; }
+.brow .slider { grid-column: 1 / -1; }
+.cvwrap canvas { touch-action: none; cursor: grab; }
+table.mini { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.mini th, table.mini td { padding: 6px 8px; border-top: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.mini th:first-child, table.mini td:first-child { text-align: left; }
+table.mini th { font: 600 11.5px var(--font-body); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); border-top: 0; }
+table.mini.lc th { text-transform: none; letter-spacing: 0; font-size: 12px; }
+table.mini td.mono { font-family: var(--font-mono); }
+.tw { overflow-x: auto; }
+.subh { margin: 14px 0 6px; font: 600 12px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.subh:first-child { margin-top: 0; }
+.gtools { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 10px; }
+.gtools .mseg { width: auto; flex: 1 1 260px; }
+.gtools select { width: auto; min-width: 110px; }
+.tmrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin: 6px 0 0; font-size: 14px; }
+.tmrow input { width: 80px; font: 500 14px var(--font-mono); padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.pre { margin: 0 0 14px; }
+@media (max-width: 560px) { table.mini { font-size: 11.5px; } table.mini th, table.mini td { padding: 5px 4px; white-space: normal; } }
+
+.cs { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line); padding: 0; cursor: pointer; position: relative; box-shadow: inset 0 -4px 6px rgba(0,0,0,.28), inset 0 3px 4px rgba(255,255,255,.35); }
+.cs[aria-pressed="true"] { border-color: var(--ink); outline: 2px solid var(--disc); outline-offset: 1px; }
+.cs:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.cs.nonec { background: repeating-linear-gradient(45deg, transparent 0 4px, var(--line) 4px 5px); box-shadow: none; }
+.bandrow { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 6px 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.bandrow:first-child { border-top: 0; }
+.bandrow > b { font-size: 13px; font-weight: 600; }
+.bandrow > b small { display: block; font: 500 11.5px var(--font-mono); color: var(--ink-2); }
+.swlist { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 560px) { .bandrow { grid-template-columns: minmax(0, 1fr); } }
+.inrow { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; margin: 0 0 12px; }
+.inrow .field { margin: 0; flex: 1 1 150px; }
+.inrow input[type=text] { width: 100%; font: 500 15px/1.2 var(--font-mono); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.bigval { font: 700 clamp(26px, 5vw, 38px)/1.1 var(--font-display); font-stretch: 85%; letter-spacing: -0.01em; }
+.bigval small { font: 500 clamp(14px, 2.4vw, 18px) var(--font-mono); color: var(--ink-2); margin-left: 8px; }
+.resrow { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: baseline; margin: 12px 0 4px; }
+.good { color: var(--ok); font-weight: 600; } .bad { color: var(--vr); font-weight: 600; }
+.stage svg text { font-family: var(--font-mono); }
+.stage > svg { max-width: 900px; margin: 0 auto; }
+.stage .key { color: #c6d6dd; }
+.explain:empty { display: none; }
+.kv.txt { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+.kv.txt > div { flex-direction: column; align-items: flex-start; gap: 2px; }
+.kv.txt dd { text-align: left; font: 400 14px/1.4 var(--font-body); }
+#btab th:nth-child(2), #btab td:nth-child(2), #btab th:nth-child(3), #btab td:nth-child(3) { text-align: left; }
+.key { margin: 10px 14px 12px; padding-left: 22px; font-size: 13.5px; color: var(--ink-2); } .key li { margin: 2px 0; } .key li::marker { color: var(--disc); font-weight: 700; }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); }
+
+.ctls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 10px 22px; margin: 0 0 10px; }
+.three { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 10px; margin: 10px 0; }
+.three > div { padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }
+.three small { display: block; font: 600 11px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.three b { display: block; font: 600 17px var(--font-display); font-stretch: 90%; margin-top: 2px; }
+.three i { display: block; font-style: normal; font-size: 12.5px; color: var(--ink-2); margin-top: 2px; }
+.sky { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: manipulation; }
+.tgl { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.cvwrap.scrollx { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.stage + .stage { margin-top: 10px; }
+.scrollnote { display: none; margin: 6px 0 0; }
+.tw { overflow-x: auto; }
+@media (max-width: 760px) {
+  #cv1, #cv2, #cv3, #cv4, #cv5, #cv6, #cv7, #cv8 { width: 760px; max-width: none; }
+  .scrollnote { display: block; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="simulate" class="at-sec" style="margin-top:0">
+  <header class="top">
+    <p class="kicker">Classical Physics · Magnetostatics</p>
+    <h1>Magnetostatics</h1>
+    <p class="lede">Moving charges make magnetic fields, and magnetic fields push moving charges. Here you can bend electrons, protons and alpha particles into circles and helices, sort isotopes in a mass spectrometer, build up the fields of wires, loops and solenoids from the Biot–Savart law, use Ampère’s law to find the fields of cables and toroids, find the force on a wire and the torque on a coil, see why parallel currents attract, swing a magnetic dipole in a field, and measure carriers by the Hall effect. The boxes give the answers with their formulas, and the Theory section derives them.</p>
+  </header>
+
+  <div class="stack" style="margin-top:16px">
+
+    <section class="panel" aria-labelledby="h-1">
+      <div class="ph"><h2 id="h-1" class="eyebrow">1 · A charged particle in a magnetic field</h2></div>
+      <div class="gtools"><div class="mseg" id="k1m" role="group" aria-label="Choose the particle" style="flex:1 1 420px"></div></div>
+      <div class="ctls" id="k1sl"></div>
+      <div class="gtools"><button type="button" class="btn primary" id="k1play">Run</button></div>
+      <div class="three" id="k1big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv1" aria-label="A circle drawn from above, the same motion seen from the side as a helix, and a graph of the cyclotron frequency against the field for an electron, a proton and an alpha particle"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv1"></dl>
+      <p class="explain">A magnetic field exerts on a charge q moving with the velocity v the force <b>F = q v × B</b>. It is at right angles to both v and B, so it changes the direction of the velocity and never the speed, and it does no work: the kinetic energy stays constant. If v is at right angles to B the force of size q v B is always towards a point, and the path is a <b>circle</b>. Equating it to the centripetal force m v² ÷ r gives the radius <b>r = m v ÷ (q B)</b>, and the period <b>T = 2π r ÷ v = 2π m ÷ (q B)</b> does not depend on the speed, so a fast particle goes round a large circle in the same time as a slow one on a small circle: the idea of the cyclotron. If v makes an angle θ with B, the part v sin θ across B makes the circle (r = m v sin θ ÷ qB) and the part v cos θ along B is not changed, so the path is a <b>helix</b> with the pitch p = v cos θ × T. On the page B points out of the paper: a positive charge turns clockwise and a negative one anticlockwise; a proton and an alpha particle of the same speed differ in r by the ratio of m ÷ q. The masses of the electron, proton and alpha particle are values that I give from memory, and the page ignores relativity, which changes r by less than 0.1 % at the largest speed it allows (10⁷ m/s). Press Run to see the motion; the speed of the drawing is not that of the particle.</p>
+    </section>
+    <section class="panel" aria-labelledby="h-2">
+      <div class="ph"><h2 id="h-2" class="eyebrow">2 · The velocity selector and the mass spectrometer</h2></div>
+      <div class="gtools"><div class="mseg" id="k2m" role="group" aria-label="Choose the element" style="flex:1 1 420px"></div></div>
+      <div class="ctls" id="k2sl"></div>
+      <div class="three" id="k2big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv2" aria-label="A pair of plates with electric and magnetic fields, three paths of ions at three speeds, a mass spectrometer with two semicircles, and a spectrum of the two isotopes"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv2"></dl>
+      <p class="explain">A <b>velocity selector</b> has an electric field E and a magnetic field B at right angles to each other and to the velocity of the ions. The electric force q E and the magnetic force q v B are opposite, so an ion goes straight on only if q E = q v B, that is at the speed <b>v₀ = E ÷ B</b>, whatever its charge or mass; the slower ones are bent one way, the faster ones the other way, and a slit stops them. The ions that pass go into a region of field B′ alone, where each moves in a semicircle of radius <b>r = m v₀ ÷ (q B′)</b> and lands on a plate at the distance <b>d = 2r = 2 m v₀ ÷ (q B′)</b> from the slit. For the same charge and speed d is proportional to the mass, so isotopes land in different places, and the amount that arrives in each place measures the abundance of the isotope: this is the <b>mass spectrometer</b> of Thomson and Aston, which discovered the isotopes of neon and now identifies molecules in chemistry and medicine. The page uses the atomic masses in unified atomic mass units and the natural abundances (neon 20 and 22, chlorine 35 and 37, uranium 235 and 238) <b>from memory</b>, with every ion singly charged. The two isotopes of uranium differ in mass by only 1.3 %, so their landing points are only about 1.3 % apart: good separation needs a large radius or a narrow slit. The page ignores the spread of the speeds that pass the selector and the width of the slit.</p>
+    </section>
+    <section class="panel" aria-labelledby="h-3">
+      <div class="ph"><h2 id="h-3" class="eyebrow">3 · The Biot–Savart law: wires, loops and solenoids</h2></div>
+      <div class="gtools"><div class="mseg" id="k3m" role="group" aria-label="Choose the arrangement" style="flex:1 1 420px"></div></div>
+      <div class="ctls" id="k3sl"></div>
+      <div class="three" id="k3big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv3" aria-label="A picture of the wire, the loop or the solenoid, with arrows for the field, and a graph of the field against distance"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv3"></dl>
+      <p class="explain">A current is the source of a magnetic field. The <b>Biot–Savart law</b> gives the field dB of a small length dl of a wire carrying the current I at the displacement r from it: <b>dB = (μ₀ ÷ 4π) I dl × r̂ ÷ r²</b>, where μ₀ = 4π × 10⁻⁷ T m/A (the value is now measured, not defined, but differs from this by only about 10⁻⁹ of itself). Adding all the contributions gives the standard cases. For a <b>long straight wire</b> B = μ₀ I ÷ (2π r) at the distance r, in circles round the wire in the sense given by the right-hand rule. On the axis of a <b>circular loop</b> of radius a, at the distance x from its plane, <b>B = μ₀ I a² ÷ [2 (a² + x²)^(3/2)]</b>; at the centre B = μ₀ I ÷ 2a, and far away (x ≫ a) B = μ₀ (2m) ÷ (4π x³) with m = I π a², the field of a dipole. A <b>solenoid</b> of N turns and length L is a stack of loops; on its axis B = ½ μ₀ n I (cos θ₁ − cos θ₂), n = N ÷ L, which for a long solenoid is <b>μ₀ n I</b> in the middle, nearly uniform, and about half of that at either end. Outside a long solenoid the field is very small. For comparison, the Earth’s field at the surface is about 50 µT (a value from memory), so a 5 A current in a wire has the same field at 2 cm. The page assumes a long straight wire of negligible thickness, a single loop of thin wire, and a solenoid wound in a single layer with the turns closely spaced.</p>
+    </section>
+    <section class="panel" aria-labelledby="h-4">
+      <div class="ph"><h2 id="h-4" class="eyebrow">4 · Ampère's law: thick wires, coaxial cables and toroids</h2></div>
+      <div class="gtools"><div class="mseg" id="k4m" role="group" aria-label="Choose the arrangement" style="flex:1 1 420px"></div></div>
+      <div class="ctls" id="k4sl"></div>
+      <div class="three" id="k4big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv4" aria-label="A cross-section of a thick wire, a coaxial cable or a toroid with an Amperian circle, and a graph of the field against the distance from the axis"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv4"></dl>
+      <p class="explain"><b>Ampère’s law</b>: the line integral of B round any closed path equals μ₀ times the current that passes through the path, <b>∮ B · dl = μ₀ I_enc</b>. Where the situation is symmetric, B has the same size all round the path and the integral is easy. Take a circle of radius r round the axis of a long cylindrical wire: ∮ B · dl = B × 2π r. <b>Outside</b> the wire (r ≥ a) the whole current is enclosed, so B = μ₀ I ÷ (2π r), the same as that of a thin wire. <b>Inside</b> a wire that carries its current uniformly only the fraction r² ÷ a² is enclosed, so <b>B = μ₀ I r ÷ (2π a²)</b>: the field rises linearly from zero at the axis to its largest value at the surface and then falls as 1 ÷ r. In a <b>coaxial cable</b> the same current comes back in a sheath (here from 3a to 4a); outside the whole cable the enclosed current is zero, so <b>B = 0</b> there: this is why a coaxial cable neither radiates nor picks up fields, and why it is used for signals. In the sheath only part of the return current is enclosed and B falls to zero. A <b>toroid</b> (a solenoid bent into a ring) of N turns has, by a circle of radius r in the ring, I_enc = N I and <b>B = μ₀ N I ÷ (2π r)</b>, and zero both inside the hole and outside. The page takes the sheath and the ring to lie between 3a and 4a, an arrangement of my choice, and the currents to be uniformly spread.</p>
+    </section>
+    <section class="panel" aria-labelledby="h-5">
+      <div class="ph"><h2 id="h-5" class="eyebrow">5 · The force on a current and the torque on a coil</h2></div>
+      <div class="gtools"><div class="mseg" id="k5m" role="group" aria-label="Choose the case" style="flex:1 1 420px"></div></div>
+      <div class="ctls" id="k5sl"></div>
+      <div class="three" id="k5big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv5" aria-label="A wire or a coil in a uniform field, with the angle marked, and a graph of the force against the angle or of the torque against the angle"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv5"></dl>
+      <p class="explain">A charge q moving at v in a field B feels q v × B. In a wire the moving charges are carried along with it, so a length L carrying the current I feels the force <b>F = I L × B</b>, of size <b>B I L sin θ</b>, where θ is the angle between the wire and B, directed at right angles to both (Fleming’s left-hand rule gives the sense). The force is zero along the field and greatest across it. For a <b>rectangular coil</b> of N turns, area A and current I in a uniform field, the forces on the two sides parallel to B vanish by the formula, and those on the other two sides, equal and opposite, make a couple of size <b>τ = N I A B sin φ</b>, where φ is the angle between the normal to the coil and B. This is the torque on a <b>magnetic moment</b> m = N I A along the normal: τ = m × B. The torque turns the coil until m is along B, when it is zero. The <b>moving-coil galvanometer</b> uses it: in a radial magnetic field the plane of the coil is always parallel to B, so the torque N I A B is the same at every angle and balances the spring’s k α, giving a deflection α = N B A I ÷ k proportional to the current and a scale with equal divisions. An electric <b>motor</b> is a coil in a field with a commutator that reverses the current every half turn, so that the torque keeps the same sense. The page assumes a uniform field and a rigid coil with a fixed current.</p>
+    </section>
+    <section class="panel" aria-labelledby="h-6">
+      <div class="ph"><h2 id="h-6" class="eyebrow">6 · The force between parallel currents</h2></div>
+      <div class="ctls" id="k6sl"></div>
+      <div class="three" id="k6big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv6" aria-label="Two wires seen end-on with their currents, rings for their fields, arrows for the forces, and a graph of the force per unit length against the distance"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv6"></dl>
+      <p class="explain">Each wire sets up a field at the place of the other, and the other wire carries a current in that field. Wire a, carrying I₁, has the field B = μ₀ I₁ ÷ (2π d) at the distance d; wire b, carrying I₂, in this field feels, on a length L, the force I₂ L B. So <b>F ÷ L = μ₀ I₁ I₂ ÷ (2π d)</b>. The directions follow from the rule F = I L × B: <b>currents in the same direction attract</b> and currents in opposite directions repel (the opposite of the electric rule for like charges). Each wire feels a force equal and opposite to that on the other, as Newton’s third law demands, whatever the sizes of the currents. This was the basis of the old <b>definition of the ampere</b>: the current which, in each of two long parallel wires 1 m apart in vacuum, produces a force of 2 × 10⁻⁷ N per metre of length; the SI now defines the ampere by fixing the value of the elementary charge, and the old statement holds to a very good approximation. The attraction is the reason why a flexible coil of wire carrying a large current contracts and why the parallel conductors of a heavy power line must be braced against a short circuit. The page treats the wires as infinitely long and thin, and the force is the same for any length L that is much greater than d.</p>
+    </section>
+    <section class="panel" aria-labelledby="h-7">
+      <div class="ph"><h2 id="h-7" class="eyebrow">7 · The magnetic dipole: torque, energy and the field far away</h2></div>
+      <div class="ctls" id="k7sl"></div>
+      <div class="three" id="k7big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv7" aria-label="A small magnet or loop at an angle to a field, curves of the potential energy and torque against the angle, and the field of the dipole against distance on logarithmic scales"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv7"></dl>
+      <p class="explain">A small loop of current, a bar magnet and a compass needle are all <b>magnetic dipoles</b>, each described by the magnetic moment m, in A m² (for a loop, m = N I A, along the normal given by the right-hand rule). In a uniform field B the dipole feels the torque <b>τ = m B sin φ</b>, with φ the angle between m and B, and has the potential energy <b>U = −m B cos φ</b>, lowest (−m B) when m is along B and highest (+m B) when it is opposite; the torque is the negative of the slope of U with respect to φ. For small angles the dipole swings about B in simple harmonic motion with the period <b>T = 2π √(J ÷ (m B))</b>, J being its moment of inertia: this is how the field of the Earth, or the moment of a magnet, is measured with a vibration magnetometer. The field of a dipole falls off as the cube of the distance: on its axis <b>B = (μ₀ ÷ 4π) 2m ÷ r³</b>, and on the perpendicular bisector (the equator) <b>B = (μ₀ ÷ 4π) m ÷ r³</b>, which is half as large and in the opposite direction to m. The Earth’s field is about 50 µT at the surface (a value from memory; it varies from 25 to 65 µT), and the page draws it as a line so that you can see how close one has to be to a magnet of a given moment for its field to compare with the Earth’s: this is the reason why the moment of a compass needle matters when a magnet is brought near. The dipole formulae hold for distances much greater than the size of the source, and the page assumes no friction in the swing.</p>
+    </section>
+    <section class="panel" aria-labelledby="h-8">
+      <div class="ph"><h2 id="h-8" class="eyebrow">8 · The Hall effect</h2></div>
+      <div class="gtools"><div class="mseg" id="k8m" role="group" aria-label="Choose the material" style="flex:1 1 420px"></div></div>
+      <div class="ctls" id="k8sl"></div>
+      <div class="three" id="k8big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv8" aria-label="A slab with a current, the magnetic field, the sign of the charges on its edges and a voltmeter, and a graph of the Hall voltage against the field for four materials on logarithmic scales"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv8"></dl>
+      <p class="explain">When a current flows along a conducting slab in a magnetic field at right angles to the slab, the moving carriers are pushed to one edge by the force q v_d B. A surplus of charge builds up there, and a deficit on the other edge, until the <b>Hall field E_H</b> across the slab, of size v_d B, balances the magnetic force: the carriers then go straight again. The voltage across the width w is V_H = E_H w = v_d B w. With the current I = n q v_d w t, where n is the number of carriers per unit volume, t the thickness and w the width, this gives <b>V_H = I B ÷ (n q t)</b>, and w cancels. The sign of the Hall voltage shows the sign of the carriers: with the current and the field as drawn, the upper edge becomes positive if the carriers are electrons, and negative if they are holes. This was how Hall showed (in 1879) that the carriers in some metals and in p-type semiconductors are positive. The measurement gives n directly, n = I B ÷ (q t V_H), and with the resistivity it gives the mobility. In a metal n is of the order of 10²⁸ to 10²⁹ per m³ (copper and silver values from memory), so V_H is only nanovolts for a milliampere; in a semiconductor n is millions of times smaller (the 10²² per m³ of the page is a number I chose for a lightly doped sample), V_H is millivolts, and so <b>Hall sensors</b> for magnetic fields, in the speed sensors of cars and in the current probes of meters, are made of semiconductors. The page assumes a single kind of carrier and a uniform current, and the slab width is fixed at 10 mm.</p>
+    </section>
+
+  </div>
+</section>
+
+
+<section id="theory" class="at-sec">
+  <div class="at-sec-h"><h2>Theory</h2><span>The magnetic force; selectors and spectrometers; Biot–Savart; Ampère; forces on currents; parallel wires; dipoles; the Hall effect</span></div>
+  <div class="panel theory"><div class="col">
+    <div class="callout" style="margin-top:0"><b>How to read this section.</b> Section 1 sets out the magnetic field and the force on a charge. Sections 2 to 9 take the eight simulations in turn, with the derivations. <b>Sources.</b> The elementary charge and the atomic mass unit are SI values (the unit u is a measured one); μ₀ is taken as 4π × 10⁻⁷ T m/A. The <b>masses of the electron, proton and alpha particle, the atomic masses and abundances of the isotopes, the Earth’s field of 50 µT, and the carrier densities of copper and silver</b> are values that I give <b>from memory</b>; I did not look them up in this session. The Credits section lists them all.</div>
+
+    <h3>1. The magnetic field and the force on a moving charge</h3>
+    <p>Electric charges at rest produce only an electric field. Moving charges, that is currents, also produce a <b>magnetic field B</b>, measured in tesla (1 T = 1 N ÷ (A m) = 1 kg ÷ (A s²)). The field is a vector, and its action on a charge q moving with the velocity v is the <b>Lorentz force</b> (the magnetic part) <b>F = q v × B</b>, of size q v B sin θ, perpendicular to both v and B; the direction for a positive charge is given by the right-hand rule (fingers along v, curled towards B, thumb along F). If an electric field E is also present the total force is q (E + v × B). Because F is at right angles to v, the power F · v is zero: a magnetic field changes the direction of a charged particle’s velocity but not its speed or kinetic energy. Magnetic field lines are drawn so that B is tangent to them; unlike electric lines they have no beginning or end, which is the content of the law that the magnetic flux through any closed surface is zero (no magnetic monopoles have been found). For comparison, the Earth’s field is about 5 × 10⁻⁵ T (from memory), a refrigerator magnet about 5 × 10⁻³ T, and the field of a strong laboratory electromagnet 1 to 2 T.</p>
+
+    <h3>2. Motion of a charge in a uniform field (panel 1)</h3>
+    <p>Let v be at right angles to B. The force of size q v B is perpendicular to v and constant in size, so it acts as a centripetal force, m v² ÷ r = q v B, and the path is a circle of <b>radius r = m v ÷ (q B)</b>. The speed round the circle is v, so the period is <b>T = 2π r ÷ v = 2π m ÷ (q B)</b>, and the frequency f = q B ÷ (2π m) (the <b>cyclotron frequency</b>) is independent of v and of r. For an electron in 1 T, f = 28 GHz; for a proton in 1 T, 15.2 MHz (from the masses given from memory). Looking along B, a positive charge circles clockwise if B points towards the observer, and a negative charge anticlockwise. When v makes the angle θ with B, resolve it into v ∥ = v cos θ along B and v ⊥ = v sin θ across B. The component along B feels no force; the component across B gives the circle of radius r = m v sin θ ÷ (q B). Together they make a <b>helix</b> whose axis is along B, with the pitch <b>p = v cos θ × T = 2π m v cos θ ÷ (q B)</b>. The cyclotron uses the independence of T from v: ions are pushed by an electric field across a gap twice in each revolution, gaining energy each time, and as they speed up they move to larger circles but keep in step with the alternating field of fixed frequency. At speeds near that of light the mass grows and the frequency falls, which sets a limit to the simple design. The page keeps v below 10⁷ m/s, where the relativistic change in the radius is under 0.1 %.</p>
+
+    <h3>3. The velocity selector and the mass spectrometer (panel 2)</h3>
+    <p>In a region with E and B at right angles to each other and to v, a particle of charge q has the electric force qE in one direction and the magnetic force qvB in the opposite direction (for the right arrangement). The net force is zero when q E = q v B, so the particles that go straight through have <b>v₀ = E ÷ B</b>. The condition does not contain q or m, so any ion of that speed passes. A slow ion (v < v₀) is pushed by the electric force, a fast one by the magnetic force, and a narrow exit slit removes them. In the <b>mass spectrometer</b> the ions then enter a second region, with a field B′ only, and describe semicircles of radius <b>r = m v₀ ÷ (q B′)</b>; they land at <b>d = 2r</b> from the slit. For singly charged ions, d is proportional to m: isotopes of different mass land at different places. The ratio of the distances is the ratio of the masses, and the strengths of the signals are the ratio of the abundances; from the separation of the neon lines, Thomson in 1912 and Aston after him showed that neon has two isotopes. For uranium-235 and uranium-238, with the masses 235.04 and 238.05 u (from memory), the two landing points differ by 1.28 %. If the ions had a spread of speeds, the lines would be broadened, which is why the selector and a narrow slit matter. The momentum of an ion is p = m v₀ and its kinetic energy ½ m v₀², and with the speed fixed the only variable is the mass.</p>
+
+    <h3>4. The Biot–Savart law (panel 3)</h3>
+    <p>The field produced by a steady current is the sum of the contributions of its elements. For a small length dl of wire carrying the current I, at the position r from it, the contribution is <b>dB = (μ₀ ÷ 4π) I dl × r̂ ÷ r²</b>, where r̂ is the unit vector from the element to the point and μ₀ = 4π × 10⁻⁷ T m/A is the permeability of free space (the equivalent of the constant 1 ÷ 4πε₀ in the electric case). The field is at right angles to both dl and r̂: <b>curling the fingers of the right hand round the wire, the thumb along I, gives the direction of B</b>. <i>Long straight wire.</i> Integrate along the wire: at the perpendicular distance r, with the element at the angle α from the perpendicular, dl × r̂ has size dl cos α and the distance is r ÷ cos α; the integral of cos α dα from −π/2 to π/2 is 2, so <b>B = μ₀ I ÷ (2π r)</b>. <i>Circular loop, on its axis.</i> Every element is at the same distance √(a² + x²) from the point and at right angles to the radius vector; the components perpendicular to the axis cancel in pairs, and each element contributes the axial component dB cos(90° − β) with sin β = a ÷ √(a² + x²), so <b>B = μ₀ I a² ÷ [2 (a² + x²)^(3/2)]</b>; at the centre this is μ₀ I ÷ 2a, and for x ≫ a it falls as μ₀ I a² ÷ (2x³) = (μ₀ ÷ 4π) 2m ÷ x³ with m = I π a². <i>Solenoid.</i> Treat the length dx of a solenoid as n dx loops (n = N ÷ L turns per unit length), and integrate the loop formula along the axis: <b>B = ½ μ₀ n I (cos θ₁ − cos θ₂)</b>, where θ₁ and θ₂ are the angles that the radius of the end turns makes with the axis, seen from the point. Inside a long solenoid (L ≫ a), far from the ends, θ₁ = 0 and θ₂ = π, so B = μ₀ n I; at the end of a long solenoid the field is half of that. The loop and solenoid fields on the page are the exact expressions for thin windings, and the factor used when comparing them with the long formula is shown in the boxes.</p>
+
+    <h3>5. Ampère’s law (panel 4)</h3>
+    <p>The line integral of B round any closed loop equals μ₀ times the net current through a surface bounded by the loop: <b>∮ B · dl = μ₀ I_enc</b> (for steady currents). It is the magnetic counterpart of Gauss’s law, and it gives B at once when the symmetry makes B constant in size along a path. A long cylinder with an axial current: take a circle of radius r with its centre on the axis. By symmetry B is tangential and uniform on it, so B (2π r) = μ₀ I_enc. For r ≥ a, I_enc = I and <b>B = μ₀ I ÷ (2π r)</b>. For r < a, with a uniform current density J = I ÷ (π a²), I_enc = J π r² = I r² ÷ a² and <b>B = μ₀ I r ÷ (2π a²)</b>. The field is therefore zero on the axis, rises linearly, has the maximum μ₀ I ÷ (2π a) at r = a, and then falls as 1 ÷ r; the two expressions agree at r = a. In a <b>coaxial cable</b>, the return current in the sheath between 3a and 4a (the radii are my choice) has the density I ÷ [π ((4a)² − (3a)²)]; for 3a < r < 4a, I_enc = I [1 − (r² − 9a²) ÷ (16a² − 9a²)], and outside I_enc = 0, so B = 0. In a <b>toroid</b> of N turns, a circle of radius r inside the ring crosses the current N times, so B = μ₀ N I ÷ (2π r); a circle in the hole encloses nothing, and one outside the ring encloses N I going one way and N I returning, so B = 0 in both. For a long straight solenoid, a rectangular path with one side inside the coil gives B L = μ₀ n L I, or B = μ₀ n I, which agrees with the Biot–Savart result of section 4.</p>
+
+    <h3>6. Force on a current and torque on a coil (panel 5)</h3>
+    <p>A wire of cross-section A has n free charges q per unit volume, drifting at v_d. Take a length L: the number of charges is n A L, each feeling q v_d × B, so the force on the length is n A L q v_d × B. With I = n q v_d A and the direction of L along the current, this is <b>F = I L × B</b>, of size <b>B I L sin θ</b>. (The charges transmit the force to the lattice, and it is the wire that moves.) For a straight wire at right angles to B, F = B I L; for a wire along B, F = 0. For a <b>rectangular coil</b> with sides a (along the axis of rotation, perpendicular to B) and b, with N turns, in a uniform field B: the sides of length a feel the forces F = N B I a, equal and opposite, and acting at the distance b sin φ ÷ 2 from the axis, where φ is the angle between the normal to the coil and B; the two forces give the torque N B I a × b sin φ, that is <b>τ = N I A B sin φ</b> with A = a b. (The forces on the two sides of length b are equal and opposite, along the same line, and do not produce a torque.) In vector form τ = m × B with the <b>magnetic moment m = N I A n̂</b>. A coil with a pointer and a spring that provides the restoring torque k α forms a <b>moving-coil galvanometer</b>: in a radial field, the torque is N I A B at every angle, so the deflection α = N B A I ÷ k is proportional to the current and the scale is linear. The same torque turns the coil of a <b>motor</b>; the commutator reverses the current as the coil passes the position φ = 0, so that the torque keeps its sense.</p>
+
+    <h3>7. Force between parallel currents (panel 6)</h3>
+    <p>Wire a carries I₁. At a distance d the field is B₁ = μ₀ I₁ ÷ (2π d), tangent to circles round a. Wire b, parallel to a and carrying I₂, lies in this field, at right angles to it, so a length L of it feels F = I₂ L B₁, that is <b>F ÷ L = μ₀ I₁ I₂ ÷ (2π d)</b>. To find the direction, take a along the z axis with I₁ out of the page: at the position of b, to the right of a, B₁ points up the page (+y). If I₂ is also out of the page, F = I₂ L ẑ × B₁ ŷ = −I₂ L B₁ x̂ ∝ (ẑ × ŷ = −x̂): towards a. So <b>parallel currents attract</b> and antiparallel currents repel. By the same argument wire a feels an equal force towards b (Newton’s third law). With I₁ = I₂ = 1 A and d = 1 m: F ÷ L = 4π × 10⁻⁷ × 1 ÷ (2π) = 2 × 10⁻⁷ N/m, which was the definition of the ampere until 2019; since then the ampere has been defined by fixing the value of the elementary charge, and μ₀ has become a measured quantity, equal to 4π × 10⁻⁷ T m/A to about 1 part in 10⁹. The forces are large when short-circuit currents of thousands of amperes flow in the bus-bars of a power station, which are braced against them.</p>
+
+    <h3>8. The magnetic dipole (panel 7)</h3>
+    <p>A flat loop of area A carrying I (N turns) has the magnetic moment m = N I A, in the direction of the normal given by the right-hand rule. In a uniform field B, the torque is <b>τ = m × B</b>, of size m B sin φ, which tends to reduce φ; the work to turn the dipole from φ₁ to φ₂ against it is ∫ m B sin φ dφ = m B (cos φ₁ − cos φ₂), so the potential energy is <b>U = −m B cos φ</b> (taking U = 0 at φ = 90°): −m B when aligned, +m B when opposed, and 2 m B is the work to reverse it. For small displacements, sin φ ≈ φ and the equation of motion J d²φ ÷ dt² = −m B φ describes simple harmonic motion with <b>ω = √(m B ÷ J)</b> and <b>T = 2π √(J ÷ (m B))</b>. A vibration magnetometer measures B (or m) by timing the swings. The field of a dipole at a distance r ≫ the size of the source is found from the loop formula for x ≫ a: on the axis <b>B = (μ₀ ÷ 4π) 2m ÷ r³</b>; on the perpendicular bisector, by the Biot–Savart law or by comparison with the electric dipole, <b>B = (μ₀ ÷ 4π) m ÷ r³</b>, in the direction opposite to m. Both fall as r⁻³, because a dipole is a pair of opposite “poles” whose fields almost cancel. A bar magnet is a dipole with a large moment (a few A m² for a small one); the Earth’s field, which at the surface is roughly that of a dipole of about 8 × 10²² A m² (a value from memory), is the reason for the compass.</p>
+
+    <h3>9. The Hall effect (panel 8)</h3>
+    <p>A slab of thickness t and width w carries a current I along its length, in a field B perpendicular to its faces. The carriers, of charge q and drift speed v_d, are pushed sideways by q v_d B. Charge collects on the two edges, and its field E_H across the width grows until the sideways force vanishes: <b>q E_H = q v_d B</b>, so E_H = v_d B and the voltage across the width is V_H = E_H w = v_d B w. With the current I = n q v_d w t, we have v_d w = I ÷ (n q t), and therefore <b>V_H = I B ÷ (n q t)</b>, independent of w. The <b>Hall coefficient</b> is R_H = E_H ÷ (J B) = 1 ÷ (n q), whose sign shows whether the carriers are positive or negative: for electrons (q = −e) the upper edge of the page figure is positive, for positive carriers it is negative. Measuring V_H gives <b>n = I B ÷ (q t V_H)</b> and, with the resistivity ρ, the mobility μ = v_d ÷ E = |R_H| ÷ ρ. For copper, with n = 8.5 × 10²⁸ per m³ (from memory), I = 10 A, B = 1 T and t = 1 mm, V_H = 10 ÷ (8.5 × 10²⁸ × 1.6 × 10⁻¹⁹ × 10⁻³) = 0.73 µV; in a semiconductor with n = 10²² per m³, I = 10 mA, B = 0.1 T, t = 0.5 mm, V_H = 1.25 mV, so a Hall <b>sensor</b>, in which the voltage is proportional to B, uses a semiconductor and an amplifier. It is a standard way to measure magnetic fields, as in the current clamps, the position sensors of motors and the wheel-speed sensors of cars. The page treats the carriers as of a single kind, with the same drift speed, and the slab as having uniform current.</p>
+  </div></div>
+</section>
+
+
+<section id="formulae" class="at-sec">
+  <div class="at-sec-h"><h2>Formulae</h2><span>Everything from the theory, ready for use</span></div>
+  <div class="panel"><div class="col">
+    <div class="tw">
+      <table class="fsheet">
+        <thead><tr><th>Quantity</th><th>Formula</th></tr></thead>
+        <tbody>
+          <tr class="grp"><td colspan="2">Force on charges</td></tr>
+          <tr><td>Lorentz force</td><td>F = q v × B (size q v B sin θ); &nbsp; with an electric field: F = q (E + v × B); &nbsp; the magnetic force does no work</td></tr>
+          <tr><td>Circle (v ⊥ B)</td><td>r = m v ÷ (q B) = p ÷ (q B); &nbsp; T = 2π m ÷ (q B); &nbsp; f = q B ÷ (2π m); &nbsp; ω = q B ÷ m</td></tr>
+          <tr><td>Helix (angle θ with B)</td><td>r = m v sin θ ÷ (q B); &nbsp; pitch = v cos θ × T = 2π m v cos θ ÷ (q B)</td></tr>
+          <tr><td>Kinetic energy and radius</td><td>E = q² B² r² ÷ (2m); &nbsp; r = √(2 m E) ÷ (q B)</td></tr>
+          <tr><td>Velocity selector</td><td>q E = q v B, &nbsp; v₀ = E ÷ B</td></tr>
+          <tr><td>Mass spectrometer</td><td>r = m v₀ ÷ (q B′); &nbsp; d = 2r; &nbsp; d₂ ÷ d₁ = m₂ ÷ m₁ (same q and v₀)</td></tr>
+          <tr class="grp"><td colspan="2">Fields of currents</td></tr>
+          <tr><td>Biot–Savart law</td><td>dB = (μ₀ ÷ 4π) I dl × r̂ ÷ r²; &nbsp; μ₀ = 4π × 10⁻⁷ T m/A</td></tr>
+          <tr><td>Long straight wire</td><td>B = μ₀ I ÷ (2π r)</td></tr>
+          <tr><td>Circular loop, on the axis</td><td>B = μ₀ I a² ÷ [2 (a² + x²)^(3/2)]; &nbsp; at the centre μ₀ I ÷ 2a (N turns: N μ₀ I ÷ 2a)</td></tr>
+          <tr><td>Arc of angle φ at the centre</td><td>B = μ₀ I φ ÷ (4π a)</td></tr>
+          <tr><td>Solenoid, on the axis</td><td>B = ½ μ₀ n I (cos θ₁ − cos θ₂); &nbsp; long, inside: B = μ₀ n I (n = N ÷ L); &nbsp; at an end: ½ μ₀ n I</td></tr>
+          <tr><td>Ampère’s law</td><td>∮ B · dl = μ₀ I_enc</td></tr>
+          <tr><td>Thick wire (radius a)</td><td>r < a: B = μ₀ I r ÷ (2π a²); &nbsp; r ≥ a: B = μ₀ I ÷ (2π r)</td></tr>
+          <tr><td>Toroid</td><td>B = μ₀ N I ÷ (2π r) inside the ring; &nbsp; 0 in the hole and outside</td></tr>
+          <tr class="grp"><td colspan="2">Forces on currents</td></tr>
+          <tr><td>Force on a wire</td><td>F = I L × B; &nbsp; F = B I L sin θ</td></tr>
+          <tr><td>Coil in a field</td><td>m = N I A; &nbsp; τ = m × B; &nbsp; τ = N I A B sin φ; &nbsp; U = −m B cos φ</td></tr>
+          <tr><td>Moving-coil meter</td><td>N B A I = k α; &nbsp; α = N B A I ÷ k</td></tr>
+          <tr><td>Parallel wires</td><td>F ÷ L = μ₀ I₁ I₂ ÷ (2π d); &nbsp; attract if the currents are parallel</td></tr>
+          <tr class="grp"><td colspan="2">Dipoles</td></tr>
+          <tr><td>Field of a dipole</td><td>axis: (μ₀ ÷ 4π) 2m ÷ r³; &nbsp; equator: (μ₀ ÷ 4π) m ÷ r³ (opposite to m)</td></tr>
+          <tr><td>Swings in a field</td><td>T = 2π √(J ÷ (m B)); &nbsp; for a magnet: T = 2π √(J ÷ (m B_H))</td></tr>
+          <tr class="grp"><td colspan="2">The Hall effect</td></tr>
+          <tr><td>Hall voltage</td><td>V_H = I B ÷ (n q t) = R_H I B ÷ t; &nbsp; E_H = v_d B</td></tr>
+          <tr><td>Hall coefficient; carrier density</td><td>R_H = 1 ÷ (n q); &nbsp; n = I B ÷ (q t V_H); &nbsp; mobility μ = |R_H| ÷ ρ</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div></div>
+</section>
+
+
+<section id="practice" class="at-sec">
+  <div class="at-sec-h"><h2>Practice</h2><span>Work them out, click the answer, or set the simulation above</span></div>
+  <div class="panel"><div id="quiz"></div></div>
+</section>
+
+<section id="credits" class="at-sec">
+  <div class="at-sec-h"><h2>Credits and sources</h2><span>What is used, where it comes from, and what is mine</span></div>
+  <div class="panel"><div class="col">
+    <ul>
+      <li><b>Constants.</b> The elementary charge e = 1.602176634 × 10⁻¹⁹ C is exact in the SI. μ₀ is taken as 4π × 10⁻⁷ T m/A; since the redefinition of 2019 it is measured and differs from this by about 1 part in 10⁹, which is far below what the page can show. The atomic mass unit 1.66053906660 × 10⁻²⁷ kg is a measured value that I give <b>from memory</b>.</li>
+      <li><b>Particles.</b> The masses of the electron (9.1093837015 × 10⁻³¹ kg), the proton (1.67262192369 × 10⁻²⁷ kg) and the alpha particle (6.6446573357 × 10⁻²⁷ kg) are values that I give <b>from memory</b>; I did not look them up in this session.</li>
+      <li><b>Isotopes.</b> The atomic masses (Ne-20 19.9924, Ne-22 21.9914, Cl-35 34.9689, Cl-37 36.9659, U-235 235.0439, U-238 238.0508 u) and the natural abundances (Ne 90.48 and 9.25 %, Cl 75.76 and 24.24 %, U 0.72 and 99.27 %) are given <b>from memory</b>; the neon figures leave out Ne-21, and the uranium ones leave out U-234. Every ion is taken to be singly charged.</li>
+      <li><b>Other figures from memory.</b> The Earth’s field of about 50 µT (it varies from about 25 to 65 µT over the surface); the Earth’s dipole moment of about 8 × 10²² A m² (in the theory section); the carrier densities of copper (8.5 × 10²⁸ per m³) and silver (5.86 × 10²⁸ per m³); the year of Hall’s discovery (1879); the date of Thomson’s and Aston’s work on isotopes (about 1912 and after); the historical definition of the ampere.</li>
+      <li><b>Chosen values.</b> The carrier density of 10²² per m³ for the n-type and p-type silicon, the radii of the sheath and the toroid (3a and 4a), the width of the Hall slab (10 mm), and the range of the moment of inertia J on the slider were chosen by me to give clear pictures; none of them is a measurement.</li>
+      <li><b>Models.</b> Particles are non-relativistic (the page keeps v below 10⁷ m/s); the fields are uniform where stated; the wires are long, thin and straight, and the current is spread uniformly in the thick wire; the loop and solenoid are thin windings; the Hall slab has a single kind of carrier; the loop and dipole move without friction. The drawings are schematic and the carriers, electrons and ions are not to scale.</li>
+      <li><b>Equations.</b> Everything here is standard physics. The equations as coded and all the practice problems were written for this atlas, and the numerical answers were recomputed independently, including by direct numerical summation of the Biot–Savart law over small elements of the wire and the loop.</li>
+    </ul>
+  </div></div>
+</section>
+
+</div>
+<script src="atlas.js"></script>
+<script>
+
+</script>
+<script>
+/* ui0.js: helpers, constants and the shared models for the Magnetostatics page */
+(function () {
+  'use strict';
+  var MINUS = '−', PI = Math.PI, TAU = 2 * PI;
+  var $ = function (id) { return document.getElementById(id); };
+  var U = window.MSU = { panels: [], $: $ };
+  var FONT = '"IBM Plex Mono", ui-monospace, monospace';
+  var GRID = 'rgba(160,190,205,0.16)', TXT = 'rgba(160,190,205,0.85)', BG = '#070C10';
+  U.GRID = GRID; U.TXT = TXT; U.BG = BG;
+  function f(x, d) { var v = Math.abs(x) < 5e-13 ? 0 : x; return v.toFixed(d).replace('-', MINUS); }
+  U.f = f;
+  /* a number with a power of ten, as text: 6.02 × 10²³ */
+  var SUP = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻' };
+  U.sci = function (x, d) { if (x === 0) return '0'; var e = Math.floor(Math.log10(Math.abs(x))), m = x / Math.pow(10, e); if (+m.toFixed(d) >= 10) { m /= 10; e += 1; } return f(m, d) + ' × 10' + String(e).split('').map(function (c) { return SUP[c]; }).join(''); };
+  U.cvs = function (id, w, h) {
+    var c = $(id), dpr = Math.min(2, window.devicePixelRatio || 1);
+    c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); c.style.aspectRatio = w + ' / ' + h; c.style.maxWidth = w + 'px';
+    var g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { c: c, g: g, w: w, h: h };
+  };
+  U.txt = function (g, t, x, y, size, col, al, w) { g.font = (w || 500) + ' ' + size + 'px ' + FONT; g.fillStyle = col; g.textAlign = al || 'left'; g.textBaseline = 'middle'; g.fillText(t, x, y); };
+  U.three = function (id, rows) { $(id).innerHTML = rows.map(function (r) { return '<div><small>' + r[0] + '</small><b>' + r[1] + '</b><i>' + r[2] + '</i></div>'; }).join(''); };
+  U.kv = function (id, rows) { $(id).innerHTML = rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join(''); };
+  U.seg = function (host, items, cur, on) {
+    host.innerHTML = '';
+    items.forEach(function (it) { var b = document.createElement('button'); b.type = 'button'; b.textContent = it[1]; b.setAttribute('aria-pressed', it[0] === cur ? 'true' : 'false'); b.addEventListener('click', function () { on(it[0]); }); host.appendChild(b); });
+  };
+  U.segSet = function (host, items, cur) { Array.prototype.forEach.call(host.children, function (c, k) { c.setAttribute('aria-pressed', items[k][0] === cur ? 'true' : 'false'); }); };
+  U.ticks = function (lo, hi, n) {
+    var span = hi - lo, raw = span / n, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p, st = (m < 1.5 ? 1 : m < 3 ? 2 : m < 7 ? 5 : 10) * p, out = [];
+    for (var v = Math.ceil(lo / st - 1e-9) * st; v <= hi + 1e-9; v += st) out.push(+v.toPrecision(12));
+    return out;
+  };
+  U.tk = function (v) { var a = Math.abs(v); if (a >= 1e5 || (a > 0 && a < 1e-2)) return U.sci(v, 0); return f(v, Math.abs(v % 1) > 1e-9 ? (a < 10 ? 1 : 0) : 0); };
+  U.frame = function (g, x0, y0, w, h, lo, hi, xlab, ylab, xlo, xhi, ytk, xtk, fy, fx) {
+    g.strokeStyle = GRID; g.lineWidth = 1; g.strokeRect(x0 + 0.5, y0 + 0.5, w, h);
+    U.ticks(lo, hi, ytk || 4).forEach(function (v) { var y = y0 + h - (v - lo) / (hi - lo) * h; g.beginPath(); g.moveTo(x0, y); g.lineTo(x0 + w, y); g.stroke(); U.txt(g, fy ? fy(v) : U.tk(v), x0 - 5, y, 10.5, TXT, 'right'); });
+    U.ticks(xlo, xhi, xtk || 5).forEach(function (t) { var x = x0 + (t - xlo) / (xhi - xlo) * w; g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y0 + h); g.stroke(); U.txt(g, fx ? fx(t) : U.tk(t), x, y0 + h + 12, 10.5, TXT, 'center'); });
+    if (lo < 0 && hi > 0) { var yz = y0 + h - (0 - lo) / (hi - lo) * h; g.strokeStyle = 'rgba(223,233,238,0.5)'; g.beginPath(); g.moveTo(x0, yz); g.lineTo(x0 + w, yz); g.stroke(); }
+    U.txt(g, ylab, x0, y0 - 9, 11.5, '#dfe9ee', 'left', 600); U.txt(g, xlab, x0 + w, y0 + h + 26, 10.5, TXT, 'right');
+  };
+  /* a mapping from data to pixels, and a polyline of a function */
+  U.map = function (x0, y0, w, h, xlo, xhi, ylo, yhi) { return { X: function (x) { return x0 + (x - xlo) / (xhi - xlo) * w; }, Y: function (y) { return y0 + h - (y - ylo) / (yhi - ylo) * h; } }; };
+  U.curve = function (g, m, fn, a, b, n, col, lw, clip) {
+    g.strokeStyle = col; g.lineWidth = lw || 2.4; g.beginPath(); var go = false, i;
+    for (i = 0; i <= n; i++) { var x = a + (b - a) * i / n, y = fn(x); if (!isFinite(y)) { go = false; continue; } var px = m.X(x), py = m.Y(y); if (go) g.lineTo(px, py); else { g.moveTo(px, py); go = true; } }
+    g.stroke();
+  };
+  U.dot = function (g, x, y, col, r) { g.fillStyle = col || '#ffd23f'; g.beginPath(); g.arc(x, y, r || 5.5, 0, TAU); g.fill(); };
+  U.arrow = function (g, x0, y0, x1, y1, col, wd) {
+    var dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy); if (L < 1.5) return; var ux = dx / L, uy = dy / L, hs = Math.min(9, L * 0.5);
+    g.strokeStyle = col; g.fillStyle = col; g.lineWidth = wd || 2.4; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1 - ux * hs * 0.6, y1 - uy * hs * 0.6); g.stroke();
+    g.beginPath(); g.moveTo(x1, y1); g.lineTo(x1 - ux * hs - uy * hs * 0.5, y1 - uy * hs + ux * hs * 0.5); g.lineTo(x1 - ux * hs + uy * hs * 0.5, y1 - uy * hs - ux * hs * 0.5); g.closePath(); g.fill();
+  };
+
+  U.sig = function (v, n) { return String(+v.toPrecision(n || 4)).replace('-', MINUS); };
+  U.nt = function (v) { return String(+v.toPrecision(3)).replace('-', MINUS); };
+  U.wire = function (g, pts, col) { g.strokeStyle = col || '#9fb3bd'; g.lineWidth = 2.2; g.beginPath(); pts.forEach(function (p, i) { if (i) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); }); g.stroke(); };
+  /* ---------- constants ---------- */
+  var K = U.K = { e: 1.602176634e-19, mu0: 4 * PI * 1e-7, u: 1.66053906660e-27, B_earth: 50e-6 };
+  /* particles for panel 1: mass in kg and charge in units of e (CODATA-type values given from memory) */
+  U.par = { e: { n: 'Electron', m: 9.1093837015e-31, q: -1 }, p: { n: 'Proton', m: 1.67262192369e-27, q: 1 }, a: { n: 'Alpha particle', m: 6.6446573357e-27, q: 2 } };
+  U.pkeys = ['e', 'p', 'a'];
+  /* ions for panel 2: atomic mass in u and natural abundance in % (both from memory), all singly charged */
+  U.ion = {
+    ne: { n: 'Neon', iso: [{ A: 20, m: 19.9924, ab: 90.48 }, { A: 22, m: 21.9914, ab: 9.25 }] },
+    cl: { n: 'Chlorine', iso: [{ A: 35, m: 34.9689, ab: 75.76 }, { A: 37, m: 36.9659, ab: 24.24 }] },
+    u: { n: 'Uranium', iso: [{ A: 235, m: 235.0439, ab: 0.72 }, { A: 238, m: 238.0508, ab: 99.27 }] }
+  };
+  U.ikeys = ['ne', 'cl', 'u'];
+  /* Hall materials: carrier density per m^3 and the sign of the carriers (chosen or from memory) */
+  U.hall = { cu: { n: 'Copper', nd: 8.5e28, sg: -1 }, ag: { n: 'Silver', nd: 5.86e28, sg: -1 }, nsi: { n: 'n-type silicon', nd: 1e22, sg: -1 }, psi: { n: 'p-type silicon', nd: 1e22, sg: 1 } };
+  U.hkeys = ['cu', 'ag', 'nsi', 'psi'];
+
+  var s = U.s = {
+    sp1: 'p', v1: 1e6, B1: 100, th1: 90, play1: false, t1: 0,              // panel 1: charge in B (v in m/s, B in mT)
+    ik2: 'ne', E2: 20, B2: 100, Bp2: 200,                                   // panel 2: selector (E kV/m, B mT) and spectrometer (B' mT)
+    md3: 'wire', I3: 5, a3: 5, x3: 10, N3: 200, L3: 20,                     // panel 3: Biot-Savart (a in cm: loop radius; x in cm: distance)
+    md4: 'wire', I4: 10, a4: 3, r4: 5, N4: 500,                             // panel 4: Ampere (a, r in mm)
+    md5: 'wire', B5: 0.2, I5: 5, L5: 20, th5: 90, N5: 50, A5: 20, ph5: 60,  // panel 5: force on a wire (L in cm, th in degrees), torque on a loop (A in cm2)
+    I6a: 10, I6b: 10, d6: 5, L6: 100,                                       // panel 6: parallel wires (d in cm, L in cm)
+    m7: 1, B7: 10, ph7: 60, J7: 1,                                          // panel 7: dipole (m in A m2, B in mT, J in 1e-4 kg m2)
+    mt8: 'nsi', I8: 10, B8: 100, t8: 0.5                                    // panel 8: Hall effect (I in mA, B in mT, t in mm)
+  };
+
+  /* ---------- the models ---------- */
+  var M = U.M = {};
+  M.lor = function (sp, v, BmT, thDeg) { var p = U.par[sp], B = BmT * 1e-3, q = Math.abs(p.q) * K.e, th = thDeg * PI / 180, ct = Math.abs(Math.cos(th)) < 1e-9 ? 0 : Math.cos(th), r = p.m * v * Math.sin(th) / (q * B), T = TAU * p.m / (q * B); return { m: p.m, q: p.q, r: r, T: T, f: 1 / T, w: q * B / p.m, pitch: v * ct * T, vperp: v * Math.sin(th), vpar: v * ct, Ek: 0.5 * p.m * v * v / K.e, F: q * v * Math.sin(th) * B, a: q * v * Math.sin(th) * B / p.m }; };
+  M.sel = function (EkVm, BmT) { return EkVm * 1e3 / (BmT * 1e-3); };
+  M.spec = function (mu, v, BpmT) { var m = mu * K.u, r = m * v / (K.e * BpmT * 1e-3); return { m: m, r: r, d: 2 * r, T: PI * m / (K.e * BpmT * 1e-3) }; };
+  /* B of a long straight wire; of a loop on its axis; of a solenoid of length L and N turns on its axis, at x measured from the centre */
+  M.bwire = function (I, r) { return K.mu0 * I / (TAU * r); };
+  M.bloop = function (I, R, x) { return K.mu0 * I * R * R / (2 * Math.pow(R * R + x * x, 1.5)); };
+  M.bsol = function (I, N, L, R, x) { var n = N / L, c1 = (x + L / 2) / Math.hypot(x + L / 2, R), c2 = (x - L / 2) / Math.hypot(x - L / 2, R); return K.mu0 * n * I / 2 * (c1 - c2); };
+  /* Ampere's law: field of a thick wire, a coaxial cable, a toroid */
+  M.bamp = function (md, I, a, r, N) {
+    if (md === 'wire') return r < a ? K.mu0 * I * r / (TAU * a * a) : K.mu0 * I / (TAU * r);
+    if (md === 'coax') { var b = 3 * a, c = 4 * a; if (r < a) return K.mu0 * I * r / (TAU * a * a); if (r < b) return K.mu0 * I / (TAU * r); if (r < c) return K.mu0 * I / (TAU * r) * (c * c - r * r) / (c * c - b * b); return 0; }
+    var ri = 3 * a, ro = 4 * a; return r >= ri && r <= ro ? K.mu0 * N * I / (TAU * r) : 0;
+  };
+  M.encl = function (md, I, a, r, N) { if (md === 'wire') return r < a ? I * r * r / (a * a) : I; if (md === 'coax') { var b = 3 * a, c = 4 * a; if (r < a) return I * r * r / (a * a); if (r < b) return I; if (r < c) return I * (1 - (r * r - b * b) / (c * c - b * b)); return 0; } var ri = 3 * a, ro = 4 * a; if (r < ri) return 0; if (r <= ro) return N * I; return 0; };
+  M.fwire = function (B, I, Lcm, thDeg) { var F = B * I * Lcm * 1e-2 * Math.sin(thDeg * PI / 180); return F; };
+  M.loopT = function (B, I, N, Acm2, phDeg) { var m = N * I * Acm2 * 1e-4, ph = phDeg * PI / 180; return { m: m, tau: m * B * Math.sin(ph), taumax: m * B, U: -m * B * Math.cos(ph) }; };
+  M.par = function (Ia, Ib, dcm, Lcm) { var fl = K.mu0 * Ia * Ib / (TAU * dcm * 1e-2); return { fl: fl, F: fl * Lcm * 1e-2, Ba: K.mu0 * Ia / (TAU * dcm * 1e-2), Bb: K.mu0 * Ib / (TAU * dcm * 1e-2) }; };
+  M.dip = function (m, BmT, phDeg, Jx) { var B = BmT * 1e-3, ph = phDeg * PI / 180, J = Jx * 1e-4; return { tau: m * B * Math.sin(ph), U: -m * B * Math.cos(ph), T: TAU * Math.sqrt(J / (m * B)), w: Math.sqrt(m * B / J) }; };
+  M.dipB = function (m, r, axial) { return K.mu0 / (4 * PI) * (axial ? 2 : 1) * m / (r * r * r); };
+  M.hall = function (mt, I_mA, BmT, tmm) { var h = U.hall[mt], I = I_mA * 1e-3, B = BmT * 1e-3, t = tmm * 1e-3, w = 0.01, VH = I * B / (h.nd * K.e * t), vd = I / (h.nd * K.e * w * t); return { VH: VH, RH: 1 / (h.nd * K.e), nd: h.nd, sg: h.sg, vd: vd, EH: VH / w, w: w }; };
+  U.sliders = [];
+  U.slider = function (host, spec) {
+    var id = 'sl_' + spec.id, wrap = document.createElement('div'); wrap.className = 'field'; wrap.style.margin = '0';
+    var lab = document.createElement('label'); lab.setAttribute('for', id); wrap.appendChild(lab);
+    var inp = document.createElement('input'); inp.type = 'range'; inp.className = 'slider'; inp.id = id; inp.style.gridColumn = 'auto';
+    var lg = !!spec.log; inp.min = lg ? Math.log10(spec.min) : spec.min; inp.max = lg ? Math.log10(spec.max) : spec.max; inp.step = lg ? 0.005 : spec.step; wrap.appendChild(inp);
+    inp.addEventListener('input', function () { var v = lg ? Math.pow(10, +inp.value) : +inp.value; if (spec.round) v = Math.round(v / spec.round) * spec.round; s[spec.k] = v; U.draw(); });
+    host.appendChild(wrap);
+    var rec = { spec: spec, wrap: wrap, sync: function () { if (spec.maxf) inp.max = lg ? Math.log10(spec.maxf()) : spec.maxf(); var v = s[spec.k]; inp.value = lg ? Math.log10(v) : v; lab.innerHTML = spec.lab + ': <b>' + spec.fmt(v) + '</b>'; } };
+    U.sliders.push(rec); return rec;
+  };
+})();
+
+/* ui1.js: panels 1 and 2 (charge in a magnetic field, velocity selector and mass spectrometer) */
+(function () {
+  'use strict';
+  var U = window.MSU, s = U.s, $ = U.$, f = U.f, M = U.M, K = U.K, TAU = 2 * Math.PI, BG = U.BG, TXT = U.TXT;
+  var PC = { e: '#5fb0ff', p: '#ff7a7a', a: '#ffd23f' };
+  U.PC = PC;
+  var pit = U.pkeys.map(function (k) { return [k, U.par[k].n]; });
+  /* a field of dots (B out of the page) or crosses (B into the page) in a rectangle */
+  U.bdots = function (g, x0, y0, w, h, step, out) {
+    g.strokeStyle = 'rgba(95,211,168,0.55)'; g.fillStyle = 'rgba(95,211,168,0.55)'; g.lineWidth = 1.2;
+    for (var x = x0 + step / 2; x < x0 + w; x += step) for (var y = y0 + step / 2; y < y0 + h; y += step) {
+      if (out) { g.beginPath(); g.arc(x, y, 1.6, 0, TAU); g.fill(); g.beginPath(); g.arc(x, y, 4.2, 0, TAU); g.stroke(); }
+      else { g.beginPath(); g.moveTo(x - 3, y - 3); g.lineTo(x + 3, y + 3); g.moveTo(x + 3, y - 3); g.lineTo(x - 3, y + 3); g.stroke(); }
+    }
+  };
+  function fmtF(v) { var hz = Math.pow(10, v); return hz >= 1e9 ? f(hz / 1e9, 0) + ' GHz' : hz >= 1e6 ? f(hz / 1e6, 0) + ' MHz' : f(hz / 1e3, 0) + ' kHz'; }
+  var fmtL = function (m) { var a = Math.abs(m); return a >= 1 ? U.sig(m, 4) + ' m' : a >= 1e-2 ? U.sig(m * 100, 4) + ' cm' : a >= 1e-3 ? U.sig(m * 1e3, 4) + ' mm' : a >= 1e-6 ? U.sig(m * 1e6, 4) + ' µm' : U.sci(m, 2) + ' m'; };
+  var fmtT = function (t) { var a = Math.abs(t); return a >= 1e-3 ? f(t * 1e3, 3) + ' ms' : a >= 1e-6 ? f(t * 1e6, 3) + ' µs' : a >= 1e-9 ? f(t * 1e9, 3) + ' ns' : f(t * 1e12, 3) + ' ps'; };
+  U.fmtL = fmtL; U.fmtT = fmtT;
+
+  /* ---------- panel 1: a charge in a magnetic field ---------- */
+  var cv1, run1 = false, last1 = 0;
+  function draw1() {
+    var g = cv1.g, W = cv1.w, H = cv1.h, q = M.lor(s.sp1, s.v1, s.B1, s.th1), pc = PC[s.sp1], pos = q.q > 0, i;
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    var rmax = U.par[s.sp1].m * s.v1 / (Math.abs(q.q) * K.e * s.B1 * 1e-3), sc = 110 / rmax, rp = q.r * sc, cx = 160, cy = 225;
+    U.bdots(g, 20, 80, 280, 290, 26, true);
+    var ph = TAU * s.t1 / 3 * (pos ? -1 : 1);
+    g.strokeStyle = pc; g.lineWidth = 2.2; g.beginPath(); g.arc(cx, cy, Math.max(rp, 1), 0, TAU); g.stroke();
+    /* the particle: angle measured from the +x axis, counter-clockwise on screen is negative y */
+    var a = ph, px = cx + rp * Math.cos(a), py = cy - rp * Math.sin(a);
+    g.fillStyle = pc; g.beginPath(); g.arc(px, py, 6, 0, TAU); g.fill();
+    /* velocity is tangent: for a charge going clockwise on screen at angle a (screen), v = (sin a, cos a) in screen coordinates */
+    var sgn = pos ? 1 : -1, vx = sgn * Math.sin(a), vy = sgn * Math.cos(a);
+    U.arrow(g, px, py, px + 38 * vx, py + 38 * vy, '#ffffff', 2.4); U.txt(g, 'v', px + 48 * vx, py + 48 * vy, 11.5, '#ffffff', 'center', 600);
+    var fx = (cx - px) / Math.max(rp, 1), fy = (cy - py) / Math.max(rp, 1);
+    U.arrow(g, px, py, px + 34 * fx, py + 34 * fy, '#ff9f43', 2.4); U.txt(g, 'F', px + 46 * fx, py + 46 * fy, 11.5, '#ff9f43', 'center', 600);
+    U.dot(g, cx, cy, 'rgba(223,233,238,0.7)', 2.5);
+    U.txt(g, 'looking along B: top view', 20, 18, 12, '#ffd23f', 'left', 600);
+    U.txt(g, 'B comes out of the page (dots)', 20, 36, 10.5, TXT, 'left');
+    U.txt(g, 'r = ' + fmtL(q.r), cx, cy + 20, 11.5, pc, 'center', 600);
+    /* side view: the helix seen across B */
+    var mx0 = 350, mw = 290, my0 = 80, mh = 290, mc = my0 + mh / 2, ss = Math.min(60 / Math.max(q.r, 1e-30), 3 * 90 / Math.max(3 * q.pitch, 1e-30)), np = 3, xspan = Math.max(q.pitch * ss * np, 0);
+    g.strokeStyle = U.GRID; g.lineWidth = 1; g.strokeRect(mx0 + 0.5, my0 + 0.5, mw, mh);
+    U.txt(g, 'side view: across B', mx0, 18, 12, '#ffd23f', 'left', 600); U.txt(g, 'B points along the dashed axis, up the page', mx0, 36, 10.5, TXT, 'left');
+    g.setLineDash([4, 4]); g.strokeStyle = 'rgba(95,211,168,0.7)'; g.beginPath(); g.moveTo(mx0 + mw / 2 - xspan / 2 - 10, mc); g.lineTo(mx0 + mw / 2 + xspan / 2 + 10, mc); g.stroke(); g.setLineDash([]);
+    var x0m = mx0 + mw / 2 - xspan / 2; g.strokeStyle = pc; g.lineWidth = 2.2; g.beginPath();
+    for (i = 0; i <= 300; i++) { var u = i / 300 * np, X = x0m + u * q.pitch * ss, Y = mc - q.r * ss * Math.sin(TAU * u * (pos ? -1 : 1)); if (i) g.lineTo(X, Y); else g.moveTo(X, Y); }
+    g.stroke();
+    var uu = ((s.t1 / 3) % np), Xp = x0m + uu * q.pitch * ss, Yp = mc - q.r * ss * Math.sin(TAU * uu * (pos ? -1 : 1)); g.fillStyle = pc; g.beginPath(); g.arc(Xp, Yp, 6, 0, TAU); g.fill();
+    if (q.pitch > 0) { U.arrow(g, x0m, mc + q.r * ss + 18, x0m + q.pitch * ss, mc + q.r * ss + 18, '#ffd23f', 1.6); U.arrow(g, x0m + q.pitch * ss, mc + q.r * ss + 18, x0m, mc + q.r * ss + 18, '#ffd23f', 1.6); U.txt(g, 'pitch ' + fmtL(q.pitch), x0m + q.pitch * ss / 2, mc + q.r * ss + 32, 10.5, '#ffd23f', 'center', 600); }
+    else U.txt(g, 'v is at right angles to B: the circle is seen edge-on', mx0 + mw / 2, my0 + mh - 14, 10.5, TXT, 'center');
+    /* right: the cyclotron frequency against B for the three */
+    var gx = 700, gw = 190, gy = 80, gh = 270, lB0 = 0, lB1 = 3, fl = 5, fh = 11, m = U.map(gx, gy, gw, gh, lB0, lB1, fl, fh);
+    U.frame(g, gx, gy, gw, gh, fl, fh, 'B, mT', 'f = qB ÷ 2πm', lB0, lB1, 3, 3, fmtF, function (v) { return U.sci(Math.pow(10, v), 0).replace('1 × ', ''); });
+    U.pkeys.forEach(function (k) { var hot = k === s.sp1; U.curve(g, m, function (lb) { return Math.log10(M.lor(k, 1, Math.pow(10, lb), 90).f); }, lB0, lB1, 2, PC[k], hot ? 3 : 1.4); });
+    U.dot(g, m.X(Math.log10(s.B1)), m.Y(Math.log10(q.f)), '#ffffff', 5);
+    U.txt(g, 'electron', gx + gw - 4, m.Y(Math.log10(M.lor('e', 1, 1000, 90).f)) + 12, 10.5, PC.e, 'right', 600); U.txt(g, 'proton', gx + gw - 4, m.Y(Math.log10(M.lor('p', 1, 1000, 90).f)) - 10, 10.5, PC.p, 'right', 600); U.txt(g, 'alpha', gx + gw - 4, m.Y(Math.log10(M.lor('a', 1, 1000, 90).f)) + 18, 10.5, PC.a, 'right', 600);
+  }
+  function info1() {
+    var q = M.lor(s.sp1, s.v1, s.B1, s.th1);
+    U.three('k1big', [
+      ['Radius of the circle', fmtL(q.r), 'r = m v sin θ ÷ (|q| B), where v sin θ is the part of v across B'],
+      ['Period of the motion', fmtT(q.T), 'T = 2π m ÷ (|q| B): it does not depend on the speed'],
+      ['Kinetic energy', f(q.Ek, q.Ek < 100 ? 2 : 0) + ' eV', 'E = ½ m v²; the force is at right angles to v, so it does no work']
+    ]);
+    U.kv('kv1', [['Frequency f = 1 ÷ T', U.sci(q.f, 3) + ' Hz'], ['Magnetic force |q| v B sin θ', U.sci(q.F, 3) + ' N'], ['Acceleration F ÷ m', U.sci(q.a, 3) + ' m/s²'], ['Pitch of the helix, v cos θ × T', q.pitch > 0 ? fmtL(q.pitch) : 'none (θ = 90°)'], ['Speed across B and along B', U.sci(q.vperp, 3) + ' and ' + U.sci(q.vpar, 3) + ' m/s'], ['Sense of the circling (B out of the page)', q.q > 0 ? 'clockwise (positive charge)' : 'anticlockwise (negative charge)']]);
+  }
+  function loop1(ts) { if (!s.play1) { run1 = false; return; } if (!last1) last1 = ts; var dt = Math.min(0.1, (ts - last1) / 1000); last1 = ts; s.t1 += dt; U.draw(true); if (s.play1) requestAnimationFrame(loop1); else run1 = false; }
+  U.panels.push(function (light) {
+    if (!cv1) {
+      cv1 = U.cvs('cv1', 920, 410); var h = $('k1sl');
+      U.seg($('k1m'), pit, s.sp1, function (k) { s.sp1 = k; U.draw(); });
+      U.slider(h, { id: 'v1', k: 'v1', lab: 'Speed v', min: 1e5, max: 1e7, log: true, fmt: function (v) { return U.sci(v, 2) + ' m/s'; } });
+      U.slider(h, { id: 'B1', k: 'B1', lab: 'Magnetic field B', min: 1, max: 1000, log: true, fmt: function (v) { return f(v, v < 10 ? 2 : v < 100 ? 1 : 0) + ' mT'; } });
+      U.slider(h, { id: 'th1', k: 'th1', lab: 'Angle θ between v and B', min: 10, max: 90, step: 1, fmt: function (v) { return f(v, 0) + '°'; } });
+      $('k1play').addEventListener('click', function () { s.play1 = !s.play1; if (s.play1) { last1 = 0; if (!run1) { run1 = true; requestAnimationFrame(loop1); } } U.draw(); });
+    }
+    U.segSet($('k1m'), pit, s.sp1); $('k1play').textContent = s.play1 ? 'Pause' : 'Run'; draw1(); if (!light) info1();
+  });
+
+  /* ---------- panel 2: the velocity selector and the mass spectrometer ---------- */
+  var cv2, iit = U.ikeys.map(function (k) { return [k, U.ion[k].n]; });
+  function draw2() {
+    var g = cv2.g, W = cv2.w, H = cv2.h, ion = U.ion[s.ik2], v0 = M.sel(s.E2, s.B2), i;
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    /* selector */
+    var sx = 20, sy = 100, sw = 260, sh = 150, yc = sy + sh / 2;
+    g.fillStyle = 'rgba(255,122,122,0.35)'; g.fillRect(sx, sy - 10, sw, 10); g.fillStyle = 'rgba(95,176,255,0.35)'; g.fillRect(sx, sy + sh, sw, 10);
+    U.txt(g, '+', sx + 10, sy - 5, 12, '#ff7a7a', 'center', 700); U.txt(g, '−', sx + 10, sy + sh + 5, 12, '#5fb0ff', 'center', 700);
+    U.bdots(g, sx, sy, sw, sh, 30, true);
+    for (i = 0; i < 4; i++) { var ax = sx + 50 + i * 60; U.arrow(g, ax, yc + 18, ax, yc - 18, 'rgba(255,122,122,0.9)', 2); }
+    U.txt(g, 'E (arrows, up) and B (dots, out of the page)', sx, 18, 11, '#ffd23f', 'left', 600);
+    U.txt(g, 'the same electric and magnetic fields over the length L', sx, 36, 10.5, TXT, 'left');
+    var L = 0.10, mi = ion.iso[0].m * K.u;
+    [[0.7, '#5fb0ff', 'v < E ÷ B'], [1, '#5fd3a8', 'v = E ÷ B'], [1.3, '#ff7a7a', 'v > E ÷ B']].forEach(function (c) {
+      var v = v0 * c[0], a = K.e * (s.E2 * 1e3 - v * s.B2 * 1e-3) / mi, t = L / v, yd = 0.5 * a * t * t, dpx = Math.max(-62, Math.min(62, yd / Math.max(Math.abs(0.5 * K.e * (s.E2 * 1e3 - 0.7 * v0 * s.B2 * 1e-3) / mi * Math.pow(L / (0.7 * v0), 2)), 1e-30) * 52));
+      g.strokeStyle = c[1]; g.lineWidth = 2.2; g.beginPath(); g.moveTo(sx, yc); for (var k = 0; k <= 40; k++) { var u = k / 40; g.lineTo(sx + sw * u, yc - dpx * u * u); } g.stroke();
+      U.txt(g, c[2], sx + sw + 6, yc - dpx, 10.5, c[1], 'left', 600);
+    });
+    U.txt(g, 'Only v = E ÷ B = ' + U.sci(v0, 3) + ' m/s goes straight on.', sx, sy + sh + 40, 11, '#5fd3a8', 'left', 600);
+    U.txt(g, 'The force of E is qE (up); that of B is q v B (down).', sx, sy + sh + 58, 10.5, TXT, 'left');
+    /* spectrometer */
+    var sp = ion.iso.map(function (o) { return M.spec(o.m, v0, s.Bp2); }), dmax = Math.max(sp[0].d, sp[1].d), dmin = Math.min(sp[0].d, sp[1].d), x0 = 400, wdt = 330, scl = wdt / dmax, yb = 215;
+    U.bdots(g, 360, 40, 450, 180, 30, false);
+    U.txt(g, 'mass spectrometer: B′ into the page (crosses)', 360, 18, 11, '#ffd23f', 'left', 600);
+    g.strokeStyle = '#9fb3bd'; g.lineWidth = 3; g.beginPath(); g.moveTo(x0 - 40, yb); g.lineTo(x0 + wdt + 50, yb); g.stroke();
+    var cols = ['#5fb0ff', '#ff7a7a'];
+    ion.iso.forEach(function (o, k) { var d = sp[k].d * scl; g.strokeStyle = cols[k]; g.lineWidth = 2.4; g.beginPath(); g.arc(x0 + d / 2, yb, d / 2, Math.PI, 2 * Math.PI); g.stroke(); U.dot(g, x0 + d, yb, cols[k], 5); U.txt(g, ion.n.slice(0, 2) + '-' + o.A + ': d = ' + f(sp[k].d * 100, 2) + ' cm', x0 + d + 4, yb + 16 + k * 16, 10.5, cols[k], d > wdt * 0.7 ? 'right' : 'left', 600); });
+    U.arrow(g, x0 - 36, yb - 2, x0, yb - 2, '#ffffff', 2); U.txt(g, 'ions enter at speed v₀', x0 - 36, yb + 18, 10.5, TXT, 'left');
+    /* spectrum */
+    var gx = 400, gw = 450, gy = 285, gh = 80, xhi = dmax * 1.25 * 100;
+    U.txt(g, 'what a detector along the line would count (abundance from memory)', gx - 40, gy - 12, 10.5, '#dfe9ee', 'left', 600);
+    g.strokeStyle = U.GRID; g.lineWidth = 1; g.strokeRect(gx + 0.5, gy + 0.5, gw, gh);
+    U.ticks(0, xhi, 5).forEach(function (t) { var X = gx + t / xhi * gw; g.beginPath(); g.moveTo(X, gy); g.lineTo(X, gy + gh); g.stroke(); U.txt(g, U.tk(t), X, gy + gh + 12, 10, TXT, 'center'); });
+    U.txt(g, 'distance d from the slit, cm', gx + gw, gy + gh + 26, 10.5, TXT, 'right');
+    ion.iso.forEach(function (o, k) { var X = gx + sp[k].d * 100 / xhi * gw, hh = Math.max(3, o.ab / 100 * (gh - 8)); g.fillStyle = cols[k]; g.fillRect(X - 5, gy + gh - hh, 10, hh); U.txt(g, f(o.ab, o.ab < 1 ? 2 : 1) + ' %', X, gy + gh - hh - 8, 10, cols[k], 'center', 600); });
+  }
+  function info2() {
+    var ion = U.ion[s.ik2], v0 = M.sel(s.E2, s.B2), a = M.spec(ion.iso[0].m, v0, s.Bp2), b = M.spec(ion.iso[1].m, v0, s.Bp2);
+    U.three('k2big', [
+      ['Speed that passes the selector', U.sci(v0, 3) + ' m/s', 'v₀ = E ÷ B: here the two forces cancel for any charge and any mass'],
+      ['Radius for ' + ion.n + '-' + ion.iso[0].A, fmtL(a.r), 'r = m v₀ ÷ (e B′), so the landing point is d = 2r = ' + f(a.d * 100, 2) + ' cm'],
+      ['Separation of the two isotopes', f((b.d - a.d) * 100, 3) + ' cm', 'Δd = 2 Δm v₀ ÷ (e B′); a stronger B′ squeezes the picture']
+    ]);
+    U.kv('kv2', [['Radius for ' + ion.n + '-' + ion.iso[1].A, fmtL(b.r)], ['Mass of the two ions (atomic masses from memory)', f(ion.iso[0].m, 4) + ' u and ' + f(ion.iso[1].m, 4) + ' u'], ['Ratio of the landing distances d₂ ÷ d₁', f(b.d / a.d, 5) + ', equal to the ratio of the masses ' + f(ion.iso[1].m / ion.iso[0].m, 5)], ['Kinetic energy of the lighter ion', f(0.5 * a.m * v0 * v0 / K.e / 1e3, 3) + ' keV'], ['Time for the half-circle of the lighter ion', fmtT(a.T)]]);
+  }
+  U.panels.push(function (light) {
+    if (!cv2) {
+      cv2 = U.cvs('cv2', 920, 410); var h = $('k2sl');
+      U.seg($('k2m'), iit, s.ik2, function (k) { s.ik2 = k; U.draw(); });
+      U.slider(h, { id: 'E2', k: 'E2', lab: 'Electric field of the selector E', min: 1, max: 100, step: 1, fmt: function (v) { return f(v, 0) + ' kV/m'; } });
+      U.slider(h, { id: 'B2', k: 'B2', lab: 'Magnetic field of the selector B', min: 10, max: 200, step: 1, fmt: function (v) { return f(v, 0) + ' mT'; } });
+      U.slider(h, { id: 'Bp2', k: 'Bp2', lab: 'Field of the spectrometer B′', min: 50, max: 1000, step: 10, fmt: function (v) { return f(v, 0) + ' mT'; } });
+    }
+    U.segSet($('k2m'), iit, s.ik2); draw2(); if (!light) info2();
+  });
+})();
+
+/* ui2.js: panels 3 and 4 (Biot-Savart fields, Ampere's law) */
+(function () {
+  'use strict';
+  var U = window.MSU, s = U.s, $ = U.$, f = U.f, M = U.M, K = U.K, TAU = 2 * Math.PI, BG = U.BG, TXT = U.TXT, PI = Math.PI;
+  var fmtB = function (T) { var a = Math.abs(T); return a >= 1 ? U.sig(T, 4) + ' T' : a >= 1e-3 ? U.sig(T * 1e3, 4) + ' mT' : a >= 1e-6 ? U.sig(T * 1e6, 4) + ' µT' : a >= 1e-9 ? U.sig(T * 1e9, 4) + ' nT' : U.sci(T, 2) + ' T'; };
+  U.fmtB = fmtB;
+  function unitB(mx) { return mx >= 1 ? [1, 'T'] : mx >= 1e-3 ? [1e3, 'mT'] : mx >= 1e-6 ? [1e6, 'µT'] : [1e9, 'nT']; }
+  U.unitB = unitB;
+  var m3 = [['wire', 'Long straight wire'], ['loop', 'Circular loop'], ['sol', 'Solenoid']];
+  var m4 = [['wire', 'Thick wire'], ['coax', 'Coaxial cable'], ['toroid', 'Toroid']];
+  function B3(x) { x = Math.max(x, 0); if (s.md3 === 'wire') return M.bwire(s.I3, Math.max(x, 0.5) * 1e-2); if (s.md3 === 'loop') return M.bloop(s.I3, s.a3 * 1e-2, x * 1e-2); return M.bsol(s.I3, s.N3, s.L3 * 1e-2, s.a3 * 1e-2, x * 1e-2); }
+  U.B3 = B3;
+
+  /* ---------- panel 3: Biot-Savart ---------- */
+  var cv3;
+  function draw3() {
+    var g = cv3.g, W = cv3.w, H = cv3.h, i, B = B3(s.x3), pc = '#ffd23f';
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    var cx = 215, cy = 225;
+    if (s.md3 === 'wire') {
+      U.txt(g, 'a long straight wire; I comes out of the page', 20, 18, 12, pc, 'left', 600); U.txt(g, 'The field circles round it, anticlockwise (right-hand rule).', 20, 36, 10.5, TXT, 'left');
+      for (i = 1; i <= 8; i++) { var R = i * 20; g.strokeStyle = 'rgba(95,211,168,' + (0.65 - i * 0.05) + ')'; g.lineWidth = 1.5; g.beginPath(); g.arc(cx - 40, cy, R, 0, TAU); g.stroke(); var a0 = -0.8; U.arrow(g, cx - 40 + R * Math.cos(a0), cy + R * Math.sin(a0), cx - 40 + R * Math.cos(a0 - 0.12), cy + R * Math.sin(a0 - 0.12) * 1, 'rgba(95,211,168,0.8)', 1.6); }
+      g.fillStyle = '#ff7a7a'; g.beginPath(); g.arc(cx - 40, cy, 9, 0, TAU); g.fill(); U.dot(g, cx - 40, cy, '#070C10', 3);
+      var px = cx - 40 + Math.max(s.x3, 0.5) * 4.4; g.fillStyle = '#fff'; g.beginPath(); g.arc(px, cy, 5, 0, TAU); g.fill(); U.arrow(g, px, cy, px, cy - Math.min(90, 20 + 11 * Math.log10(B / 1e-7 + 1) * 4), '#ffffff', 2.4); U.txt(g, 'B', px + 10, cy - 40, 12, '#ffffff', 'left', 700);
+      U.txt(g, 'r = ' + f(Math.max(s.x3, 0.5), 1) + ' cm', px, cy + 20, 10.5, '#ffffff', 'center', 600);
+    } else if (s.md3 === 'loop') {
+      var Rp = Math.min(110, s.a3 * 7), sx = 6;
+      U.txt(g, 'a circular loop seen edge-on, axis along the page', 20, 18, 12, pc, 'left', 600); U.txt(g, 'Arrows: B on the axis, drawn in proportion to its size.', 20, 36, 10.5, TXT, 'left');
+      g.strokeStyle = '#ff7a7a'; g.lineWidth = 5; g.beginPath(); g.moveTo(cx, cy - Rp); g.lineTo(cx, cy + Rp); g.stroke(); U.txt(g, '⊙', cx + 12, cy - Rp, 13, '#ff7a7a', 'left', 700); U.txt(g, '⊗', cx + 12, cy + Rp, 13, '#ff7a7a', 'left', 700);
+      g.setLineDash([4, 4]); g.strokeStyle = 'rgba(223,233,238,0.5)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(30, cy); g.lineTo(400, cy); g.stroke(); g.setLineDash([]);
+      var B0 = B3(0);
+      for (i = -5; i <= 5; i++) { var xx = cx + i * 32, xc = Math.abs(i) * 32 / 7 * 1; var Bi = M.bloop(s.I3, s.a3 * 1e-2, Math.abs(i) * 32 / 7 * 1e-2 * 1); var ln = 8 + 40 * Bi / B0; U.arrow(g, xx - ln / 2, cy - 14 * 0, xx + ln / 2, cy, 'rgba(95,211,168,0.9)', 2); }
+      var pxx = cx + Math.min(s.x3, 40) * 7; g.fillStyle = '#fff'; g.beginPath(); g.arc(Math.min(pxx, 400), cy + 26, 5, 0, TAU); g.fill(); U.txt(g, 'x = ' + f(s.x3, 1) + ' cm', Math.min(pxx, 360), cy + 44, 10.5, '#ffffff', 'center', 600);
+      U.arrow(g, cx, cy + 90, cx + 7 * s.a3 > 400 ? 400 : cx + 7 * s.a3, cy + 90, pc, 1.6); U.txt(g, 'a = ' + f(s.a3, 1) + ' cm', cx + 20, cy + 106, 10.5, pc, 'left', 600);
+    } else {
+      var Lp = Math.min(300, s.L3 * 5), Rp2 = Math.min(70, s.a3 * 7), x0 = cx - Lp / 2;
+      U.txt(g, 'a solenoid of ' + f(s.N3, 0) + ' turns, seen from the side', 20, 18, 12, pc, 'left', 600); U.txt(g, 'The field is nearly uniform inside, and weak outside.', 20, 36, 10.5, TXT, 'left');
+      var nt = 16;
+      for (i = 0; i < nt; i++) { var X = x0 + Lp * (i + 0.5) / nt; g.strokeStyle = '#ff7a7a'; g.lineWidth = 2.6; g.beginPath(); g.ellipse(X, cy, 5, Rp2, 0, 0, TAU); g.stroke(); }
+      for (i = 0; i < 5; i++) { var Xa = x0 + 10 + (Lp - 20) * i / 4, Bx = Math.abs((Xa - cx) / 5 * 1e-2); var Bv = M.bsol(s.I3, s.N3, s.L3 * 1e-2, s.a3 * 1e-2, Math.abs(Xa - cx) / 5 * 1e-2); var ln2 = 10 + 45 * Bv / M.bsol(s.I3, s.N3, s.L3 * 1e-2, s.a3 * 1e-2, 0); U.arrow(g, Xa - ln2 / 2, cy, Xa + ln2 / 2, cy, 'rgba(95,211,168,0.95)', 2.2); }
+      g.strokeStyle = 'rgba(95,211,168,0.45)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x0 + Lp + 6, cy); g.bezierCurveTo(x0 + Lp + 60, cy - 130, x0 - 60, cy - 130, x0 - 6, cy); g.stroke(); g.beginPath(); g.moveTo(x0 + Lp + 6, cy); g.bezierCurveTo(x0 + Lp + 60, cy + 130, x0 - 60, cy + 130, x0 - 6, cy); g.stroke();
+      var pxs = cx + Math.min(s.x3, 40) * 5; if (pxs < 400) { g.fillStyle = '#fff'; g.beginPath(); g.arc(pxs, cy + Rp2 + 24, 5, 0, TAU); g.fill(); U.txt(g, 'x = ' + f(s.x3, 1) + ' cm from the middle', Math.min(pxs, 330), cy + Rp2 + 42, 10.5, '#ffffff', 'center', 600); }
+      U.arrow(g, x0, cy + Rp2 + 66 > H - 30 ? H - 30 : cy + Rp2 + 66, x0 + Lp, cy + Rp2 + 66 > H - 30 ? H - 30 : cy + Rp2 + 66, pc, 1.6); U.txt(g, 'L = ' + f(s.L3, 0) + ' cm', cx, (cy + Rp2 + 82 > H - 14 ? H - 14 : cy + Rp2 + 82), 10.5, pc, 'center', 600);
+    }
+    /* graph B(x) */
+    var gx = 480, gw = 410, gy = 70, gh = 270, mx = Math.max(B3(0), B3(0.5), 1e-12) * 1.08, un = unitB(mx), m = U.map(gx, gy, gw, gh, 0, 40, 0, mx * un[0]);
+    U.frame(g, gx, gy, gw, gh, 0, mx * un[0], s.md3 === 'wire' ? 'distance r from the wire, cm' : 'distance x from the centre along the axis, cm', 'B, ' + un[1], 0, 40, 4, 8, U.nt);
+    U.curve(g, m, function (x) { return B3(x) * un[0]; }, s.md3 === 'wire' ? 0.5 : 0, 40, 240, pc, 3);
+    U.dot(g, m.X(Math.max(s.x3, s.md3 === 'wire' ? 0.5 : 0)), m.Y(B * un[0]), '#ffffff', 5.5);
+    U.txt(g, s.md3 === 'wire' ? 'B = μ₀ I ÷ 2π r' : s.md3 === 'loop' ? 'B = μ₀ I a² ÷ 2 (a² + x²)^(3/2)' : 'B = ½ μ₀ n I (cos θ₁ − cos θ₂)', gx + gw - 6, gy + 14, 11, pc, 'right', 600);
+  }
+  function info3() {
+    var B = B3(s.x3), md = s.md3, a = s.a3 * 1e-2, n = s.N3 / (s.L3 * 1e-2), Bc = B3(0), big = [];
+    if (md === 'wire') { big = [['Field at r', fmtB(B), 'B = μ₀ I ÷ (2π r), with μ₀ = 4π × 10⁻⁷ T m/A'], ['Direction', 'round the wire', 'right-hand rule: thumb along I, fingers curl along B'], ['Compared with the Earth’s field', f(B / K.B_earth, 3) + ' ×', 'taking 50 µT for the Earth’s field, a value from memory']]; }
+    else if (md === 'loop') { big = [['Field at x on the axis', fmtB(B), 'B = μ₀ I a² ÷ [2 (a² + x²)^(3/2)]'], ['Field at the centre', fmtB(M.bloop(s.I3, a, 0)), 'B = μ₀ I ÷ 2a at x = 0; for N turns multiply by N'], ['Far away, x ≫ a', fmtB(K.mu0 * s.I3 * PI * a * a * 2 / (4 * PI * Math.pow(s.x3 * 1e-2 || 1e-9, 3))), 'B ≈ μ₀ (2m) ÷ (4π x³), with m = I π a²: a dipole field']]; }
+    else { big = [['Field at x on the axis', fmtB(B), 'B = ½ μ₀ n I (cos θ₁ − cos θ₂), turns per metre n = N ÷ L'], ['Field at the centre', fmtB(Bc), 'B ≈ μ₀ n I = ' + fmtB(K.mu0 * n * s.I3) + ' if the solenoid is long'], ['Fraction of μ₀ n I at the centre', f(100 * Bc / (K.mu0 * n * s.I3), 2) + ' %', 'the “long” formula is good when L ≫ a']]; }
+    U.three('k3big', big);
+    U.kv('kv3', md === 'wire' ? [['Current I', f(s.I3, 1) + ' A'], ['Field at 1 cm', fmtB(M.bwire(s.I3, 0.01))], ['Field at 10 cm', fmtB(M.bwire(s.I3, 0.1))], ['B × r (constant: μ₀ I ÷ 2π)', U.sci(B * Math.max(s.x3, 0.5) * 1e-2, 3) + ' T m']] :
+      md === 'loop' ? [['Radius a', f(s.a3, 1) + ' cm'], ['Magnetic moment m = I π a²', U.sci(s.I3 * PI * a * a, 3) + ' A m²'], ['B at x = a', fmtB(M.bloop(s.I3, a, a)) + ' (' + f(100 * M.bloop(s.I3, a, a) / M.bloop(s.I3, a, 0), 1) + ' % of the centre)'], ['B at x = 2a', fmtB(M.bloop(s.I3, a, 2 * a))]] :
+      [['Turns per metre n', f(n, 0) + ' per m'], ['μ₀ n I', fmtB(K.mu0 * n * s.I3)], ['B at the end of the solenoid', fmtB(M.bsol(s.I3, s.N3, s.L3 * 1e-2, a, s.L3 * 0.5e-2)) + ', about half of the middle for a long coil'], ['Length ÷ diameter', f(s.L3 / (2 * s.a3), 1)]]);
+  }
+  U.panels.push(function (light) {
+    if (!cv3) {
+      cv3 = U.cvs('cv3', 920, 410); var h = $('k3sl');
+      U.seg($('k3m'), m3, s.md3, function (k) { s.md3 = k; U.draw(); });
+      U.slider(h, { id: 'I3', k: 'I3', lab: 'Current I', min: 0.5, max: 20, step: 0.5, fmt: function (v) { return f(v, 1) + ' A'; } });
+      U.slider(h, { id: 'x3', k: 'x3', lab: 'Distance x (r for the wire)', min: 0, max: 40, step: 0.5, fmt: function (v) { return f(v, 1) + ' cm'; } });
+      U.slider(h, { id: 'a3', k: 'a3', lab: 'Radius a (loop, solenoid)', min: 1, max: 15, step: 0.5, fmt: function (v) { return f(v, 1) + ' cm'; } });
+      U.slider(h, { id: 'N3', k: 'N3', lab: 'Turns N (solenoid)', min: 20, max: 2000, step: 10, fmt: function (v) { return f(v, 0); } });
+      U.slider(h, { id: 'L3', k: 'L3', lab: 'Length L (solenoid)', min: 5, max: 60, step: 1, fmt: function (v) { return f(v, 0) + ' cm'; } });
+    }
+    U.segSet($('k3m'), m3, s.md3); draw3(); if (!light) info3();
+  });
+
+  /* ---------- panel 4: Ampere's law ---------- */
+  var cv4;
+  function xhi4() { return Math.max(5 * s.a4, s.r4 * 1.15, 10); }
+  function draw4() {
+    var g = cv4.g, W = cv4.w, H = cv4.h, md = s.md4, a = s.a4, r = s.r4, B = M.bamp(md, s.I4, a * 1e-3, r * 1e-3, s.N4), Ie = M.encl(md, s.I4, a * 1e-3, r * 1e-3, s.N4), i, cx = 175, cy = 225, sc = (md === 'wire' ? 120 / (3 * a) : 105 / (4.4 * a)), pc = '#ffd23f';
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    U.txt(g, md === 'wire' ? 'a thick wire, current out of the page, evenly spread' : md === 'coax' ? 'a coaxial cable: out in the core, back in the sheath' : 'a toroid of ' + f(s.N4, 0) + ' turns, in the plane of the page', 20, 18, 12, pc, 'left', 600);
+    U.txt(g, 'The dashed circle is the Amperian path of radius r.', 20, 36, 10.5, TXT, 'left');
+    if (md === 'toroid') { var ri = 3 * a * sc, ro = 4 * a * sc; g.fillStyle = 'rgba(255,122,122,0.18)'; g.beginPath(); g.arc(cx, cy, ro, 0, TAU); g.arc(cx, cy, ri, 0, TAU, true); g.fill(); g.strokeStyle = '#ff7a7a'; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, ro, 0, TAU); g.stroke(); g.beginPath(); g.arc(cx, cy, ri, 0, TAU); g.stroke(); for (i = 0; i < 28; i++) { var t = TAU * i / 28; g.strokeStyle = 'rgba(255,122,122,0.9)'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(cx + ri * Math.cos(t), cy + ri * Math.sin(t)); g.lineTo(cx + ro * Math.cos(t), cy + ro * Math.sin(t)); g.stroke(); } U.txt(g, 'B inside the ring only', cx, cy, 11, '#5fd3a8', 'center', 600); }
+    else {
+      g.fillStyle = 'rgba(255,159,67,0.45)'; g.beginPath(); g.arc(cx, cy, a * sc, 0, TAU); g.fill(); g.strokeStyle = '#ff9f43'; g.lineWidth = 2; g.stroke(); U.txt(g, '⊙', cx, cy, 14, '#fff', 'center', 700);
+      if (md === 'coax') { g.fillStyle = 'rgba(95,176,255,0.40)'; g.beginPath(); g.arc(cx, cy, 4 * a * sc, 0, TAU); g.arc(cx, cy, 3 * a * sc, 0, TAU, true); g.fill(); g.strokeStyle = '#5fb0ff'; g.beginPath(); g.arc(cx, cy, 4 * a * sc, 0, TAU); g.stroke(); g.beginPath(); g.arc(cx, cy, 3 * a * sc, 0, TAU); g.stroke(); U.txt(g, '⊗', cx + 3.5 * a * sc, cy, 13, '#fff', 'center', 700); }
+    }
+    var rp = Math.min(150, r * sc); g.setLineDash([5, 4]); g.strokeStyle = '#ffffff'; g.lineWidth = 1.8; g.beginPath(); g.arc(cx, cy, Math.max(rp, 2), 0, TAU); g.stroke(); g.setLineDash([]);
+    U.arrow(g, cx + rp * 0.707, cy - rp * 0.707, cx + rp * 0.707 - 6, cy - rp * 0.707 - 5 + 0, '#ffffff', 2); 
+    U.txt(g, 'r = ' + f(r, 1) + ' mm' + (r * sc > 150 ? ' (beyond the drawing)' : ''), cx, Math.min(H - 12, cy + rp + 18), 10.5, '#ffffff', 'center', 600);
+    var gx = 440, gw = 450, gy = 70, gh = 270, xh = xhi4(), mx = 1e-12, k;
+    for (k = 0; k <= 400; k++) mx = Math.max(mx, M.bamp(md, s.I4, a * 1e-3, xh * 1e-3 * k / 400, s.N4));
+    mx *= 1.1; var un = unitB(mx), m = U.map(gx, gy, gw, gh, 0, xh, 0, mx * un[0]);
+    U.frame(g, gx, gy, gw, gh, 0, mx * un[0], 'distance r from the axis, mm', 'B, ' + un[1], 0, xh, 4, 6, U.nt);
+    U.curve(g, m, function (x) { return M.bamp(md, s.I4, a * 1e-3, x * 1e-3, s.N4) * un[0]; }, 0.001, xh, 500, pc, 3);
+    U.dot(g, m.X(r), m.Y(B * un[0]), '#ffffff', 5.5);
+    g.setLineDash([4, 4]); g.strokeStyle = 'rgba(95,211,168,0.7)'; g.lineWidth = 1.2; if (md !== 'toroid') { g.beginPath(); g.moveTo(m.X(a), gy); g.lineTo(m.X(a), gy + gh); g.stroke(); U.txt(g, 'surface of the core, r = a', m.X(a) + 5, gy + 12, 10, '#5fd3a8', 'left', 600); } else { g.beginPath(); g.moveTo(m.X(3 * a), gy); g.lineTo(m.X(3 * a), gy + gh); g.moveTo(m.X(4 * a), gy); g.lineTo(m.X(4 * a), gy + gh); g.stroke(); U.txt(g, 'the ring: 3a to 4a', m.X(3 * a) - 4, gy + 12, 10, '#5fd3a8', 'right', 600); }
+    g.setLineDash([]);
+  }
+  function info4() {
+    var md = s.md4, a = s.a4 * 1e-3, r = s.r4 * 1e-3, B = M.bamp(md, s.I4, a, r, s.N4), Ie = M.encl(md, s.I4, a, r, s.N4);
+    U.three('k4big', [
+      ['Field at r', fmtB(B), md === 'wire' ? (r < a ? 'inside: B = μ₀ I r ÷ (2π a²)' : 'outside: B = μ₀ I ÷ (2π r)') : md === 'coax' ? 'from ∮ B·dl = μ₀ I_enc round the circle' : 'B = μ₀ N I ÷ (2π r) inside the ring, zero outside'],
+      ['Current enclosed', f(Ie, 3) + ' A', 'I_enc: only the current that goes through the dashed circle counts'],
+      ['Circulation ∮ B · dl', U.sci(B * TAU * r, 3) + ' T m', '= B × 2π r = μ₀ I_enc = ' + U.sci(K.mu0 * Ie, 3) + ' T m']
+    ]);
+    U.kv('kv4', [['μ₀ I_enc ÷ 2π r', fmtB(K.mu0 * Ie / (TAU * r)) + ' (the same, by Ampère’s law)'], ['Peak field of this configuration', fmtB(md === 'toroid' ? K.mu0 * s.N4 * s.I4 / (TAU * 3 * a) : K.mu0 * s.I4 / (TAU * a))], ['Radii (core a, then 3a and 4a for the sheath or the ring)', f(s.a4, 1) + ' mm, ' + f(3 * s.a4, 1) + ' mm, ' + f(4 * s.a4, 1) + ' mm'], ['Number of turns N (toroid only)', md === 'toroid' ? f(s.N4, 0) : 'not used']]);
+  }
+  U.panels.push(function (light) {
+    if (!cv4) {
+      cv4 = U.cvs('cv4', 920, 410); var h = $('k4sl');
+      U.seg($('k4m'), m4, s.md4, function (k) { s.md4 = k; U.draw(); });
+      U.slider(h, { id: 'I4', k: 'I4', lab: 'Current I', min: 1, max: 100, step: 1, fmt: function (v) { return f(v, 0) + ' A'; } });
+      U.slider(h, { id: 'a4', k: 'a4', lab: 'Radius of the core a', min: 1, max: 10, step: 0.5, fmt: function (v) { return f(v, 1) + ' mm'; } });
+      U.slider(h, { id: 'r4', k: 'r4', lab: 'Radius r of the Amperian circle', min: 0.5, max: 60, step: 0.5, fmt: function (v) { return f(v, 1) + ' mm'; } });
+      U.slider(h, { id: 'N4', k: 'N4', lab: 'Turns N (toroid)', min: 50, max: 2000, step: 10, fmt: function (v) { return f(v, 0); } });
+    }
+    U.segSet($('k4m'), m4, s.md4); draw4(); if (!light) info4();
+  });
+})();
+
+/* ui3.js: panels 5 and 6 (force and torque on currents, parallel wires) */
+(function () {
+  'use strict';
+  var U = window.MSU, s = U.s, $ = U.$, f = U.f, M = U.M, K = U.K, TAU = 2 * Math.PI, PI = Math.PI, BG = U.BG, TXT = U.TXT;
+  var m5 = [['wire', 'Force on a wire'], ['loop', 'Torque on a loop']];
+  var fmtN = function (F) { var a = Math.abs(F); return a >= 1 ? U.sig(F, 4) + ' N' : a >= 1e-3 ? U.sig(F * 1e3, 4) + ' mN' : a >= 1e-6 ? U.sig(F * 1e6, 4) + ' µN' : U.sci(F, 2) + ' N'; };
+  U.fmtN = fmtN;
+
+  /* ---------- panel 5 ---------- */
+  var cv5;
+  function draw5() {
+    var g = cv5.g, W = cv5.w, H = cv5.h, md = s.md5, pc = '#ffd23f', i, cx = 200, cy = 225;
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    for (i = 0; i < 6; i++) U.arrow(g, 30, 90 + i * 52, 80, 90 + i * 52, 'rgba(95,211,168,0.7)', 1.8);
+    U.txt(g, 'B', 92, 90, 12, '#5fd3a8', 'left', 700);
+    if (md === 'wire') {
+      var th = s.th5 * PI / 180, Lp = 50 + 170 * s.L5 / 50, x1 = cx - Lp / 2 * Math.cos(th), y1 = cy + Lp / 2 * Math.sin(th), x2 = cx + Lp / 2 * Math.cos(th), y2 = cy - Lp / 2 * Math.sin(th), F = M.fwire(s.B5, s.I5, s.L5, s.th5);
+      U.txt(g, 'a straight wire in a uniform field B', 20, 18, 12, pc, 'left', 600); U.txt(g, 'F = I L × B: at right angles to both; here into the page.', 20, 36, 10.5, TXT, 'left');
+      g.strokeStyle = '#ff9f43'; g.lineWidth = 6; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); U.arrow(g, cx - 10 * Math.cos(th), cy + 10 * Math.sin(th), cx + 30 * Math.cos(th), cy - 30 * Math.sin(th), '#ffffff', 2.4); U.txt(g, 'I', cx + 44 * Math.cos(th), cy - 44 * Math.sin(th) - 8, 12, '#ffffff', 'center', 700);
+      g.setLineDash([4, 4]); g.strokeStyle = 'rgba(95,211,168,0.8)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + 120, cy); g.stroke(); g.setLineDash([]); g.strokeStyle = '#ffd23f'; g.lineWidth = 1.6; g.beginPath(); g.arc(cx, cy, 70, -th, 0); g.stroke(); U.txt(g, 'θ = ' + f(s.th5, 0) + '°', cx + 76, cy - 16 * Math.sin(th) - 6, 11, '#ffd23f', 'left', 600);
+      U.txt(g, F > 1e-12 ? '⊗' : '', cx - 70, cy, 34, '#ff7a7a', 'center', 700);
+      U.txt(g, F > 1e-12 ? 'F into the page: ' + fmtN(F) : 'θ = 0: no force', 20, 372, 11.5, '#ff7a7a', 'left', 600);
+      var gx = 480, gw = 410, gy = 70, gh = 270, mx = s.B5 * s.I5 * s.L5 * 1e-2 * 1.1, m = U.map(gx, gy, gw, gh, 0, 180, 0, mx);
+      U.frame(g, gx, gy, gw, gh, 0, mx, 'angle θ between the wire and B, degrees', 'force F, N', 0, 180, 4, 6, U.nt);
+      U.curve(g, m, function (t) { return M.fwire(s.B5, s.I5, s.L5, t); }, 0, 180, 180, pc, 3); U.dot(g, m.X(s.th5), m.Y(F), '#ffffff', 5.5);
+      U.txt(g, 'F = B I L sin θ', gx + gw - 6, gy + 14, 11, pc, 'right', 600);
+    } else {
+      var ph = s.ph5 * PI / 180, T = M.loopT(s.B5, s.I5, s.N5, s.A5, s.ph5), hh = 70 + 50 * Math.sqrt(s.A5 / 100), nx = Math.cos(ph), ny = -Math.sin(ph);
+      U.txt(g, 'a coil of ' + f(s.N5, 0) + ' turns seen edge-on, in a uniform field B', 20, 18, 12, pc, 'left', 600); U.txt(g, 'The arrow n is the normal of the coil; the moment m points along n.', 20, 36, 10.5, TXT, 'left');
+      var tx = -ny, ty = nx; g.strokeStyle = '#ff9f43'; g.lineWidth = 7; g.beginPath(); g.moveTo(cx - tx * hh / 2, cy - ty * hh / 2); g.lineTo(cx + tx * hh / 2, cy + ty * hh / 2); g.stroke();
+      U.arrow(g, cx, cy, cx + nx * 80, cy + ny * 80, '#ffffff', 2.8); U.txt(g, 'm', cx + nx * 94, cy + ny * 94, 12, '#ffffff', 'center', 700);
+      g.setLineDash([4, 4]); g.strokeStyle = 'rgba(95,211,168,0.8)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + 120, cy); g.stroke(); g.setLineDash([]); g.strokeStyle = '#ffd23f'; g.lineWidth = 1.6; g.beginPath(); g.arc(cx, cy, 52, -ph, 0); g.stroke(); U.txt(g, 'φ = ' + f(s.ph5, 0) + '°', cx + 60, cy - 18 * Math.sin(ph) - 4, 11, '#ffd23f', 'left', 600);
+      U.txt(g, 'torque ' + fmtN(T.tau).replace(' N', ' N m') + ' turns it towards B', cx, cy + 118, 11.5, '#ff7a7a', 'center', 600);
+      var gx2 = 480, gw2 = 410, gy2 = 70, gh2 = 270, mx2 = T.taumax * 1.1, m2 = U.map(gx2, gy2, gw2, gh2, 0, 180, 0, mx2);
+      U.frame(g, gx2, gy2, gw2, gh2, 0, mx2, 'angle φ between the normal and B, degrees', 'torque τ, N m', 0, 180, 4, 6, U.nt);
+      U.curve(g, m2, function (p) { return M.loopT(s.B5, s.I5, s.N5, s.A5, p).tau; }, 0, 180, 180, pc, 3); U.dot(g, m2.X(s.ph5), m2.Y(T.tau), '#ffffff', 5.5);
+      U.txt(g, 'τ = N I A B sin φ', gx2 + gw2 - 6, gy2 + 14, 11, pc, 'right', 600);
+    }
+  }
+  function info5() {
+    if (s.md5 === 'wire') {
+      var F = M.fwire(s.B5, s.I5, s.L5, s.th5);
+      U.three('k5big', [['Force on the wire', fmtN(F), 'F = B I L sin θ, with L the length that is in the field'], ['Largest value, at θ = 90°', fmtN(s.B5 * s.I5 * s.L5 * 1e-2), 'the wire across the field'], ['Force per unit length', f(F / (s.L5 * 1e-2), 3) + ' N/m', 'F ÷ L = B I sin θ']]);
+      U.kv('kv5', [['Direction', 'F = I L × B; with the thumb, forefinger and middle finger of the left hand (Fleming) or the right-hand rule'], ['Part of B across the wire', f(s.B5 * Math.sin(s.th5 * PI / 180), 4) + ' T'], ['Part of B along the wire (no force)', f(s.B5 * Math.cos(s.th5 * PI / 180), 4) + ' T'], ['Weight of the wire this force could hold up, F ÷ g', f(F / 9.81 * 1000, 2) + ' g (taking g = 9.81 m/s²)']]);
+    } else {
+      var T = M.loopT(s.B5, s.I5, s.N5, s.A5, s.ph5);
+      U.three('k5big', [['Torque on the coil', f(T.tau, 5) + ' N m', 'τ = m B sin φ = N I A B sin φ'], ['Magnetic moment', U.sci(T.m, 3) + ' A m²', 'm = N I A, along the normal'], ['Potential energy', U.sci(T.U, 3) + ' J', 'U = −m B cos φ: lowest when m is along B']]);
+      U.kv('kv5', [['Largest torque, at φ = 90°', U.sci(T.taumax, 3) + ' N m'], ['Work to turn from φ = 0 to the present angle', U.sci(T.U + T.m * s.B5, 3) + ' J'], ['Torque for a meter with a spring k = 1 × 10⁻⁸ N m/rad (a value chosen here): deflection α = N B A I ÷ k', f(T.taumax / 1e-8, 1) + ' rad, so a real coil uses a far smaller current or a stiffer spring'], ['Why the meter has a radial field', 'the torque is then N I A B at every angle, so the scale is linear']]);
+    }
+  }
+  U.panels.push(function (light) {
+    if (!cv5) {
+      cv5 = U.cvs('cv5', 920, 410); var h = $('k5sl');
+      U.seg($('k5m'), m5, s.md5, function (k) { s.md5 = k; U.draw(); });
+      U.slider(h, { id: 'B5', k: 'B5', lab: 'Magnetic field B', min: 0.01, max: 1, step: 0.01, fmt: function (v) { return f(v, 2) + ' T'; } });
+      U.slider(h, { id: 'I5', k: 'I5', lab: 'Current I', min: 0.5, max: 20, step: 0.5, fmt: function (v) { return f(v, 1) + ' A'; } });
+      U.slider(h, { id: 'L5', k: 'L5', lab: 'Length of wire in the field L', min: 5, max: 50, step: 1, fmt: function (v) { return f(v, 0) + ' cm'; } });
+      U.slider(h, { id: 'th5', k: 'th5', lab: 'Angle θ between wire and B', min: 0, max: 180, step: 1, fmt: function (v) { return f(v, 0) + '°'; } });
+      U.slider(h, { id: 'N5', k: 'N5', lab: 'Turns N (coil)', min: 1, max: 200, step: 1, fmt: function (v) { return f(v, 0); } });
+      U.slider(h, { id: 'A5', k: 'A5', lab: 'Area of the coil A', min: 5, max: 100, step: 1, fmt: function (v) { return f(v, 0) + ' cm²'; } });
+      U.slider(h, { id: 'ph5', k: 'ph5', lab: 'Angle φ between normal and B', min: 0, max: 180, step: 1, fmt: function (v) { return f(v, 0) + '°'; } });
+    }
+    U.segSet($('k5m'), m5, s.md5); draw5(); if (!light) info5();
+  });
+
+  /* ---------- panel 6: two parallel wires ---------- */
+  var cv6;
+  function draw6() {
+    var g = cv6.g, W = cv6.w, H = cv6.h, q = M.par(s.I6a, s.I6b, s.d6, s.L6), cy = 215, pc = '#ffd23f', att = s.I6a * s.I6b > 0, dpx = 40 + s.d6 * 13, xa = 230 - dpx / 2, xb = 230 + dpx / 2, i;
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    U.txt(g, 'two long wires, seen end-on', 20, 18, 12, pc, 'left', 600); U.txt(g, 'Same direction: they attract. Opposite directions: they repel.', 20, 36, 10.5, TXT, 'left');
+    [[xa, s.I6a, '#5fb0ff'], [xb, s.I6b, '#ff7a7a']].forEach(function (w) { for (i = 1; i <= 4; i++) { g.strokeStyle = 'rgba(223,233,238,' + (0.35 - i * 0.05) + ')'; g.lineWidth = 1.2; g.beginPath(); g.arc(w[0], cy, i * 40, 0, TAU); g.stroke(); } });
+    [[xa, s.I6a, '#5fb0ff', 'a'], [xb, s.I6b, '#ff7a7a', 'b']].forEach(function (w) { g.fillStyle = w[2]; g.beginPath(); g.arc(w[0], cy, 14, 0, TAU); g.fill(); U.txt(g, w[1] >= 0 ? '⊙' : '⊗', w[0], cy, 16, '#070C10', 'center', 700); U.txt(g, w[3] + ': ' + f(Math.abs(w[1]), 1) + ' A', w[0], cy + 36, 11, w[2], 'center', 600); });
+    var len = Math.min(110, 26 + 28 * Math.log10(1 + Math.abs(q.fl) * 1e5)), dir = att ? 1 : -1;
+    if (Math.abs(q.fl) > 1e-12) { U.arrow(g, xa + 20 * dir * -1 * 0 + (att ? 18 : -18), cy - 50, xa + (att ? 18 : -18) + dir * len, cy - 50, '#ffd23f', 3); U.arrow(g, xb - (att ? 18 : -18), cy - 50, xb - (att ? 18 : -18) - dir * len, cy - 50, '#ffd23f', 3); U.txt(g, att ? 'attraction' : 'repulsion', 230, cy - 74, 12, '#ffd23f', 'center', 600); }
+    U.arrow(g, xa, cy + 80, xb, cy + 80, '#9fb3bd', 1.6); U.arrow(g, xb, cy + 80, xa, cy + 80, '#9fb3bd', 1.6); U.txt(g, 'd = ' + f(s.d6, 1) + ' cm', 230, cy + 98, 11, '#9fb3bd', 'center', 600);
+    var gx = 480, gw = 410, gy = 70, gh = 270, p = Math.abs(s.I6a * s.I6b) + 1e-9, mx = K.mu0 * p / (TAU * 0.01) * 1.05, un = mx >= 1e-2 ? [1e3, 'mN/m'] : mx >= 1e-5 ? [1e6, 'µN/m'] : [1e9, 'nN/m'], m = U.map(gx, gy, gw, gh, 0, 20, 0, mx * un[0]);
+    U.frame(g, gx, gy, gw, gh, 0, mx * un[0], 'distance d between the wires, cm', 'force per unit length, ' + un[1], 0, 20, 4, 5, U.nt);
+    U.curve(g, m, function (d) { return K.mu0 * p / (TAU * d * 1e-2) * un[0]; }, 1, 20, 200, att ? '#5fd3a8' : '#ff9f43', 3); U.dot(g, m.X(s.d6), m.Y(Math.abs(q.fl) * un[0]), '#ffffff', 5.5);
+    U.txt(g, 'F ÷ L = μ₀ I₁ I₂ ÷ 2π d  (' + (att ? 'attraction' : 'repulsion') + ')', gx + gw - 6, gy + 14, 11, pc, 'right', 600);
+  }
+  function info6() {
+    var q = M.par(s.I6a, s.I6b, s.d6, s.L6), att = s.I6a * s.I6b > 0, un = U.fmtN;
+    U.three('k6big', [['Force per metre', U.sci(Math.abs(q.fl), 3) + ' N/m', 'F ÷ L = μ₀ I₁ I₂ ÷ (2π d); ' + (att ? 'the wires attract' : 'the wires repel')], ['Force on ' + f(s.L6, 0) + ' cm of the wire', un(Math.abs(q.F)), 'F = (F ÷ L) × L'], ['Field of a at the place of b', U.fmtB(q.Ba), 'B = μ₀ I ÷ (2π d); then F = I₂ L B']]);
+    U.kv('kv6', [['Field of b at the place of a', U.fmtB(q.Bb)], ['Newton’s third law', 'the two forces are equal and opposite: F on a = −F on b'], ['The ampere is defined from', 'the SI definition now uses e; the old one used 2 × 10⁻⁷ N per metre for 1 A, 1 A and d = 1 m'], ['Check: F ÷ L for 1 A, 1 A at 1 m', U.sci(K.mu0 * 1 * 1 / (TAU * 1), 4) + ' N/m (2 × 10⁻⁷ N/m, since μ₀ = 4π × 10⁻⁷ T m/A)']]);
+  }
+  U.panels.push(function (light) {
+    if (!cv6) {
+      cv6 = U.cvs('cv6', 920, 410); var h = $('k6sl');
+      U.slider(h, { id: 'I6a', k: 'I6a', lab: 'Current in wire a', min: -20, max: 20, step: 0.5, fmt: function (v) { return f(v, 1) + ' A' + (v < 0 ? ' (into the page)' : ' (out of the page)'); } });
+      U.slider(h, { id: 'I6b', k: 'I6b', lab: 'Current in wire b', min: -20, max: 20, step: 0.5, fmt: function (v) { return f(v, 1) + ' A' + (v < 0 ? ' (into the page)' : ' (out of the page)'); } });
+      U.slider(h, { id: 'd6', k: 'd6', lab: 'Distance d', min: 1, max: 20, step: 0.5, fmt: function (v) { return f(v, 1) + ' cm'; } });
+      U.slider(h, { id: 'L6', k: 'L6', lab: 'Length considered L', min: 10, max: 200, step: 5, fmt: function (v) { return f(v, 0) + ' cm'; } });
+    }
+    draw6(); if (!light) info6();
+  });
+})();
+
+/* ui4.js: panels 7 and 8 (the magnetic dipole, the Hall effect) */
+(function () {
+  'use strict';
+  var U = window.MSU, s = U.s, $ = U.$, f = U.f, M = U.M, K = U.K, TAU = 2 * Math.PI, PI = Math.PI, BG = U.BG, TXT = U.TXT;
+  var fmtV = function (V) { var a = Math.abs(V); return a >= 1 ? U.sig(V, 4) + ' V' : a >= 1e-3 ? U.sig(V * 1e3, 4) + ' mV' : a >= 1e-6 ? U.sig(V * 1e6, 4) + ' µV' : U.sig(V * 1e9, 4) + ' nV'; };
+  var lg = function (v, k) { return U.sci(Math.pow(10, v), 0).replace('1 × ', ''); };
+
+  /* ---------- panel 7: the magnetic dipole ---------- */
+  var cv7;
+  function draw7() {
+    var g = cv7.g, W = cv7.w, H = cv7.h, d = M.dip(s.m7, s.B7, s.ph7, s.J7), ph = s.ph7 * PI / 180, pc = '#ffd23f', cx = 120, cy = 215, i;
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    for (i = 0; i < 6; i++) U.arrow(g, 20, 90 + i * 50, 70, 90 + i * 50, 'rgba(95,211,168,0.7)', 1.8);
+    U.txt(g, 'B', 84, 90, 12, '#5fd3a8', 'left', 700);
+    U.txt(g, 'a magnetic dipole m in a field B', 20, 18, 12, pc, 'left', 600); U.txt(g, 'A small loop or a bar magnet: only m and B matter here.', 20, 36, 10.5, TXT, 'left');
+    var nx = Math.cos(ph), ny = -Math.sin(ph), L = 70;
+    g.lineWidth = 16; g.lineCap = 'butt'; g.strokeStyle = '#5fb0ff'; g.beginPath(); g.moveTo(cx - nx * L, cy - ny * L); g.lineTo(cx, cy); g.stroke(); g.strokeStyle = '#ff7a7a'; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + nx * L, cy + ny * L); g.stroke();
+    U.txt(g, 'S', cx - nx * L * 0.5, cy - ny * L * 0.5, 11, '#070C10', 'center', 700); U.txt(g, 'N', cx + nx * L * 0.5, cy + ny * L * 0.5, 11, '#070C10', 'center', 700);
+    U.arrow(g, cx, cy, cx + nx * (L + 26), cy + ny * (L + 26), '#ffffff', 2.6); U.txt(g, 'm', cx + nx * (L + 40), cy + ny * (L + 40), 12, '#ffffff', 'center', 700);
+    g.setLineDash([4, 4]); g.strokeStyle = 'rgba(95,211,168,0.8)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + 125, cy); g.stroke(); g.setLineDash([]); g.strokeStyle = '#ffd23f'; g.lineWidth = 1.6; g.beginPath(); g.arc(cx, cy, 50, -ph, 0); g.stroke(); U.txt(g, 'φ = ' + f(s.ph7, 0) + '°', cx + 56, cy - 16 * Math.sin(ph) - 4, 11, '#ffd23f', 'left', 600);
+    U.txt(g, 'τ = ' + U.sci(d.tau, 3) + ' N m, towards B', 20, 372, 11.5, '#ff7a7a', 'left', 600);
+    /* energy and torque against the angle */
+    var gx = 330, gw = 250, gy = 80, gh = 260, mB = s.m7 * s.B7 * 1e-3, un = mB >= 1e-1 ? [1, 'J'] : mB >= 1e-4 ? [1e3, 'mJ'] : [1e6, 'µJ'], m = U.map(gx, gy, gw, gh, 0, 180, -mB * 1.15 * un[0], mB * 1.15 * un[0]);
+    U.frame(g, gx, gy, gw, gh, -mB * 1.15 * un[0], mB * 1.15 * un[0], 'angle φ, degrees', 'U (' + un[1] + ') and τ (' + un[1].replace('J', 'N m') + ')', 0, 180, 4, 4, U.nt);
+    U.curve(g, m, function (p) { return -mB * Math.cos(p * PI / 180) * un[0]; }, 0, 180, 180, '#5fb0ff', 2.6); U.curve(g, m, function (p) { return mB * Math.sin(p * PI / 180) * un[0]; }, 0, 180, 180, '#ff9f43', 2.6);
+    U.dot(g, m.X(s.ph7), m.Y(d.U * un[0]), '#5fb0ff', 5.5); U.dot(g, m.X(s.ph7), m.Y(d.tau * un[0]), '#ff9f43', 5.5);
+    U.txt(g, 'U = −m B cos φ', gx + gw - 4, gy + gh - 12, 10.5, '#5fb0ff', 'right', 600); U.txt(g, 'τ = m B sin φ', gx + 4, gy + 12, 10.5, '#ff9f43', 'left', 600);
+    /* the field of a dipole against distance, log-log */
+    var hx = 650, hw = 232, lr0 = -2, lr1 = 1, lb0 = -9, lb1 = 0, m2 = U.map(hx, gy, hw, gh, lr0, lr1, lb0, lb1);
+    U.frame(g, hx, gy, hw, gh, lb0, lb1, 'distance r, m', 'B of the dipole, T', lr0, lr1, 3, 3, lg, lg);
+    U.curve(g, m2, function (lr) { return Math.log10(M.dipB(s.m7, Math.pow(10, lr), true)); }, lr0, lr1, 60, '#ffd23f', 2.6); U.curve(g, m2, function (lr) { return Math.log10(M.dipB(s.m7, Math.pow(10, lr), false)); }, lr0, lr1, 60, '#5fd3a8', 2.2);
+    g.setLineDash([5, 4]); g.strokeStyle = '#ff7a7a'; g.lineWidth = 1.3; g.beginPath(); g.moveTo(hx, m2.Y(Math.log10(K.B_earth))); g.lineTo(hx + hw, m2.Y(Math.log10(K.B_earth))); g.stroke(); g.setLineDash([]);
+    U.txt(g, 'Earth’s field 50 µT', hx + hw - 4, m2.Y(Math.log10(K.B_earth)) - 8, 10, '#ff7a7a', 'right', 600); U.txt(g, 'on the axis', hx + 6, gy + 14, 10.5, '#ffd23f', 'left', 600); U.txt(g, 'on the equator', hx + 6, gy + 28, 10.5, '#5fd3a8', 'left', 600);
+  }
+  function info7() {
+    var d = M.dip(s.m7, s.B7, s.ph7, s.J7), rE = Math.pow(2 * K.mu0 / (4 * PI) * s.m7 / K.B_earth, 1 / 3);
+    U.three('k7big', [['Torque', U.sci(d.tau, 3) + ' N m', 'τ = m B sin φ, tending to turn m towards B'], ['Potential energy', U.sci(d.U, 3) + ' J', 'U = −m B cos φ: lowest, −m B, when m is along B'], ['Period of small swings', f(d.T, 3) + ' s', 'T = 2π √(J ÷ m B), J the moment of inertia']]);
+    U.kv('kv7', [['Moment of inertia J (chosen)', f(s.J7 * 1e-4, 6) + ' kg m²'], ['Field of the dipole at 10 cm: on the axis, on the equator', U.fmtB(M.dipB(s.m7, 0.1, true)) + ' and ' + U.fmtB(M.dipB(s.m7, 0.1, false))], ['Distance at which the axial field falls to 50 µT (the Earth’s, from memory)', f(rE * 100, 1) + ' cm'], ['Work to turn the dipole from along B to against B', U.sci(2 * s.m7 * s.B7 * 1e-3, 3) + ' J'], ['A loop of this moment, with I = 1 A, has the area', f(s.m7 * 1e4, 0) + ' cm²']]);
+  }
+  U.panels.push(function (light) {
+    if (!cv7) {
+      cv7 = U.cvs('cv7', 920, 410); var h = $('k7sl');
+      U.slider(h, { id: 'm7', k: 'm7', lab: 'Magnetic moment m', min: 0.01, max: 10, log: true, fmt: function (v) { return f(v, v < 0.1 ? 3 : 2) + ' A m²'; } });
+      U.slider(h, { id: 'B7', k: 'B7', lab: 'Magnetic field B', min: 1, max: 100, log: true, fmt: function (v) { return f(v, v < 10 ? 2 : 1) + ' mT'; } });
+      U.slider(h, { id: 'ph7', k: 'ph7', lab: 'Angle φ between m and B', min: 0, max: 180, step: 1, fmt: function (v) { return f(v, 0) + '°'; } });
+      U.slider(h, { id: 'J7', k: 'J7', lab: 'Moment of inertia J', min: 0.01, max: 10, log: true, fmt: function (v) { return f(v, v < 1 ? 3 : 2) + ' × 10⁻⁴ kg m²'; } });
+    }
+    draw7(); if (!light) info7();
+  });
+
+  /* ---------- panel 8: the Hall effect ---------- */
+  var cv8, hit = U.hkeys.map(function (k) { return [k, U.hall[k].n]; });
+  var HC = { cu: '#ff9f43', ag: '#dfe9ee', nsi: '#5fb0ff', psi: '#ff7a7a' };
+  function draw8() {
+    var g = cv8.g, W = cv8.w, H = cv8.h, q = M.hall(s.mt8, s.I8, s.B8, s.t8), pc = '#ffd23f', i, h = U.hall[s.mt8], sx = 40, sy = 120, sw = 350, sh = 140;
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    U.txt(g, 'a slab seen from above: current along it, B out of the page', 20, 18, 12, pc, 'left', 600); U.txt(g, 'The carriers are pushed to the lower edge by the magnetic force.', 20, 36, 10.5, TXT, 'left');
+    g.fillStyle = 'rgba(159,179,189,0.20)'; g.fillRect(sx, sy, sw, sh); g.strokeStyle = '#9fb3bd'; g.lineWidth = 2.4; g.strokeRect(sx, sy, sw, sh);
+    U.bdots(g, sx, sy, sw, sh, 36, true);
+    var neg = h.sg < 0, cc = neg ? '#5fb0ff' : '#ff7a7a';
+    for (i = 0; i < 9; i++) { var X = sx + 20 + i * 38, Y = sy + sh * (0.30 + 0.45 * ((i * 37) % 10) / 10) + 0; g.fillStyle = cc; g.beginPath(); g.arc(X, Math.min(sy + sh - 10, Y + 20), 4, 0, TAU); g.fill(); }
+    U.arrow(g, sx - 34, sy + sh / 2, sx - 4, sy + sh / 2, '#ffffff', 2.6); U.txt(g, 'I', sx - 40, sy + sh / 2 - 12, 12, '#ffffff', 'center', 700); U.arrow(g, sx + sw + 4, sy + sh / 2, sx + sw + 34, sy + sh / 2, '#ffffff', 2.6); U.txt(g, 'w = 10 mm', sx + sw + 66, sy - 10, 10.5, '#ffd23f', 'center', 600);
+    var lo = neg ? '−' : '+', up = neg ? '+' : '−';
+    for (i = 0; i < 8; i++) { U.txt(g, lo, sx + 30 + i * 42, sy + sh - 6, 13, neg ? '#5fb0ff' : '#ff7a7a', 'center', 700); U.txt(g, up, sx + 30 + i * 42, sy + 8, 13, neg ? '#ff7a7a' : '#5fb0ff', 'center', 700); }
+    var vx = sx + sw / 2, vy = sy - 36; g.strokeStyle = '#dfe9ee'; g.lineWidth = 2; g.beginPath(); g.arc(vx, vy, 15, 0, TAU); g.stroke(); U.txt(g, 'V', vx, vy, 13, '#dfe9ee', 'center', 700);
+    U.wire(g, [[vx - 15, vy], [vx - 60, vy], [vx - 60, sy]], '#dfe9ee'); U.wire(g, [[vx + 15, vy], [vx + 60, vy], [vx + 60, sy + sh + 16], [vx - 60, sy + sh + 16], [vx - 60, sy + sh]], '#dfe9ee');
+    U.arrow(g, sx + sw + 66, sy + sh, sx + sw + 66, sy, '#ffd23f', 1.6); U.arrow(g, sx + sw + 66, sy, sx + sw + 66, sy + sh, '#ffd23f', 1.6); U.txt(g, 'w', sx + sw + 74, sy + sh / 2, 11, '#ffd23f', 'left', 600);
+    U.txt(g, 'Hall voltage ' + fmtV(q.VH), sx, sy + sh + 44, 12, cc, 'left', 700);
+    U.txt(g, 'the upper edge is ' + (neg ? 'positive' : 'negative') + ': ' + (neg ? 'electrons' : 'holes') + ' carry the current', sx, sy + sh + 64, 10.5, cc, 'left', 600);
+    U.txt(g, 'thickness t = ' + f(s.t8, 2) + ' mm (into the slab, not shown)', sx, sy + sh + 82, 10.5, TXT, 'left');
+    var gx = 510, gw = 380, gy = 80, gh = 260, lB0 = 1, lB1 = 3.4, lV0 = -10, lV1 = 0, m = U.map(gx, gy, gw, gh, lB0, lB1, lV0, lV1);
+    U.frame(g, gx, gy, gw, gh, lV0, lV1, 'magnetic field B, mT', 'Hall voltage V_H', lB0, lB1, 5, 3, function (v) { return fmtV(Math.pow(10, v)).replace(/\.0+ /, ' ').replace(/(\.\d)0+ /, '$1 '); }, function (v) { return f(Math.pow(10, v), 0); });
+    U.hkeys.forEach(function (k) { var hot = k === s.mt8; U.curve(g, m, function (lb) { return Math.log10(M.hall(k, s.I8, Math.pow(10, lb), s.t8).VH); }, lB0, lB1, 2, HC[k], hot ? 3.2 : 1.4); });
+    U.dot(g, m.X(Math.log10(s.B8)), m.Y(Math.log10(q.VH)), '#ffffff', 5.5);
+    U.txt(g, 'V_H = I B ÷ (n q t) at I = ' + f(s.I8, s.I8 < 10 ? 2 : 0) + ' mA', gx + gw - 4, gy + 14, 10.5, pc, 'right', 600);
+    var labs = U.hkeys.map(function (k) { return { k: k, y: m.Y(Math.log10(M.hall(k, s.I8, Math.pow(10, lB1), s.t8).VH)) }; }).sort(function (a, b) { return a.y - b.y; });
+    for (i = 1; i < labs.length; i++) if (labs[i].y - labs[i - 1].y < 12) labs[i].y = labs[i - 1].y + 12;
+    labs.forEach(function (o) { U.txt(g, U.hall[o.k].n, gx + gw - 4, o.y - 8, 10, HC[o.k], 'right', o.k === s.mt8 ? 700 : 500); });
+  }
+  function info8() {
+    var q = M.hall(s.mt8, s.I8, s.B8, s.t8), h = U.hall[s.mt8];
+    U.three('k8big', [['Hall voltage', fmtV(q.VH), 'V_H = I B ÷ (n q t), across the width of the slab'], ['Hall field', U.sci(q.EH, 3) + ' V/m', 'E_H = V_H ÷ w = v_d B, which balances the magnetic force q v_d B'], ['Carrier density from V_H', U.sci(h.nd, 3) + ' per m³', 'n = I B ÷ (q t V_H): this is how n is measured']]);
+    U.kv('kv8', [['Drift speed of the carriers v_d = I ÷ (n q w t)', U.sci(q.vd, 3) + ' m/s'], ['Hall coefficient R_H = 1 ÷ (n q)', U.sci(q.RH, 3) + ' m³/C, sign of the carriers: ' + (h.sg < 0 ? 'negative' : 'positive')], ['Carrier densities (copper, silver from memory; the silicon ones are chosen)', U.sci(U.hall.cu.nd, 2) + ', ' + U.sci(U.hall.ag.nd, 2) + ', ' + U.sci(U.hall.nsi.nd, 2) + ' per m³'], ['Why semiconductors are used for Hall sensors', 'n is about 10⁷ times smaller than in a metal, so V_H is about 10⁷ times larger for the same I, B and t']]);
+  }
+  U.panels.push(function (light) {
+    if (!cv8) {
+      cv8 = U.cvs('cv8', 920, 410); var h = $('k8sl');
+      U.seg($('k8m'), hit, s.mt8, function (k) { s.mt8 = k; U.draw(); });
+      U.slider(h, { id: 'I8', k: 'I8', lab: 'Current I', min: 0.1, max: 10000, log: true, fmt: function (v) { return f(v, v < 10 ? 2 : v < 100 ? 1 : 0) + ' mA'; } });
+      U.slider(h, { id: 'B8', k: 'B8', lab: 'Magnetic field B', min: 10, max: 2500, log: true, fmt: function (v) { return f(v, 0) + ' mT'; } });
+      U.slider(h, { id: 't8', k: 't8', lab: 'Thickness of the slab t', min: 0.05, max: 2, log: true, fmt: function (v) { return f(v, 2) + ' mm'; } });
+    }
+    U.segSet($('k8m'), hit, s.mt8); draw8(); if (!light) info8();
+  });
+})();
+
+/* ui5.js: start-up and the handle used by the problems */
+(function () {
+  'use strict';
+  var U = window.MSU, s = U.s, M = U.M;
+  U.draw = function (light) {
+    if (s.md3 === 'wire') s.x3 = Math.max(s.x3, 0.5);
+    U.sliders.forEach(function (r) { r.sync(); }); U.panels.forEach(function (fn) { fn(light); }); U.sliders.forEach(function (r) { r.sync(); });
+  };
+  U.draw();
+  window.MS = {
+    set: function (o) { Object.keys(o).forEach(function (k) { s[k] = o[k]; }); U.draw(); },
+    snap: function () { return JSON.parse(JSON.stringify(s)); },
+    U: U, M: M
+  };
+})();
+
+
+</script>
+
+<script>
+(function () {
+  'use strict';
+  var MS = window.MS, U = MS.U, M = U.M, K = U.K, MINUS = '−';
+  function f(x, d) { return (Math.abs(x) < 5e-13 ? 0 : x).toFixed(d).replace('-', MINUS); }
+  var BASE = MS.snap();
+  function go(o) { MS.set(Object.assign({}, BASE, o || {})); }
+  function rel(a, b, t) { return Math.abs(a / b - 1) <= t; }
+  function kept(q, spec) {
+    for (var k in spec) { var t = spec[k][0], lab = spec[k][1], v = q[k];
+      if (typeof t === 'string' ? v !== t : (t === 0 ? Math.abs(v) > 1e-9 : Math.abs(v / t - 1) > 0.02)) return 'Keep ' + lab + '.'; }
+    return null;
+  }
+  var e = K.e, mu0 = K.mu0, u = K.u, me = U.par.e.m, mp = U.par.p.m, ma = U.par.a.m, TAU = 2 * Math.PI;
+  var Ne = U.ion.ne.iso, Cl = U.ion.cl.iso;
+  var P = [
+    /* ---------- Theory: choose ---------- */
+    { id: 'm1', group: 'Theory', kind: 'mcq', q: "A charged particle at rest in a magnetic field feels:", options: ["No magnetic force", "A force along B", "A force at right angles to B", "A force that depends on its mass only"], answer: 0,
+      explain: "The magnetic force is q v × B, which is zero when v = 0." },
+    { id: 'm2', group: 'Theory', kind: 'mcq', q: "A proton moves along the direction of a uniform magnetic field. The magnetic force on it is:", options: ["Zero", "q v B, along the field", "q v B, at right angles to the field", "Half of q v B"], answer: 0,
+      explain: "F = q v B sin θ, and θ = 0 for motion along B, so F = 0. The proton keeps going in a straight line." },
+    { id: 'm3', group: 'Theory', kind: 'mcq', q: "A magnetic field acts on a moving charged particle. Which statement is correct?", options: ["It can change the direction of the velocity but not the speed", "It can change the speed but not the direction", "It changes both, in general", "It changes neither, since the force is perpendicular to the field"], answer: 0,
+      explain: "The force is perpendicular to v, so the power F · v is zero: the kinetic energy and the speed stay the same, while the direction of v turns." },
+    { id: 'm4', group: 'Theory', kind: 'mcq', q: "A proton moves along +x in a field B along +z (x, y, z a right-handed set). The magnetic force on it points along:", options: ["−y", "+y", "+z", "+x"], answer: 0,
+      explain: "F = q v × B, and x̂ × ẑ = −ŷ. (With the right hand: fingers along +x, curl them towards +z, the thumb points along −y.)" },
+    { id: 'm5', group: 'Theory', kind: 'mcq', q: "An electron moves along +x in a field along +z. The magnetic force on it points along:", options: ["+y", "−y", "+z", "−x"], answer: 0,
+      explain: "For a positive charge the force is along −y (x̂ × ẑ = −ŷ). The electron’s charge is negative, so the force is reversed: +y." },
+    { id: 'm6', group: 'Theory', kind: 'mcq', q: "A charged particle enters a uniform magnetic field at right angles to it. Its path is:", options: ["A circle", "A straight line", "A parabola", "A spiral that tightens as the speed falls"], answer: 0,
+      explain: "The force has a constant size and is always at right angles to v, so it is a centripetal force: m v² ÷ r = q v B. The speed is constant and the path is a circle." },
+    { id: 'm7', group: 'Theory', kind: 'mcq', q: "The speed of a charged particle circling at right angles to a uniform field is doubled. The radius of its circle:", options: ["Doubles", "Is halved", "Stays the same", "Becomes four times as great"], answer: 0,
+      explain: "r = m v ÷ (q B) is proportional to v." },
+    { id: 'm8', group: 'Theory', kind: 'mcq', q: "The time for one revolution of a charged particle in a uniform field (the velocity at right angles to the field) depends on:", options: ["Its mass, its charge and the field, but not its speed", "Its speed and its mass only", "Its speed and the field only", "Its charge only"], answer: 0,
+      explain: "T = 2π m ÷ (q B). A faster particle moves on a bigger circle and covers it in the same time. This is what makes the cyclotron work." },
+    { id: 'm9', group: 'Theory', kind: 'mcq', q: "The field in which a particle circles is doubled (the speed unchanged). The radius and the period become:", options: ["Half and half", "Half and double", "Double and double", "Half and the same"], answer: 0,
+      explain: "r = m v ÷ (q B) and T = 2π m ÷ (q B) are both proportional to 1 ÷ B." },
+    { id: 'm10', group: 'Theory', kind: 'mcq', q: "A charge enters a uniform field with a velocity at 30° to the field. The path is:", options: ["A helix whose axis is along the field", "A circle in a plane containing the field", "A straight line", "A helix whose axis is at right angles to the field"], answer: 0,
+      explain: "The component of v along B is unaffected, so the particle drifts along B at that speed, while the component across B makes it circle. Together: a helix about the field direction." },
+    { id: 'm11', group: 'Theory', kind: 'mcq', q: "A proton and an alpha particle enter the same field at the same speed, at right angles to it. The radius of the alpha particle’s circle is about:", options: ["Twice that of the proton", "Half that of the proton", "Four times that of the proton", "The same as that of the proton"], answer: 0,
+      explain: "r = m v ÷ (q B). An alpha particle has about four times the mass and twice the charge, so m ÷ q is about twice as great." },
+    { id: 'm12', group: 'Theory', kind: 'mcq', q: "A proton and an electron are given the same kinetic energy and enter the same field at right angles to it. Which circle is larger, and by about how much?", options: ["The proton’s, by a factor of about 43", "The electron’s, by a factor of about 43", "The proton’s, by a factor of about 1840", "They are the same"], answer: 0,
+      explain: "r = √(2 m E) ÷ (q B) at a given energy E, so r is proportional to √m. √(1836) is about 43." },
+    { id: 'm13', group: 'Theory', kind: 'mcq', q: "In a velocity selector, with the electric and magnetic fields at right angles to each other and to the beam, the particles that go straight through all have the speed:", options: ["E ÷ B", "B ÷ E", "E × B", "√(E ÷ B)"], answer: 0,
+      explain: "The forces cancel when q E = q v B, so v = E ÷ B." },
+    { id: 'm14', group: 'Theory', kind: 'mcq', q: "A velocity selector is set to pass ions at 2 × 10⁵ m/s. Does the speed it selects depend on the mass or the charge of the ions?", options: ["No; ions of any mass and charge with that speed pass", "Yes, on the mass only", "Yes, on the charge only", "Yes, on both"], answer: 0,
+      explain: "q cancels from q E = q v B, and m does not appear in it." },
+    { id: 'm15', group: 'Theory', kind: 'mcq', q: "Singly charged ions of different mass, all with the same speed, enter a magnetic field at right angles to it and describe semicircles. The heavier ions land:", options: ["Farther from the entry slit", "Nearer to the entry slit", "At the same place, since the speed is the same", "On the other side of the slit"], answer: 0,
+      explain: "d = 2 m v ÷ (q B′) is proportional to the mass m." },
+    { id: 'm16', group: 'Theory', kind: 'mcq', q: "An ion of charge +e and an ion of the same mass of charge +2e, at the same speed, enter a mass spectrometer. The distance from the slit at which the second lands is:", options: ["Half that of the first", "Twice that of the first", "The same", "Four times that of the first"], answer: 0,
+      explain: "d = 2 m v ÷ (q B′) is inversely proportional to q." },
+    { id: 'm17', group: 'Theory', kind: 'mcq', q: "Why are the ions passed through a velocity selector before they enter the magnetic field of the mass spectrometer?", options: ["So that they all have the same speed, and the landing distance depends on the mass alone", "To give them the same charge", "To make them lighter", "To increase their speed"], answer: 0,
+      explain: "If the speeds were spread out, ions of one mass would land at many places and the lines of different isotopes would overlap." },
+    { id: 'm18', group: 'Theory', kind: 'mcq', q: "The mass spectrum of neon shows a strong line and a weak line, about 10 : 1 in height, at distances in the ratio 10 : 11 from the slit. This shows that neon has:", options: ["Two isotopes, of masses in the ratio 10 : 11, with the lighter one the more abundant", "Two isotopes of equal masses", "One isotope, of mass 20 u", "Two isotopes, the heavier one the more abundant"], answer: 0,
+      explain: "Distance is proportional to mass, so the masses are in the ratio 10 : 11 (20 and 22 u); the height of a line shows the abundance." },
+    { id: 'm19', group: 'Theory', kind: 'mcq', q: "The Biot–Savart law gives the field dB of a short length dl of wire carrying a current I. It is proportional to:", options: ["I dl sin θ ÷ r², where θ is the angle between dl and the line to the point", "I dl cos θ ÷ r", "I dl ÷ r³", "I ÷ (dl r²)"], answer: 0,
+      explain: "dB = (μ₀ ÷ 4π) I dl sin θ ÷ r², with the direction of dl × r̂." },
+    { id: 'm20', group: 'Theory', kind: 'mcq', q: "The current in a long straight wire comes towards you out of the page. The lines of its magnetic field are:", options: ["Circles round the wire, anticlockwise as you see them", "Circles round the wire, clockwise as you see them", "Straight lines away from the wire", "Straight lines parallel to the wire"], answer: 0,
+      explain: "Right-hand grip rule: the thumb along the current (towards you), the fingers curl anticlockwise as seen from the front." },
+    { id: 'm21', group: 'Theory', kind: 'mcq', q: "The distance from a long straight wire is doubled. The magnetic field becomes:", options: ["Half as great", "A quarter as great", "Twice as great", "One eighth as great"], answer: 0,
+      explain: "B = μ₀ I ÷ (2π r) is proportional to 1 ÷ r." },
+    { id: 'm22', group: 'Theory', kind: 'mcq', q: "A circular loop of wire is remade into a loop of half the radius, carrying the same current. The field at the centre:", options: ["Doubles", "Is halved", "Is multiplied by four", "Does not change"], answer: 0,
+      explain: "B = μ₀ I ÷ (2a) is proportional to 1 ÷ a." },
+    { id: 'm23', group: 'Theory', kind: 'mcq', q: "A coil of 50 turns of the same radius as a single loop carries the same current. The field at its centre is:", options: ["50 times that of the single loop", "The same", "√50 times", "1 ÷ 50 times"], answer: 0,
+      explain: "Each turn contributes the same field at the centre, and the fields add: B = N μ₀ I ÷ (2a)." },
+    { id: 'm24', group: 'Theory', kind: 'mcq', q: "Far from a small loop, on its axis, the field falls with the distance x roughly as:", options: ["1 ÷ x³", "1 ÷ x", "1 ÷ x²", "1 ÷ x⁴"], answer: 0,
+      explain: "For x much greater than a, B = μ₀ I a² ÷ (2 x³). A current loop is a magnetic dipole." },
+    { id: 'm25', group: 'Theory', kind: 'mcq', q: "Well inside a long solenoid, the field:", options: ["Is nearly uniform, and does not depend on the radius of the solenoid", "Is strongest at the wall", "Falls to zero at the axis", "Is proportional to the radius of the solenoid"], answer: 0,
+      explain: "B = μ₀ n I for a long solenoid: uniform across the section and independent of the radius." },
+    { id: 'm26', group: 'Theory', kind: 'mcq', q: "The field on the axis at one end of a long solenoid, compared with that at its centre, is about:", options: ["Half", "The same", "Double", "A quarter"], answer: 0,
+      explain: "B = ½ μ₀ n I (cos θ₁ − cos θ₂). At the end of a long solenoid one of the angles gives cos = 1 and the other cos = 0, so B = ½ μ₀ n I." },
+    { id: 'm27', group: 'Theory', kind: 'mcq', q: "Ampère’s law states that:", options: ["The line integral of B round a closed loop is μ₀ times the current through the loop", "The flux of B through a closed surface is μ₀ times the current", "B is proportional to the current, whatever the shape of the wire", "The line integral of B round a closed loop is always zero"], answer: 0,
+      explain: "∮ B · dl = μ₀ I_enc, for steady currents. (The flux through a closed surface is always zero, which is a different law.)" },
+    { id: 'm28', group: 'Theory', kind: 'mcq', q: "Inside a long straight wire of radius a carrying a uniform current, the field at a distance r from the axis (r < a) is proportional to:", options: ["r", "1 ÷ r", "r²", "Does not depend on r"], answer: 0,
+      explain: "The current enclosed is I r² ÷ a², so B (2π r) = μ₀ I r² ÷ a² and B = μ₀ I r ÷ (2π a²)." },
+    { id: 'm29', group: 'Theory', kind: 'mcq', q: "In a coaxial cable the current in the inner conductor returns along the outer one. The magnetic field outside the cable is:", options: ["Zero", "μ₀ I ÷ (2π r)", "μ₀ I ÷ (4π r)", "Very large"], answer: 0,
+      explain: "An Amperian circle outside the cable encloses I going one way and I coming back, so the net current is zero and B = 0." },
+    { id: 'm30', group: 'Theory', kind: 'mcq', q: "An ideal toroid has N turns and carries a current I. The field in the hole of the ring (inside the ring’s inner radius) is:", options: ["Zero", "μ₀ N I ÷ (2π r)", "μ₀ N I", "μ₀ I ÷ 2π r"], answer: 0,
+      explain: "A circle in the hole encloses no current, so B = 0 there; the field is only in the winding." },
+    { id: 'm31', group: 'Theory', kind: 'mcq', q: "A straight wire of length L carries a current I in a uniform field B, at the angle θ to the field. The force on it is:", options: ["B I L sin θ", "B I L cos θ", "B I L", "B I ÷ L"], answer: 0,
+      explain: "F = I L × B, of size B I L sin θ, and zero if the wire is along the field." },
+    { id: 'm32', group: 'Theory', kind: 'mcq', q: "A wire carries a current along +x in a field along +z. The force on it points along:", options: ["−y", "+y", "+z", "−x"], answer: 0,
+      explain: "F = I L × B, and x̂ × ẑ = −ŷ." },
+    { id: 'm33', group: 'Theory', kind: 'mcq', q: "A rectangular coil in a uniform field has the largest torque when:", options: ["Its plane is parallel to the field (the normal at 90° to B)", "Its plane is at right angles to the field (the normal along B)", "Its plane makes 45° with the field", "The torque does not depend on the position of the coil"], answer: 0,
+      explain: "τ = N I A B sin φ, where φ is the angle between the normal and B; it is greatest at φ = 90°, when the plane of the coil contains the field." },
+    { id: 'm34', group: 'Theory', kind: 'mcq', q: "In a moving-coil galvanometer the field is made radial (by curved pole pieces) so that:", options: ["The torque on the coil is the same at every deflection, and the scale is linear", "The field is zero at the coil", "The coil is always at right angles to the field", "The deflection does not depend on the current"], answer: 0,
+      explain: "With a radial field the plane of the coil always contains B, so τ = N I A B at every angle. The spring’s restoring torque is proportional to the angle, so the deflection is proportional to I." },
+    { id: 'm35', group: 'Theory', kind: 'mcq', q: "Two long parallel wires carry currents in the same direction. The force between them is:", options: ["Attraction", "Repulsion", "Zero", "A torque, without any net force"], answer: 0,
+      explain: "The field of one wire at the other is at right angles to it, and the force I L × B on the other points towards the first." },
+    { id: 'm36', group: 'Theory', kind: 'mcq', q: "The distance between two long parallel wires carrying fixed currents is doubled. The force per unit length:", options: ["Is halved", "Is a quarter as great", "Doubles", "Does not change"], answer: 0,
+      explain: "F ÷ L = μ₀ I₁ I₂ ÷ (2π d) is proportional to 1 ÷ d." },
+    { id: 'm37', group: 'Theory', kind: 'mcq', q: "Until 2019 the ampere was defined as the constant current which, in two long straight parallel wires 1 m apart in vacuum, produces a force per unit length of:", options: ["2 × 10⁻⁷ N/m", "4π × 10⁻⁷ N/m", "1 N/m", "10⁻⁷ N/m"], answer: 0,
+      explain: "F ÷ L = μ₀ I₁ I₂ ÷ (2π d) = 4π × 10⁻⁷ × 1 × 1 ÷ (2π × 1) = 2 × 10⁻⁷ N/m. (The ampere is now defined through the fixed value of the elementary charge.)" },
+    { id: 'm38', group: 'Theory', kind: 'mcq', q: "A magnetic dipole in a uniform field is in stable equilibrium when the angle φ between m and B is:", options: ["0°", "90°", "180°", "45°"], answer: 0,
+      explain: "U = −m B cos φ is least at φ = 0, where the torque is zero and any small turn gives a torque that restores it. At 180° the torque is also zero, but the equilibrium is unstable." },
+    { id: 'm39', group: 'Theory', kind: 'mcq', q: "The work needed to turn a magnetic dipole m from alignment with a uniform field B to the opposite direction is:", options: ["2 m B", "m B", "Zero", "m B ÷ 2"], answer: 0,
+      explain: "U goes from −m B to +m B." },
+    { id: 'm40', group: 'Theory', kind: 'mcq', q: "A small magnet swings about its equilibrium in the field of the Earth. If the field were four times as strong, the period would be:", options: ["Half as great", "A quarter as great", "Twice as great", "The same"], answer: 0,
+      explain: "T = 2π √(J ÷ (m B)) is proportional to 1 ÷ √B." },
+    { id: 'm41', group: 'Theory', kind: 'mcq', q: "The field of a magnetic dipole, at distances large compared with its size, falls with the distance r as:", options: ["1 ÷ r³", "1 ÷ r", "1 ÷ r²", "1 ÷ r⁴"], answer: 0,
+      explain: "B = (μ₀ ÷ 4π) 2 m ÷ r³ on the axis and (μ₀ ÷ 4π) m ÷ r³ on the equator." },
+    { id: 'm42', group: 'Theory', kind: 'mcq', q: "The Hall voltage across a current-carrying slab in a magnetic field is found to have the sign that shows the carriers are positive. This is the case for:", options: ["p-type silicon (holes)", "Copper", "Silver", "n-type silicon"], answer: 0,
+      explain: "The sign of the Hall voltage is that of the carriers. The metals and n-type silicon have electrons as carriers, and p-type silicon has holes, which behave as positive charges." },
+    { id: 'm43', group: 'Theory', kind: 'mcq', q: "A slab carries a fixed current in a fixed field. Its thickness is made half as great (the width is unchanged). The Hall voltage:", options: ["Doubles", "Is halved", "Does not change", "Becomes four times as great"], answer: 0,
+      explain: "V_H = I B ÷ (n q t) is proportional to 1 ÷ t." },
+    { id: 'm44', group: 'Theory', kind: 'mcq', q: "In the Hall effect, the voltage across the slab (for a given current, field and thickness) does <b>not</b> depend on:", options: ["The width of the slab", "The density of the carriers", "The thickness of the slab", "The field B"], answer: 0,
+      explain: "V_H = E_H w = v_d B w, and v_d = I ÷ (n q w t), so w cancels: V_H = I B ÷ (n q t)." },
+    { id: 'm45', group: 'Theory', kind: 'mcq', q: "Hall sensors for measuring magnetic fields are made from semiconductors, not from copper, because:", options: ["The carrier density is much lower, so the Hall voltage is much larger", "Semiconductors have more free electrons than metals", "Copper has no free electrons", "A semiconductor has no Hall voltage"], answer: 0,
+      explain: "V_H = I B ÷ (n q t). Copper has n of about 8.5 × 10²⁸ per m³, and doped silicon perhaps 10²² per m³, so the same current and field give a voltage about 10⁷ times as great." },
+    { id: 'm46', group: 'Theory', kind: 'mcq', q: "The magnetic flux through any closed surface is zero. This means that:", options: ["Magnetic field lines form closed loops, since there are no isolated magnetic poles", "There is no magnetic field outside a magnet", "The field of a current is zero", "Magnetic fields do no work"], answer: 0,
+      explain: "Every line that enters a closed surface also leaves it, so lines have no ends; this is the statement that no single magnetic poles have been found." }
+  ];
+  window.MSP = P;
+})();
+(function () {
+  'use strict';
+  var MS = window.MS, U = MS.U, M = U.M, K = U.K, MINUS = '−';
+  function f(x, d) { return (Math.abs(x) < 5e-13 ? 0 : x).toFixed(d).replace('-', MINUS); }
+  var BASE = MS.snap();
+  function go(o) { MS.set(Object.assign({}, BASE, o || {})); }
+  function rel(a, b, t) { return Math.abs(a / b - 1) <= t; }
+  function kept(q, spec) {
+    for (var k in spec) { var t = spec[k][0], lab = spec[k][1], v = q[k];
+      if (typeof t === 'string' ? v !== t : (t === 0 ? Math.abs(v) > 1e-9 : Math.abs(v / t - 1) > 0.02)) return 'Keep ' + lab + '.'; }
+    return null;
+  }
+  var e = K.e, mu0 = K.mu0, u = K.u, me = U.par.e.m, mp = U.par.p.m, ma = U.par.a.m, TAU = 2 * Math.PI;
+  var Ne = U.ion.ne.iso, Cl = U.ion.cl.iso, H = U.hall;
+  var P = [
+    /* ---------- Theory: calculate ---------- */
+    { id: 'n1', group: 'Theory', kind: 'num', unit: '10⁻¹³ N', answer: e * 2e6 * 0.5 / 1e-13, rel: 0.01, abs: 0,
+      q: "A proton moves at 2.0 × 10⁶ m/s at right angles to a uniform field of 0.50 T. Find the magnetic force on it.",
+      hint: "F = q v B (the angle is 90°), with q = 1.602 × 10⁻¹⁹ C.",
+      explain: "F = 1.602 × 10⁻¹⁹ × 2.0 × 10⁶ × 0.50 = 1.60 × 10⁻¹³ N." },
+    { id: 'n2', group: 'Theory', kind: 'num', unit: 'mm', answer: me * 3e6 / (e * 2e-3) * 1e3, rel: 0.01, abs: 0,
+      q: "An electron moves at 3.0 × 10⁶ m/s at right angles to a field of 2.0 mT. Find the radius of its circle. (Mass 9.109 × 10⁻³¹ kg.)",
+      hint: "r = m v ÷ (e B). Convert the field to tesla.",
+      explain: "r = 9.109 × 10⁻³¹ × 3.0 × 10⁶ ÷ (1.602 × 10⁻¹⁹ × 2.0 × 10⁻³) = 8.53 × 10⁻³ m = 8.5 mm." },
+    { id: 'n3', group: 'Theory', kind: 'num', unit: 'cm', answer: mp * 1e6 / (e * 0.2) * 100, rel: 0.01, abs: 0,
+      q: "A proton at 1.0 × 10⁶ m/s circles at right angles to a field of 0.20 T. Find the radius. (Mass 1.673 × 10⁻²⁷ kg.)",
+      hint: "r = m v ÷ (q B).",
+      explain: "r = 1.673 × 10⁻²⁷ × 1.0 × 10⁶ ÷ (1.602 × 10⁻¹⁹ × 0.20) = 0.0522 m = 5.2 cm." },
+    { id: 'n4', group: 'Theory', kind: 'num', unit: 'MHz', answer: e * 1.5 / (TAU * mp) / 1e6, rel: 0.01, abs: 0,
+      q: "Find the cyclotron frequency of a proton in a field of 1.5 T.",
+      hint: "f = q B ÷ (2π m); it does not depend on the speed.",
+      explain: "f = 1.602 × 10⁻¹⁹ × 1.5 ÷ (2π × 1.673 × 10⁻²⁷) = 2.29 × 10⁷ Hz = 22.9 MHz." },
+    { id: 'n5', group: 'Theory', kind: 'num', unit: 'ns', answer: TAU * me / (e * 0.05) * 1e9, rel: 0.01, abs: 0,
+      q: "Find the time for one revolution of an electron in a field of 0.050 T.",
+      hint: "T = 2π m ÷ (e B).",
+      explain: "T = 2π × 9.109 × 10⁻³¹ ÷ (1.602 × 10⁻¹⁹ × 0.050) = 7.1 × 10⁻¹⁰ s = 0.71 ns." },
+    { id: 'n6', group: 'Theory', kind: 'num', unit: 'cm', answer: Math.sqrt(2 * me * 2000 * e) / (e * 1e-3) * 100, rel: 0.02, abs: 0,
+      q: "An electron accelerated through 2.0 kV (kinetic energy 2.0 keV) enters a field of 1.0 mT at right angles to it. Find the radius. (Treat it as non-relativistic.)",
+      hint: "r = m v ÷ (e B) = √(2 m E) ÷ (e B), with E = 2000 × 1.602 × 10⁻¹⁹ J.",
+      explain: "p = √(2 × 9.109 × 10⁻³¹ × 3.204 × 10⁻¹⁶) = 2.42 × 10⁻²³ kg m/s; r = p ÷ (e B) = 0.151 m = 15 cm. (At 2 keV the relativistic correction is about 0.1 %.)" },
+    { id: 'n7', group: 'Theory', kind: 'num', unit: 'cm', answer: TAU * mp * 3e6 * Math.cos(Math.PI / 3) / (e * 0.4) * 100, rel: 0.01, abs: 0,
+      q: "A proton moves at 3.0 × 10⁶ m/s at 60° to a uniform field of 0.40 T. Find the pitch of its helix (the distance it advances along the field in one turn).",
+      hint: "Pitch = v cos θ × T, with T = 2π m ÷ (q B).",
+      explain: "T = 2π × 1.673 × 10⁻²⁷ ÷ (1.602 × 10⁻¹⁹ × 0.40) = 1.64 × 10⁻⁷ s; v cos 60° = 1.5 × 10⁶ m/s; the pitch is 0.246 m = 24.6 cm." },
+    { id: 'n8', group: 'Theory', kind: 'num', unit: '10⁵ m/s', answer: 3e4 / 0.06 / 1e5, rel: 0.01, abs: 0,
+      q: "A velocity selector has an electric field of 3.0 × 10⁴ V/m and a magnetic field of 0.060 T. What speed of ion passes through undeflected?",
+      hint: "v = E ÷ B.",
+      explain: "v = 3.0 × 10⁴ ÷ 0.060 = 5.0 × 10⁵ m/s." },
+    { id: 'n9', group: 'Theory', kind: 'num', unit: 'cm', answer: 2 * Ne[0].m * u * 2e5 / (e * 0.5) * 100, rel: 0.01, abs: 0,
+      q: "Singly charged neon-20 ions (mass 19.99 u; 1 u = 1.661 × 10⁻²⁷ kg) leave a selector at 2.0 × 10⁵ m/s and enter a spectrometer field of 0.50 T. How far from the slit do they land?",
+      hint: "d = 2 r = 2 m v ÷ (e B′).",
+      explain: "m = 19.99 × 1.661 × 10⁻²⁷ = 3.32 × 10⁻²⁶ kg; d = 2 × 3.32 × 10⁻²⁶ × 2.0 × 10⁵ ÷ (1.602 × 10⁻¹⁹ × 0.50) = 0.166 m = 16.6 cm." },
+    { id: 'n10', group: 'Theory', kind: 'num', unit: 'cm', answer: 2 * (Ne[1].m - Ne[0].m) * u * 2e5 / (e * 0.5) * 100, rel: 0.02, abs: 0,
+      q: "In the same arrangement (2.0 × 10⁵ m/s, B′ = 0.50 T), neon-22 (21.99 u) is mixed with the neon-20 (19.99 u). How far apart do the two lines fall?",
+      hint: "The distances are proportional to the masses: Δd = 2 Δm v ÷ (e B′), with Δm = 2.00 u.",
+      explain: "Δm = 1.999 u = 3.32 × 10⁻²⁷ kg; Δd = 2 × 3.32 × 10⁻²⁷ × 2.0 × 10⁵ ÷ (1.602 × 10⁻¹⁹ × 0.50) = 0.0166 m = 1.66 cm." },
+    { id: 'n11', group: 'Theory', kind: 'num', unit: 'µT', answer: 2e-7 * 12 / 0.03 * 1e6, rel: 0.01, abs: 0,
+      q: "Find the magnetic field 3.0 cm from a long straight wire carrying 12 A.",
+      hint: "B = μ₀ I ÷ (2π r), where μ₀ ÷ 2π = 2 × 10⁻⁷ T m/A.",
+      explain: "B = 2 × 10⁻⁷ × 12 ÷ 0.030 = 8.0 × 10⁻⁵ T = 80 µT." },
+    { id: 'n12', group: 'Theory', kind: 'num', unit: 'mT', answer: mu0 * 20 * 2.5 / (2 * 0.06) * 1e3, rel: 0.01, abs: 0,
+      q: "A flat coil of 20 turns and radius 6.0 cm carries 2.5 A. Find the field at its centre.",
+      hint: "B = N μ₀ I ÷ (2a).",
+      explain: "B = 20 × 4π × 10⁻⁷ × 2.5 ÷ (2 × 0.060) = 5.24 × 10⁻⁴ T = 0.52 mT." },
+    { id: 'n13', group: 'Theory', kind: 'num', unit: 'µT', answer: mu0 * 4 * 0.05 * 0.05 / (2 * Math.pow(0.05 * 0.05 + 0.12 * 0.12, 1.5)) * 1e6, rel: 0.01, abs: 0,
+      q: "A single circular loop of radius 5.0 cm carries 4.0 A. Find the field on its axis at a distance of 12 cm from the centre.",
+      hint: "B = μ₀ I a² ÷ [2 (a² + x²)^(3/2)]. Here a² + x² = 0.0169 m².",
+      explain: "B = 4π × 10⁻⁷ × 4.0 × 0.0025 ÷ [2 × (0.0169)^(3/2)] = 1.257 × 10⁻⁸ ÷ (2 × 2.197 × 10⁻³) = 2.86 × 10⁻⁶ T = 2.9 µT." },
+    { id: 'n14', group: 'Theory', kind: 'num', unit: 'mT', answer: mu0 * 1200 / 0.6 * 3 * 1e3, rel: 0.01, abs: 0,
+      q: "A long solenoid has 1200 turns on a length of 0.60 m and carries 3.0 A. Find the field well inside it.",
+      hint: "B = μ₀ n I, with n = N ÷ L turns per metre.",
+      explain: "n = 1200 ÷ 0.60 = 2000 per m; B = 4π × 10⁻⁷ × 2000 × 3.0 = 7.54 × 10⁻³ T = 7.5 mT." },
+    { id: 'n15', group: 'Theory', kind: 'num', unit: 'mT', answer: mu0 * 2000 * 2.5 / 2 * (0.4 / Math.hypot(0.4, 0.02)) * 1e3, rel: 0.01, abs: 0,
+      q: "A solenoid of length 0.40 m, radius 2.0 cm and 800 turns carries 2.5 A. Find the field on the axis at one end, using B = ½ μ₀ n I (cos θ₁ − cos θ₂).",
+      hint: "At the end, one of the cosines is 0 and the other is 0.40 ÷ √(0.40² + 0.020²).",
+      explain: "n = 2000 per m, μ₀ n I = 6.283 × 10⁻³ T. The cosine is 0.40 ÷ 0.4005 = 0.9988, so B = ½ × 6.283 × 10⁻³ × 0.9988 = 3.14 × 10⁻³ T = 3.14 mT: very nearly half of the field of a long solenoid." },
+    { id: 'n16', group: 'Theory', kind: 'num', unit: 'mT', answer: 2e-7 * 40 * 2e-3 / (4e-3 * 4e-3) * 1e3, rel: 0.01, abs: 0,
+      q: "A long straight wire of radius 4.0 mm carries 40 A spread evenly over its section. Find the field at 2.0 mm from its axis.",
+      hint: "For r < a, B = μ₀ I r ÷ (2π a²).",
+      explain: "B = 2 × 10⁻⁷ × 40 × 2.0 × 10⁻³ ÷ (4.0 × 10⁻³)² = 1.0 × 10⁻³ T = 1.0 mT." },
+    { id: 'n17', group: 'Theory', kind: 'num', unit: 'mT', answer: 2e-7 * 800 * 1.5 / 0.1 * 1e3, rel: 0.01, abs: 0,
+      q: "A toroid has 800 turns and carries 1.5 A. Find the field inside the ring at a distance of 10 cm from the axis of the ring.",
+      hint: "B = μ₀ N I ÷ (2π r).",
+      explain: "B = 2 × 10⁻⁷ × 800 × 1.5 ÷ 0.10 = 2.4 × 10⁻³ T = 2.4 mT." },
+    { id: 'n18', group: 'Theory', kind: 'num', unit: 'N', answer: 0.25 * 6 * 0.4 * Math.sin(Math.PI / 6), rel: 0.01, abs: 0,
+      q: "A straight wire of length 0.40 m carries 6.0 A in a uniform field of 0.25 T, at 30° to the field. Find the force on it.",
+      hint: "F = B I L sin θ.",
+      explain: "F = 0.25 × 6.0 × 0.40 × sin 30° = 0.30 N." },
+    { id: 'n19', group: 'Theory', kind: 'num', unit: 'N m', answer: 100 * 2 * 40e-4 * 0.3 * Math.sin(Math.PI / 3), rel: 0.01, abs: 0,
+      q: "A coil of 100 turns, area 40 cm² and current 2.0 A is in a field of 0.30 T. The normal to the coil makes 60° with the field. Find the torque.",
+      hint: "τ = N I A B sin φ. Convert the area to m².",
+      explain: "τ = 100 × 2.0 × 40 × 10⁻⁴ × 0.30 × sin 60° = 0.24 × 0.866 = 0.208 N m." },
+    { id: 'n20', group: 'Theory', kind: 'num', unit: 'µA', answer: 1.5e-6 * 0.5 / (50 * 0.2 * 3e-4) * 1e6, rel: 0.01, abs: 0,
+      q: "A moving-coil galvanometer has 50 turns of area 3.0 cm² in a radial field of 0.20 T. The spring gives a torque of 1.5 × 10⁻⁶ N m for each radian of turn. What current gives a deflection of 0.50 rad?",
+      hint: "N B A I = k α, so I = k α ÷ (N B A).",
+      explain: "I = 1.5 × 10⁻⁶ × 0.50 ÷ (50 × 0.20 × 3.0 × 10⁻⁴) = 7.5 × 10⁻⁷ ÷ 3.0 × 10⁻³ = 2.5 × 10⁻⁴ A = 250 µA." },
+    { id: 'n21', group: 'Theory', kind: 'num', unit: 'mN/m', answer: 2e-7 * 20 * 30 / 0.05 * 1e3, rel: 0.01, abs: 0,
+      q: "Two long parallel wires 5.0 cm apart carry 20 A and 30 A in the same direction. Find the force per metre of length.",
+      hint: "F ÷ L = μ₀ I₁ I₂ ÷ (2π d).",
+      explain: "F ÷ L = 2 × 10⁻⁷ × 20 × 30 ÷ 0.050 = 2.4 × 10⁻³ N/m = 2.4 mN/m, attractive." },
+    { id: 'n22', group: 'Theory', kind: 'num', unit: 'N', answer: 2e-7 * 5000 * 5000 / 0.2 * 3, rel: 0.01, abs: 0,
+      q: "Two parallel bus-bars, 20 cm apart, each carry 5000 A in opposite directions. Find the force on a 3.0 m length of one of them.",
+      hint: "F = μ₀ I₁ I₂ L ÷ (2π d).",
+      explain: "F = 2 × 10⁻⁷ × 5000 × 5000 × 3.0 ÷ 0.20 = 75 N, a repulsion (the currents are opposite)." },
+    { id: 'n23', group: 'Theory', kind: 'num', unit: 'mN m', answer: 0.8 * 0.025 * Math.sin(Math.PI / 6) * 1e3, rel: 0.01, abs: 0,
+      q: "A coil with a magnetic moment of 0.80 A m² is in a field of 25 mT, with m at 30° to B. Find the torque on it.",
+      hint: "τ = m B sin φ.",
+      explain: "τ = 0.80 × 0.025 × sin 30° = 0.010 N m = 10 mN m." },
+    { id: 'n24', group: 'Theory', kind: 'num', unit: 'mJ', answer: 2 * 0.8 * 0.025 * 1e3, rel: 0.01, abs: 0,
+      q: "The same coil (m = 0.80 A m²) is in the field of 25 mT. How much work is needed to turn it from the position where m is along B to the position where it is opposite to B?",
+      hint: "U = −m B cos φ, so the change from φ = 0 to φ = 180° is 2 m B.",
+      explain: "W = 2 m B = 2 × 0.80 × 0.025 = 0.040 J = 40 mJ." },
+    { id: 'n25', group: 'Theory', kind: 'num', unit: 's', answer: TAU * Math.sqrt(2e-4 / (0.5 * 0.02)), rel: 0.01, abs: 0,
+      q: "A small magnet of moment 0.50 A m² and moment of inertia 2.0 × 10⁻⁴ kg m² makes small swings in a field of 20 mT. Find the period.",
+      hint: "T = 2π √(J ÷ (m B)).",
+      explain: "m B = 0.50 × 0.020 = 0.010 N m. T = 2π √(2.0 × 10⁻⁴ ÷ 0.010) = 2π × 0.1414 = 0.889 s." },
+    { id: 'n26', group: 'Theory', kind: 'num', unit: 'µT', answer: 1e-7 * 2 * 5 / Math.pow(0.3, 3) * 1e6, rel: 0.01, abs: 0,
+      q: "A magnet of moment 5.0 A m² is a small dipole. Find its field on its axis at 0.30 m from its centre.",
+      hint: "B = (μ₀ ÷ 4π) 2 m ÷ r³, with μ₀ ÷ 4π = 10⁻⁷ T m/A.",
+      explain: "B = 10⁻⁷ × 2 × 5.0 ÷ 0.30³ = 10⁻⁶ ÷ 0.027 = 3.70 × 10⁻⁵ T = 37 µT, which is less than the Earth’s field (about 50 µT, from memory)." },
+    { id: 'n27', group: 'Theory', kind: 'num', unit: '10²² per m³', answer: 0.015 * 0.2 / (e * 4e-4 * 9.4e-4) / 1e22, rel: 0.01, abs: 0,
+      q: "A slab of semiconductor 0.40 mm thick carries 15 mA in a field of 0.20 T at right angles to its faces. The Hall voltage across it is 0.94 mV. Find the density of the carriers.",
+      hint: "n = I B ÷ (q t V_H).",
+      explain: "n = 0.015 × 0.20 ÷ (1.602 × 10⁻¹⁹ × 4.0 × 10⁻⁴ × 9.4 × 10⁻⁴) = 3.0 × 10⁻³ ÷ 6.02 × 10⁻²⁶ = 4.98 × 10²² per m³." },
+    { id: 'n28', group: 'Theory', kind: 'num', unit: 'µV', answer: 20 * 0.5 / (H.cu.nd * e * 2e-4) * 1e6, rel: 0.01, abs: 0,
+      q: "A copper strip 0.20 mm thick carries 20 A in a field of 0.50 T at right angles to it. With n = 8.5 × 10²⁸ per m³ (from memory), find the Hall voltage.",
+      hint: "V_H = I B ÷ (n q t).",
+      explain: "V_H = 20 × 0.50 ÷ (8.5 × 10²⁸ × 1.602 × 10⁻¹⁹ × 2.0 × 10⁻⁴) = 10 ÷ 2.72 × 10⁶ = 3.7 × 10⁻⁶ V = 3.7 µV: very small, which is why metals are poor Hall sensors." },
+    { id: 'n29', group: 'Theory', kind: 'num', unit: 'm/s', answer: 1.2e-3 / (0.1 * 0.01), rel: 0.01, abs: 0,
+      q: "In a slab 10 mm wide in a field of 0.10 T, the Hall voltage across the width is 1.2 mV. Find the drift speed of the carriers.",
+      hint: "In balance E_H = v_d B, with E_H = V_H ÷ w.",
+      explain: "E_H = 1.2 × 10⁻³ ÷ 0.010 = 0.12 V/m; v_d = E_H ÷ B = 0.12 ÷ 0.10 = 1.2 m/s." },
+    { id: 'n30', group: 'Theory', kind: 'num', unit: 'A', answer: 5e-5 * 0.05 / 2e-7, rel: 0.01, abs: 0,
+      q: "What current in a long straight wire gives a field equal to the Earth’s (taken as 50 µT, from memory) at 5.0 cm from the wire?",
+      hint: "I = 2π r B ÷ μ₀ = r B ÷ (2 × 10⁻⁷).",
+      explain: "I = 0.050 × 5.0 × 10⁻⁵ ÷ (2 × 10⁻⁷) = 12.5 A." },
+    { id: 'n31', group: 'Theory', kind: 'num', unit: 'T', answer: TAU * mp * 1e7 / e, rel: 0.01, abs: 0,
+      q: "What field makes protons circle at a frequency of 10 MHz, as in a cyclotron?",
+      hint: "B = 2π m f ÷ q.",
+      explain: "B = 2π × 1.673 × 10⁻²⁷ × 1.0 × 10⁷ ÷ 1.602 × 10⁻¹⁹ = 0.656 T." },
+    { id: 'n32', group: 'Theory', kind: 'num', unit: 'MeV', answer: Math.pow(e * 1.0 * 0.5, 2) / (2 * mp) / (e * 1e6), rel: 0.01, abs: 0,
+      q: "A cyclotron has a field of 1.0 T and a radius of 0.50 m. Find the kinetic energy of the protons at the edge. (Treat them as non-relativistic.)",
+      hint: "At the edge r = m v ÷ (q B), so v = q B r ÷ m and E = ½ m v² = (q B r)² ÷ (2 m).",
+      explain: "v = 1.602 × 10⁻¹⁹ × 1.0 × 0.50 ÷ 1.673 × 10⁻²⁷ = 4.79 × 10⁷ m/s (16 % of c, so the relativistic correction to the energy is about 2 %); E = ½ m v² = 1.92 × 10⁻¹² J = 12.0 MeV." }
+  ];
+  window.MSP = window.MSP.concat(P);
+})();
+(function () {
+  'use strict';
+  var MS = window.MS, U = MS.U, M = U.M, K = U.K, MINUS = '−';
+  function f(x, d) { return (Math.abs(x) < 5e-13 ? 0 : x).toFixed(d).replace('-', MINUS); }
+  var BASE = MS.snap();
+  function go(o) { MS.set(Object.assign({}, BASE, o || {})); }
+  function rel(a, b, t) { return Math.abs(a / b - 1) <= t; }
+  function kept(q, spec) {
+    for (var k in spec) { var t = spec[k][0], lab = spec[k][1], v = q[k];
+      if (typeof t === 'string' ? v !== t : (t === 0 ? Math.abs(v) > 1e-9 : Math.abs(v / t - 1) > 0.02)) return 'Keep ' + lab + '.'; }
+    return null;
+  }
+  function sci(x) { return U.sci(x, 3).replace('-', MINUS); }
+  var Ne = U.ion.ne.iso, Cl = U.ion.cl.iso, H = U.hall;
+  function T(id, q, setupState, hint, check) {
+    return { id: id, group: 'Practical', kind: 'task', q: q, setupLabel: 'Set up the simulation', setup: function () { go(setupState); }, hint: hint, check: check };
+  }
+  var P = [
+    /* ---------- Practical: set the simulation ---------- */
+    T('p1', "In panel 1 take a <b>proton</b> at v = 1.0 × 10⁶ m/s, θ = 90° (keep them). Choose the field so that the radius of the circle is <b>10 cm</b>, within 5 %.",
+      { sp1: 'p', v1: 1e6, B1: 20, th1: 90 }, "B = m v ÷ (q r) = 1.673 × 10⁻²⁷ × 10⁶ ÷ (1.602 × 10⁻¹⁹ × 0.10) = 0.104 T, that is 104 mT.",
+      function () { var q = MS.snap(), k = kept(q, { sp1: ['p', 'the proton'], v1: [1e6, 'v = 1.0 × 10⁶ m/s'], th1: [90, 'θ = 90°'] }); if (k) return { ok: false, msg: k };
+        var r = M.lor(q.sp1, q.v1, q.B1, q.th1).r * 100; if (!rel(r, 10, 0.05)) return { ok: false, msg: 'r = ' + f(r, 2) + ' cm; it should be 10 cm.' }; return { ok: true, msg: 'B = ' + f(q.B1, 0) + ' mT gives r = ' + f(r, 2) + ' cm.' }; }),
+    T('p2', "In panel 1 take an <b>electron</b> in a field of 1.0 mT, θ = 90° (keep them). Choose the speed so that the radius is <b>2.0 cm</b>, within 5 %.",
+      { sp1: 'e', v1: 1e6, B1: 1, th1: 90 }, "v = e B r ÷ m = 1.602 × 10⁻¹⁹ × 1.0 × 10⁻³ × 0.020 ÷ 9.109 × 10⁻³¹ = 3.5 × 10⁶ m/s.",
+      function () { var q = MS.snap(), k = kept(q, { sp1: ['e', 'the electron'], B1: [1, 'B = 1.0 mT'], th1: [90, 'θ = 90°'] }); if (k) return { ok: false, msg: k };
+        var r = M.lor(q.sp1, q.v1, q.B1, q.th1).r * 100; if (!rel(r, 2, 0.05)) return { ok: false, msg: 'r = ' + f(r, 2) + ' cm; it should be 2.0 cm.' }; return { ok: true, msg: 'v = ' + sci(q.v1) + ' m/s gives r = ' + f(r, 2) + ' cm.' }; }),
+    T('p3', "In panel 1 take a <b>proton</b> (keep it). Choose the field so that the cyclotron frequency is <b>1.0 MHz</b>, within 3 %.",
+      { sp1: 'p', v1: 1e6, B1: 20, th1: 90 }, "B = 2π m f ÷ q = 2π × 1.673 × 10⁻²⁷ × 10⁶ ÷ 1.602 × 10⁻¹⁹ = 0.0656 T = 65.6 mT.",
+      function () { var q = MS.snap(); if (q.sp1 !== 'p') return { ok: false, msg: 'Keep the proton.' };
+        var fr = M.lor(q.sp1, q.v1, q.B1, q.th1).f / 1e6; if (!rel(fr, 1, 0.03)) return { ok: false, msg: 'f = ' + f(fr, 3) + ' MHz; it should be 1.0.' }; return { ok: true, msg: 'B = ' + f(q.B1, 1) + ' mT gives f = ' + f(fr, 3) + ' MHz.' }; }),
+    T('p4', "In panel 1 take a <b>proton</b> at 1.0 × 10⁶ m/s in 100 mT (keep them). Choose the angle θ so that the pitch of the helix is <b>30 cm</b>, within 4 %.",
+      { sp1: 'p', v1: 1e6, B1: 100, th1: 90 }, "Pitch = 2π m v cos θ ÷ (q B) = 0.656 m × cos θ. For 0.30 m, cos θ = 0.457 and θ = 63°.",
+      function () { var q = MS.snap(), k = kept(q, { sp1: ['p', 'the proton'], v1: [1e6, 'v = 1.0 × 10⁶ m/s'], B1: [100, 'B = 100 mT'] }); if (k) return { ok: false, msg: k };
+        var p = M.lor(q.sp1, q.v1, q.B1, q.th1).pitch * 100; if (!rel(p, 30, 0.04)) return { ok: false, msg: 'pitch = ' + f(p, 1) + ' cm; it should be 30 cm.' }; return { ok: true, msg: 'θ = ' + f(q.th1, 0) + '° gives a pitch of ' + f(p, 1) + ' cm.' }; }),
+    T('p5', "In panel 1, at the same speed and field, which particle has the <b>longest period</b> of revolution? Choose it.",
+      { sp1: 'e', v1: 1e6, B1: 100, th1: 90 }, "T = 2π m ÷ (q B): find m ÷ |q| for each particle. The alpha particle has about four times the mass of the proton and twice its charge.",
+      function () { var q = MS.snap(), best = U.pkeys.reduce(function (a, k) { return M.lor(k, 1e6, 100, 90).T > M.lor(a, 1e6, 100, 90).T ? k : a; }, 'e');
+        if (q.sp1 !== best) return { ok: false, msg: U.par[q.sp1].n + ': T = ' + sci(M.lor(q.sp1, 1e6, 100, 90).T) + ' s; another particle has a longer period.' }; return { ok: true, msg: U.par[q.sp1].n + ' has the longest period, ' + sci(M.lor(q.sp1, 1e6, 100, 90).T) + ' s.' }; }),
+    T('p6', "In panel 2 keep B = 100 mT in the selector. Choose E so that it passes ions of <b>5.0 × 10⁵ m/s</b>, within 3 %.",
+      { E2: 20, B2: 100 }, "E = v B = 5.0 × 10⁵ × 0.100 = 5.0 × 10⁴ V/m = 50 kV/m.",
+      function () { var q = MS.snap(); if (q.B2 !== 100) return { ok: false, msg: 'Keep B = 100 mT.' }; var v = M.sel(q.E2, q.B2); if (!rel(v, 5e5, 0.03)) return { ok: false, msg: 'v₀ = ' + sci(v) + ' m/s; it should be 5.0 × 10⁵.' }; return { ok: true, msg: 'E = ' + f(q.E2, 0) + ' kV/m passes ' + sci(v) + ' m/s.' }; }),
+    T('p7', "In panel 2 choose <b>neon</b> and keep E = 20 kV/m, B = 100 mT. Choose the spectrometer field B′ so that the <b>neon-20</b> ions land <b>10.0 cm</b> from the slit, within 2 %.",
+      { ik2: 'ne', E2: 20, B2: 100, Bp2: 200 }, "v₀ = 2.0 × 10⁵ m/s. d = 2 m v ÷ (e B′) gives B′ = 2 m v ÷ (e d) = 2 × 3.32 × 10⁻²⁶ × 2.0 × 10⁵ ÷ (1.602 × 10⁻¹⁹ × 0.100) = 0.83 T.",
+      function () { var q = MS.snap(), k = kept(q, { ik2: ['ne', 'neon'], E2: [20, 'E = 20 kV/m'], B2: [100, 'B = 100 mT'] }); if (k) return { ok: false, msg: k };
+        var d = M.spec(Ne[0].m, M.sel(q.E2, q.B2), q.Bp2).d * 100; if (!rel(d, 10, 0.02)) return { ok: false, msg: 'd = ' + f(d, 2) + ' cm; it should be 10.0 cm.' }; return { ok: true, msg: 'B′ = ' + f(q.Bp2, 0) + ' mT puts neon-20 at ' + f(d, 2) + ' cm.' }; }),
+    T('p8', "In panel 2 choose <b>chlorine</b> and keep E = 20 kV/m, B = 100 mT. Choose B′ so that the lines of chlorine-35 and chlorine-37 are <b>1.00 cm</b> apart, within 3 %.",
+      { ik2: 'cl', E2: 20, B2: 100, Bp2: 200 }, "Δd = 2 Δm v ÷ (e B′) with Δm = 1.997 u, so B′ = 2 Δm v ÷ (e Δd) = 0.83 T.",
+      function () { var q = MS.snap(), k = kept(q, { ik2: ['cl', 'chlorine'], E2: [20, 'E = 20 kV/m'], B2: [100, 'B = 100 mT'] }); if (k) return { ok: false, msg: k };
+        var v = M.sel(q.E2, q.B2), dd = (M.spec(Cl[1].m, v, q.Bp2).d - M.spec(Cl[0].m, v, q.Bp2).d) * 100; if (!rel(dd, 1, 0.03)) return { ok: false, msg: 'The lines are ' + f(dd, 3) + ' cm apart; they should be 1.00 cm.' }; return { ok: true, msg: 'B′ = ' + f(q.Bp2, 0) + ' mT gives a separation of ' + f(dd, 3) + ' cm.' }; }),
+    T('p9', "In panel 2 keep B = 50 mT in the selector. Choose E so that it passes ions of <b>1.0 × 10⁶ m/s</b>, within 3 %.",
+      { E2: 20, B2: 50 }, "E = v B = 1.0 × 10⁶ × 0.050 = 5.0 × 10⁴ V/m = 50 kV/m.",
+      function () { var q = MS.snap(); if (q.B2 !== 50) return { ok: false, msg: 'Keep B = 50 mT.' }; var v = M.sel(q.E2, q.B2); if (!rel(v, 1e6, 0.03)) return { ok: false, msg: 'v₀ = ' + sci(v) + ' m/s; it should be 1.0 × 10⁶.' }; return { ok: true, msg: 'E = ' + f(q.E2, 0) + ' kV/m passes ' + sci(v) + ' m/s.' }; }),
+    T('p10', "In panel 3, in the straight-wire mode, put the point at r = 10 cm (keep it). Choose the current so that the field is <b>30 µT</b>, within 3 %.",
+      { md3: 'wire', x3: 10, I3: 5 }, "I = 2π r B ÷ μ₀ = 0.10 × 30 × 10⁻⁶ ÷ (2 × 10⁻⁷) = 15 A.",
+      function () { var q = MS.snap(); if (q.md3 !== 'wire' || q.x3 !== 10) return { ok: false, msg: 'Keep the straight wire and r = 10 cm.' }; var B = M.bwire(q.I3, q.x3 * 1e-2) * 1e6; if (!rel(B, 30, 0.03)) return { ok: false, msg: 'B = ' + f(B, 2) + ' µT; it should be 30.' }; return { ok: true, msg: 'I = ' + f(q.I3, 1) + ' A gives ' + f(B, 2) + ' µT.' }; }),
+    T('p11', "In panel 3, in the loop mode, keep a = 15 cm and I = 5.0 A. Choose the distance x on the axis at which the field is <b>half</b> of its value at the centre, within 3 %.",
+      { md3: 'loop', a3: 15, I3: 5, x3: 0 }, "(1 + x² ÷ a²)^(−3/2) = ½ gives 1 + x² ÷ a² = 2^(2/3) = 1.587, so x = 0.766 a = 11.5 cm.",
+      function () { var q = MS.snap(); if (q.md3 !== 'loop' || q.a3 !== 15 || q.I3 !== 5) return { ok: false, msg: 'Keep the loop, a = 15 cm and I = 5.0 A.' }; var r = M.bloop(q.I3, q.a3 * 1e-2, q.x3 * 1e-2) / M.bloop(q.I3, q.a3 * 1e-2, 0); if (!rel(r, 0.5, 0.03)) return { ok: false, msg: 'B(x) ÷ B(0) = ' + f(r, 3) + '; it should be 0.5.' }; return { ok: true, msg: 'x = ' + f(q.x3, 1) + ' cm gives ' + f(r, 3) + ' of the central field.' }; }),
+    T('p12', "In panel 3, in the solenoid mode, keep I = 2.0 A, L = 40 cm, a = 2.0 cm and put the point at the centre (x = 0). Choose the number of turns so that the field is <b>5.0 mT</b>, within 2 %.",
+      { md3: 'sol', I3: 2, L3: 40, a3: 2, N3: 200, x3: 0 }, "B ≈ μ₀ N I ÷ L, so N = B L ÷ (μ₀ I) = 5.0 × 10⁻³ × 0.40 ÷ (4π × 10⁻⁷ × 2.0) = 796; the end correction is under 1 %, so about 800 turns.",
+      function () { var q = MS.snap(), k = kept(q, { I3: [2, 'I = 2.0 A'], L3: [40, 'L = 40 cm'], a3: [2, 'a = 2.0 cm'], x3: [0, 'x = 0'] }); if (q.md3 !== 'sol') k = 'Keep the solenoid mode.'; if (k) return { ok: false, msg: k };
+        var B = M.bsol(q.I3, q.N3, q.L3 * 1e-2, q.a3 * 1e-2, 0) * 1e3; if (!rel(B, 5, 0.02)) return { ok: false, msg: 'B = ' + f(B, 3) + ' mT; it should be 5.0.' }; return { ok: true, msg: 'N = ' + f(q.N3, 0) + ' gives ' + f(B, 3) + ' mT.' }; }),
+    T('p13', "In panel 3, in the straight-wire mode, keep I = 10 A. Choose the distance r at which the field of the wire equals the Earth’s field, taken as <b>50 µT</b>, within 3 %.",
+      { md3: 'wire', I3: 10, x3: 20 }, "r = μ₀ I ÷ (2π B) = 2 × 10⁻⁷ × 10 ÷ (5.0 × 10⁻⁵) = 0.040 m = 4.0 cm.",
+      function () { var q = MS.snap(); if (q.md3 !== 'wire' || q.I3 !== 10) return { ok: false, msg: 'Keep the straight wire and I = 10 A.' }; var B = M.bwire(q.I3, q.x3 * 1e-2) * 1e6; if (!rel(B, 50, 0.03)) return { ok: false, msg: 'B = ' + f(B, 2) + ' µT; it should be 50.' }; return { ok: true, msg: 'r = ' + f(q.x3, 1) + ' cm gives ' + f(B, 2) + ' µT.' }; }),
+    T('p14', "In panel 4, in the thick-wire mode, keep I = 30 A and a = 3.0 mm. Choose a radius r <b>inside the wire</b> at which B = <b>1.0 mT</b>, within 3 %.",
+      { md4: 'wire', I4: 30, a4: 3, r4: 6 }, "Inside, B = μ₀ I r ÷ (2π a²), so r = B × 2π a² ÷ (μ₀ I) = 1.0 × 10⁻³ × (3.0 × 10⁻³)² ÷ (2 × 10⁻⁷ × 30) = 1.5 mm. (Outside there is also a point with this field, at 6.0 mm, but it is not inside the wire.)",
+      function () { var q = MS.snap(); if (q.md4 !== 'wire' || q.I4 !== 30 || q.a4 !== 3) return { ok: false, msg: 'Keep the thick wire, I = 30 A and a = 3.0 mm.' }; if (q.r4 >= q.a4) return { ok: false, msg: 'Choose r smaller than a = 3.0 mm.' };
+        var B = M.bamp('wire', q.I4, q.a4 * 1e-3, q.r4 * 1e-3, q.N4) * 1e3; if (!rel(B, 1, 0.03)) return { ok: false, msg: 'B = ' + f(B, 3) + ' mT; it should be 1.0.' }; return { ok: true, msg: 'r = ' + f(q.r4, 1) + ' mm gives ' + f(B, 3) + ' mT.' }; }),
+    T('p15', "In panel 4, in the thick-wire mode, keep I = 20 A and a = 3.0 mm. Choose a radius r <b>outside the wire</b> at which B = <b>0.20 mT</b>, within 3 %.",
+      { md4: 'wire', I4: 20, a4: 3, r4: 1 }, "Outside, B = μ₀ I ÷ (2π r), so r = 2 × 10⁻⁷ × 20 ÷ (2.0 × 10⁻⁴) = 0.020 m = 20 mm.",
+      function () { var q = MS.snap(); if (q.md4 !== 'wire' || q.I4 !== 20 || q.a4 !== 3) return { ok: false, msg: 'Keep the thick wire, I = 20 A and a = 3.0 mm.' }; if (q.r4 <= q.a4) return { ok: false, msg: 'Choose r larger than a = 3.0 mm.' };
+        var B = M.bamp('wire', q.I4, q.a4 * 1e-3, q.r4 * 1e-3, q.N4) * 1e3; if (!rel(B, 0.2, 0.03)) return { ok: false, msg: 'B = ' + f(B, 3) + ' mT; it should be 0.20.' }; return { ok: true, msg: 'r = ' + f(q.r4, 1) + ' mm gives ' + f(B, 3) + ' mT.' }; }),
+    T('p16', "In panel 4, in the coaxial-cable mode (keep a = 3.0 mm), choose a radius r for the Amperian circle at which the field is <b>zero</b> <i>outside</i> the cable.",
+      { md4: 'coax', I4: 10, a4: 3, r4: 5 }, "The sheath ends at 4a = 12 mm. For r larger than that the circle encloses the current and its return, so the net current is zero.",
+      function () { var q = MS.snap(); if (q.md4 !== 'coax' || q.a4 !== 3) return { ok: false, msg: 'Keep the coaxial cable and a = 3.0 mm.' }; var B = M.bamp('coax', q.I4, q.a4 * 1e-3, q.r4 * 1e-3, q.N4); if (q.r4 < 4 * q.a4 - 1e-9 || Math.abs(B) > 1e-12) return { ok: false, msg: 'At r = ' + f(q.r4, 1) + ' mm, B is not zero (there is still current inside the circle that is not cancelled).' }; return { ok: true, msg: 'r = ' + f(q.r4, 1) + ' mm is outside the sheath: B = 0.' }; }),
+    T('p17', "In panel 4, in the toroid mode, keep N = 500, I = 4.0 A and a = 3.0 mm (the ring runs from 9 mm to 12 mm). Choose r inside the ring so that B = <b>40 mT</b>, within 3 %.",
+      { md4: 'toroid', N4: 500, I4: 4, a4: 3, r4: 5 }, "B = μ₀ N I ÷ (2π r) = 2 × 10⁻⁷ × 500 × 4.0 ÷ r = 4.0 × 10⁻⁴ ÷ r, so r = 0.010 m = 10 mm.",
+      function () { var q = MS.snap(); if (q.md4 !== 'toroid' || q.N4 !== 500 || q.I4 !== 4 || q.a4 !== 3) return { ok: false, msg: 'Keep the toroid, N = 500, I = 4.0 A and a = 3.0 mm.' };
+        var B = M.bamp('toroid', q.I4, q.a4 * 1e-3, q.r4 * 1e-3, q.N4) * 1e3; if (!rel(B, 40, 0.03)) return { ok: false, msg: 'B = ' + f(B, 2) + ' mT; it should be 40.' }; return { ok: true, msg: 'r = ' + f(q.r4, 1) + ' mm gives ' + f(B, 2) + ' mT.' }; }),
+    T('p18', "In panel 5, in the wire mode, keep B = 0.40 T, L = 25 cm and θ = 90°. Choose the current so that the force is <b>1.0 N</b>, within 3 %.",
+      { md5: 'wire', B5: 0.4, L5: 25, th5: 90, I5: 2 }, "I = F ÷ (B L) = 1.0 ÷ (0.40 × 0.25) = 10 A.",
+      function () { var q = MS.snap(), k = kept(q, { B5: [0.4, 'B = 0.40 T'], L5: [25, 'L = 25 cm'], th5: [90, 'θ = 90°'] }); if (q.md5 !== 'wire') k = 'Keep the wire mode.'; if (k) return { ok: false, msg: k };
+        var F = M.fwire(q.B5, q.I5, q.L5, q.th5); if (!rel(F, 1, 0.03)) return { ok: false, msg: 'F = ' + f(F, 3) + ' N; it should be 1.0.' }; return { ok: true, msg: 'I = ' + f(q.I5, 1) + ' A gives ' + f(F, 3) + ' N.' }; }),
+    T('p19', "In panel 5, in the wire mode, keep B = 0.50 T, I = 8.0 A and L = 30 cm. Choose the angle θ so that the force is <b>0.60 N</b>, within 3 %.",
+      { md5: 'wire', B5: 0.5, I5: 8, L5: 30, th5: 90 }, "B I L = 0.50 × 8.0 × 0.30 = 1.2 N, so sin θ = 0.50 and θ = 30° (or 150°).",
+      function () { var q = MS.snap(), k = kept(q, { B5: [0.5, 'B = 0.50 T'], I5: [8, 'I = 8.0 A'], L5: [30, 'L = 30 cm'] }); if (q.md5 !== 'wire') k = 'Keep the wire mode.'; if (k) return { ok: false, msg: k };
+        var F = M.fwire(q.B5, q.I5, q.L5, q.th5); if (!rel(F, 0.6, 0.03)) return { ok: false, msg: 'F = ' + f(F, 3) + ' N; it should be 0.60.' }; return { ok: true, msg: 'θ = ' + f(q.th5, 0) + '° gives ' + f(F, 3) + ' N.' }; }),
+    T('p20', "In panel 5, in the loop mode, keep B = 0.50 T, I = 4.0 A, A = 30 cm² and φ = 90°. Choose the number of turns so that the torque is <b>0.12 N m</b>, within 3 %.",
+      { md5: 'loop', B5: 0.5, I5: 4, A5: 30, ph5: 90, N5: 50 }, "τ = N I A B sin φ, so N = 0.12 ÷ (4.0 × 30 × 10⁻⁴ × 0.50) = 20.",
+      function () { var q = MS.snap(), k = kept(q, { B5: [0.5, 'B = 0.50 T'], I5: [4, 'I = 4.0 A'], A5: [30, 'A = 30 cm²'], ph5: [90, 'φ = 90°'] }); if (q.md5 !== 'loop') k = 'Keep the loop mode.'; if (k) return { ok: false, msg: k };
+        var t = M.loopT(q.B5, q.I5, q.N5, q.A5, q.ph5).tau; if (!rel(t, 0.12, 0.03)) return { ok: false, msg: 'τ = ' + f(t, 4) + ' N m; it should be 0.12.' }; return { ok: true, msg: 'N = ' + f(q.N5, 0) + ' gives ' + f(t, 4) + ' N m.' }; }),
+    T('p21', "In panel 5, in the loop mode, keep B = 0.30 T, I = 5.0 A, A = 50 cm² and N = 100. Choose the angle φ at which the torque is <b>half of its greatest value</b> (within 0.02 of 0.5).",
+      { md5: 'loop', B5: 0.3, I5: 5, A5: 50, N5: 100, ph5: 90 }, "sin φ = ½, so φ = 30° (or 150°); the greatest torque is 0.75 N m, so τ = 0.375 N m.",
+      function () { var q = MS.snap(), k = kept(q, { B5: [0.3, 'B = 0.30 T'], I5: [5, 'I = 5.0 A'], A5: [50, 'A = 50 cm²'], N5: [100, 'N = 100'] }); if (q.md5 !== 'loop') k = 'Keep the loop mode.'; if (k) return { ok: false, msg: k };
+        var o = M.loopT(q.B5, q.I5, q.N5, q.A5, q.ph5), r = o.tau / o.taumax; if (Math.abs(r - 0.5) > 0.02) return { ok: false, msg: 'τ ÷ τ_max = ' + f(r, 3) + '; it should be 0.5.' }; return { ok: true, msg: 'φ = ' + f(q.ph5, 0) + '° gives τ = ' + f(o.tau, 3) + ' N m, which is ' + f(r, 3) + ' of the greatest.' }; }),
+    T('p22', "In panel 5, in the loop mode, keep B = 0.20 T, A = 50 cm² and N = 100, with the coil aligned (φ = 0°). Choose the current so that the potential energy is <b>−0.50 J</b>, within 3 %.",
+      { md5: 'loop', B5: 0.2, A5: 50, N5: 100, ph5: 0, I5: 2 }, "U = −N I A B cos φ = −m B at φ = 0, so I = 0.50 ÷ (100 × 50 × 10⁻⁴ × 0.20) = 5.0 A.",
+      function () { var q = MS.snap(), k = kept(q, { B5: [0.2, 'B = 0.20 T'], A5: [50, 'A = 50 cm²'], N5: [100, 'N = 100'] }); if (q.md5 !== 'loop') k = 'Keep the loop mode.'; if (q.ph5 > 3) k = 'Keep φ at 0° (aligned).'; if (k) return { ok: false, msg: k };
+        var Uu = M.loopT(q.B5, q.I5, q.N5, q.A5, q.ph5).U; if (!rel(Uu, -0.5, 0.03)) return { ok: false, msg: 'U = ' + f(Uu, 3) + ' J; it should be −0.50.' }; return { ok: true, msg: 'I = ' + f(q.I5, 1) + ' A gives U = ' + f(Uu, 3) + ' J.' }; }),
+    T('p23', "In panel 6 keep Iₐ = +15 A and I_b = +10 A. Choose the distance d so that the force per metre is <b>6.0 × 10⁻⁴ N/m</b>, within 3 %.",
+      { I6a: 15, I6b: 10, d6: 20, L6: 100 }, "d = μ₀ I₁ I₂ ÷ (2π F ÷ L) = 2 × 10⁻⁷ × 15 × 10 ÷ (6.0 × 10⁻⁴) = 0.050 m = 5.0 cm.",
+      function () { var q = MS.snap(); if (q.I6a !== 15 || q.I6b !== 10) return { ok: false, msg: 'Keep Iₐ = +15 A and I_b = +10 A.' }; var fl = M.par(q.I6a, q.I6b, q.d6, q.L6).fl; if (!rel(fl, 6e-4, 0.03)) return { ok: false, msg: 'F ÷ L = ' + sci(fl) + ' N/m; it should be 6.0 × 10⁻⁴.' }; return { ok: true, msg: 'd = ' + f(q.d6, 1) + ' cm gives ' + sci(fl) + ' N/m.' }; }),
+    T('p24', "In panel 6 keep Iₐ = +10 A, d = 5.0 cm and L = 50 cm. Choose I_b so that the wires <b>attract</b> with a force of <b>2.0 × 10⁻⁴ N</b> on that length, within 3 %.",
+      { I6a: 10, I6b: 2, d6: 5, L6: 50 }, "F = μ₀ I₁ I₂ L ÷ (2π d) = 2 × 10⁻⁷ × 10 × I₂ × 0.50 ÷ 0.050 = 2.0 × 10⁻⁵ I₂, so I₂ = 10 A in the same direction.",
+      function () { var q = MS.snap(); if (q.I6a !== 10 || q.d6 !== 5 || q.L6 !== 50) return { ok: false, msg: 'Keep Iₐ = +10 A, d = 5.0 cm and L = 50 cm.' }; if (q.I6b <= 0) return { ok: false, msg: 'The wires must attract, so I_b must flow the same way as Iₐ.' };
+        var F = M.par(q.I6a, q.I6b, q.d6, q.L6).F; if (!rel(F, 2e-4, 0.03)) return { ok: false, msg: 'F = ' + sci(F) + ' N; it should be 2.0 × 10⁻⁴.' }; return { ok: true, msg: 'I_b = ' + f(q.I6b, 1) + ' A gives an attraction of ' + sci(F) + ' N.' }; }),
+    T('p25', "In panel 6 keep Iₐ = +20 A and d = 2.0 cm. Choose I_b so that the wires <b>repel</b> with <b>1.0 × 10⁻³ N/m</b>, within 3 %.",
+      { I6a: 20, I6b: 5, d6: 2, L6: 100 }, "|I_b| = 2π d (F ÷ L) ÷ (μ₀ I_a) = 0.020 × 1.0 × 10⁻³ ÷ (2 × 10⁻⁷ × 20) = 5.0 A, and it must flow the opposite way to Iₐ: I_b = −5.0 A.",
+      function () { var q = MS.snap(); if (q.I6a !== 20 || q.d6 !== 2) return { ok: false, msg: 'Keep Iₐ = +20 A and d = 2.0 cm.' }; if (q.I6b >= 0) return { ok: false, msg: 'The wires must repel, so I_b must flow the opposite way to Iₐ (a negative value).' };
+        var fl = Math.abs(M.par(q.I6a, q.I6b, q.d6, q.L6).fl); if (!rel(fl, 1e-3, 0.03)) return { ok: false, msg: '|F ÷ L| = ' + sci(fl) + ' N/m; it should be 1.0 × 10⁻³.' }; return { ok: true, msg: 'I_b = ' + f(q.I6b, 1) + ' A repels with ' + sci(fl) + ' N/m.' }; }),
+    T('p26', "In panel 7 the field of the dipole is read at 10 cm on the axis. Choose the moment m so that it equals the Earth’s field, taken as <b>50 µT</b>, within 3 %.",
+      { m7: 1, B7: 10, ph7: 60, J7: 1 }, "B = (μ₀ ÷ 4π) 2 m ÷ r³ = 10⁻⁷ × 2 m ÷ 10⁻³ = 2 × 10⁻⁴ m. For 5 × 10⁻⁵ T, m = 0.25 A m².",
+      function () { var q = MS.snap(); var B = M.dipB(q.m7, 0.1, true) * 1e6; if (!rel(B, 50, 0.03)) return { ok: false, msg: 'B = ' + f(B, 2) + ' µT at 10 cm on the axis; it should be 50.' }; return { ok: true, msg: 'm = ' + f(q.m7, 3) + ' A m² gives ' + f(B, 2) + ' µT.' }; }),
+    T('p27', "In panel 7 keep m = 1.0 A m² and B = 10 mT. Choose the angle φ at which the potential energy is <b>−½ m B</b> (within 0.02 of −0.5 in units of m B).",
+      { m7: 1, B7: 10, ph7: 20, J7: 1 }, "−m B cos φ = −½ m B, so cos φ = ½ and φ = 60°.",
+      function () { var q = MS.snap(), k = kept(q, { m7: [1, 'm = 1.0 A m²'], B7: [10, 'B = 10 mT'] }); if (k) return { ok: false, msg: k };
+        var d = M.dip(q.m7, q.B7, q.ph7, q.J7), r = d.U / (q.m7 * q.B7 * 1e-3); if (Math.abs(r + 0.5) > 0.02) return { ok: false, msg: 'U ÷ (m B) = ' + f(r, 3) + '; it should be −0.5.' }; return { ok: true, msg: 'φ = ' + f(q.ph7, 0) + '° gives U = ' + f(d.U * 1e3, 3) + ' mJ.' }; }),
+    T('p28', "In panel 7 keep m = 2.0 A m² and J = 10 × 10⁻⁴ kg m². Choose the field so that the period of small swings is <b>1.0 s</b>, within 3 %.",
+      { m7: 2, B7: 5, ph7: 60, J7: 10 }, "T = 2π √(J ÷ (m B)), so B = 4π² J ÷ (m T²) = 39.48 × 1.0 × 10⁻³ ÷ 2.0 = 0.0197 T = 19.7 mT.",
+      function () { var q = MS.snap(), k = kept(q, { m7: [2, 'm = 2.0 A m²'], J7: [10, 'J = 10 × 10⁻⁴ kg m²'] }); if (k) return { ok: false, msg: k };
+        var d = M.dip(q.m7, q.B7, q.ph7, q.J7); if (!rel(d.T, 1, 0.03)) return { ok: false, msg: 'T = ' + f(d.T, 3) + ' s; it should be 1.0.' }; return { ok: true, msg: 'B = ' + f(q.B7, 1) + ' mT gives T = ' + f(d.T, 3) + ' s.' }; }),
+    T('p29', "In panel 8 take <b>n-type silicon</b> with I = 10 mA and B = 100 mT (keep them). Choose the thickness so that the Hall voltage is <b>2.0 mV</b>, within 3 %.",
+      { mt8: 'nsi', I8: 10, B8: 100, t8: 1 }, "V_H = I B ÷ (n q t), so t = I B ÷ (n q V_H) = 0.010 × 0.100 ÷ (10²² × 1.602 × 10⁻¹⁹ × 2.0 × 10⁻³) = 0.31 mm.",
+      function () { var q = MS.snap(), k = kept(q, { mt8: ['nsi', 'n-type silicon'], I8: [10, 'I = 10 mA'], B8: [100, 'B = 100 mT'] }); if (k) return { ok: false, msg: k };
+        var V = M.hall(q.mt8, q.I8, q.B8, q.t8).VH * 1e3; if (!rel(V, 2, 0.03)) return { ok: false, msg: 'V_H = ' + f(V, 3) + ' mV; it should be 2.0.' }; return { ok: true, msg: 't = ' + f(q.t8, 3) + ' mm gives ' + f(V, 3) + ' mV.' }; }),
+    T('p30', "In panel 8 take <b>copper</b> with B = 1000 mT and t = 0.50 mm (keep them). Choose the current so that the Hall voltage is <b>1.0 µV</b>, within 3 %.",
+      { mt8: 'cu', B8: 1000, t8: 0.5, I8: 100 }, "I = n q t V_H ÷ B = 8.5 × 10²⁸ × 1.602 × 10⁻¹⁹ × 5.0 × 10⁻⁴ × 1.0 × 10⁻⁶ ÷ 1.0 = 6.8 A, which is 6800 mA.",
+      function () { var q = MS.snap(), k = kept(q, { mt8: ['cu', 'copper'], B8: [1000, 'B = 1000 mT'], t8: [0.5, 't = 0.50 mm'] }); if (k) return { ok: false, msg: k };
+        var V = M.hall(q.mt8, q.I8, q.B8, q.t8).VH * 1e6; if (!rel(V, 1, 0.03)) return { ok: false, msg: 'V_H = ' + f(V, 3) + ' µV; it should be 1.0.' }; return { ok: true, msg: 'I = ' + f(q.I8, 0) + ' mA gives ' + f(V, 3) + ' µV.' }; }),
+    T('p31', "In panel 8 take <b>p-type silicon</b> with I = 20 mA and t = 0.50 mm (keep them). Choose the field so that the Hall voltage is <b>5.0 mV</b>, within 3 %.",
+      { mt8: 'psi', I8: 20, t8: 0.5, B8: 50 }, "B = n q t V_H ÷ I = 10²² × 1.602 × 10⁻¹⁹ × 5.0 × 10⁻⁴ × 5.0 × 10⁻³ ÷ 0.020 = 0.20 T = 200 mT.",
+      function () { var q = MS.snap(), k = kept(q, { mt8: ['psi', 'p-type silicon'], I8: [20, 'I = 20 mA'], t8: [0.5, 't = 0.50 mm'] }); if (k) return { ok: false, msg: k };
+        var V = M.hall(q.mt8, q.I8, q.B8, q.t8).VH * 1e3; if (!rel(V, 5, 0.03)) return { ok: false, msg: 'V_H = ' + f(V, 3) + ' mV; it should be 5.0.' }; return { ok: true, msg: 'B = ' + f(q.B8, 0) + ' mT gives ' + f(V, 3) + ' mV.' }; }),
+    T('p32', "In panel 8, with I = 1000 mA, B = 1000 mT and t = 0.50 mm, choose the <b>metal</b> that gives the <b>larger Hall voltage</b>.",
+      { mt8: 'cu', I8: 1000, B8: 1000, t8: 0.5 }, "V_H = I B ÷ (n q t) is larger for the metal with the smaller density of carriers. Compare n for copper and silver.",
+      function () { var q = MS.snap(); if (q.I8 !== 1000 || q.B8 !== 1000 || q.t8 !== 0.5) return { ok: false, msg: 'Keep I = 1000 mA, B = 1000 mT and t = 0.50 mm.' }; if (q.mt8 !== 'ag' && q.mt8 !== 'cu') return { ok: false, msg: 'Choose one of the two metals.' };
+        var Vs = M.hall('ag', q.I8, q.B8, q.t8).VH, Vc = M.hall('cu', q.I8, q.B8, q.t8).VH; if (q.mt8 !== (Vs > Vc ? 'ag' : 'cu')) return { ok: false, msg: H[q.mt8].n + ' gives ' + sci(M.hall(q.mt8, q.I8, q.B8, q.t8).VH) + ' V; the other metal gives more.' }; return { ok: true, msg: H[q.mt8].n + ' gives ' + sci(M.hall(q.mt8, q.I8, q.B8, q.t8).VH) + ' V, the larger.' }; }),
+    T('p33', "In panel 8, with I = 10 mA, B = 100 mT and t = 0.50 mm (keep them), choose a material whose carriers are <b>positive</b> and which gives a Hall voltage of <b>at least 1 mV</b>.",
+      { mt8: 'cu', I8: 10, B8: 100, t8: 0.5 }, "Positive carriers (holes) are in the p-type silicon. Its density is low, so V_H is about 1.2 mV.",
+      function () { var q = MS.snap(); if (q.I8 !== 10 || q.B8 !== 100 || q.t8 !== 0.5) return { ok: false, msg: 'Keep I = 10 mA, B = 100 mT and t = 0.50 mm.' }; var h = M.hall(q.mt8, q.I8, q.B8, q.t8);
+        if (h.sg < 0) return { ok: false, msg: H[q.mt8].n + ' has negative carriers (electrons).' }; if (h.VH < 1e-3) return { ok: false, msg: 'V_H = ' + sci(h.VH) + ' V; it should be at least 1 mV.' }; return { ok: true, msg: H[q.mt8].n + ': positive carriers, V_H = ' + f(h.VH * 1e3, 3) + ' mV.' }; })
+  ];
+  window.MSP = window.MSP.concat(P);
+})();
+
+</script>
+<script>
+(function () {
+  'use strict';
+  var A = window.Atlas;
+  A.top('ms1', [['simulate', 'Simulate'], ['theory', 'Theory'], ['formulae', 'Formulae'], ['practice', 'Practice']]);
+  A.quiz(document.getElementById('quiz'), { module: 'ms1', problems: window.MSP });
+})();
+</script>
+</body></html>

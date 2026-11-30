@@ -1,0 +1,1463 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Circuit sandbox</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="atlas.css">
+<style>
+.top { margin: 22px 0 18px; }
+.kicker { margin: 0 0 4px; font: 600 12px/1.4 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--disc); }
+h1 { margin: 0; font-family: var(--font-display); font-stretch: 85%; font-weight: 700; font-size: clamp(30px, 4.6vw, 46px); line-height: 1.05; letter-spacing: -0.01em; text-wrap: balance; }
+.lede { margin: 8px 0 0; max-width: 66ch; color: var(--ink-2); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 980px) {
+  .layout { grid-template-columns: 330px minmax(0, 1fr); align-items: start; }
+  .controls { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto; }
+}
+.stack { display: grid; gap: 16px; min-width: 0; }
+.duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.duo > * { min-width: 0; }
+.field { display: grid; gap: 6px; margin-bottom: 18px; }
+.field > label, .field > .lab { font-weight: 500; font-size: 14px; }
+.field .seg { width: 100%; }
+.field .seg button { flex: 1 1 0; }
+.hint { font-size: 12.5px; color: var(--ink-2); margin: 0; }
+select { width: 100%; font: 500 14px/1.3 var(--font-body); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.vrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; }
+.num { display: inline-flex; align-items: baseline; gap: 6px; }
+.num input { width: 70px; text-align: right; font: 500 14px/1.2 var(--font-mono); padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.slider { -webkit-appearance: none; appearance: none; grid-column: 1 / -1; width: 100%; height: 26px; background: transparent; margin: 0; cursor: pointer; display: block; }
+.slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; border-radius: 4px; }
+.vpre { display: flex; flex-wrap: wrap; gap: 6px; }
+.pb { flex: 1 1 52px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 4px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px/1.2 var(--font-body); }
+.pb small { font: 500 11px var(--font-mono); color: var(--ink-2); }
+.pb[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pb:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.togs { display: flex; flex-wrap: wrap; gap: 6px; }
+.togs .btn { flex: 1 1 130px; }
+.playrow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; }
+
+.stage { background: radial-gradient(ellipse 70% 95% at 50% 42%, #1c2d38 0, #070C10 100%); border-radius: 10px; border: 1px solid #1c2a33; overflow: hidden; }
+.stage svg, .plot svg { display: block; }
+.stage text, .plot text { font-family: var(--font-mono); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0 0 10px; }
+.chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; font: 500 12.5px/1.6 var(--font-mono); background: var(--panel-2); white-space: nowrap; }
+.chip b { font-weight: 600; color: var(--disc); }
+.kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 0 24px; margin: 10px 0 0; }
+.kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.kv dt { color: var(--ink-2); }
+.kv dd { margin: 0; font: 500 14px var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.sub-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 10px; }
+.sub-tools .field { margin: 0; flex: 1 1 200px; }
+.sub-tools .field.sm { flex: 0 1 120px; }
+.exp { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.exp li { padding-top: 14px; border-top: 1px solid var(--line); }
+.exp li:first-child { padding-top: 0; border-top: 0; }
+.exp p { margin: 0 0 4px; }
+.tablewrap table { min-width: 520px; }
+.tablewrap table.fsheet { min-width: 0; }
+tr.pick td { cursor: default; }
+tr.hl td { background: var(--accent-soft); }
+.theory .eq { overflow-x: auto; }
+.theory h3 small { font: 400 13px var(--font-body); color: var(--ink-2); }
+.warn { color: var(--vr); }
+.trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; }
+.trio > * { min-width: 0; }
+.cv { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: pan-y; }
+.cvwrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.cvwrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; font-size: 13px; color: var(--ink-2); align-items: center; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.legend .wheel { width: 90px; height: 12px; border-radius: 6px; display: inline-block; vertical-align: -2px; margin: 0 6px; background: linear-gradient(90deg, hsl(0,80%,60%), hsl(60,80%,55%), hsl(120,70%,50%), hsl(180,75%,50%), hsl(240,80%,65%), hsl(300,75%,60%), hsl(360,80%,60%)); }
+.eqline { margin: 12px 0 0; padding: 10px 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; font: 500 14px/1.6 var(--font-mono); text-align: center; overflow-x: auto; }
+.eqline b { color: var(--disc); }
+.mini { font-size: 12.5px; color: var(--ink-2); margin: 6px 0 0; text-align: center; }
+.mseg { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; width: 100%; }
+.mseg button { flex: 1 1 34px; font: 500 12px/1.2 var(--font-body); padding: 8px 4px; min-height: 36px; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; margin: 0 -1px -1px 0; }
+.mseg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.mseg button:focus-visible { outline: 2px solid var(--disc); outline-offset: -2px; }
+.tabrow { margin-bottom: 12px; }
+.trans td, .trans th { white-space: nowrap; }
+@media (max-width: 640px) { .fsheet td:last-child { white-space: normal; overflow-wrap: anywhere; } .fsheet td:first-child { width: 38%; } }
+
+.scene { width: 100%; display: block; border-radius: 10px; touch-action: pan-y; cursor: grab; }
+.scenewrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.scenewrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.ebar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); margin: 10px 0 4px; font: 600 12px/26px var(--font-mono); color: #07121a; }
+.ebar > div { white-space: nowrap; overflow: hidden; text-align: center; transition: none; }
+.lisgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start; }
+.lisgrid > * { min-width: 0; }
+.pillrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.pillrow .btn { padding: 6px 10px; min-height: 34px; font-size: 12.5px; }
+.state { margin: 6px 0 0; padding: 6px 10px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--line); font-size: 13px; }
+.medgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.medgrid .pb { flex: none; min-height: 52px; }
+.medgrid .pb[disabled] { opacity: 0.4; cursor: not-allowed; }
+.seg button[disabled] { opacity: 0.4; cursor: not-allowed; }
+.explain { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid var(--disc); background: var(--panel-2); border-radius: 0 8px 8px 0; font-size: 14px; }
+.sptab tr.sel td { background: var(--accent-soft); font-weight: 600; }
+.sptab { min-width: 640px; }
+.sptab td, .sptab th { text-align: left; vertical-align: top; }
+.sptab td:nth-child(3) { font-family: var(--font-mono); white-space: nowrap; }
+.sptab td:nth-child(1) { white-space: nowrap; }
+.sptab td:nth-child(2), .sptab td:nth-child(4) { white-space: normal; }
+
+.chk { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); color: var(--ink); }
+.phbox { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; margin: 0 0 10px; font: 500 13px/1.3 var(--font-mono); }
+.phbox > div { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); }
+.phbox > span { align-self: center; color: var(--ink-2); font-weight: 600; }
+.phbox b { display: block; font-size: 15px; }
+.phbox small { display: block; font: 500 11px var(--font-body); color: var(--ink-2); }
+.pb1 { border-left: 4px solid #FFB347 !important; } .pb2 { border-left: 4px solid #4FD1E0 !important; } .pb3 { border-left: 4px solid #FF86B4 !important; } .pb4 { border-left: 4px solid var(--disc) !important; }
+.phgrid { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 700px) { .phgrid { grid-template-columns: minmax(0, 1fr); } }
+.d3 { touch-action: pan-y; cursor: grab; }
+.togs .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pre { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.pre .btn { padding: 5px 10px; min-height: 32px; font-size: 12.5px; }
+
+.wsel { display: flex; flex-wrap: wrap; gap: 6px; }
+.wsel button { flex: 1 1 60px; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px var(--font-body); }
+.wsel button i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.wsel button.off i { opacity: 0.25; }
+.wsel button.off { color: var(--ink-2); font-weight: 500; }
+.wsel button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.wsel button:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.swrow { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.swrow input { width: 18px; height: 18px; accent-color: var(--disc); }
+.wlist { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font: 500 13px/1.5 var(--font-mono); }
+.wlist li { display: flex; gap: 8px; align-items: baseline; }
+.wlist i { flex: none; width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.wlist li.off { opacity: 0.4; }
+.cohgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px 18px; margin: 12px 0 0; }
+.cohgrid .field { margin: 0; }
+.bar2 { display: grid; gap: 6px; margin: 12px 0 0; font: 500 12.5px var(--font-mono); }
+.bar2 > div { display: grid; grid-template-columns: 150px minmax(0, 1fr) 70px; gap: 8px; align-items: center; }
+.bar2 .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.bar2 .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.bar2 .tr u { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ink); }
+@media (max-width: 520px) { .bar2 > div { grid-template-columns: 110px minmax(0, 1fr) 56px; } }
+
+details.grp { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 10px; }
+details.grp > summary { cursor: pointer; font: 600 12px var(--font-display); font-stretch: 90%; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); list-style: none; display: flex; justify-content: space-between; padding: 4px 0 10px; }
+details.grp > summary::after { content: '+'; font-weight: 700; }
+details.grp[open] > summary::after { content: '−'; }
+details.grp > summary::-webkit-details-marker { display: none; }
+.swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1px solid #0003; }
+.vb { display: grid; gap: 8px; margin: 6px 0 0; font: 500 13px var(--font-mono); }
+.vb > div { display: grid; grid-template-columns: 190px minmax(0, 1fr) 62px; gap: 8px; align-items: center; }
+.vb .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.vb .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.vb > div.tot { padding-top: 8px; border-top: 1px solid var(--line); font-weight: 600; }
+@media (max-width: 560px) { .vb > div { grid-template-columns: 120px minmax(0, 1fr) 54px; font-size: 12px; } }
+.mdl { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 0 0 10px; }
+.mdl .field { margin: 0; flex: 1 1 220px; }
+.phgrid.pg2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 700px) { .phgrid.pg2 { grid-template-columns: minmax(0, 1fr); } }
+
+.stages { margin: 0 0 16px; }
+.dsteps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.dstep { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: start; }
+.dn { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--disc); color: #fff; font: 700 13px var(--font-body); margin-top: 2px; }
+.dstep p { margin: 0 0 4px; }
+.dstep .eqline { text-align: left; margin: 6px 0 0; font-size: 13.5px; }
+.live { color: var(--disc); font-weight: 600; }
+.ok { color: var(--ok); font-weight: 600; }
+.predict { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.predict input { width: 110px; font: 500 14px/1.2 var(--font-mono); padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.sgn { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 8px 0 0; font-size: 13px; color: var(--ink-2); }
+.sgn b { color: var(--ink); }
+
+.brow { display: grid; grid-template-columns: 22px 1fr; gap: 6px 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.brow:first-child { border-top: 0; }
+.dotb { width: 18px; height: 18px; border-radius: 50%; display: inline-block; box-shadow: 0 0 8px currentColor; }
+.brow .num { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.brow .num input[type=text] { width: 86px; }
+.brow .rm { margin-left: auto; min-width: 32px; padding: 2px 8px; }
+.brow .slider { grid-column: 1 / -1; }
+.cvwrap canvas { touch-action: none; cursor: grab; }
+table.mini { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.mini th, table.mini td { padding: 6px 8px; border-top: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.mini th:first-child, table.mini td:first-child { text-align: left; }
+table.mini th { font: 600 11.5px var(--font-body); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); border-top: 0; }
+table.mini.lc th { text-transform: none; letter-spacing: 0; font-size: 12px; }
+table.mini td.mono { font-family: var(--font-mono); }
+.tw { overflow-x: auto; }
+.subh { margin: 14px 0 6px; font: 600 12px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.subh:first-child { margin-top: 0; }
+.gtools { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 10px; }
+.gtools .mseg { width: auto; flex: 1 1 260px; }
+.gtools select { width: auto; min-width: 110px; }
+.tmrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin: 6px 0 0; font-size: 14px; }
+.tmrow input { width: 80px; font: 500 14px var(--font-mono); padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.pre { margin: 0 0 14px; }
+@media (max-width: 560px) { table.mini { font-size: 11.5px; } table.mini th, table.mini td { padding: 5px 4px; white-space: normal; } }
+
+.cs { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line); padding: 0; cursor: pointer; position: relative; box-shadow: inset 0 -4px 6px rgba(0,0,0,.28), inset 0 3px 4px rgba(255,255,255,.35); }
+.cs[aria-pressed="true"] { border-color: var(--ink); outline: 2px solid var(--disc); outline-offset: 1px; }
+.cs:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.cs.nonec { background: repeating-linear-gradient(45deg, transparent 0 4px, var(--line) 4px 5px); box-shadow: none; }
+.bandrow { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 6px 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.bandrow:first-child { border-top: 0; }
+.bandrow > b { font-size: 13px; font-weight: 600; }
+.bandrow > b small { display: block; font: 500 11.5px var(--font-mono); color: var(--ink-2); }
+.swlist { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 560px) { .bandrow { grid-template-columns: minmax(0, 1fr); } }
+.inrow { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; margin: 0 0 12px; }
+.inrow .field { margin: 0; flex: 1 1 150px; }
+.inrow input[type=text] { width: 100%; font: 500 15px/1.2 var(--font-mono); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.bigval { font: 700 clamp(26px, 5vw, 38px)/1.1 var(--font-display); font-stretch: 85%; letter-spacing: -0.01em; }
+.bigval small { font: 500 clamp(14px, 2.4vw, 18px) var(--font-mono); color: var(--ink-2); margin-left: 8px; }
+.resrow { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: baseline; margin: 12px 0 4px; }
+.good { color: var(--ok); font-weight: 600; } .bad { color: var(--vr); font-weight: 600; }
+.stage svg text { font-family: var(--font-mono); }
+.stage > svg { max-width: 900px; margin: 0 auto; }
+.stage .key { color: #c6d6dd; }
+.explain:empty { display: none; }
+.kv.txt { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+.kv.txt > div { flex-direction: column; align-items: flex-start; gap: 2px; }
+.kv.txt dd { text-align: left; font: 400 14px/1.4 var(--font-body); }
+#btab th:nth-child(2), #btab td:nth-child(2), #btab th:nth-child(3), #btab td:nth-child(3) { text-align: left; }
+.key { margin: 10px 14px 12px; padding-left: 22px; font-size: 13.5px; color: var(--ink-2); } .key li { margin: 2px 0; } .key li::marker { color: var(--disc); font-weight: 700; }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); }
+
+.ctls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 10px 22px; margin: 0 0 10px; }
+.three { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 10px; margin: 10px 0; }
+.three > div { padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }
+.three small { display: block; font: 600 11px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.three b { display: block; font: 600 17px var(--font-display); font-stretch: 90%; margin-top: 2px; }
+.three i { display: block; font-style: normal; font-size: 12.5px; color: var(--ink-2); margin-top: 2px; }
+.sky { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: manipulation; }
+.tgl { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.cvwrap.scrollx { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.stage + .stage { margin-top: 10px; }
+.scrollnote { display: none; margin: 6px 0 0; }
+.tw { overflow-x: auto; }
+@media (max-width: 760px) {
+  #cv1, #cv2 { width: 760px; max-width: none; }
+  .scrollnote { display: block; }
+}
+.insp { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
+.insp .irow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.insp .ilab { font: 600 13px var(--font-body); color: var(--ink); min-width: 160px; }
+.insp .ifld { display: inline-flex; align-items: center; gap: 6px; font: 500 12.5px var(--font-body); color: var(--ink-2); }
+.insp .ifld input[type=text] { font: 500 13px var(--font-mono, monospace); padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.insp input.slider { flex: 1 1 160px; max-width: 300px; }
+.insp .btn:disabled { opacity: 0.45; cursor: default; }
+.insp { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
+.insp .irow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.insp .ilab { font: 600 13px var(--font-body); color: var(--ink); min-width: 160px; }
+.insp .ifld { display: inline-flex; align-items: center; gap: 6px; font: 500 12.5px var(--font-body); color: var(--ink-2); }
+.insp .ifld input[type=text] { font: 500 13px var(--font-mono, monospace); padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.insp input.slider { flex: 1 1 160px; max-width: 300px; }
+.insp .btn:disabled { opacity: 0.45; cursor: default; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="simulate" class="at-sec" style="margin-top:0">
+  <header class="top">
+    <p class="kicker">Classical Physics · Circuits</p>
+    <h1>Circuit sandbox</h1>
+    <p class="lede">Build your own circuit from batteries, resistors, capacitors, inductors, switches, lamps, diodes and meters, then read every voltage and current at once. Start from a ready-made series, parallel, divider, bridge, RC, RL, LCR or rectifier circuit and change it, or begin with an empty board. The first panel gives the steady state (DC) or the AC steady state at a frequency you choose; the second follows the circuit in time from the instant it is switched on. The Theory section explains how the page solves a circuit, and the practice problems ask you to build and tune circuits here.</p>
+  </header>
+
+  <div class="stack" style="margin-top:16px">
+
+    <section class="panel" aria-labelledby="h-1">
+      <div class="ph"><h2 id="h-1" class="eyebrow">1 · Build a circuit, then read it</h2></div>
+      <div class="gtools"><div class="mseg" id="k1m" role="group" aria-label="Ready-made circuits" style="flex:1 1 420px"></div></div>
+      <div class="gtools"><div class="mseg" id="k1a" role="group" aria-label="Analysis" style="flex:1 1 420px"></div></div>
+      <div class="ctls" id="k1sl"></div>
+      <div class="three" id="k1big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv1" aria-label="A grid on which parts are placed and joined by wires; each part is labelled with its value, the voltage across it and the current through it"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv1"></dl>
+      <p class="explain">Pick a part (a battery, resistor, capacitor, inductor, switch, lamp, diode, meter or source), click on the grid to place it, and use <b>Wire</b> to join the ends: click where the wire starts and click where it should go (a bent wire is made of two straight ones; click the same point again to stop). Wires join wherever they touch a grid point, so a wire that passes through another part’s end is connected to it. <b>Select</b> a part to change its value (type 4.7k or 100u or 2m, or slide), turn it with <b>Rotate</b>, or click a switch to open and close it. The page solves the whole circuit at once, by the method of <b>node voltages</b> described in the Theory section: every unknown voltage is found so that the currents into each junction add up to zero (Kirchhoff’s current law) and every part obeys its own rule (V = I R for a resistor, I = 0 for a capacitor and V = 0 for an inductor once the currents have settled). The numbers shown are the <b>steady state</b>. In the <b>AC</b> analysis the same circuit is solved for a sine wave of the chosen frequency: capacitors and inductors then behave as the impedances 1 ÷ (jωC) and jωL, and the readings are <b>rms</b> values with their phase. One point is the zero of potential, the ground (the − side of the first battery, or a ground part if you place one). Ammeters have a resistance of 1 mΩ, voltmeters 10 MΩ, an ideal battery a hidden 1 mΩ, so that no circuit gives an impossible answer; a diode follows I = I₀ (e^(V ÷ 0.02585 V) − 1) with I₀ = 10⁻¹⁴ A. All these model values are my choices, not measurements.</p>
+    </section>
+    <section class="panel" aria-labelledby="h-2">
+      <div class="ph"><h2 id="h-2" class="eyebrow">2 · What happens in time</h2></div>
+      <div class="gtools"><div class="mseg" id="k2m" role="group" aria-label="Part to watch" style="flex:1 1 420px"></div></div>
+      <div class="ctls" id="k2sl"></div>
+      <div class="gtools"><button type="button" class="btn primary" id="k2play">Run</button></div>
+      <div class="three" id="k2big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv2" aria-label="Two graphs against time: the voltage across the chosen part and the current through it, for the circuit of panel 1 switched on at t = 0"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv2"></dl>
+      <p class="explain">The same circuit is now followed <b>in time</b>, from the moment it is switched on: capacitors uncharged, no current yet in the inductors, AC sources starting at 0 V. Choose the part to watch, set the time window (or leave it automatic), and press <b>Run</b> to draw the curves as the time goes by; slide across the graph to read values. In a circuit with a resistor and a capacitor the voltage across the capacitor rises as V (1 − e^(−t ÷ RC)): after one <b>time constant</b> τ = R C it has reached 63 % of its final value, and after five almost all of it. In a circuit with an inductor the current rises as (V ÷ R)(1 − e^(−t ÷ τ)) with τ = L ÷ R. With an AC source and R, L and C in series the current settles after a few cycles to a sine wave whose size is largest at the resonant frequency f₀ = 1 ÷ (2π √(L C)). With a diode and a capacitor the AC is rectified and the capacitor holds the voltage between the peaks, leaving a ripple. The equations are stepped forward in 1500 small steps by the trapezoidal rule, the same rule that circuit simulators use. The energy box gives ∫ V I dt for the part: for a resistor it is the heat produced, for a capacitor or inductor the energy stored, and for a source the energy it delivers.</p>
+    </section>
+
+  </div>
+</section>
+
+
+<section id="theory" class="at-sec">
+  <div class="at-sec-h"><h2>Theory</h2><span>Elements, Ohm’s law, Kirchhoff’s laws, how the page solves a circuit, time, AC, diodes and meters</span></div>
+  <div class="panel theory"><div class="col">
+    <div class="callout" style="margin-top:0"><b>How to read this section.</b> Section 1 names the parts and their rules. Sections 2 and 3 set out the two ideas on which every circuit calculation rests: the rules for series and parallel, and Kirchhoff’s laws. Section 4 explains how the sandbox solves any circuit you draw. Sections 5 to 9 go with the ready-made circuits and the time panel. <b>Sources.</b> All of this is standard circuit theory; the equations as coded and all the numbers in the practice problems were worked out for this atlas. The model values that I chose (the resistance of a closed switch, of the meters, the diode constants, the lamp’s brightness scale) are listed in the Credits, and the thermal voltage kT ÷ q of about 25.85 mV is worked out from the exact SI values of k and e at 300 K.</div>
+
+    <h3>1. Circuits, parts and their rules</h3>
+    <p>A circuit is a set of parts joined by wires so that charge can go round. Each part has two ends (terminals), and a <b>voltage</b> V across it (the difference of potential between its ends, in volts) and a <b>current</b> I through it (the charge passing per second, in amperes, taken as the flow of positive charge). The page takes the current to be positive when it goes into terminal a and out of terminal b, and the power absorbed by a part is P = V I (positive: the part takes energy from the circuit; negative: it supplies it). The rules of the parts are these. A <b>resistor</b> follows Ohm’s law, V = I R, and turns all the energy it takes into heat, at the rate I² R. A <b>battery</b> (a source of EMF) keeps its terminals at a fixed difference E, whatever current it supplies, apart from the drop I r across its internal resistance r. An <b>AC source</b> gives the voltage V_p sin(2π f t). A <b>current source</b> pushes a fixed current. A <b>capacitor</b> of capacitance C holds the charge Q = C V and carries the current I = C dV ÷ dt: no current once the voltage is steady. An <b>inductor</b> of inductance L has the voltage V = L dI ÷ dt: no voltage once the current is steady. A <b>switch</b> is a wire when closed and a gap when open. A <b>lamp</b> is a resistor that shines in proportion to its power. A <b>diode</b> lets current through in one direction (from its anode a to its cathode b) and hardly any in the other. An <b>ammeter</b> is put in series and should have a very small resistance, a <b>voltmeter</b> is put across a part and should have a very large one. The <b>ground</b> is the point to which all potentials are referred: it is only a choice of zero, and no voltage across a part depends on it.</p>
+
+    <h3>2. Ohm’s law, series and parallel (the series, parallel, series–parallel and divider circuits)</h3>
+    <p>Parts in <b>series</b> are joined end to end, so the same current I goes through all of them, and the voltages add: E = I (R₁ + R₂ + …). The total is R = R₁ + R₂ + …, larger than any of the parts. In the <b>Series</b> circuit of the page (9 V; 100, 200 and 300 Ω) the total is 600 Ω, the current 9 ÷ 600 = 15 mA, and the three voltages 1.5, 3.0 and 4.5 V add up to 9 V. Parts in <b>parallel</b> are joined across the same two points, so they have the same voltage V, and the currents add: I = V (1 ÷ R₁ + 1 ÷ R₂ + …). The total is given by 1 ÷ R = 1 ÷ R₁ + 1 ÷ R₂ + …, smaller than the smallest part; for two resistors R = R₁ R₂ ÷ (R₁ + R₂). In the <b>Parallel</b> circuit (12 V; 100, 200 and 300 Ω) the currents are 120, 60 and 40 mA, they add to 220 mA, and the total resistance is 12 ÷ 0.220 = 54.5 Ω, which is less than 100 Ω. The <b>Series–parallel</b> circuit (100 Ω in series with 200 Ω ∥ 300 Ω = 120 Ω, in series with 50 Ω) has the total 270 Ω and the current 12 ÷ 270 = 44.4 mA; the parallel pair has 44.4 mA × 120 Ω = 5.33 V across it, and its current divides in the ratio 300 : 200, as 26.7 mA and 17.8 mA, in inverse proportion to the resistances. The <b>voltage divider</b>: two resistors R₁ and R₂ in series across E give across R₂ the voltage V = E R₂ ÷ (R₁ + R₂). With 12 V, 1 kΩ and 2 kΩ this is 8.0 V. A load connected across R₂ changes the result, since R₂ is then replaced by R₂ in parallel with the load, which lowers V; a voltmeter of 10 MΩ across the 2 kΩ lowers it by only 0.007 % (the page shows 7.9995 V instead of 8 V).</p>
+
+    <h3>3. Kirchhoff’s laws</h3>
+    <p><b>The junction law.</b> The currents into any junction add up to zero (the sum of those going in equals that of those going out): ΣI = 0. Charge does not pile up at a point of a wire; it is the law of conservation of charge. <b>The loop law.</b> Going once round any closed loop, the voltages across the parts add up to zero: ΣV = 0, with a rise counted for a source and a drop for a resistor in the direction of the current. It says that a charge returns to its starting potential, because the electric field of a steady current is conservative. Together with the rule of each part they are all that is needed to find all the currents and voltages of a circuit (there are enough equations when one is written for each independent junction and loop). In the Series circuit the loop law gives 9 − 100 I − 200 I − 300 I = 0. The junction law applied to the top wire of the Parallel circuit gives I = I₁ + I₂ + I₃. The page checks the sum of all the powers (positive for the parts, negative for the source): the power supplied by the sources is always equal to that used in the parts, which follows from the two laws (Tellegen’s theorem) and is shown in the first two boxes of panel 1.</p>
+
+    <h3>4. How the sandbox solves any circuit</h3>
+    <p>The page uses the <b>method of node voltages</b>. Each junction (node) is given a potential; one is the zero. For a resistor R between nodes j and k the current from j to k is (V_j − V_k) ÷ R = G (V_j − V_k), where G = 1 ÷ R is the conductance. The junction law at each node (other than the ground) is one linear equation in the unknown potentials. <i>Example.</i> A 12 V battery with its − end at ground, 100 Ω from + to a node 1, and 200 Ω from node 1 to ground. The only unknown is V₁, and the law at node 1 reads (V₁ − 12) ÷ 100 + V₁ ÷ 200 = 0, so V₁ (0.01 + 0.005) = 0.12 and V₁ = 8 V, as the divider formula gives. For many nodes the equations form a matrix, G V = I_s, which the page solves by Gaussian elimination. A battery cannot be written as a conductance (its voltage is fixed whatever the current), so its current is added as one more unknown and its rule V_a − V_b = E as one more equation: this is the <i>modified</i> node method, the one used in circuit simulators. Every battery is given a hidden internal resistance of at least 1 mΩ so that a short circuit gives a large but finite current. Capacitors are left open and inductors made a short (1 mΩ) in the steady-state analysis. Any part that is not joined to the ground by any path would make the equations unsolvable, so a minute conductance of 10⁻¹² S is added from every node to the ground. For the <b>AC</b> analysis all the voltages and currents are written as complex numbers, with a capacitor of admittance jωC and an inductor of 1 ÷ (jωL) (ω = 2π f, j² = −1); the same method then gives the sizes and the phases at once. For the <b>time</b> analysis each time step h is solved with a capacitor replaced by the conductance 2C ÷ h in parallel with a current source that carries the memory of the last step, and an inductor by a resistance 2L ÷ h in series with a voltage source (the trapezoidal rule); the diode, whose current depends on the voltage in a non-linear way, is solved by Newton’s method at each step (the equations are linearised and solved again and again until the answer stops changing).</p>
+
+    <h3>5. The Wheatstone bridge (the bridge circuit)</h3>
+    <p>Two voltage dividers, R₁ over R₂ on the left and R₃ over R₄ on the right (as named in the circuit of the page), are joined across the same battery, and a voltmeter is joined between their middle points. The left middle point has the potential E R₂ ÷ (R₁ + R₂) and the right one E R₄ ÷ (R₃ + R₄). They are equal, and the voltmeter reads zero (the bridge is <b>balanced</b>), when R₂ ÷ (R₁ + R₂) = R₄ ÷ (R₃ + R₄), that is when <b>R₁ ÷ R₂ = R₃ ÷ R₄</b>. The balance does not depend on E or on the meter. In the circuit of the page R₁ = R₂ = R₃ = 100 Ω and R₄ = 120 Ω, which gives 5.000 V on the left, 10 × 120 ÷ 220 = 5.455 V on the right, and a reading of −0.455 V (the voltmeter’s a end is on the left). To balance it R₄ must be made 100 Ω. A bridge measures an unknown resistance by comparing it with known ones, and very small changes of resistance, in strain gauges or thermistors, show up as small voltages.</p>
+
+    <h3>6. Capacitors and inductors in time (the RC and RL circuits)</h3>
+    <p><b>Charging a capacitor.</b> A battery E is joined through a resistor R to an uncharged capacitor C. At every moment E = I R + V_C and I = C dV_C ÷ dt, so R C dV_C ÷ dt = E − V_C. The solution is <b>V_C = E (1 − e^(−t ÷ τ))</b>, with the <b>time constant τ = R C</b>, and the current I = (E ÷ R) e^(−t ÷ τ), falling from E ÷ R at the start (the empty capacitor is like a wire) to zero. After t = τ the capacitor has reached 1 − 1 ÷ e = 63.2 % of E, after 2.3 τ 90 %, after 5 τ 99.3 %. In the circuit of the page (5 V, 1 kΩ, 100 µF), τ = 0.1 s, and V_C = 3.16 V at 0.1 s. The energy supplied by the battery is Q E = C E², of which ½ C E² is stored in the capacitor and the other half is heat in the resistor, <b>whatever the resistance</b>: the energy box of panel 2 shows ½ C E² = 1.25 mJ for the capacitor and nearly the same for the resistor. <b>Capacitors and inductors together.</b> Capacitors in parallel share the voltage and their charges add, so C = C₁ + C₂; in series they carry the same charge and the voltages add, so 1 ÷ C = 1 ÷ C₁ + 1 ÷ C₂ (the opposite of resistors). Inductors without coupling combine like resistors: L = L₁ + L₂ in series. <b>Growth of current in an inductor.</b> With a battery E, a resistor R and an inductor L, E = I R + L dI ÷ dt, and <b>I = (E ÷ R)(1 − e^(−t ÷ τ))</b>, with <b>τ = L ÷ R</b>: the inductor opposes the change, so the current starts at zero (it is like a gap) and ends at E ÷ R (it is then a wire). For 6 V, 100 Ω and 1 H, τ = 10 ms and the final current is 60 mA, with the energy ½ L I² = 1.8 mJ stored in the field. Opening the switch of an inductor’s circuit would try to stop the current at once, which would need an infinite voltage; this is why sparks form at a switch.</p>
+
+    <h3>7. Alternating current and impedance (the series LCR circuit)</h3>
+    <p>A source gives V = V_p sin ωt, with ω = 2π f. Its <b>rms</b> value, the equivalent steady voltage in heating, is V_p ÷ √2. In a pure resistor the current is in phase with the voltage. For a capacitor I = C dV ÷ dt makes the current <i>lead</i> the voltage by 90°, with the <b>reactance</b> X_C = 1 ÷ (ω C); for an inductor V = L dI ÷ dt makes the current <i>lag</i> by 90°, with X_L = ω L. In series the voltages are added with their phases (as phasors): the <b>impedance</b> is <b>Z = √(R² + (X_L − X_C)²)</b>, the peak current I_p = V_p ÷ Z, and the current lags the voltage by <b>φ</b> with tan φ = (X_L − X_C) ÷ R (negative: it leads). X_L grows with the frequency and X_C falls, so there is a frequency at which they are equal and cancel: the <b>resonance</b> at <b>f₀ = 1 ÷ (2π √(L C))</b>, where Z = R is smallest, the current is largest, V_p ÷ R, and in phase with the voltage. In the circuit of the page (10 V peak, R = 20 Ω, L = 0.1 H, C = 100 µF) f₀ = 50.3 Hz, and at 50 Hz X_L = 31.4 Ω and X_C = 31.8 Ω, so Z = 20.0 Ω and the current is 0.50 A peak. The voltages across the L and the C are then about 15.7 V and 15.9 V, larger than the source’s 10 V (they are nearly opposite and almost cancel): the <b>quality factor</b> is Q = (1 ÷ R) √(L ÷ C) = ω₀ L ÷ R = 1.58 here, and the larger Q is, the narrower the peak of current against frequency. The power used is only in the resistance: P = V_rms I_rms cos φ, and cos φ = R ÷ Z is the <b>power factor</b>. Capacitors and inductors take energy and give it back in each cycle, so they use no power on the average; the panel shows their average power as zero.</p>
+
+    <h3>8. The diode and the rectifier</h3>
+    <p>A silicon junction diode follows <b>I = I₀ (e^(V ÷ V_T) − 1)</b>, with V_T = kT ÷ q = 25.85 mV at 300 K. For a reverse voltage the current is about −I₀ (the page takes I₀ = 10⁻¹⁴ A, a value I chose); for a forward voltage it grows by a factor 10 for every V_T ln 10 = 59.5 mV, so over a wide range of current the voltage across a conducting diode is almost constant, about 0.6 to 0.75 V (in the page, 0.71 V at 8 mA). A <b>half-wave rectifier</b> passes only the positive half-cycles of an AC source. With a load R alone the output is a series of half-sine pulses of height V_p − 0.7 V. A <b>smoothing capacitor</b> across the load charges to nearly the peak while the diode conducts; between the peaks the diode is cut off (the capacitor’s voltage is higher than the source’s) and the capacitor discharges through R. If the discharge is almost steady, the fall in a period 1 ÷ f is the <b>ripple</b> ΔV ≈ I ÷ (f C), where I is the load current. In the circuit of the page (12 V peak at 50 Hz, 100 µF, 1 kΩ) the load voltage peaks at about 11.3 V, and the ripple estimate is 11.3 mA ÷ (50 × 100 × 10⁻⁶) = 2.3 V, which is more than the 1.8 V or so that the page shows: the capacitor is recharged before a full period has passed, and it discharges exponentially, slowing down as it falls. A larger C or a larger R gives a smaller ripple. Since the capacitor recharges only during a brief part of the cycle, the diode carries short pulses of current, much larger than the average (see the diode’s current in panel 2).</p>
+
+    <h3>9. Meters, loading and power balance</h3>
+    <p>A meter changes the circuit it measures. An ammeter in series adds its resistance R_A (1 mΩ on the page) to the circuit, so it reads I = E ÷ (R + R_A) instead of E ÷ R, an error of R_A ÷ R. A voltmeter across a part adds a parallel path of R_V (10 MΩ here), so across a resistor R it reads as if the resistance were R R_V ÷ (R + R_V), a fractional error of about R ÷ R_V. The ideal ammeter has R_A = 0 and the ideal voltmeter R_V = ∞; a good measurement of a high-resistance circuit with a voltmeter needs R_V much larger than the resistance across which it is joined. In the RC circuit of the page the voltmeter across the charged capacitor takes 5 V ÷ 10 MΩ = 0.5 µA, so that the capacitor, which would stay charged for ever, in fact leaks slowly through it, and the steady current through the resistor is 0.5 µA instead of zero. <b>Power balance.</b> For any circuit the power supplied by the sources equals that absorbed by the parts. In the Series circuit 9 V × 15 mA = 135 mW is supplied and 22.5 + 45 + 67.5 mW = 135 mW is used. With an AC source the average power is balanced in the same way, and the time panel shows the same balance as energy: what the source delivers is the heat produced in the resistors plus the energy stored in the capacitors and inductors.</p>
+  </div></div>
+</section>
+
+
+<section id="formulae" class="at-sec">
+  <div class="at-sec-h"><h2>Formulae</h2><span>Everything from the theory, ready for use</span></div>
+  <div class="panel"><div class="col">
+    <div class="tw">
+      <table class="fsheet">
+        <thead><tr><th>Quantity</th><th>Formula</th></tr></thead>
+        <tbody>
+          <tr class="grp"><td colspan="2">Parts</td></tr>
+          <tr><td>Resistor</td><td>V = I R; &nbsp; P = V I = I² R = V² ÷ R</td></tr>
+          <tr><td>Battery with internal resistance</td><td>V_terminal = E − I r</td></tr>
+          <tr><td>Capacitor</td><td>Q = C V; &nbsp; I = C dV ÷ dt; &nbsp; energy ½ C V²</td></tr>
+          <tr><td>Inductor</td><td>V = L dI ÷ dt; &nbsp; energy ½ L I²</td></tr>
+          <tr><td>Diode</td><td>I = I₀ (e^(V ÷ V_T) − 1); &nbsp; V_T = kT ÷ q = 25.85 mV at 300 K; &nbsp; ×10 in current per 59.5 mV</td></tr>
+          <tr class="grp"><td colspan="2">Combinations</td></tr>
+          <tr><td>Resistors in series</td><td>R = R₁ + R₂ + …; &nbsp; the same I; &nbsp; V₁ ÷ V₂ = R₁ ÷ R₂</td></tr>
+          <tr><td>Resistors in parallel</td><td>1 ÷ R = 1 ÷ R₁ + 1 ÷ R₂ + …; &nbsp; two: R₁ R₂ ÷ (R₁ + R₂); &nbsp; the same V; &nbsp; I₁ ÷ I₂ = R₂ ÷ R₁</td></tr>
+          <tr><td>Voltage divider</td><td>V_out = E R₂ ÷ (R₁ + R₂) (no load)</td></tr>
+          <tr><td>Current divider (two)</td><td>I₁ = I R₂ ÷ (R₁ + R₂)</td></tr>
+          <tr><td>Capacitors</td><td>parallel: C = C₁ + C₂; &nbsp; series: 1 ÷ C = 1 ÷ C₁ + 1 ÷ C₂</td></tr>
+          <tr><td>Inductors (no coupling)</td><td>series: L = L₁ + L₂; &nbsp; parallel: 1 ÷ L = 1 ÷ L₁ + 1 ÷ L₂</td></tr>
+          <tr><td>Wheatstone bridge</td><td>balanced when R₁ ÷ R₂ = R₃ ÷ R₄ (R₁ over R₂ on one side, R₃ over R₄ on the other)</td></tr>
+          <tr class="grp"><td colspan="2">Laws</td></tr>
+          <tr><td>Kirchhoff, junction</td><td>ΣI = 0 at a node (in = out)</td></tr>
+          <tr><td>Kirchhoff, loop</td><td>ΣV = 0 round a closed loop</td></tr>
+          <tr><td>Power balance</td><td>power supplied by the sources = power absorbed by the parts</td></tr>
+          <tr class="grp"><td colspan="2">Time</td></tr>
+          <tr><td>RC charging</td><td>V_C = E (1 − e^(−t ÷ τ)); &nbsp; I = (E ÷ R) e^(−t ÷ τ); &nbsp; τ = R C</td></tr>
+          <tr><td>RC discharging</td><td>V_C = V₀ e^(−t ÷ τ); &nbsp; time to fall to a fraction: t = τ ln(V₀ ÷ V)</td></tr>
+          <tr><td>Time to reach 63 %, 90 %, 99 %</td><td>τ, 2.30 τ, 4.61 τ</td></tr>
+          <tr><td>Energy in RC charging</td><td>supplied C E²; &nbsp; stored ½ C E²; &nbsp; heat ½ C E²</td></tr>
+          <tr><td>RL growth</td><td>I = (E ÷ R)(1 − e^(−t ÷ τ)); &nbsp; τ = L ÷ R; &nbsp; final energy ½ L (E ÷ R)²</td></tr>
+          <tr class="grp"><td colspan="2">Alternating current</td></tr>
+          <tr><td>Source and rms</td><td>V = V_p sin 2π f t; &nbsp; V_rms = V_p ÷ √2; &nbsp; I_rms = I_p ÷ √2</td></tr>
+          <tr><td>Reactances</td><td>X_L = ω L = 2π f L; &nbsp; X_C = 1 ÷ (ω C) = 1 ÷ (2π f C)</td></tr>
+          <tr><td>Series LCR</td><td>Z = √(R² + (X_L − X_C)²); &nbsp; I_p = V_p ÷ Z; &nbsp; tan φ = (X_L − X_C) ÷ R (current lags if positive)</td></tr>
+          <tr><td>Resonance</td><td>f₀ = 1 ÷ (2π √(L C)); &nbsp; Q = ω₀ L ÷ R = (1 ÷ R) √(L ÷ C); &nbsp; at resonance Z = R</td></tr>
+          <tr><td>AC power</td><td>P = V_rms I_rms cos φ; &nbsp; cos φ = R ÷ Z</td></tr>
+          <tr class="grp"><td colspan="2">Diodes and meters</td></tr>
+          <tr><td>Half-wave rectifier with a filter</td><td>peak V_p − 0.7 V; &nbsp; ripple ΔV ≈ I ÷ (f C)</td></tr>
+          <tr><td>Ammeter and voltmeter errors</td><td>ammeter: ΔI ÷ I ≈ R_A ÷ R; &nbsp; voltmeter: ΔV ÷ V ≈ R ÷ R_V</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div></div>
+</section>
+
+
+<section id="practice" class="at-sec">
+  <div class="at-sec-h"><h2>Practice</h2><span>Work them out, click the answer, or set the simulation above</span></div>
+  <div class="panel"><div id="quiz"></div></div>
+</section>
+
+<section id="credits" class="at-sec">
+  <div class="at-sec-h"><h2>Credits and sources</h2><span>What is used, where it comes from, and what is mine</span></div>
+  <div class="panel"><div class="col">
+    <ul>
+      <li><b>Physics.</b> Ohm’s law, the rules for series and parallel, Kirchhoff’s laws, the Wheatstone bridge, the charging of a capacitor, the growth of current in an inductor, impedance, resonance, the diode equation and the rectifier are standard results. The equations as coded and all the practice problems were written for this atlas.</li>
+      <li><b>Method.</b> The circuit is solved by the modified node method, with Gaussian elimination, complex numbers for the AC analysis (written as a real system of twice the size), the trapezoidal rule for the time analysis and Newton’s method for the diode. These are the methods used in circuit simulators; the code is my own and was checked against independent calculations (series and parallel reduction, mesh equations, the exact formulas for charging, direct stepping of the differential equations, and the Kirchhoff laws applied to the answers).</li>
+      <li><b>Model values that I chose</b> (none is a measurement): the resistance of a closed switch (1 mΩ), of an ammeter (1 mΩ) and of the DC short of an inductor (1 mΩ); the resistance of a voltmeter (10 MΩ); the smallest internal resistance of a battery or AC source (1 mΩ); the leak of 10⁻¹² S from every node to the ground; the saturation current of the diode, I₀ = 10⁻¹⁴ A, which fixes its forward voltage at about 0.7 V; the power at which a lamp glows at full brightness (2 W); the number of time steps (1500); the grid on which parts are placed. The values in the ready-made circuits are also chosen.</li>
+      <li><b>Thermal voltage.</b> V_T = kT ÷ q = 25.85 mV is worked out at T = 300 K from k = 1.380649 × 10⁻²³ J/K and q = 1.602176634 × 10⁻¹⁹ C, which I give from memory.</li>
+      <li><b>Limits of the model.</b> All parts are ideal apart from the values above: no wire resistance, no stray capacitance or inductance, no tolerance of values, a diode that follows a single exponential (no series resistance, no breakdown), a capacitor and inductor without losses, batteries that never run down. In the AC analysis diodes are left out. Wires join at every grid point they pass through. The time analysis begins with capacitors uncharged and no current in the inductors, and has no switching during the window.</li>
+    </ul>
+  </div></div>
+</section>
+
+</div>
+<script src="atlas.js"></script>
+<script>
+
+</script>
+<script>
+/* ui0.js: helpers, constants and the shared models for the Circuit sandbox page */
+(function () {
+  'use strict';
+  var MINUS = '−', PI = Math.PI, TAU = 2 * PI;
+  var $ = function (id) { return document.getElementById(id); };
+  var U = window.CSU = { panels: [], $: $ };
+  var FONT = '"IBM Plex Mono", ui-monospace, monospace';
+  var GRID = 'rgba(160,190,205,0.16)', TXT = 'rgba(160,190,205,0.85)', BG = '#070C10';
+  U.GRID = GRID; U.TXT = TXT; U.BG = BG;
+  function f(x, d) { var v = Math.abs(x) < 5e-13 ? 0 : x; return v.toFixed(d).replace('-', MINUS); }
+  U.f = f;
+  /* a number with a power of ten, as text: 6.02 × 10²³ */
+  var SUP = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻' };
+  U.sci = function (x, d) { if (x === 0) return '0'; var e = Math.floor(Math.log10(Math.abs(x))), m = x / Math.pow(10, e); if (+m.toFixed(d) >= 10) { m /= 10; e += 1; } return f(m, d) + ' × 10' + String(e).split('').map(function (c) { return SUP[c]; }).join(''); };
+  U.cvs = function (id, w, h) {
+    var c = $(id), dpr = Math.min(2, window.devicePixelRatio || 1);
+    c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); c.style.aspectRatio = w + ' / ' + h; c.style.maxWidth = w + 'px';
+    var g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { c: c, g: g, w: w, h: h };
+  };
+  U.txt = function (g, t, x, y, size, col, al, w) { g.font = (w || 500) + ' ' + size + 'px ' + FONT; g.fillStyle = col; g.textAlign = al || 'left'; g.textBaseline = 'middle'; g.fillText(t, x, y); };
+  U.three = function (id, rows) { $(id).innerHTML = rows.map(function (r) { return '<div><small>' + r[0] + '</small><b>' + r[1] + '</b><i>' + r[2] + '</i></div>'; }).join(''); };
+  U.kv = function (id, rows) { $(id).innerHTML = rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join(''); };
+  U.seg = function (host, items, cur, on) {
+    host.innerHTML = '';
+    items.forEach(function (it) { var b = document.createElement('button'); b.type = 'button'; b.textContent = it[1]; b.setAttribute('aria-pressed', it[0] === cur ? 'true' : 'false'); b.addEventListener('click', function () { on(it[0]); }); host.appendChild(b); });
+  };
+  U.segSet = function (host, items, cur) { Array.prototype.forEach.call(host.children, function (c, k) { c.setAttribute('aria-pressed', items[k][0] === cur ? 'true' : 'false'); }); };
+  U.ticks = function (lo, hi, n) {
+    var span = hi - lo, raw = span / n, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p, st = (m < 1.5 ? 1 : m < 3 ? 2 : m < 7 ? 5 : 10) * p, out = [];
+    for (var v = Math.ceil(lo / st - 1e-9) * st; v <= hi + 1e-9; v += st) out.push(+v.toPrecision(12));
+    return out;
+  };
+  U.tk = function (v) { var a = Math.abs(v); if (a >= 1e5 || (a > 0 && a < 1e-2)) return U.sci(v, 0); return f(v, Math.abs(v % 1) > 1e-9 ? (a < 10 ? 1 : 0) : 0); };
+  U.frame = function (g, x0, y0, w, h, lo, hi, xlab, ylab, xlo, xhi, ytk, xtk, fy, fx) {
+    g.strokeStyle = GRID; g.lineWidth = 1; g.strokeRect(x0 + 0.5, y0 + 0.5, w, h);
+    U.ticks(lo, hi, ytk || 4).forEach(function (v) { var y = y0 + h - (v - lo) / (hi - lo) * h; g.beginPath(); g.moveTo(x0, y); g.lineTo(x0 + w, y); g.stroke(); U.txt(g, fy ? fy(v) : U.tk(v), x0 - 5, y, 10.5, TXT, 'right'); });
+    U.ticks(xlo, xhi, xtk || 5).forEach(function (t) { var x = x0 + (t - xlo) / (xhi - xlo) * w; g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y0 + h); g.stroke(); U.txt(g, fx ? fx(t) : U.tk(t), x, y0 + h + 12, 10.5, TXT, 'center'); });
+    if (lo < 0 && hi > 0) { var yz = y0 + h - (0 - lo) / (hi - lo) * h; g.strokeStyle = 'rgba(223,233,238,0.5)'; g.beginPath(); g.moveTo(x0, yz); g.lineTo(x0 + w, yz); g.stroke(); }
+    U.txt(g, ylab, x0, y0 - 9, 11.5, '#dfe9ee', 'left', 600); U.txt(g, xlab, x0 + w, y0 + h + 26, 10.5, TXT, 'right');
+  };
+  /* a mapping from data to pixels, and a polyline of a function */
+  U.map = function (x0, y0, w, h, xlo, xhi, ylo, yhi) { return { X: function (x) { return x0 + (x - xlo) / (xhi - xlo) * w; }, Y: function (y) { return y0 + h - (y - ylo) / (yhi - ylo) * h; } }; };
+  U.curve = function (g, m, fn, a, b, n, col, lw, clip) {
+    g.strokeStyle = col; g.lineWidth = lw || 2.4; g.beginPath(); var go = false, i;
+    for (i = 0; i <= n; i++) { var x = a + (b - a) * i / n, y = fn(x); if (!isFinite(y)) { go = false; continue; } var px = m.X(x), py = m.Y(y); if (go) g.lineTo(px, py); else { g.moveTo(px, py); go = true; } }
+    g.stroke();
+  };
+  U.dot = function (g, x, y, col, r) { g.fillStyle = col || '#ffd23f'; g.beginPath(); g.arc(x, y, r || 5.5, 0, TAU); g.fill(); };
+  U.arrow = function (g, x0, y0, x1, y1, col, wd) {
+    var dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy); if (L < 1.5) return; var ux = dx / L, uy = dy / L, hs = Math.min(9, L * 0.5);
+    g.strokeStyle = col; g.fillStyle = col; g.lineWidth = wd || 2.4; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1 - ux * hs * 0.6, y1 - uy * hs * 0.6); g.stroke();
+    g.beginPath(); g.moveTo(x1, y1); g.lineTo(x1 - ux * hs - uy * hs * 0.5, y1 - uy * hs + ux * hs * 0.5); g.lineTo(x1 - ux * hs + uy * hs * 0.5, y1 - uy * hs - ux * hs * 0.5); g.closePath(); g.fill();
+  };
+
+  U.sig = function (v, n) { return String(+v.toPrecision(n || 4)).replace('-', MINUS); };
+  U.nt = function (v) { return String(+v.toPrecision(3)).replace('-', MINUS); };
+
+  /* ---------- engineering notation and parsing ---------- */
+  var PRE = ['p', 'n', 'µ', 'm', '', 'k', 'M', 'G'];
+  U.eng = function (v, unit, nsig) {
+    if (!isFinite(v)) return '∞ ' + unit;
+    if (Math.abs(v) < 1e-15) return '0 ' + unit;
+    var a = Math.abs(v), idx = Math.floor(Math.log10(a) / 3 + 1e-9); idx = Math.max(-4, Math.min(3, idx));
+    var m = v / Math.pow(1000, idx), s = String(+m.toPrecision(nsig || 3)); if (Math.abs(+s) >= 1000 && idx < 3) { idx += 1; m = v / Math.pow(1000, idx); s = String(+m.toPrecision(nsig || 3)); }
+    return s.replace('-', MINUS) + ' ' + PRE[idx + 4] + unit;
+  };
+  U.parse = function (str) {
+    var m = /^\s*([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)\s*([pnuµmkKMG]?)\s*(?:Ω|ohms?|F|H|V|A|W|Hz|s)?\s*$/.exec(String(str).replace('−', '-'));
+    if (!m) return NaN;
+    var mult = { p: 1e-12, n: 1e-9, u: 1e-6, 'µ': 1e-6, m: 1e-3, k: 1e3, K: 1e3, M: 1e6, G: 1e9, '': 1 }[m[2]];
+    return parseFloat(m[1]) * mult;
+  };
+
+  /* ---------- constants of the model (chosen, see the credits) ---------- */
+  var K = U.K = { gmin: 1e-12, rsw: 1e-3, ram: 1e-3, rvm: 1e7, rmin: 1e-3, rL: 1e-3, Is: 1e-14, Vt: 0.02585 };
+  /* ---------- part types: terminals a (the + side or the start) and b; the value is in v ---------- */
+  var T = U.T = {
+    R: { n: 'Resistor', pre: 'R', unit: 'Ω', def: 100, lo: 1, hi: 1e6, col: '#ff9f43' },
+    V: { n: 'Battery', pre: 'B', unit: 'V', def: 9, lo: 0.5, hi: 50, col: '#ffd23f', lin: true },
+    AC: { n: 'AC source (peak value)', pre: 'AC', unit: 'V', def: 10, lo: 0.5, hi: 50, col: '#ffd23f', lin: true },
+    I: { n: 'Current source', pre: 'IS', unit: 'A', def: 0.01, lo: 1e-4, hi: 1, col: '#ffd23f' },
+    C: { n: 'Capacitor', pre: 'C', unit: 'F', def: 100e-6, lo: 1e-9, hi: 1e-2, col: '#5fb0ff' },
+    L: { n: 'Inductor', pre: 'L', unit: 'H', def: 0.1, lo: 1e-5, hi: 10, col: '#5fd3a8' },
+    S: { n: 'Switch', pre: 'S', unit: '', def: 1, col: '#dfe9ee' },
+    LAMP: { n: 'Lamp', pre: 'LP', unit: 'Ω', def: 50, lo: 1, hi: 1e3, col: '#ffd23f' },
+    D: { n: 'Diode', pre: 'D', unit: '', def: 1, col: '#ff7a7a' },
+    A: { n: 'Ammeter', pre: 'A', unit: '', def: 1, col: '#ff7a7a' },
+    Vm: { n: 'Voltmeter', pre: 'VM', unit: '', def: 1, col: '#5fb0ff' },
+    G: { n: 'Ground (0 V reference)', pre: 'GND', unit: '', def: 0, col: '#9fb3bd' }
+  };
+  U.tkeys = ['V', 'AC', 'I', 'R', 'C', 'L', 'S', 'LAMP', 'D', 'A', 'Vm', 'G'];
+  var DIR = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+  var M = U.M = {};
+  M.ends = function (p) { if (p.t === 'G') return [[p.x, p.y]]; var d = DIR[p.o & 3]; return [[p.x, p.y], [p.x + 3 * d[0], p.y + 3 * d[1]]]; };
+  M.copy = function (c) { return JSON.parse(JSON.stringify(c)); };
+  M.name = function (c, t) { var n = 1, used = {}; c.parts.forEach(function (p) { used[p.name] = 1; }); while (used[T[t].pre + n]) n++; return T[t].pre + n; };
+  M.add = function (c, t, x, y, o, v, extra) { var p = { id: c.nid++, t: t, name: M.name(c, t), x: x, y: y, o: o || 0, v: v === undefined ? T[t].def : v }; if (t === 'V' || t === 'AC') p.r = 0; if (t === 'AC') p.ph = 0; if (extra) Object.keys(extra).forEach(function (k) { p[k] = extra[k]; }); c.parts.push(p); return p; };
+  M.wire = function (c, x1, y1, x2, y2) { c.wires.push([x1, y1, x2, y2]); };
+  M.blank = function () { return { parts: [], wires: [], f: 50, nid: 1 }; };
+  M.byName = function (c, nm) { for (var i = 0; i < c.parts.length; i++) if (c.parts[i].name === nm) return c.parts[i]; return null; };
+
+  /* ---------- nets: which grid points are joined by wires ---------- */
+  M.net = function (c) {
+    var par = {};
+    function key(x, y) { return x * 100 + y; }
+    function find(k) { while (par[k] !== k) { par[k] = par[par[k]]; k = par[k]; } return k; }
+    function add(k) { if (!(k in par)) par[k] = k; }
+    function uni(a, b) { add(a); add(b); a = find(a); b = find(b); if (a !== b) par[a] = b; }
+    c.wires.forEach(function (w) { var n = Math.max(Math.abs(w[2] - w[0]), Math.abs(w[3] - w[1])), sx = Math.sign(w[2] - w[0]), sy = Math.sign(w[3] - w[1]); add(key(w[0], w[1])); for (var i = 1; i <= n; i++) uni(key(w[0] + sx * (i - 1), w[1] + sy * (i - 1)), key(w[0] + sx * i, w[1] + sy * i)); });
+    c.parts.forEach(function (p) { M.ends(p).forEach(function (e) { add(key(e[0], e[1])); }); });
+    var idx = {}, N = 0, rep = [];
+    Object.keys(par).map(Number).sort(function (a, b) { return a - b; }).forEach(function (k) { var r = find(k); if (!(r in idx)) { idx[r] = N++; rep.push(k); } });
+    function node(x, y) { return idx[find(key(x, y))]; }
+    var pa = [], pb = [];
+    c.parts.forEach(function (p) { var e = M.ends(p); pa.push(node(e[0][0], e[0][1])); pb.push(e.length > 1 ? node(e[1][0], e[1][1]) : pa[pa.length - 1]); });
+    var g = -1, i;
+    for (i = 0; i < c.parts.length && g < 0; i++) if (c.parts[i].t === 'G') g = pa[i];
+    for (i = 0; i < c.parts.length && g < 0; i++) if (c.parts[i].t === 'V') g = pb[i];
+    for (i = 0; i < c.parts.length && g < 0; i++) if (c.parts[i].t === 'AC') g = pb[i];
+    for (i = 0; i < c.parts.length && g < 0; i++) g = pa[i];
+    if (g < 0) g = 0;
+    return { N: N, node: node, pa: pa, pb: pb, g: g, rep: rep, key: key, hasGround: c.parts.some(function (p) { return p.t === 'G'; }) };
+  };
+
+  /* ---------- dense linear solver (real) ---------- */
+  function gauss(A, z) {
+    var n = z.length, i, j, k, p, t;
+    for (i = 0; i < n; i++) {
+      p = i; for (j = i + 1; j < n; j++) if (Math.abs(A[j][i]) > Math.abs(A[p][i])) p = j;
+      if (Math.abs(A[p][i]) < 1e-300) return null;
+      if (p !== i) { t = A[p]; A[p] = A[i]; A[i] = t; t = z[p]; z[p] = z[i]; z[i] = t; }
+      for (j = i + 1; j < n; j++) { var f0 = A[j][i] / A[i][i]; if (f0 === 0) continue; for (k = i; k < n; k++) A[j][k] -= f0 * A[i][k]; z[j] -= f0 * z[i]; }
+    }
+    var x = new Array(n);
+    for (i = n - 1; i >= 0; i--) { var s = z[i]; for (j = i + 1; j < n; j++) s -= A[i][j] * x[j]; x[i] = s / A[i][i]; }
+    return x;
+  }
+  M.gauss = gauss;
+  function zeros(n) { var A = [], i; for (i = 0; i < n; i++) A.push(new Array(n).fill(0)); return A; }
+  var VT = K.Vt, IS = K.Is;
+  function idiode(v) { return IS * (Math.exp(Math.min(v, 1.2) / VT) - 1) + (v > 1.2 ? IS / VT * Math.exp(1.2 / VT) * (v - 1.2) : 0); }
+  function gdiode(v) { return IS / VT * Math.exp(Math.min(v, 1.2) / VT); }
+  M.idiode = idiode;
+
+  /* ---------- one solution of the circuit (DC, the first instant of a transient, or one time step) ---------- */
+  /* mode: 'dc' (C open, L short), 'init' (C holds its charge as a source, L holds its current), 'tran' (trapezoid step of size dt) */
+  function solveOnce(c, net, mode, ctx) {
+    var n = c.parts.length, N = net.N, g = net.g, nn = Math.max(0, N - 1), j, p, a, b, bi = {}, nb = 0;
+    function row(k) { return k === g ? -1 : (k < g ? k : k - 1); }
+    for (j = 0; j < n; j++) { p = c.parts[j]; if (p.t === 'V' || p.t === 'AC' || (p.t === 'L' && mode !== 'init') || (p.t === 'C' && mode === 'init')) bi[j] = nn + nb++; }
+    var dim = nn + nb, tries = 0, vd = ctx.vd, conv = false, x = null, A, z;
+    var hasD = c.parts.some(function (q) { return q.t === 'D'; });
+    function stampG(r1, r2, gg) { if (r1 >= 0) A[r1][r1] += gg; if (r2 >= 0) A[r2][r2] += gg; if (r1 >= 0 && r2 >= 0) { A[r1][r2] -= gg; A[r2][r1] -= gg; } }
+    function stampI(r1, r2, ii) { if (r1 >= 0) z[r1] -= ii; if (r2 >= 0) z[r2] += ii; }
+    function branch(k, r1, r2, rr, rhs) { if (r1 >= 0) { A[k][r1] += 1; A[r1][k] += 1; } if (r2 >= 0) { A[k][r2] -= 1; A[r2][k] -= 1; } A[k][k] -= rr; z[k] += rhs; }
+    while (tries++ < (hasD ? 200 : 1)) {
+      A = zeros(dim); z = new Array(dim).fill(0);
+      for (j = 0; j < nn; j++) A[j][j] += K.gmin;
+      for (j = 0; j < n; j++) {
+        p = c.parts[j]; a = row(net.pa[j]); b = row(net.pb[j]);
+        switch (p.t) {
+          case 'R': case 'LAMP': stampG(a, b, 1 / p.v); break;
+          case 'S': stampG(a, b, p.v ? 1 / K.rsw : K.gmin); break;
+          case 'A': stampG(a, b, 1 / K.ram); break;
+          case 'Vm': stampG(a, b, 1 / K.rvm); break;
+          case 'C':
+            if (mode === 'dc') stampG(a, b, K.gmin);
+            else if (mode === 'init') branch(bi[j], a, b, 1e-6, ctx.st[j].v);
+            else { var Gc = 2 * p.v / ctx.dt; stampG(a, b, Gc); var Ie = Gc * ctx.st[j].v + ctx.st[j].i; if (a >= 0) z[a] += Ie; if (b >= 0) z[b] -= Ie; }
+            break;
+          case 'L':
+            if (mode === 'dc') branch(bi[j], a, b, K.rL, 0);
+            else if (mode === 'init') stampI(a, b, ctx.st[j].i);
+            else { var R2 = 2 * p.v / ctx.dt; branch(bi[j], a, b, R2, -R2 * ctx.st[j].i - ctx.st[j].v); }
+            break;
+          case 'V': branch(bi[j], a, b, Math.max(p.r || 0, K.rmin), p.v); break;
+          case 'AC': branch(bi[j], a, b, Math.max(p.r || 0, K.rmin), mode === 'dc' ? 0 : p.v * Math.sin(2 * Math.PI * c.f * (ctx.t || 0) + (p.ph || 0) * Math.PI / 180)); break;
+          case 'I': stampI(a, b, p.v); break;
+          case 'D': var gd = gdiode(vd[j]) + K.gmin, Id = idiode(vd[j]); stampG(a, b, gd); stampI(a, b, Id - gd * vd[j]); break;
+          default: break;
+        }
+      }
+      x = gauss(A, z);
+      if (!x) return null;
+      if (!hasD) { conv = true; break; }
+      var worst = 0;
+      for (j = 0; j < n; j++) if (c.parts[j].t === 'D') {
+        var va = net.pa[j] === g ? 0 : x[row(net.pa[j])], vb = net.pb[j] === g ? 0 : x[row(net.pb[j])], vn = va - vb, dv = vn - vd[j];
+        worst = Math.max(worst, Math.abs(dv)); if (dv > 0.1) dv = 0.1; else if (dv < -0.5) dv = -0.5; vd[j] += dv;
+      }
+      if (worst < 1e-10) { conv = true; break; }
+    }
+    var vn = new Array(N).fill(0); for (j = 0; j < N; j++) if (j !== g) vn[j] = x[row(j)];
+    var el = [];
+    for (j = 0; j < n; j++) {
+      p = c.parts[j]; var va2 = vn[net.pa[j]], vb2 = vn[net.pb[j]], v = va2 - vb2, i = 0;
+      switch (p.t) {
+        case 'R': case 'LAMP': i = v / p.v; break;
+        case 'S': i = v * (p.v ? 1 / K.rsw : K.gmin); break;
+        case 'A': i = v / K.ram; break;
+        case 'Vm': i = v / K.rvm; break;
+        case 'C': if (mode === 'dc') i = 0; else if (mode === 'init') i = x[bi[j]]; else { var Gc2 = 2 * p.v / ctx.dt; i = Gc2 * v - (Gc2 * ctx.st[j].v + ctx.st[j].i); } break;
+        case 'L': i = mode === 'init' ? ctx.st[j].i : x[bi[j]]; break;
+        case 'V': case 'AC': i = x[bi[j]]; break;
+        case 'I': i = p.v; break;
+        case 'D': i = idiode(v); vd[j] = v; break;
+        default: i = 0;
+      }
+      el.push({ v: v, i: i, p: v * i });
+    }
+    return { vn: vn, el: el, conv: conv };
+  }
+  function freshCtx(c) { var st = [], vd = []; c.parts.forEach(function (p) { st.push({ v: 0, i: 0 }); vd.push(0); }); return { st: st, vd: vd, dt: 1, t: 0 }; }
+
+  /* DC operating point: capacitors open, inductors short, AC sources at 0 V */
+  M.dc = function (c) {
+    var net = M.net(c), ctx = freshCtx(c), r = solveOnce(c, net, 'dc', ctx);
+    if (!r) return { ok: false, net: net, el: [], vn: [] };
+    r.ok = true; r.net = net; return r;
+  };
+
+  /* transient: zero initial state (capacitors uncharged, inductors without current), N steps over a time T */
+  M.tran = function (c, Ttot, Nst) {
+    var net = M.net(c), ctx = freshCtx(c), n = c.parts.length, j, k, out = { t: [], v: [], i: [], net: net, ok: true };
+    for (j = 0; j < n; j++) { out.v.push(new Float64Array(Nst + 1)); out.i.push(new Float64Array(Nst + 1)); }
+    var dt = Ttot / Nst; ctx.dt = dt; ctx.t = 0;
+    var r = solveOnce(c, net, 'init', ctx); if (!r) { out.ok = false; return out; }
+    function save(kk, rr) { for (j = 0; j < n; j++) { out.v[j][kk] = rr.el[j].v; out.i[j][kk] = rr.el[j].i; } out.t.push(kk * dt); }
+    function upd(rr) { for (j = 0; j < n; j++) { var t = c.parts[j].t; if (t === 'C' || t === 'L') { ctx.st[j].v = rr.el[j].v; ctx.st[j].i = rr.el[j].i; } } }
+    save(0, r); upd(r);
+    for (k = 1; k <= Nst; k++) { ctx.t = k * dt; r = solveOnce(c, net, 'tran', ctx); if (!r) { out.ok = false; break; } save(k, r); upd(r); }
+    return out;
+  };
+
+  /* AC steady state at the frequency c.f: complex amplitudes (peak) by the same method, as a real system of twice the size */
+  M.ac = function (c) {
+    var net = M.net(c), n = c.parts.length, N = net.N, g = net.g, nn = Math.max(0, N - 1), w = 2 * Math.PI * c.f, j, p, a, b, bi = {}, nb = 0;
+    function row(k) { return k === g ? -1 : (k < g ? k : k - 1); }
+    for (j = 0; j < n; j++) { p = c.parts[j]; if (p.t === 'V' || p.t === 'AC') bi[j] = nn + nb++; }
+    var dim = nn + nb, D2 = 2 * dim, A = zeros(D2), z = new Array(D2).fill(0);
+    /* the unknown k has its real part at k and its imaginary part at dim + k; a complex entry (gr, gi) at (r, s) fills [[gr, -gi], [gi, gr]] */
+    function put(r1, s1, gr, gi) { if (r1 < 0 || s1 < 0) return; A[r1][s1] += gr; A[r1][dim + s1] -= gi; A[dim + r1][s1] += gi; A[dim + r1][dim + s1] += gr; }
+    function stampY(r1, r2, gr, gi) { put(r1, r1, gr, gi); put(r2, r2, gr, gi); put(r1, r2, -gr, -gi); put(r2, r1, -gr, -gi); }
+    for (j = 0; j < nn; j++) put(j, j, K.gmin, 0);
+    for (j = 0; j < n; j++) {
+      p = c.parts[j]; a = row(net.pa[j]); b = row(net.pb[j]);
+      switch (p.t) {
+        case 'R': case 'LAMP': stampY(a, b, 1 / p.v, 0); break;
+        case 'S': stampY(a, b, p.v ? 1 / K.rsw : K.gmin, 0); break;
+        case 'A': stampY(a, b, 1 / K.ram, 0); break;
+        case 'Vm': stampY(a, b, 1 / K.rvm, 0); break;
+        case 'C': stampY(a, b, 0, w * p.v); break;
+        case 'L': stampY(a, b, 0, -1 / (w * p.v)); break;
+        case 'D': stampY(a, b, K.gmin, 0); break;
+        case 'V': case 'AC':
+          var k = bi[j], rr = Math.max(p.r || 0, K.rmin);
+          put(k, a, 1, 0); put(k, b, -1, 0); put(k, k, -rr, 0); put(a, k, 1, 0); put(b, k, -1, 0);
+          if (p.t === 'AC') { var ph = (p.ph || 0) * Math.PI / 180; z[k] += p.v * Math.cos(ph); z[dim + k] += p.v * Math.sin(ph); }
+          break;
+        default: break;
+      }
+    }
+    var x = gauss(A, z); if (!x) return { ok: false, net: net, el: [] };
+    function vnode(k, im) { return k === g ? 0 : x[(im ? dim : 0) + row(k)]; }
+    var el = [];
+    for (j = 0; j < n; j++) {
+      p = c.parts[j]; var vr = vnode(net.pa[j], 0) - vnode(net.pb[j], 0), vi = vnode(net.pa[j], 1) - vnode(net.pb[j], 1), ir = 0, ii = 0;
+      switch (p.t) {
+        case 'R': case 'LAMP': ir = vr / p.v; ii = vi / p.v; break;
+        case 'S': var gs = p.v ? 1 / K.rsw : K.gmin; ir = vr * gs; ii = vi * gs; break;
+        case 'A': ir = vr / K.ram; ii = vi / K.ram; break;
+        case 'Vm': ir = vr / K.rvm; ii = vi / K.rvm; break;
+        case 'C': ir = -w * p.v * vi; ii = w * p.v * vr; break;
+        case 'L': ir = vi / (w * p.v); ii = -vr / (w * p.v); break;
+        case 'V': case 'AC': ir = x[bi[j]]; ii = x[dim + bi[j]]; break;
+        default: break;
+      }
+      /* peak amplitudes, phases (degrees), average real power and reactive power in the passive convention (a to b) */
+      el.push({ vr: vr, vi: vi, ir: ir, ii: ii, V: Math.hypot(vr, vi), I: Math.hypot(ir, ii), phV: Math.atan2(vi, vr) * 180 / Math.PI, phI: Math.atan2(ii, ir) * 180 / Math.PI, P: 0.5 * (vr * ir + vi * ii), Q: 0.5 * (vi * ir - vr * ii) });
+    }
+    return { ok: true, net: net, el: el, w: w };
+  };
+
+  /* ---------- the ready-made circuits ---------- */
+  function W(c, pts) { for (var i = 0; i + 1 < pts.length; i++) M.wire(c, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]); }
+  function rename(p, nm) { p.name = nm; return p; }
+  var PR = M.presets = {};
+  PR.blank = { n: 'Blank', f: function () { return M.blank(); } };
+  PR.series = { n: 'Series', f: function () {
+    var c = M.blank(); M.add(c, 'V', 3, 3, 1, 9); M.add(c, 'R', 6, 3, 0, 100); M.add(c, 'R', 11, 3, 0, 200); M.add(c, 'R', 16, 3, 0, 300); M.add(c, 'A', 21, 3, 0);
+    W(c, [[3, 3], [6, 3]]); W(c, [[9, 3], [11, 3]]); W(c, [[14, 3], [16, 3]]); W(c, [[19, 3], [21, 3]]); W(c, [[24, 3], [27, 3], [27, 10], [3, 10], [3, 6]]); return c; } };
+  PR.parallel = { n: 'Parallel', f: function () {
+    var c = M.blank(); M.add(c, 'V', 3, 3, 1, 12); M.add(c, 'A', 5, 3, 0); M.add(c, 'R', 12, 3, 1, 100); M.add(c, 'R', 18, 3, 1, 200); M.add(c, 'R', 24, 3, 1, 300);
+    W(c, [[3, 3], [5, 3]]); W(c, [[8, 3], [24, 3]]); W(c, [[3, 6], [3, 10], [24, 10]]); W(c, [[12, 6], [12, 10]]); W(c, [[18, 6], [18, 10]]); W(c, [[24, 6], [24, 10]]); return c; } };
+  PR.mixed = { n: 'Series–parallel', f: function () {
+    var c = M.blank(); M.add(c, 'V', 3, 3, 1, 12); M.add(c, 'R', 6, 3, 0, 100); M.add(c, 'R', 15, 3, 1, 200); M.add(c, 'R', 21, 3, 1, 300); M.add(c, 'R', 10, 10, 2, 50);
+    W(c, [[3, 3], [6, 3]]); W(c, [[9, 3], [21, 3]]); W(c, [[15, 6], [15, 10]]); W(c, [[21, 6], [21, 10]]); W(c, [[3, 6], [3, 10], [7, 10]]); W(c, [[10, 10], [21, 10]]); return c; } };
+  PR.divider = { n: 'Voltage divider', f: function () {
+    var c = M.blank(); M.add(c, 'V', 3, 3, 1, 12); M.add(c, 'R', 8, 3, 0, 1000); M.add(c, 'R', 20, 3, 1, 2000); M.add(c, 'Vm', 25, 3, 1);
+    W(c, [[3, 3], [8, 3]]); W(c, [[11, 3], [25, 3]]); W(c, [[20, 6], [20, 10]]); W(c, [[25, 6], [25, 10]]); W(c, [[3, 6], [3, 10], [25, 10]]); return c; } };
+  PR.wheatstone = { n: 'Wheatstone bridge', f: function () {
+    var c = M.blank(); M.add(c, 'V', 4, 3, 1, 10); M.add(c, 'R', 10, 3, 1, 100); M.add(c, 'R', 10, 8, 1, 100); M.add(c, 'R', 20, 3, 1, 100); M.add(c, 'R', 20, 8, 1, 120); M.add(c, 'Vm', 13, 7, 0);
+    W(c, [[4, 3], [20, 3]]); W(c, [[4, 6], [4, 11], [20, 11]]); W(c, [[10, 6], [10, 8]]); W(c, [[20, 6], [20, 8]]); W(c, [[10, 7], [13, 7]]); W(c, [[16, 7], [20, 7]]); return c; } };
+  PR.rc = { n: 'RC charging', f: function () {
+    var c = M.blank(); M.add(c, 'V', 3, 3, 1, 5); M.add(c, 'S', 6, 3, 0, 1); M.add(c, 'R', 12, 3, 0, 1000); M.add(c, 'C', 22, 3, 1, 100e-6); M.add(c, 'Vm', 26, 3, 1);
+    W(c, [[3, 3], [6, 3]]); W(c, [[9, 3], [12, 3]]); W(c, [[15, 3], [26, 3]]); W(c, [[22, 6], [22, 10]]); W(c, [[26, 6], [26, 10]]); W(c, [[3, 6], [3, 10], [26, 10]]); return c; } };
+  PR.rl = { n: 'RL circuit', f: function () {
+    var c = M.blank(); M.add(c, 'V', 3, 3, 1, 6); M.add(c, 'S', 6, 3, 0, 1); M.add(c, 'R', 12, 3, 0, 100); M.add(c, 'L', 18, 3, 0, 1);
+    W(c, [[3, 3], [6, 3]]); W(c, [[9, 3], [12, 3]]); W(c, [[15, 3], [18, 3]]); W(c, [[21, 3], [24, 3], [24, 10], [3, 10], [3, 6]]); return c; } };
+  PR.lcr = { n: 'Series LCR on AC', f: function () {
+    var c = M.blank(); c.f = 50; M.add(c, 'AC', 3, 3, 1, 10); M.add(c, 'R', 6, 3, 0, 20); M.add(c, 'L', 12, 3, 0, 0.1); M.add(c, 'C', 18, 3, 0, 100e-6); M.add(c, 'A', 24, 3, 0);
+    W(c, [[3, 3], [6, 3]]); W(c, [[9, 3], [12, 3]]); W(c, [[15, 3], [18, 3]]); W(c, [[21, 3], [24, 3]]); W(c, [[27, 3], [27, 10], [3, 10], [3, 6]]); return c; } };
+  PR.rect = { n: 'Half-wave rectifier', f: function () {
+    var c = M.blank(); c.f = 50; M.add(c, 'AC', 3, 3, 1, 12); M.add(c, 'D', 7, 3, 0); M.add(c, 'C', 15, 3, 1, 100e-6); M.add(c, 'R', 23, 3, 1, 1000);
+    W(c, [[3, 3], [7, 3]]); W(c, [[10, 3], [23, 3]]); W(c, [[15, 6], [15, 10]]); W(c, [[23, 6], [23, 10]]); W(c, [[3, 6], [3, 10], [23, 10]]); return c; } };
+  U.pkeys = ['series', 'parallel', 'mixed', 'divider', 'wheatstone', 'rc', 'rl', 'lcr', 'rect', 'blank'];
+  M.preset = function (k) { return PR[k].f(); };
+  M.part = function (c, nm) { return M.byName(c, nm); };
+  M.idx = function (c, nm) { for (var i = 0; i < c.parts.length; i++) if (c.parts[i].name === nm) return i; return -1; };
+  /* what a source delivers: the current out of its + terminal */
+  M.out = function (el) { return -el.i; };
+
+  /* ---------- the state of the page ---------- */
+  var s = U.s = { circ: M.preset('series'), preset: 'series', tool: 'sel', rot: 0, sel: null, an: 'dc', nodev: false, pend: null, hov: null, sc: { part: null, win: 0, prog: 1 }, hist: [] };
+  U.PI = PI;
+})();
+
+/* ui1.js: panel 1, the editor: parts, wires, values and the live DC / AC readings */
+(function () {
+  'use strict';
+  var U = window.CSU, s = U.s, $ = U.$, f = U.f, M = U.M, K = U.K, T = U.T, TAU = 2 * Math.PI, BG = U.BG, TXT = U.TXT, MINUS = '−', PI = Math.PI;
+  var G30 = 30, WTH = '#9fb3bd';
+  U.res = null;
+  var tools = [['sel', 'Select'], ['wire', 'Wire'], ['del', 'Delete'], ['V', 'Battery'], ['AC', 'AC source'], ['I', 'Current source'], ['R', 'Resistor'], ['C', 'Capacitor'], ['L', 'Inductor'], ['S', 'Switch'], ['LAMP', 'Lamp'], ['D', 'Diode'], ['A', 'Ammeter'], ['Vm', 'Voltmeter'], ['G', 'Ground']];
+  var ABS = { R: [1e-3, 1e9], C: [1e-12, 1], L: [1e-9, 1e3], V: [0, 1000], AC: [0, 1000], I: [0, 10], LAMP: [0.1, 1e5] };
+  var DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+  function px(x) { return x * G30; }
+  function pushHist() { s.hist.push(JSON.stringify(s.circ)); if (s.hist.length > 60) s.hist.shift(); }
+  function edited() { s.preset = null; U.draw(); }
+  function partAt(x, y) { /* the part nearest to a pixel position (x, y in pixels), within 16 px */
+    var best = null, bd = 17;
+    s.circ.parts.forEach(function (p) {
+      var e = M.ends(p), ax = px(e[0][0]), ay = px(e[0][1]), bx = e.length > 1 ? px(e[1][0]) : ax, by = e.length > 1 ? px(e[1][1]) + 0 : ay, d;
+      if (p.t === 'G') { d = Math.hypot(x - ax, y - (ay + 12)); } else { var dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / L2)); d = Math.hypot(x - (ax + t * dx), y - (ay + t * dy)); }
+      if (d < bd) { bd = d; best = p; }
+    });
+    return best;
+  }
+  function wireAt(x, y) {
+    var best = -1, bd = 9;
+    s.circ.wires.forEach(function (w, k) { var ax = px(w[0]), ay = px(w[1]), bx = px(w[2]), by = px(w[3]), dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / L2)), d = Math.hypot(x - (ax + t * dx), y - (ay + t * dy)); if (d < bd) { bd = d; best = k; } });
+    return best;
+  }
+  function fits(p) { return M.ends(p).every(function (e) { return e[0] >= 1 && e[0] <= 29 && e[1] >= 1 && e[1] <= 13; }); }
+
+  /* ---------- drawing ---------- */
+  var cv1;
+  function wtx(g, t, x, y, size, col, al, w) { U.txt(g, t, x, y, size, col, al, w); }
+  function symbol(g, p, res, j) {
+    var col = T[p.t].col, e = M.ends(p), ax = px(e[0][0]), ay = px(e[0][1]), L = 90, i = res ? res.el[j].i : 0;
+    g.save(); g.translate(ax, ay); g.rotate((p.o & 3) * PI / 2); g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 2.4; g.lineCap = 'round'; g.lineJoin = 'round';
+    function line(x1, y1, x2, y2) { g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); }
+    function lead(a, b) { g.strokeStyle = WTH; line(0, 0, a, 0); line(b, 0, L, 0); g.strokeStyle = col; }
+    switch (p.t) {
+      case 'R': lead(24, 66); g.beginPath(); g.moveTo(24, 0); [0, 1, 2, 3, 4, 5].forEach(function (k) { g.lineTo(24 + 7 * k + 3.5, k % 2 ? 8 : -8); }); g.lineTo(66, 0); g.stroke(); break;
+      case 'V': lead(39, 51); line(39, -13, 39, 13); g.lineWidth = 3.4; line(51, -7, 51, 7); break;
+      case 'AC': lead(30, 60); g.beginPath(); g.arc(45, 0, 15, 0, TAU); g.stroke(); g.beginPath(); for (var k = 0; k <= 20; k++) { var xx = 36 + k * 0.9, yy = -6 * Math.sin(k / 20 * TAU); if (k) g.lineTo(xx, yy); else g.moveTo(xx, yy); } g.stroke(); break;
+      case 'I': lead(30, 60); g.beginPath(); g.arc(45, 0, 15, 0, TAU); g.stroke(); line(36, 0, 54, 0); g.beginPath(); g.moveTo(54, 0); g.lineTo(48, -5); g.lineTo(48, 5); g.closePath(); g.fill(); break;
+      case 'C': lead(40, 50); line(40, -13, 40, 13); line(50, -13, 50, 13); break;
+      case 'L': lead(24, 66); g.beginPath(); for (var q = 0; q < 4; q++) { g.moveTo(24 + q * 10.5, 0); g.arc(24 + q * 10.5 + 5.25, 0, 5.25, PI, 0); } g.stroke(); break;
+      case 'S': lead(26, 64); g.beginPath(); g.arc(26, 0, 3, 0, TAU); g.fill(); g.beginPath(); g.arc(64, 0, 3, 0, TAU); g.fill(); if (p.v) line(26, 0, 64, 0); else line(26, 0, 60, -18); break;
+      case 'LAMP': lead(30, 60); var gl = res ? Math.min(1, Math.abs(res.el[j].p) / 2) : 0; if (gl > 0.02) { var gr = g.createRadialGradient(45, 0, 2, 45, 0, 34); gr.addColorStop(0, 'rgba(255,214,90,' + (0.85 * gl) + ')'); gr.addColorStop(1, 'rgba(255,214,90,0)'); g.fillStyle = gr; g.beginPath(); g.arc(45, 0, 34, 0, TAU); g.fill(); g.fillStyle = col; } g.beginPath(); g.arc(45, 0, 15, 0, TAU); g.stroke(); line(35, -10, 55, 10); line(35, 10, 55, -10); break;
+      case 'D': lead(36, 56); g.beginPath(); g.moveTo(36, -12); g.lineTo(36, 12); g.lineTo(55, 0); g.closePath(); g.stroke(); line(55, -12, 55, 12); break;
+      case 'A': case 'Vm': lead(30, 60); g.beginPath(); g.arc(45, 0, 15, 0, TAU); g.stroke(); break;
+      case 'G': g.strokeStyle = WTH; line(0, 0, 0, 8); g.strokeStyle = col; line(-12, 8, 12, 8); line(-8, 13, 8, 13); line(-4, 18, 4, 18); break;
+      default: break;
+    }
+    g.restore();
+    /* things that must not be rotated: + sign, letters inside the circle, arrows for the direction of the current */
+    var c0 = { x: (ax + (e.length > 1 ? px(e[1][0]) : ax)) / 2, y: (ay + (e.length > 1 ? px(e[1][1]) : ay)) / 2 };
+    if (p.t === 'V') { var dv = DIRS[p.o & 3]; wtx(g, '+', ax + dv[0] * 30 + (dv[1] ? 12 : 0) * 1 - (dv[0] ? 0 : 0), ay + dv[1] * 30 + (dv[0] ? -13 : 0), 13, col, 'center', 700); }
+    if (p.t === 'A') wtx(g, 'A', c0.x, c0.y, 13, col, 'center', 700);
+    if (p.t === 'Vm') wtx(g, 'V', c0.x, c0.y, 13, col, 'center', 700);
+    return c0;
+  }
+  function draw1() {
+    var g = cv1.g, W = cv1.w, H = cv1.h, c = s.circ, res = U.res, net = res ? res.net : M.net(c), x, y, k, j;
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    g.fillStyle = 'rgba(160,190,205,0.22)'; for (x = 1; x <= 29; x++) for (y = 1; y <= 13; y++) g.fillRect(px(x) - 1, px(y) - 1, 2, 2);
+    /* wires, then the dots where three or more things meet */
+    g.strokeStyle = WTH; g.lineWidth = 2.4; g.lineCap = 'round';
+    c.wires.forEach(function (w) { g.beginPath(); g.moveTo(px(w[0]), px(w[1])); g.lineTo(px(w[2]), px(w[3])); g.stroke(); });
+    var deg = {};
+    function bump(xx, yy, dx, dy) { var kk = xx * 100 + yy; deg[kk] = deg[kk] || {}; deg[kk][dx + ',' + dy] = 1; }
+    c.wires.forEach(function (w) { var n = Math.max(Math.abs(w[2] - w[0]), Math.abs(w[3] - w[1])), sx = Math.sign(w[2] - w[0]), sy = Math.sign(w[3] - w[1]); for (var i = 0; i <= n; i++) { var xx = w[0] + sx * i, yy = w[1] + sy * i; if (i > 0) bump(xx, yy, -sx, -sy); if (i < n) bump(xx, yy, sx, sy); } });
+    c.parts.forEach(function (p) { M.ends(p).forEach(function (e, i, arr) { var d = DIRS[p.o & 3]; bump(e[0], e[1], i ? d[0] : -d[0], i ? d[1] : -d[1]); }); });
+    Object.keys(deg).forEach(function (kk) { if (Object.keys(deg[kk]).length >= 3) { var xx = Math.floor(kk / 100), yy = kk % 100; g.fillStyle = WTH; g.beginPath(); g.arc(px(xx), px(yy), 4.2, 0, TAU); g.fill(); } });
+    /* the parts and their labels */
+    var DC = s.an === 'dc';
+    c.parts.forEach(function (p, j) {
+      var c0 = symbol(g, p, res && res.ok ? res : null, j), r = res && res.ok ? res.el[j] : null, vert = (p.o & 1) === 1, name = p.name, val = '', l2 = '', l3 = '', col2 = '#dfe9ee';
+      if (p.t === 'R' || p.t === 'LAMP') val = U.eng(p.v, 'Ω'); else if (p.t === 'C') val = U.eng(p.v, 'F'); else if (p.t === 'L') val = U.eng(p.v, 'H'); else if (p.t === 'V') val = U.eng(p.v, 'V') + (p.r ? ', r = ' + U.eng(p.r, 'Ω') : ''); else if (p.t === 'AC') val = U.eng(p.v, 'V') + ' pk'; else if (p.t === 'I') val = U.eng(p.v, 'A'); else if (p.t === 'S') val = p.v ? 'closed' : 'open';
+      if (r) {
+        if (DC) {
+          if (p.t === 'A') l2 = U.eng(Math.abs(r.i), 'A', 3); else if (p.t === 'Vm') l2 = U.eng(r.v, 'V', 3); else if (p.t === 'V' || p.t === 'I') { l2 = U.eng(r.v, 'V', 3); l3 = U.eng(-r.i, 'A', 3) + ' out'; } else if (p.t !== 'G') { l2 = U.eng(r.v, 'V', 3); l3 = U.eng(r.i, 'A', 3); }
+        } else {
+          if (p.t === 'A') l2 = U.eng(r.I / Math.SQRT2, 'A', 3) + ' rms'; else if (p.t === 'Vm') l2 = U.eng(r.V / Math.SQRT2, 'V', 3) + ' rms'; else if (p.t !== 'G') { l2 = U.eng(r.V / Math.SQRT2, 'V', 3) + ' rms'; l3 = U.eng(r.I / Math.SQRT2, 'A', 3) + ' rms'; }
+        }
+      }
+      if (p.t === 'A' || p.t === 'Vm') col2 = T[p.t].col;
+      var cx = c0.x, cy = c0.y, al, y1, y2, y3, y0, x0;
+      if (p.t === 'G') { wtx(g, '0 V', cx + 18, cy + 8, 10.5, TXT, 'left'); }
+      else if (!vert) { al = 'center'; x0 = cx; y0 = cy - 24; y1 = cy + 24; y2 = cy + 37; wtx(g, name + (val ? '  ' + val : ''), x0, y0, 10.5, T[p.t].col, al, 600); if (l2) wtx(g, l2, x0, y1, 10.5, col2, al, 600); if (l3) wtx(g, l3, x0, y2, 10.5, '#9fb3bd', al, 500); }
+      else { al = 'left'; x0 = cx + 22; wtx(g, name + (val ? '  ' + val : ''), x0, cy - 14, 10.5, T[p.t].col, al, 600); if (l2) wtx(g, l2, x0, cy + 1, 10.5, col2, al, 600); if (l3) wtx(g, l3, x0, cy + 15, 10.5, '#9fb3bd', al, 500); }
+      /* the direction of the conventional current */
+      if (r && DC && p.t !== 'G' && Math.abs(r.i) > 1e-9 && p.t !== 'Vm') {
+        var e = M.ends(p), dx = (e[1][0] - e[0][0]) / 3, dy = (e[1][1] - e[0][1]) / 3, sg = r.i > 0 ? 1 : -1, tx = cx + dx * sg * 0, ty = cy, ox = -dy * 17, oy = dx * 17;
+        if (p.t === 'V' || p.t === 'I' || p.t === 'AC') { ox = 0; oy = 0; }
+        var sx2 = cx + dx * sg * 36 + (p.t === 'V' ? 0 : 0), sy2 = cy + dy * sg * 36;
+        if (p.t === 'V' || p.t === 'I') { sx2 = cx - dy * 24 * 0 + dx * sg * 36; sy2 = cy + dy * sg * 36; }
+        var ux = dx * sg, uy = dy * sg, mx = cx + (dx ? 0 : 0), my = cy; /* arrow on the lead, just outside the body */
+        var bx = cx + ux * 31, by = cy + uy * 31; U.arrow(g, bx - ux * 6, by - uy * 6, bx + ux * 6, by + uy * 6, 'rgba(255,255,255,0.8)', 1.6);
+      }
+      if (s.sel === p.id) { var e2 = M.ends(p), x1 = Math.min(px(e2[0][0]), px(e2[e2.length - 1][0])) - 8, y1b = Math.min(px(e2[0][1]), px(e2[e2.length - 1][1])) - 22, x2 = Math.max(px(e2[0][0]), px(e2[e2.length - 1][0])) + 8, y2b = Math.max(px(e2[0][1]), px(e2[e2.length - 1][1])) + 22; if (p.t === 'G') { x1 = px(e2[0][0]) - 16; x2 = px(e2[0][0]) + 16; y1b = px(e2[0][1]) - 4; y2b = px(e2[0][1]) + 24; } else if (!vert) { y1b = px(e2[0][1]) - 30; y2b = px(e2[0][1]) + 30; } else { x1 = px(e2[0][0]) - 24; x2 = px(e2[0][0]) + 24; } g.setLineDash([5, 4]); g.strokeStyle = 'rgba(255,255,255,0.75)'; g.lineWidth = 1.4; g.strokeRect(x1, y1b, x2 - x1, y2b - y1b); g.setLineDash([]); }
+    });
+    /* node potentials */
+    if (s.nodev && res && res.ok && DC) {
+      var seen = {};
+      for (k = 0; k < net.N; k++) { var kk = net.rep[k], xx = Math.floor(kk / 100), yy = kk % 100, txt = (k === net.g ? '0 V' : U.eng(res.vn[k], 'V', 3)); g.fillStyle = 'rgba(7,12,16,0.85)'; g.strokeStyle = '#ff7a7a'; g.lineWidth = 1; var wd = txt.length * 6.4 + 8; g.fillRect(px(xx) + 4, px(yy) - 17, wd, 14); g.strokeRect(px(xx) + 4.5, px(yy) - 16.5, wd, 14); wtx(g, txt, px(xx) + 8, px(yy) - 10, 10, '#ff7a7a', 'left', 600); }
+    }
+    /* ground mark for the automatic reference */
+    if (!net.hasGround && c.parts.length) { var kg = net.rep[net.g], gx = Math.floor(kg / 100), gy = kg % 100; g.strokeStyle = 'rgba(159,179,189,0.6)'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(px(gx), px(gy)); g.lineTo(px(gx), px(gy) + 7); g.stroke(); [[-9, 7], [-6, 11], [-3, 15]].forEach(function (a) { g.beginPath(); g.moveTo(px(gx) + a[0], px(gy) + a[1]); g.lineTo(px(gx) - a[0], px(gy) + a[1]); g.stroke(); }); U.txt(g, '0 V (reference)', px(gx) + 14, px(gy) + 14, 9.5, 'rgba(159,179,189,0.7)', 'left'); }
+    /* tool previews */
+    if (s.hov) {
+      var hx = px(s.hov.x), hy = px(s.hov.y);
+      if (s.tool === 'wire') { g.strokeStyle = '#ff7a7a'; g.lineWidth = 1.6; g.setLineDash([4, 3]); if (s.pend) { g.beginPath(); g.moveTo(px(s.pend.x), px(s.pend.y)); g.lineTo(hx, px(s.pend.y)); g.lineTo(hx, hy); g.stroke(); } g.setLineDash([]); g.fillStyle = '#ff7a7a'; g.beginPath(); g.arc(hx, hy, 4, 0, TAU); g.fill(); }
+      else if (T[s.tool]) { var gp = { t: s.tool, x: s.hov.x, y: s.hov.y, o: s.rot, v: T[s.tool].def }; g.globalAlpha = 0.45; symbol(g, gp, null, 0); g.globalAlpha = 1; if (!fits(gp)) U.txt(g, 'does not fit here', hx + 8, hy - 14, 10.5, '#ff7a7a', 'left', 600); }
+      else if (s.tool === 'del') { g.strokeStyle = '#ff7a7a'; g.lineWidth = 1.6; g.beginPath(); g.arc(hx, hy, 8, 0, TAU); g.stroke(); }
+    }
+    if (!c.parts.length && !c.wires.length) U.txt(g, 'An empty board: pick a part, click on the grid to place it, then use Wire to join the ends. Or choose a ready-made circuit above.', W / 2, H / 2, 13, TXT, 'center', 500);
+  }
+  U.draw1 = draw1;
+
+  /* ---------- the inspector for the selected part ---------- */
+  var insp = {};
+  function selPart() { for (var i = 0; i < s.circ.parts.length; i++) if (s.circ.parts[i].id === s.sel) return s.circ.parts[i]; return null; }
+  function setVal(key, v, lo, hi) { var p = selPart(); if (!p || !isFinite(v)) return; v = Math.max(lo, Math.min(hi, v)); p[key] = v; s.preset = null; U.draw(); }
+  function buildInsp(h) {
+    h.innerHTML = '<div class="insp"><div class="irow"><div class="mseg" id="k1tools" style="flex:1 1 100%"></div></div>' +
+      '<div class="irow"><span class="ilab" id="k1iname">No part selected</span>' +
+      '<label class="ifld" id="k1f1" hidden><span id="k1l1">Value</span><input type="text" id="k1t1" size="9" inputmode="text" autocomplete="off"></label>' +
+      '<input type="range" class="slider" id="k1r1" hidden aria-label="Value of the selected part">' +
+      '<label class="ifld" id="k1f2" hidden><span id="k1l2">r</span><input type="text" id="k1t2" size="7" inputmode="text" autocomplete="off"></label>' +
+      '<label class="ifld" id="k1f3" hidden><span>Phase °</span><input type="text" id="k1t3" size="5" inputmode="text" autocomplete="off"></label>' +
+      '<button type="button" class="btn" id="k1sw" hidden>Open / close</button></div>' +
+      '<div class="irow"><button type="button" class="btn" id="k1rot">Rotate</button><button type="button" class="btn" id="k1del">Delete part</button><button type="button" class="btn" id="k1undo">Undo</button><button type="button" class="btn" id="k1clr">Clear all</button>' +
+      '<button type="button" class="btn" id="k1nv" aria-pressed="false">Show node potentials</button>' +
+      '<label class="ifld"><span>AC frequency</span><input type="text" id="k1tf" size="7" autocomplete="off"></label><input type="range" class="slider" id="k1rf" aria-label="Frequency of the AC sources"></div></div>';
+    U.seg($('k1tools'), tools, s.tool, function (k) { s.tool = k; s.pend = null; U.draw(); });
+    var lg = function (el, lo, hi) { el.min = Math.log10(lo); el.max = Math.log10(hi); el.step = 0.005; };
+    lg($('k1rf'), 1, 5000);
+    $('k1rf').addEventListener('input', function () { s.circ.f = Math.round(Math.pow(10, +this.value) * 10) / 10; s.preset = s.preset; U.draw(); });
+    $('k1tf').addEventListener('change', function () { var v = U.parse(this.value); if (isFinite(v) && v > 0) { s.circ.f = Math.max(0.1, Math.min(1e5, v)); U.draw(); } else U.draw(); });
+    $('k1t1').addEventListener('change', function () { var p = selPart(); if (!p) return; var v = U.parse(this.value), a = ABS[p.t] || [0, 1e9]; if (isFinite(v)) setVal('v', v, a[0], a[1]); else U.draw(); });
+    $('k1t2').addEventListener('change', function () { var p = selPart(); if (!p) return; var v = U.parse(this.value); if (isFinite(v)) setVal('r', v, 0, 1e6); else U.draw(); });
+    $('k1t3').addEventListener('change', function () { var p = selPart(); if (!p) return; var v = parseFloat(this.value); if (isFinite(v)) setVal('ph', v, -360, 360); else U.draw(); });
+    $('k1r1').addEventListener('input', function () { var p = selPart(); if (!p) return; var a = T[p.t], v = a.lin ? +this.value : Math.pow(10, +this.value); if (a.lin) v = Math.round(v * 2) / 2; else { var dec = Math.pow(10, Math.floor(Math.log10(v)) - 1); v = Math.round(v / dec) * dec; } setVal('v', v, ABS[p.t][0], ABS[p.t][1]); });
+    $('k1sw').addEventListener('click', function () { var p = selPart(); if (!p) return; pushHist(); p.v = p.v ? 0 : 1; s.preset = null; U.draw(); });
+    $('k1rot').addEventListener('click', function () { var p = selPart(); if (p) { pushHist(); p.o = (p.o + 1) & 3; s.preset = null; } else s.rot = (s.rot + 1) & 3; U.draw(); });
+    $('k1del').addEventListener('click', function () { var p = selPart(); if (!p) return; pushHist(); s.circ.parts = s.circ.parts.filter(function (q) { return q !== p; }); s.sel = null; edited(); });
+    $('k1undo').addEventListener('click', function () { if (!s.hist.length) return; s.circ = JSON.parse(s.hist.pop()); s.sel = null; s.preset = null; U.draw(); });
+    $('k1clr').addEventListener('click', function () { pushHist(); s.circ = M.blank(); s.sel = null; s.preset = null; U.draw(); });
+    $('k1nv').addEventListener('click', function () { s.nodev = !s.nodev; U.draw(); });
+  }
+  function syncInsp() {
+    var p = selPart(), t = p ? T[p.t] : null, el = function (id) { return $(id); };
+    el('k1iname').textContent = p ? p.name + ' · ' + t.n : 'No part selected: choose Select and click a part, or place a new one';
+    var hasV = p && ABS[p.t], two = p && (p.t === 'V' || p.t === 'AC');
+    el('k1f1').hidden = !hasV; el('k1r1').hidden = !hasV; el('k1f2').hidden = !two; el('k1f3').hidden = !(p && p.t === 'AC'); el('k1sw').hidden = !(p && p.t === 'S');
+    if (hasV) {
+      el('k1l1').textContent = p.t === 'LAMP' ? 'Resistance' : p.t === 'AC' ? 'Peak V' : t.n.split(' ')[0];
+      if (document.activeElement !== el('k1t1')) el('k1t1').value = U.eng(p.v, t.unit, 4);
+      var r = el('k1r1'), a = ABS[p.t]; if (t.lin) { r.min = t.lo; r.max = t.hi; r.step = 0.5; r.value = p.v; } else { r.min = Math.log10(t.lo); r.max = Math.log10(t.hi); r.step = 0.005; r.value = Math.log10(Math.max(t.lo, Math.min(t.hi, p.v))); }
+    }
+    if (two) { el('k1l2').textContent = 'Internal r'; if (document.activeElement !== el('k1t2')) el('k1t2').value = U.eng(p.r || 0, 'Ω', 3); }
+    if (p && p.t === 'AC' && document.activeElement !== el('k1t3')) el('k1t3').value = String(p.ph || 0);
+    if (p && p.t === 'S') el('k1sw').textContent = p.v ? 'Switch is closed: click to open' : 'Switch is open: click to close';
+    if (document.activeElement !== el('k1tf')) el('k1tf').value = U.eng(s.circ.f, 'Hz', 4);
+    el('k1rf').value = Math.log10(Math.max(1, Math.min(5000, s.circ.f)));
+    el('k1nv').setAttribute('aria-pressed', s.nodev ? 'true' : 'false'); el('k1undo').disabled = !s.hist.length;
+    U.segSet($('k1tools'), tools, s.tool);
+  }
+
+  /* ---------- the mouse and touch handling ---------- */
+  function gridPt(ev) { var r = cv1.c.getBoundingClientRect(), x = (ev.clientX - r.left) * cv1.w / r.width, y = (ev.clientY - r.top) * cv1.h / r.height; return { px: x, py: y, x: Math.max(1, Math.min(29, Math.round(x / G30))), y: Math.max(1, Math.min(13, Math.round(y / G30))) }; }
+  function wireTo(a, b) {
+    if (a.x === b.x && a.y === b.y) return;
+    pushHist();
+    if (a.x === b.x || a.y === b.y) M.wire(s.circ, a.x, a.y, b.x, b.y); else { M.wire(s.circ, a.x, a.y, b.x, a.y); M.wire(s.circ, b.x, a.y, b.x, b.y); }
+  }
+  function bindCanvas() {
+    var c = cv1.c; c.style.cursor = 'crosshair';
+    c.addEventListener('pointermove', function (ev) { var q = gridPt(ev); if (!s.hov || s.hov.x !== q.x || s.hov.y !== q.y) { s.hov = { x: q.x, y: q.y }; draw1(); } });
+    c.addEventListener('pointerleave', function () { s.hov = null; draw1(); });
+    c.addEventListener('click', function (ev) {
+      var q = gridPt(ev), t = s.tool;
+      if (t === 'wire') { if (!s.pend) s.pend = { x: q.x, y: q.y }; else if (s.pend.x === q.x && s.pend.y === q.y) s.pend = null; else { wireTo(s.pend, q); s.pend = { x: q.x, y: q.y }; s.preset = null; } U.draw(); return; }
+      if (t === 'sel') { var p = partAt(q.px, q.py); if (p) { s.sel = p.id; if (p.t === 'S') { pushHist(); p.v = p.v ? 0 : 1; s.preset = null; } } else s.sel = null; U.draw(); return; }
+      if (t === 'del') { var p2 = partAt(q.px, q.py); pushHist(); if (p2) { s.circ.parts = s.circ.parts.filter(function (z) { return z !== p2; }); if (s.sel === p2.id) s.sel = null; } else { var w = wireAt(q.px, q.py); if (w >= 0) s.circ.wires.splice(w, 1); else { s.hist.pop(); return; } } edited(); return; }
+      if (T[t]) { var np = { t: t, x: q.x, y: q.y, o: s.rot, v: T[t].def }; if (!fits(np)) return; pushHist(); var part = M.add(s.circ, t, q.x, q.y, s.rot, T[t].def); s.sel = part.id; s.tool = 'sel'; s.preset = null; U.draw(); }
+    });
+    c.addEventListener('contextmenu', function (ev) { ev.preventDefault(); s.pend = null; s.tool = 'sel'; U.draw(); });
+    c.tabIndex = 0; c.addEventListener('keydown', function (ev) { if (ev.key === 'r' || ev.key === 'R') { $('k1rot').click(); } else if (ev.key === 'Escape') { s.pend = null; s.tool = 'sel'; U.draw(); } else if ((ev.key === 'Delete' || ev.key === 'Backspace') && s.sel) { $('k1del').click(); ev.preventDefault(); } else if ((ev.key === 'z' || ev.key === 'Z') && (ev.ctrlKey || ev.metaKey)) { $('k1undo').click(); ev.preventDefault(); } });
+  }
+
+  /* ---------- the numbers under the picture ---------- */
+  function info1() {
+    var res = U.res, c = s.circ, DC = s.an === 'dc', rows = [];
+    if (!c.parts.length) { U.three('k1big', [['Supplied by the sources', '—', 'nothing in the circuit yet'], ['Used in the parts', '—', ''], ['Seen by the source', '—', '']]); U.kv('kv1', [['Tip', 'Start from a ready-made circuit and change it, or build your own']]); return; }
+    if (!res || !res.ok) { U.three('k1big', [['Supplied by the sources', 'no solution', 'check the circuit'], ['Used in the parts', '—', ''], ['Seen by the source', '—', '']]); U.kv('kv1', [['Problem', 'The equations have no solution (for example two ideal sources fighting each other)']]); return; }
+    var sup = 0, use = 0, srcs = [], warn = [];
+    c.parts.forEach(function (p, j) {
+      var e = res.el[j], pw = DC ? e.p : e.P; if (p.t === 'V' || p.t === 'AC' || p.t === 'I') { sup += -pw; srcs.push(j); } else if (p.t !== 'G') use += pw;
+      if (DC && (p.t === 'V') && Math.abs(e.i) > 20) warn.push(p.name + ' is almost short-circuited: ' + U.eng(-e.i, 'A') + ' flows');
+    });
+    var third;
+    if (srcs.length === 1 && (c.parts[srcs[0]].t === 'V' || c.parts[srcs[0]].t === 'AC')) {
+      var e0 = res.el[srcs[0]];
+      if (DC) { var iout = -e0.i; third = ['Seen by the battery', Math.abs(iout) > 1e-12 ? U.eng(e0.v / iout, 'Ω', 3) : '∞', 'V ÷ I, the whole circuit as one resistance']; }
+      else { var Z = e0.V / Math.max(e0.I, 1e-30), ph = e0.phV - e0.phI + 180; ph = ((ph + 540) % 360) - 180; third = ['Seen by the AC source', e0.I > 1e-12 ? 'Z = ' + U.eng(Z, 'Ω', 3) : '∞', 'current ' + (ph > 0.05 ? 'lags the voltage by ' + f(ph, 1) + '°' : ph < -0.05 ? 'leads the voltage by ' + f(-ph, 1) + '°' : 'is in phase with the voltage')]; }
+    } else third = [DC ? 'Energy balance' : 'Average power', DC ? (Math.abs(sup - use) < 1e-9 * Math.max(1, Math.abs(sup)) ? 'balanced' : f(sup - use, 6) + ' W') : U.eng(use, 'W', 3), srcs.length ? 'sources minus parts' : 'no source in the circuit'];
+    U.three('k1big', [[DC ? 'Supplied by the sources' : 'Supplied (average)', U.eng(sup, 'W', 3), DC ? 'sum of V × I out of each source' : '½ V I cos φ, summed'], [DC ? 'Used in the parts' : 'Used in the parts (average)', U.eng(use, 'W', 3), 'as heat, light and energy stored (' + (DC ? 'zero for C and L here' : 'only the resistors keep any') + ')'], third]);
+    c.parts.forEach(function (p, j) {
+      if (p.t === 'G') return; var e = res.el[j], txt;
+      if (DC) txt = 'V = ' + U.eng(e.v, 'V', 3) + ' · I = ' + U.eng(e.i, 'A', 3) + ' · P = ' + U.eng(e.p, 'W', 3) + (p.t === 'V' || p.t === 'I' ? '  (negative: it is supplying power)' : '');
+      else txt = 'V = ' + U.eng(e.V / Math.SQRT2, 'V', 3) + ' rms ∠' + f(e.phV, 1) + '° · I = ' + U.eng(e.I / Math.SQRT2, 'A', 3) + ' rms ∠' + f(e.phI, 1) + '° · P = ' + U.eng(e.P, 'W', 3);
+      rows.push([p.name + ' (' + T[p.t].n.replace(' (peak value)', '').toLowerCase() + ')', txt]);
+    });
+    if (!DC) { if (c.parts.some(function (p) { return p.t === 'D'; })) warn.push('Diodes are non-linear; in the AC analysis they are left out (shown as open). Use the time panel for rectifiers.'); if (!c.parts.some(function (p) { return p.t === 'AC'; })) warn.push('There is no AC source, so every voltage and current is zero.'); }
+    if (DC && c.parts.some(function (p) { return p.t === 'AC'; })) warn.push('In the DC analysis an AC source is at its starting value, 0 V.');
+    warn.forEach(function (w) { rows.push(['Note', w]); });
+    U.kv('kv1', rows);
+  }
+
+  U.panels.push(function (light) {
+    if (!cv1) {
+      cv1 = U.cvs('cv1', 920, 420); bindCanvas(); buildInsp($('k1sl'));
+      U.seg($('k1m'), U.pkeys.map(function (k) { return [k, M.presets[k].n]; }), s.preset, function (k) { s.circ = M.preset(k); s.preset = k; s.an = (k === 'lcr') ? 'ac' : 'dc'; s.sel = null; s.pend = null; s.hist = []; s.sc.part = null; U.draw(); });
+      U.seg($('k1a'), [['dc', 'DC: steady state'], ['ac', 'AC: steady state at the set frequency']], s.an, function (k) { s.an = k; U.draw(); });
+    }
+    U.res = s.an === 'dc' ? M.dc(s.circ) : M.ac(s.circ);
+    U.segSet($('k1m'), U.pkeys.map(function (k) { return [k, 0]; }), s.preset); U.segSet($('k1a'), [['dc'], ['ac']], s.an);
+    if (s.sel !== null && !selPart()) s.sel = null;
+    syncInsp(); draw1(); info1();
+  });
+})();
+
+/* ui2.js: panel 2, the time scope: voltage and current of any part against time (zero initial state) */
+(function () {
+  'use strict';
+  var U = window.CSU, s = U.s, $ = U.$, f = U.f, M = U.M, T = U.T, TAU = 2 * Math.PI, BG = U.BG, TXT = U.TXT, MINUS = '−';
+  var cv2, tr = null, NST = 1500, raf = 0, listKey = '';
+  var PC = { v: '#ffd23f', i: '#5fb0ff' };
+  /* a window that shows the interesting part: some cycles of the AC, or a few time constants */
+  M.autoWin = function (c) {
+    var hasAC = c.parts.some(function (p) { return p.t === 'AC'; }), sumR = 0, tau = 0;
+    c.parts.forEach(function (p) { if (p.t === 'R' || p.t === 'LAMP') sumR += p.v; });
+    c.parts.forEach(function (p) { if (p.t === 'V' || p.t === 'AC') sumR += p.r || 0; });
+    sumR = Math.max(sumR, 1);
+    c.parts.forEach(function (p) { if (p.t === 'C') tau = Math.max(tau, p.v * sumR); if (p.t === 'L') tau = Math.max(tau, p.v / sumR); });
+    var w = hasAC ? 6 / c.f : (tau > 0 ? 5 * tau : 1);
+    if (hasAC && tau > 0 && tau < 3 / c.f) w = Math.max(w, 6 / c.f);
+    return Math.max(1e-4, Math.min(100, w));
+  };
+  function scopeParts() { return s.circ.parts.filter(function (p) { return p.t !== 'G'; }); }
+  function curPart() { var l = scopeParts(), i; for (i = 0; i < l.length; i++) if (l[i].id === s.sc.part) return l[i]; if (!l.length) return null; var pick = l.filter(function (p) { return p.t === 'C'; })[0] || l.filter(function (p) { return p.t === 'L'; })[0] || l.filter(function (p) { return p.t === 'R' || p.t === 'LAMP'; })[0] || l[0]; s.sc.part = pick.id; return pick; }
+  function stopRun() { if (raf) cancelAnimationFrame(raf); raf = 0; }
+  function run() { stopRun(); var t0 = null; s.sc.prog = 0; function step(ts) { if (t0 === null) t0 = ts; s.sc.prog = Math.min(1, (ts - t0) / 2800); draw2(); info2(); if (s.sc.prog < 1) raf = requestAnimationFrame(step); else raf = 0; } raf = requestAnimationFrame(step); }
+  U.runScope = run;
+
+  function series() {
+    var p = curPart(); if (!p || !tr || !tr.ok) return null; var j = s.circ.parts.indexOf(p), src = (p.t === 'V' || p.t === 'AC' || p.t === 'I'), n = tr.t.length, v = tr.v[j], i = tr.i[j], ii = new Float64Array(n), k;
+    for (k = 0; k < n; k++) ii[k] = src ? -i[k] : i[k];
+    return { p: p, t: tr.t, v: v, i: ii, src: src };
+  }
+  function range(a, upto) { var lo = 0, hi = 0, k; for (k = 0; k < a.length; k++) { if (a[k] < lo) lo = a[k]; if (a[k] > hi) hi = a[k]; } var pad = (hi - lo) * 0.1 || 1e-9; lo = lo < 0 ? lo - pad : 0; hi = hi > 0 ? hi + pad : 0; if (lo === 0 && hi === 0) { lo = -1; hi = 1; } return [lo, hi]; }
+  function eu(v, u) { return U.eng(v, u, 3); }
+  function draw2() {
+    var g = cv2.g, W = cv2.w, H = cv2.h; g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    var d = series(), win = tr ? tr.t[tr.t.length - 1] : 1;
+    if (!d) { U.txt(g, 'Nothing to show: the circuit is empty or has no solution.', W / 2, H / 2, 13, TXT, 'center'); return; }
+    var x0 = 78, w = 810, h1 = 138, y1 = 30, y2 = 236, fx = function (t) { return t === 0 ? '0' : U.eng(t, 's', 3); };
+    var rv = range(d.v), ri = range(d.i), m1 = U.map(x0, y1, w, h1, 0, win, rv[0], rv[1]), m2 = U.map(x0, y2, w, h1, 0, win, ri[0], ri[1]);
+    var uv = d.p.t === 'LAMP' ? 'V' : 'V', fyv = function (v) { return U.eng(v, 'V', 2).replace(' V', ' V'); }, fyi = function (v) { return U.eng(v, 'A', 2); };
+    U.frame(g, x0, y1, w, h1, rv[0], rv[1], 'time', 'voltage across ' + d.p.name + ' (a to b)', 0, win, 4, 6, fyv, fx);
+    U.frame(g, x0, y2, w, h1, ri[0], ri[1], 'time', (d.src ? 'current out of the + end of ' : 'current through ') + d.p.name, 0, win, 4, 6, fyi, fx);
+    var upto = Math.max(1, Math.round(s.sc.prog * (d.t.length - 1))), k;
+    function trace(m, a, col) { g.strokeStyle = col; g.lineWidth = 2.4; g.beginPath(); for (k = 0; k <= upto; k++) { var X = m.X(d.t[k]), Y = m.Y(a[k]); if (k) g.lineTo(X, Y); else g.moveTo(X, Y); } g.stroke(); }
+    g.save(); g.beginPath(); g.rect(x0 - 1, y1 - 2, w + 2, h1 + 4); g.rect(x0 - 1, y2 - 2, w + 2, h1 + 4); g.clip();
+    trace(m1, d.v, PC.v); trace(m2, d.i, PC.i); g.restore();
+    var cf = s.sc.cur !== null && s.sc.cur !== undefined ? s.sc.cur : s.sc.prog; var kc = Math.max(0, Math.min(d.t.length - 1, Math.round(cf * (d.t.length - 1))));
+    if (kc <= upto || s.sc.prog >= 1) { var X = m1.X(d.t[kc]); g.strokeStyle = 'rgba(255,255,255,0.55)'; g.lineWidth = 1; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(X, y1); g.lineTo(X, y2 + h1); g.stroke(); g.setLineDash([]); U.dot(g, X, m1.Y(d.v[kc]), PC.v, 5); U.dot(g, X, m2.Y(d.i[kc]), PC.i, 5); }
+    d.kc = kc;
+  }
+  function info2() {
+    var d = series(), c = s.circ; if (!d) { U.three('k2big', [['Voltage', '—', ''], ['Current', '—', ''], ['Energy', '—', '']]); U.kv('kv2', [['Tip', 'Build a circuit in panel 1 (or load a ready-made one) and come back here']]); return; }
+    var n = d.t.length, k, vmax = 0, imax = 0, E = 0, hasAC = c.parts.some(function (p) { return p.t === 'AC'; }), dyn = c.parts.some(function (p) { return p.t === 'AC' || p.t === 'C' || p.t === 'L'; });
+    for (k = 0; k < n; k++) { vmax = Math.max(vmax, Math.abs(d.v[k])); imax = Math.max(imax, Math.abs(d.i[k])); }
+    for (k = 1; k < n; k++) { var s1 = (d.src ? -1 : 1); E += 0.5 * (d.v[k] * d.i[k] * s1 + d.v[k - 1] * d.i[k - 1] * s1) * (d.t[k] - d.t[k - 1]); }
+    var win = d.t[n - 1], rms = function (a) { var Tp = 1 / c.f, kk0 = Math.max(0, Math.round((win - Math.min(win, Tp)) / win * (n - 1))), sq = 0, m = 0; for (var q = kk0; q < n; q++) { sq += a[q] * a[q]; m++; } return Math.sqrt(sq / m); };
+    U.three('k2big', [['Voltage across ' + d.p.name, 'peak ' + eu(vmax, 'V'), (hasAC ? 'rms over the last cycle ' + eu(rms(d.v), 'V') + '; ' : '') + 'at the end ' + eu(d.v[n - 1], 'V')], ['Current through ' + d.p.name, 'peak ' + eu(imax, 'A'), (hasAC ? 'rms over the last cycle ' + eu(rms(d.i), 'A') + '; ' : '') + 'at the end ' + eu(d.i[n - 1], 'A')], ['Energy ' + (d.src ? 'delivered' : 'absorbed') + ' in the window', eu(E, 'J'), d.src ? '∫ V I dt out of the source' : '∫ V I dt; for C and L it is stored, for R it is heat']]);
+    var rows = [], kc = d.kc === undefined ? n - 1 : d.kc;
+    rows.push(['At the cursor, t = ' + eu(d.t[kc], 's'), 'V = ' + eu(d.v[kc], 'V') + ' · I = ' + eu(d.i[kc], 'A') + ' · P = ' + eu(d.v[kc] * d.i[kc] * (d.src ? -1 : 1), 'W')]);
+    rows.push(['Window and step', 'the window is ' + eu(win, 's') + (s.sc.win ? ' (set by you)' : ' (chosen automatically)') + ', with ' + (n - 1) + ' steps of ' + eu(win / (n - 1), 's')]);
+    if (!dyn) rows.push(['Note', 'This circuit has no capacitor, inductor or AC source, so nothing changes with time: every trace is flat.']);
+    if (c.parts.some(function (p) { return p.t === 'S' && !p.v; })) rows.push(['Note', 'A switch is open for the whole window. Close it in panel 1 to see a circuit switched on at t = 0.']);
+    rows.push(['Starting state', 'capacitors uncharged, no current in the inductors, switches as set in panel 1, AC sources starting from 0 V at t = 0']);
+    if (tr && !tr.ok) rows.push(['Problem', 'the equations could not be solved for this circuit']);
+    U.kv('kv2', rows);
+  }
+  U.panels.push(function (light) {
+    if (!cv2) {
+      cv2 = U.cvs('cv2', 920, 420);
+      var h = $('k2sl'); h.innerHTML = '<div class="insp"><div class="irow"><label class="ifld"><span>Time window</span><input type="text" id="k2tw" size="8" autocomplete="off"></label><input type="range" class="slider" id="k2rw" aria-label="Time window" min="-4" max="2" step="0.005"><button type="button" class="btn" id="k2auto">Automatic window</button></div></div>';
+      $('k2rw').addEventListener('input', function () { stopRun(); s.sc.win = Math.pow(10, +this.value); s.sc.prog = 1; s.sc.cur = null; U.draw(); });
+      $('k2tw').addEventListener('change', function () { var v = U.parse(this.value); if (isFinite(v) && v > 0) { s.sc.win = Math.max(1e-5, Math.min(1000, v)); s.sc.prog = 1; } U.draw(); });
+      $('k2auto').addEventListener('click', function () { stopRun(); s.sc.win = 0; s.sc.prog = 1; U.draw(); });
+      $('k2play').addEventListener('click', function () { s.sc.cur = null; run(); });
+      var mv = function (ev) { var r = cv2.c.getBoundingClientRect(), x = (ev.clientX - r.left) * cv2.w / r.width; s.sc.cur = Math.max(0, Math.min(1, (x - 78) / 810)); stopRun(); s.sc.prog = 1; draw2(); info2(); };
+      cv2.c.addEventListener('pointermove', mv); cv2.c.addEventListener('click', mv); cv2.c.style.cursor = 'col-resize';
+    }
+    var c = s.circ, win = s.sc.win || M.autoWin(c);
+    tr = M.tran(c, win, NST);
+    var l = scopeParts(), key = l.map(function (p) { return p.id + p.name; }).join(',');
+    var items = l.map(function (p) { return [p.id, p.name]; }); curPart();
+    if (key !== listKey) { listKey = key; U.seg($('k2m'), items, s.sc.part, function (k) { s.sc.part = k; s.sc.cur = null; U.draw(); }); }
+    U.segSet($('k2m'), items, s.sc.part);
+    if (document.activeElement !== $('k2tw')) $('k2tw').value = U.eng(win, 's', 3);
+    $('k2rw').value = Math.log10(Math.max(1e-4, Math.min(100, win)));
+    if (!raf) { draw2(); info2(); }
+  });
+})();
+
+
+
+/* ui5.js: start-up and the handle used by the problems */
+(function () {
+  'use strict';
+  var U = window.CSU, s = U.s, M = U.M;
+  U.draw = function (light) { U.panels.forEach(function (fn) { fn(light); }); };
+  U.draw();
+  window.CS = {
+    /* load a ready-made circuit, change a value by the name of the part, replace the whole circuit */
+    load: function (k) { s.circ = M.preset(k); s.preset = k; s.an = (k === 'lcr') ? 'ac' : 'dc'; s.sel = null; s.pend = null; s.hist = []; s.sc.part = null; s.sc.win = 0; s.sc.cur = null; s.sc.prog = 1; U.draw(); },
+    setv: function (name, key, v) { var p = M.byName(s.circ, name); if (p) p[key] = v; s.preset = null; U.draw(); },
+    setc: function (c) { s.circ = M.copy(c); s.preset = null; s.sel = null; s.hist = []; U.draw(); },
+    set: function (o) { Object.keys(o).forEach(function (k) { s[k] = o[k]; }); U.draw(); },
+    snap: function () { return { circ: M.copy(s.circ), an: s.an, win: s.sc.win }; },
+    U: U, M: M
+  };
+})();
+
+
+</script>
+
+<script>
+(function () {
+  'use strict';
+  var P = [
+    /* ---------- Theory: choose ---------- */
+    { id: 'c1', group: 'Theory', kind: 'mcq', q: "An ammeter is used to measure the current in a resistor. It should be connected:", options: ["In series with the resistor", "In parallel with the resistor", "Across the battery only", "In series, but only on the negative side"], answer: 0,
+      explain: "The current to be measured must pass through the meter, so the meter is put in the same branch, in series. (Its resistance should be very small, so that it does not change the current.)" },
+    { id: 'c2', group: 'Theory', kind: 'mcq', q: "A voltmeter is used to measure the voltage across a resistor. It should be connected:", options: ["In parallel with the resistor, and should have a very large resistance", "In series with the resistor, and should have a very small resistance", "In parallel with the resistor, and should have a very small resistance", "In series with the resistor, and should have a very large resistance"], answer: 0,
+      explain: "A voltage is a difference between two points, so the meter is joined across them. A large resistance means it takes almost no current from the circuit and so hardly changes the voltage it measures." },
+    { id: 'c3', group: 'Theory', kind: 'mcq', q: "Three resistors of 100 Ω, 200 Ω and 300 Ω are joined in series. The total resistance is:", options: ["600 Ω", "Less than 100 Ω", "About 54.5 Ω", "200 Ω, the average"], answer: 0,
+      explain: "In series the resistances add: 100 + 200 + 300 = 600 Ω, larger than any of them." },
+    { id: 'c4', group: 'Theory', kind: 'mcq', q: "Resistors of 100 Ω, 200 Ω and 300 Ω are joined in parallel. The total resistance is:", options: ["Less than 100 Ω", "600 Ω", "Between 100 Ω and 300 Ω", "More than 300 Ω"], answer: 0,
+      explain: "In parallel the conductances add: 1 ÷ R = 1/100 + 1/200 + 1/300, so R = 54.5 Ω. The total is always less than the smallest resistor, because each added branch gives the current one more way to go." },
+    { id: 'c5', group: 'Theory', kind: 'mcq', q: "In a series circuit the quantity that is the same in every part is:", options: ["The current", "The voltage", "The power", "The resistance"], answer: 0,
+      explain: "There is only one path, so the same charge per second goes through every part. The voltages add up to the source voltage." },
+    { id: 'c6', group: 'Theory', kind: 'mcq', q: "In a parallel circuit the quantity that is the same across every branch is:", options: ["The voltage", "The current", "The power", "The resistance"], answer: 0,
+      explain: "All branches are joined between the same two points, so they have the same potential difference. The currents in the branches add up to the total." },
+    { id: 'c7', group: 'Theory', kind: 'mcq', q: "A resistor is connected across a fixed battery. Its resistance is doubled. The power it uses becomes:", options: ["Half", "Double", "A quarter", "Four times as great"], answer: 0,
+      explain: "P = V² ÷ R with V fixed, so doubling R halves P." },
+    { id: 'c8', group: 'Theory', kind: 'mcq', q: "The current through a resistor is doubled. The heat produced per second becomes:", options: ["Four times as great", "Twice as great", "Half", "The same"], answer: 0,
+      explain: "P = I² R, so P is proportional to I²." },
+    { id: 'c9', group: 'Theory', kind: 'mcq', q: "Kirchhoff’s junction law (the sum of the currents into a node is zero) is a statement of:", options: ["The conservation of charge", "The conservation of energy", "Ohm’s law", "The conservation of momentum"], answer: 0,
+      explain: "In a steady state charge does not pile up at a junction, so as much charge leaves it as enters." },
+    { id: 'c10', group: 'Theory', kind: 'mcq', q: "Kirchhoff’s loop law (the voltages round a closed loop add up to zero) is a statement of:", options: ["The conservation of energy: the electric field of a steady current is conservative", "The conservation of charge", "Ohm’s law for a resistor", "The fact that voltage is a vector"], answer: 0,
+      explain: "A charge taken round a loop returns to its starting potential, so the energy it gains from the sources equals what it gives up in the parts." },
+    { id: 'c11', group: 'Theory', kind: 'mcq', q: "Two equal resistors R are joined in parallel. The total resistance is:", options: ["R ÷ 2", "2 R", "R", "R ÷ 4"], answer: 0,
+      explain: "1 ÷ R_total = 1 ÷ R + 1 ÷ R = 2 ÷ R, so R_total = R ÷ 2." },
+    { id: 'c12', group: 'Theory', kind: 'mcq', q: "A 100 Ω and a 300 Ω resistor are in parallel. Which carries the larger current, and by what factor?", options: ["The 100 Ω resistor, three times as much", "The 300 Ω resistor, three times as much", "The 100 Ω resistor, nine times as much", "They carry the same current"], answer: 0,
+      explain: "The voltage is the same, so I = V ÷ R: the smaller resistor takes the larger current, in the inverse ratio of the resistances (3 : 1)." },
+    { id: 'c13', group: 'Theory', kind: 'mcq', q: "A resistor R₂ is joined across a battery in series with a resistor R₁. R₂ is made larger. The voltage across R₂:", options: ["Rises, since it takes a larger share, E R₂ ÷ (R₁ + R₂)", "Falls, since less current flows", "Stays the same", "Becomes equal to E at once"], answer: 0,
+      explain: "V₂ = E R₂ ÷ (R₁ + R₂) increases as R₂ grows (it approaches E when R₂ is much larger than R₁). The current falls, but the share of the voltage that R₂ takes rises." },
+    { id: 'c14', group: 'Theory', kind: 'mcq', q: "A load resistor is connected across the lower resistor of a voltage divider. The output voltage:", options: ["Falls, because the lower resistance is now smaller", "Rises, because more current flows", "Does not change", "Becomes equal to the source voltage"], answer: 0,
+      explain: "The lower resistor is replaced by the parallel combination of itself and the load, which is smaller, so it takes a smaller share of E. The divider formula holds only when the load takes little current." },
+    { id: 'c15', group: 'Theory', kind: 'mcq', q: "A Wheatstone bridge made of R₁ over R₂ on one side and R₃ over R₄ on the other is balanced (the meter between the middle points reads zero) when:", options: ["R₁ ÷ R₂ = R₃ ÷ R₄", "R₁ = R₄", "R₁ R₂ = R₃ R₄", "R₁ + R₂ = R₃ + R₄"], answer: 0,
+      explain: "The two middle points are at the same potential when E R₂ ÷ (R₁ + R₂) = E R₄ ÷ (R₃ + R₄), which simplifies to R₁ ÷ R₂ = R₃ ÷ R₄." },
+    { id: 'c16', group: 'Theory', kind: 'mcq', q: "The battery of a balanced Wheatstone bridge is replaced by one of twice the voltage. The bridge:", options: ["Stays balanced", "Is unbalanced, and the meter reads a voltage", "Is balanced only if the meter is changed too", "Is balanced only if all four resistors are doubled"], answer: 0,
+      explain: "The balance condition contains only the four resistors; E cancels from it." },
+    { id: 'c17', group: 'Theory', kind: 'mcq', q: "A battery of EMF E and internal resistance r is joined to a load. The voltage between its terminals is:", options: ["E − I r", "E + I r", "E, whatever the current", "E ÷ (I r)"], answer: 0,
+      explain: "A voltage I r is lost across the internal resistance, so the terminals show E − I r. Only with no current (an open circuit) do they show E." },
+    { id: 'c18', group: 'Theory', kind: 'mcq', q: "A battery of EMF 1.5 V and internal resistance 0.5 Ω is short-circuited by a thick wire. The current is about:", options: ["3 A", "Infinite", "1.5 A", "0.33 A"], answer: 0,
+      explain: "The only resistance is the internal one: I = E ÷ r = 1.5 ÷ 0.5 = 3 A. (Real short circuits are dangerous for this reason; a car battery’s r is small, so its short-circuit current is hundreds of amperes.)" },
+    { id: 'c19', group: 'Theory', kind: 'mcq', q: "In a circuit that has been connected to a battery for a long time (steady state), a capacitor behaves as:", options: ["A gap (no current through it)", "A wire (no voltage across it)", "A resistor of 1 ÷ (ω C)", "A source of constant current"], answer: 0,
+      explain: "I = C dV ÷ dt, and V no longer changes, so no current goes through it. The voltage across it can still be large." },
+    { id: 'c20', group: 'Theory', kind: 'mcq', q: "In the steady state of a DC circuit an ideal inductor behaves as:", options: ["A wire (no voltage across it)", "A gap (no current through it)", "A resistor of ω L", "A capacitor"], answer: 0,
+      explain: "V = L dI ÷ dt, and I no longer changes, so the voltage across the inductor is zero while the current through it can be large." },
+    { id: 'c21', group: 'Theory', kind: 'mcq', q: "The switch is closed to connect a battery, a resistor and an uncharged capacitor in series. Just after closing, the capacitor behaves as:", options: ["A wire, so the current is E ÷ R", "A gap, so the current is zero", "A battery of voltage E", "A resistor equal to R"], answer: 0,
+      explain: "The voltage across an uncharged capacitor is zero and cannot change at once, so it is a short circuit at that moment and the whole E is across R." },
+    { id: 'c22', group: 'Theory', kind: 'mcq', q: "The resistance in a series RC circuit is doubled (C unchanged). The time to charge to a given fraction of the battery voltage:", options: ["Doubles", "Is halved", "Stays the same", "Is four times as great"], answer: 0,
+      explain: "τ = R C is doubled, and all times in the charging curve are multiples of τ." },
+    { id: 'c23', group: 'Theory', kind: 'mcq', q: "A capacitor charges through a resistor from a battery. After one time constant its voltage is about:", options: ["63 % of the battery voltage", "37 % of the battery voltage", "50 % of the battery voltage", "100 % of the battery voltage"], answer: 0,
+      explain: "V = E (1 − e^(−1)) = 0.632 E. (37 % is what is left to charge: it is the fraction a discharging capacitor still holds after one τ.)" },
+    { id: 'c24', group: 'Theory', kind: 'mcq', q: "A capacitor is charged from empty to the battery voltage through a resistor. Of the energy taken from the battery:", options: ["Half is stored in the capacitor and half becomes heat in the resistor, whatever the resistance", "All is stored in the capacitor", "All becomes heat", "A fraction R ÷ (R + C) is stored"], answer: 0,
+      explain: "The battery supplies Q E = C E²; the capacitor stores ½ C E². The rest, ½ C E², is the heat, whatever R is; a larger R only makes it slower." },
+    { id: 'c25', group: 'Theory', kind: 'mcq', q: "The resistance in a series RL circuit is doubled (L unchanged). The time constant L ÷ R:", options: ["Is halved", "Doubles", "Stays the same", "Is four times as great"], answer: 0,
+      explain: "τ = L ÷ R is inversely proportional to R. (The opposite of the RC circuit, in which τ = R C is proportional to R.)" },
+    { id: 'c26', group: 'Theory', kind: 'mcq', q: "A battery, a resistor and an inductor are joined in series by a switch. Just after closing, the inductor behaves as:", options: ["A gap, so the current is zero", "A wire, so the current is E ÷ R", "A battery of voltage E", "A capacitor"], answer: 0,
+      explain: "The current in an inductor cannot change at once (that would need an infinite voltage), so it starts at zero; later it grows to E ÷ R." },
+    { id: 'c27', group: 'Theory', kind: 'mcq', q: "When the frequency of an AC source is raised, the reactance of a capacitor and that of an inductor:", options: ["Capacitor’s falls, inductor’s rises", "Capacitor’s rises, inductor’s falls", "Both rise", "Both fall"], answer: 0,
+      explain: "X_C = 1 ÷ (ω C) falls with frequency; X_L = ω L rises with it." },
+    { id: 'c28', group: 'Theory', kind: 'mcq', q: "In a pure capacitor on an AC source, the current:", options: ["Leads the voltage by 90°", "Lags the voltage by 90°", "Is in phase with the voltage", "Is in antiphase with the voltage"], answer: 0,
+      explain: "I = C dV ÷ dt: the current is largest where the voltage changes fastest, which is a quarter of a cycle before the voltage peaks. (For an inductor it is the other way: the current lags by 90°.)" },
+    { id: 'c29', group: 'Theory', kind: 'mcq', q: "At the resonance of a series LCR circuit on an AC source:", options: ["The impedance is smallest (equal to R) and the current is in phase with the voltage", "The impedance is largest", "The current is zero", "The current leads the voltage by 90°"], answer: 0,
+      explain: "At f₀ the reactances X_L and X_C are equal and cancel, so Z = R and the current is as large as it can be, V ÷ R, in phase with V." },
+    { id: 'c30', group: 'Theory', kind: 'mcq', q: "The inductance of a series LCR circuit is made four times as great (C and R unchanged). The resonant frequency becomes:", options: ["Half", "Double", "A quarter", "Four times as great"], answer: 0,
+      explain: "f₀ = 1 ÷ (2π √(L C)) is proportional to 1 ÷ √L, and √4 = 2." },
+    { id: 'c31', group: 'Theory', kind: 'mcq', q: "The resistance of a series LCR circuit is reduced (L and C unchanged). The peak of the current against frequency becomes:", options: ["Taller and narrower, and Q is larger", "Lower and wider", "Taller, at a higher frequency", "Unchanged"], answer: 0,
+      explain: "The current at resonance is V ÷ R, which rises as R falls, and Q = (1 ÷ R) √(L ÷ C) rises, so the peak is sharper. The position f₀ does not depend on R." },
+    { id: 'c32', group: 'Theory', kind: 'mcq', q: "In a series LCR circuit at resonance the voltage across the inductor can be larger than the source voltage. How is that possible?", options: ["The voltages across L and C are opposite in phase and cancel, so the loop law still holds", "It is not possible; it would break Kirchhoff’s loop law", "The inductor makes energy", "The source voltage is measured wrongly"], answer: 0,
+      explain: "The voltage across L leads the current by 90° and that across C lags it by 90°, so they are in antiphase and add up to almost nothing. Each is Q times the source voltage when R is small." },
+    { id: 'c33', group: 'Theory', kind: 'mcq', q: "The average power used by an ideal capacitor on an AC source is:", options: ["Zero", "V_rms I_rms", "½ V_p I_p", "Negative"], answer: 0,
+      explain: "The capacitor takes energy in one quarter of the cycle and gives it all back in the next; with a 90° phase difference, cos φ = 0 and the average of V I is zero." },
+    { id: 'c34', group: 'Theory', kind: 'mcq', q: "A series circuit has the resistance R and the impedance Z. The power factor is:", options: ["R ÷ Z", "Z ÷ R", "R × Z", "X ÷ Z, where X is the net reactance"], answer: 0,
+      explain: "cos φ = R ÷ Z, and the average power is P = V_rms I_rms cos φ = I_rms² R." },
+    { id: 'c35', group: 'Theory', kind: 'mcq', q: "A sine-wave source has a peak value of 12 V. The steady voltage that would heat a resistor as much is:", options: ["8.5 V", "12 V", "6 V", "17 V"], answer: 0,
+      explain: "The rms value is V_p ÷ √2 = 12 ÷ 1.414 = 8.49 V." },
+    { id: 'c36', group: 'Theory', kind: 'mcq', q: "A silicon diode is connected in series with a resistor and a battery so that it conducts. The voltage across the diode is about:", options: ["0.6 to 0.75 V, almost whatever the current", "0 V", "Equal to the battery voltage", "Proportional to the current"], answer: 0,
+      explain: "I = I₀ (e^(V ÷ V_T) − 1): the current rises by a factor of 10 for every 60 mV or so, so over a wide range of current the voltage hardly changes." },
+    { id: 'c37', group: 'Theory', kind: 'mcq', q: "A half-wave rectifier with only a resistor as its load is driven by a sine wave of peak value V_p. The peak of the load voltage is about:", options: ["V_p − 0.7 V", "2 V_p", "V_p + 0.7 V", "V_p ÷ 2"], answer: 0,
+      explain: "The diode conducts on the positive half-cycles, and 0.7 V or so is lost across it." },
+    { id: 'c38', group: 'Theory', kind: 'mcq', q: "A larger smoothing capacitor is put across the load of a half-wave rectifier. The ripple:", options: ["Becomes smaller", "Becomes larger", "Does not change", "Becomes a square wave"], answer: 0,
+      explain: "Between the peaks the capacitor supplies the load current I and falls by ΔV = I ÷ (f C), which is smaller for a larger C." },
+    { id: 'c39', group: 'Theory', kind: 'mcq', q: "In a rectifier with a smoothing capacitor, the current in the diode is:", options: ["A series of short pulses, much larger than the average load current", "Constant and equal to the load current", "Zero, since the capacitor supplies the load", "A sine wave"], answer: 0,
+      explain: "The diode conducts only for the short part of each cycle in which the source is higher than the capacitor’s voltage, yet it must supply the whole charge that the load takes in a full cycle, so the pulses are tall." },
+    { id: 'c40', group: 'Theory', kind: 'mcq', q: "Which statement about the choice of the ground (0 V) point in a circuit is correct?", options: ["Moving it changes every potential by the same amount, and no voltage across a part changes", "It changes all the currents", "It must be at the negative end of the battery for the circuit to work", "It supplies extra current"], answer: 0,
+      explain: "Only potential differences matter in the laws of the circuit; the ground is a choice of zero, like the sea level for heights." },
+    { id: 'c41', group: 'Theory', kind: 'mcq', q: "In every circuit, the sum of the powers supplied by the sources compared with the sum used by the other parts (resistor heat, energy stored, and so on) is:", options: ["Equal", "Larger, because some is lost in the wires", "Smaller, because of the meters", "Equal only in DC circuits"], answer: 0,
+      explain: "It follows from the two Kirchhoff laws (Tellegen’s theorem): the power into all the parts, counted with sign, adds up to zero, in DC and AC." },
+    { id: 'c42', group: 'Theory', kind: 'mcq', q: "Two identical lamps are joined to the same battery, first in series and then in parallel. Compared with the series connection, each lamp in the parallel connection is:", options: ["Brighter: it has the whole battery voltage across it instead of half", "Dimmer", "Equally bright", "Brighter only if the battery has no internal resistance"], answer: 0,
+      explain: "In series each lamp has V ÷ 2 across it, so P = (V ÷ 2)² ÷ R. In parallel each has V, and P = V² ÷ R, four times as much (for an ideal battery)." },
+    { id: 'c43', group: 'Theory', kind: 'mcq', q: "A capacitor in a charging RC circuit has been connected for 5 time constants. The fraction of the final voltage that it has reached is about:", options: ["99.3 %", "63 %", "90 %", "100 % exactly"], answer: 0,
+      explain: "1 − e^(−5) = 0.9933. The voltage never reaches the final value exactly, but it is within 1 % after about 4.6 τ." },
+    { id: 'c44', group: 'Theory', kind: 'mcq', q: "A 10 MΩ voltmeter is joined across a 1 MΩ resistor in a circuit. For the rest of the circuit, the pair of resistor and voltmeter has a resistance of:", options: ["About 0.91 MΩ", "11 MΩ", "Exactly 1 MΩ", "About 0.1 MΩ"], answer: 0,
+      explain: "They are in parallel: 1 ÷ R = 1 ÷ 1 + 1 ÷ 10 = 1.1 per MΩ, so R = 0.909 MΩ. The meter lowers the resistance, and so the voltage it is meant to measure, by about R ÷ R_V = 9 to 10 % here, which is why a voltmeter should have a resistance much larger than that of the part it is across." }
+  ];
+  window.CSP = P;
+})();
+(function () {
+  'use strict';
+  var PI = Math.PI, EXP = Math.exp, LN = Math.log, SQ = Math.sqrt;
+  function par(a, b) { return a * b / (a + b); }
+  var P = [
+    /* ---------- Theory: calculate ---------- */
+    { id: 'n1', group: 'Theory', kind: 'num', unit: 'Ω', answer: 120 + 330 + 470, rel: 0.005, abs: 0,
+      q: "Three resistors of 120 Ω, 330 Ω and 470 Ω are joined in series. Find the total resistance.",
+      hint: "In series the resistances add.", explain: "R = 120 + 330 + 470 = 920 Ω." },
+    { id: 'n2', group: 'Theory', kind: 'num', unit: 'mA', answer: 12 / (100 + 220) * 1e3, rel: 0.01, abs: 0,
+      q: "A 12 V battery (no internal resistance) is connected across a 100 Ω and a 220 Ω resistor in series. Find the current.",
+      hint: "I = E ÷ (R₁ + R₂).", explain: "I = 12 ÷ 320 = 0.0375 A = 37.5 mA." },
+    { id: 'n3', group: 'Theory', kind: 'num', unit: 'Ω', answer: par(330, 470), rel: 0.01, abs: 0,
+      q: "A 330 Ω and a 470 Ω resistor are joined in parallel. Find the total resistance.",
+      hint: "R = R₁ R₂ ÷ (R₁ + R₂).", explain: "R = 330 × 470 ÷ 800 = 193.9 Ω, less than the smaller of the two." },
+    { id: 'n4', group: 'Theory', kind: 'num', unit: 'Ω', answer: 1 / (1 / 100 + 1 / 200 + 1 / 300), rel: 0.01, abs: 0,
+      q: "Resistors of 100 Ω, 200 Ω and 300 Ω are joined in parallel. Find the total resistance.",
+      hint: "Add the conductances: 1 ÷ R = 1 ÷ R₁ + 1 ÷ R₂ + 1 ÷ R₃.", explain: "1 ÷ R = 0.01 + 0.005 + 0.00333 = 0.01833 S, so R = 54.5 Ω." },
+    { id: 'n5', group: 'Theory', kind: 'num', unit: 'V', answer: 15 * 3300 / (4700 + 3300), rel: 0.01, abs: 0,
+      q: "A divider of 4.7 kΩ (upper) and 3.3 kΩ (lower) is connected across a 15 V battery. Find the voltage across the lower resistor, with nothing else connected.",
+      hint: "V = E R₂ ÷ (R₁ + R₂).", explain: "V = 15 × 3.3 ÷ 8.0 = 6.19 V." },
+    { id: 'n6', group: 'Theory', kind: 'num', unit: 'V', answer: 12 * par(2000, 2000) / (1000 + par(2000, 2000)), rel: 0.01, abs: 0,
+      q: "A divider of 1 kΩ (upper) and 2 kΩ (lower) is connected across 12 V. A 2 kΩ load is then connected across the lower resistor. Find the voltage across the load.",
+      hint: "Replace the lower resistor by the parallel combination of the two 2 kΩ resistors (1 kΩ), then use the divider formula.", explain: "The lower part is 2 kΩ ∥ 2 kΩ = 1 kΩ, so V = 12 × 1 ÷ (1 + 1) = 6.0 V, instead of 8.0 V without the load." },
+    { id: 'n7', group: 'Theory', kind: 'num', unit: 'mW', answer: 144 / 4700 * 1e3, rel: 0.01, abs: 0,
+      q: "A 4.7 kΩ resistor has 12 V across it. Find the power it uses.",
+      hint: "P = V² ÷ R.", explain: "P = 144 ÷ 4700 = 0.03064 W = 30.6 mW." },
+    { id: 'n8', group: 'Theory', kind: 'num', unit: 'mA', answer: 30 * 200 / 300, rel: 0.01, abs: 0,
+      q: "A current of 30 mA arrives at a junction where it splits between a 100 Ω and a 200 Ω resistor in parallel. Find the current in the 100 Ω resistor.",
+      hint: "The currents are in the inverse ratio of the resistances: I₁ = I R₂ ÷ (R₁ + R₂).", explain: "I₁ = 30 × 200 ÷ 300 = 20 mA (and 10 mA in the 200 Ω resistor)." },
+    { id: 'n9', group: 'Theory', kind: 'num', unit: 'V', answer: 12 / (100 + par(200, 300) + 50) * par(200, 300), rel: 0.01, abs: 0,
+      q: "A 12 V battery is joined to a 100 Ω resistor in series with a parallel pair (200 Ω and 300 Ω) and then a 50 Ω resistor (the Series–parallel circuit of panel 1). Find the voltage across the parallel pair.",
+      hint: "Reduce the pair to one resistance, find the current in the series chain, then multiply.", explain: "The pair is 120 Ω; the total is 100 + 120 + 50 = 270 Ω; I = 12 ÷ 270 = 44.4 mA; V = 44.4 mA × 120 Ω = 5.33 V." },
+    { id: 'n10', group: 'Theory', kind: 'num', unit: 'Ω', answer: 1000 * 220 / 470, rel: 0.01, abs: 0,
+      q: "A Wheatstone bridge has R₁ = 470 Ω over R₂ = 220 Ω on the left and R₃ = 1000 Ω over R₄ on the right. Find R₄ for the meter to read zero.",
+      hint: "Balance: R₁ ÷ R₂ = R₃ ÷ R₄.", explain: "R₄ = R₃ R₂ ÷ R₁ = 1000 × 220 ÷ 470 = 468 Ω." },
+    { id: 'n11', group: 'Theory', kind: 'num', unit: 'mV', answer: Math.abs(10 * 100 / 200 - 10 * 120 / 220) * 1e3, rel: 0.01, abs: 0,
+      q: "In the Wheatstone bridge of panel 1 (10 V; R₁ = R₂ = R₃ = 100 Ω and R₄ = 120 Ω), find the size of the voltage between the middle points, taking the meter as ideal.",
+      hint: "Each side is a divider: find the two middle potentials and subtract.", explain: "The left middle point is at 10 × 100 ÷ 200 = 5.000 V and the right one at 10 × 120 ÷ 220 = 5.455 V, a difference of 0.455 V = 455 mV." },
+    { id: 'n12', group: 'Theory', kind: 'num', unit: 'V', answer: 9 - 9 / (2 + 16) * 2, rel: 0.01, abs: 0,
+      q: "A battery of EMF 9.0 V and internal resistance 2.0 Ω supplies a 16 Ω load. Find the voltage between its terminals.",
+      hint: "First the current, I = E ÷ (r + R), then V = E − I r.", explain: "I = 9 ÷ 18 = 0.50 A; V = 9 − 0.50 × 2.0 = 8.0 V (which is also I R = 0.5 × 16)." },
+    { id: 'n13', group: 'Theory', kind: 'num', unit: 'Ω', answer: 1.5 / 0.30 - 4.0, rel: 0.01, abs: 0,
+      q: "A cell of EMF 1.5 V drives 0.30 A through a resistor of 4.0 Ω. Find its internal resistance.",
+      hint: "E = I (R + r).", explain: "R + r = 1.5 ÷ 0.30 = 5.0 Ω, so r = 5.0 − 4.0 = 1.0 Ω." },
+    { id: 'n14', group: 'Theory', kind: 'num', unit: 's', answer: 47e3 * 220e-6, rel: 0.01, abs: 0,
+      q: "Find the time constant of a 47 kΩ resistor charging a 220 µF capacitor.",
+      hint: "τ = R C.", explain: "τ = 47 × 10³ × 220 × 10⁻⁶ = 10.3 s." },
+    { id: 'n15', group: 'Theory', kind: 'num', unit: 'V', answer: 6 * (1 - EXP(-2)), rel: 0.01, abs: 0,
+      q: "An uncharged 100 µF capacitor is connected through 10 kΩ to a 6.0 V battery. Find its voltage after 2.0 s.",
+      hint: "τ = R C = 1.0 s, V = E (1 − e^(−t ÷ τ)).", explain: "V = 6.0 (1 − e^(−2)) = 6.0 × 0.8647 = 5.19 V." },
+    { id: 'n16', group: 'Theory', kind: 'num', unit: 's', answer: 2.2e3 * 470e-6 * LN(10), rel: 0.01, abs: 0,
+      q: "A 470 µF capacitor charges through 2.2 kΩ from a battery. How long does it take to reach 90 % of the battery voltage?",
+      hint: "1 − e^(−t ÷ τ) = 0.9, so t = τ ln 10.", explain: "τ = 2200 × 470 × 10⁻⁶ = 1.034 s; t = 1.034 × 2.303 = 2.38 s." },
+    { id: 'n17', group: 'Theory', kind: 'num', unit: 'mJ', answer: 0.5 * 470e-6 * 144 * 1e3, rel: 0.01, abs: 0,
+      q: "A 470 µF capacitor is charged to 12 V. Find the energy stored.",
+      hint: "U = ½ C V².", explain: "U = ½ × 470 × 10⁻⁶ × 144 = 0.0338 J = 33.8 mJ." },
+    { id: 'n18', group: 'Theory', kind: 'num', unit: 'mJ', answer: 0.5 * 100e-6 * 25 * 1e3, rel: 0.01, abs: 0,
+      q: "A 100 µF capacitor is charged from empty to 5.0 V through a 1 kΩ resistor. Find the heat produced in the resistor during the charging (the panel 2 circuit).",
+      hint: "The heat equals the energy stored, whatever the resistance.", explain: "The battery supplies C E² = 2.5 mJ; ½ C E² = 1.25 mJ is stored and the other 1.25 mJ is heat." },
+    { id: 'n19', group: 'Theory', kind: 'num', unit: 'ms', answer: 0.2 / 40 * 1e3, rel: 0.01, abs: 0,
+      q: "Find the time constant of a 0.20 H inductor in series with a 40 Ω resistor.",
+      hint: "τ = L ÷ R.", explain: "τ = 0.20 ÷ 40 = 5.0 ms." },
+    { id: 'n20', group: 'Theory', kind: 'num', unit: 'mJ', answer: 0.5 * 0.2 * Math.pow(12 / 40, 2) * 1e3, rel: 0.01, abs: 0,
+      q: "A 12 V battery drives a current through a 40 Ω resistor in series with a 0.20 H inductor, until the current is steady. Find the energy stored in the inductor.",
+      hint: "The final current is E ÷ R; then U = ½ L I².", explain: "I = 12 ÷ 40 = 0.30 A; U = ½ × 0.20 × 0.30² = 9.0 mJ." },
+    { id: 'n21', group: 'Theory', kind: 'num', unit: 'mA', answer: 60 * (1 - EXP(-1)), rel: 0.01, abs: 0,
+      q: "A 6.0 V battery, a 100 Ω resistor and a 1.0 H inductor are joined in series (the RL circuit of panel 1). Find the current 10 ms after the switch is closed.",
+      hint: "τ = L ÷ R = 10 ms, so t = τ; I = (E ÷ R)(1 − e^(−1)).", explain: "I = 60 mA × 0.632 = 37.9 mA." },
+    { id: 'n22', group: 'Theory', kind: 'num', unit: 'Ω', answer: 1 / (2 * PI * 50 * 100e-6), rel: 0.01, abs: 0,
+      q: "Find the reactance of a 100 µF capacitor at 50 Hz.",
+      hint: "X_C = 1 ÷ (2π f C).", explain: "X_C = 1 ÷ (2π × 50 × 100 × 10⁻⁶) = 31.8 Ω." },
+    { id: 'n23', group: 'Theory', kind: 'num', unit: 'Ω', answer: 2 * PI * 50 * 0.1, rel: 0.01, abs: 0,
+      q: "Find the reactance of a 0.10 H inductor at 50 Hz.",
+      hint: "X_L = 2π f L.", explain: "X_L = 2π × 50 × 0.10 = 31.4 Ω." },
+    { id: 'n24', group: 'Theory', kind: 'num', unit: 'Ω', answer: SQ(30 * 30 + Math.pow(2 * PI * 200 * 0.05 - 1 / (2 * PI * 200 * 5e-6), 2)), rel: 0.01, abs: 0,
+      q: "A series circuit has R = 30 Ω, L = 50 mH and C = 5.0 µF, and is driven at 200 Hz. Find the impedance.",
+      hint: "X_L = 2π f L, X_C = 1 ÷ (2π f C); Z = √(R² + (X_L − X_C)²).", explain: "X_L = 62.8 Ω and X_C = 159.2 Ω, so X_L − X_C = −96.4 Ω and Z = √(900 + 9293) = 101 Ω. The current leads the voltage." },
+    { id: 'n25', group: 'Theory', kind: 'num', unit: 'Hz', answer: 1 / (2 * PI * SQ(0.1 * 100e-6)), rel: 0.01, abs: 0,
+      q: "Find the resonant frequency of a series circuit with L = 0.10 H and C = 100 µF.",
+      hint: "f₀ = 1 ÷ (2π √(L C)).", explain: "√(L C) = √(10⁻⁵) = 3.162 × 10⁻³ s, so f₀ = 1 ÷ (2π × 3.162 × 10⁻³) = 50.3 Hz." },
+    { id: 'n26', group: 'Theory', kind: 'num', unit: '', answer: SQ(0.1 / 100e-6) / 20, rel: 0.01, abs: 0,
+      q: "Find the quality factor Q of the series circuit with R = 20 Ω, L = 0.10 H and C = 100 µF.",
+      hint: "Q = (1 ÷ R) √(L ÷ C).", explain: "√(L ÷ C) = √1000 = 31.6 Ω, so Q = 31.6 ÷ 20 = 1.58." },
+    { id: 'n27', group: 'Theory', kind: 'num', unit: 'V', answer: 325 / SQ(2), rel: 0.01, abs: 0,
+      q: "The mains supply has a peak value of 325 V. Find its rms value.",
+      hint: "V_rms = V_p ÷ √2.", explain: "V_rms = 325 ÷ 1.414 = 230 V." },
+    { id: 'n28', group: 'Theory', kind: 'num', unit: 'W', answer: Math.pow(100 / 50, 2) * 30, rel: 0.01, abs: 0,
+      q: "A series circuit with R = 30 Ω and a net reactance of 40 Ω is connected to 100 V rms. Find the average power used.",
+      hint: "Z = √(30² + 40²) = 50 Ω; I_rms = V ÷ Z; P = I² R.", explain: "I = 100 ÷ 50 = 2.0 A; P = 2.0² × 30 = 120 W. (Check: V I cos φ = 100 × 2 × 0.6 = 120 W.)" },
+    { id: 'n29', group: 'Theory', kind: 'num', unit: '°', answer: Math.atan(40 / 30) * 180 / PI, rel: 0.01, abs: 0,
+      q: "A series circuit has R = 30 Ω and a net inductive reactance X_L − X_C = 40 Ω. By how many degrees does the current lag the voltage?",
+      hint: "tan φ = (X_L − X_C) ÷ R.", explain: "φ = arctan(40 ÷ 30) = 53.1°." },
+    { id: 'n30', group: 'Theory', kind: 'num', unit: 'V', answer: 12 * (par(1e6, 10e6)) / (1e6 + par(1e6, 10e6)), rel: 0.01, abs: 0,
+      q: "Two 1.0 MΩ resistors form a divider across 12 V. A 10 MΩ voltmeter is connected across the lower one. What does it read?",
+      hint: "Replace the lower resistor by 1 MΩ ∥ 10 MΩ, then use the divider formula.", explain: "1 MΩ ∥ 10 MΩ = 0.909 MΩ, so V = 12 × 0.909 ÷ (1 + 0.909) = 5.71 V instead of the true 6.00 V, an error of 4.8 %." },
+    { id: 'n31', group: 'Theory', kind: 'num', unit: 'V', answer: 11.3 / (50 * 100e-6) / 1000, rel: 0.02, abs: 0,
+      q: "A half-wave rectifier feeds a 1 kΩ load with a smoothing capacitor of 100 µF from a 50 Hz supply. The load voltage is about 11.3 V. Estimate the ripple with ΔV ≈ I ÷ (f C).",
+      hint: "I = 11.3 V ÷ 1 kΩ = 11.3 mA; ΔV = I ÷ (f C).", explain: "ΔV = 11.3 × 10⁻³ ÷ (50 × 100 × 10⁻⁶) = 2.26 V. This is an upper estimate; the page shows about 1.8 V, since the capacitor is topped up before a full period has gone and discharges exponentially." },
+    { id: 'n32', group: 'Theory', kind: 'num', unit: 'mW', answer: 9 * 0.015 * 1e3, rel: 0.01, abs: 0,
+      q: "A 9 V battery drives 15 mA through the series circuit of panel 1. Find the power the battery supplies.",
+      hint: "P = V I.", explain: "P = 9 × 0.015 = 0.135 W = 135 mW, which is the sum of the powers 22.5 + 45 + 67.5 mW used in the three resistors." }
+  ];
+  window.CSP = window.CSP.concat(P);
+})();
+(function () {
+  'use strict';
+  var CS = window.CS, U = CS.U, M = U.M, E = U.eng, MINUS = '−', PI = Math.PI, SQ = Math.sqrt;
+  function rel(a, b, t) { return Math.abs(a / b - 1) <= t; }
+  function N3(x) { return String(+x.toPrecision(3)).replace('-', MINUS); }
+  function Z(v, u) { return Math.abs(v) < 5e-7 ? '0 ' + u : E(v, u); }
+  function no(m) { return { ok: false, msg: m }; }
+  function yes(m) { return { ok: true, msg: m }; }
+  function ld(k, vals) { return function () { CS.load(k); if (vals) Object.keys(vals).forEach(function (n) { CS.setv(n, 'v', vals[n]); }); }; }
+  function S() { var q = CS.snap(), c = q.circ; return { q: q, c: c, d: M.dc(c) }; }
+  function part(s, n) { return M.byName(s.c, n); }
+  function el(s, n) { return s.d.el[M.idx(s.c, n)]; }
+  function kept(c, spec) {
+    for (var n in spec) { var p = M.byName(c, n); if (!p) return 'Part ' + n + ' has been deleted; keep it.';
+      if (Math.abs(p.v / spec[n] - 1) > 0.005) return 'Keep ' + n + ' = ' + E(spec[n], U.T[p.t].unit) + ' (it is now ' + E(p.v, U.T[p.t].unit) + ').'; }
+    return null;
+  }
+  /* check wrapper: keep some values, make sure the circuit can be solved, then run the test */
+  function chk(spec, fn) { return function () { var s = S(), k = spec ? kept(s.c, spec) : null; if (k) return no(k); if (!s.d.ok) return no('The circuit cannot be solved: check that every part is joined and nothing is left floating.'); return fn(s); }; }
+  function T(id, q, setup, hint, check) { return { id: id, group: 'Practical', kind: 'task', q: q, setupLabel: 'Set up the circuit', setup: setup, hint: hint, check: check }; }
+  function count(c, t) { return c.parts.filter(function (p) { return p.t === t; }).length; }
+  function first(c, t) { for (var i = 0; i < c.parts.length; i++) if (c.parts[i].t === t) return i; return -1; }
+  /* time for a part's voltage or current to reach 63.2 % of its final value, found by stepping the whole circuit */
+  function tau(s, name, key, fin, Ttot) {
+    var j = M.idx(s.c, name), r = M.tran(s.c, Ttot, 3000); if (!r.ok) return null; var a = r[key][j], tg = 0.6321206 * fin;
+    for (var k = 1; k < a.length; k++) { if ((fin > 0 && a[k] >= tg) || (fin < 0 && a[k] <= tg)) { return r.t[k - 1] + (tg - a[k - 1]) / (a[k] - a[k - 1]) * (r.t[k] - r.t[k - 1]); } }
+    return null;
+  }
+  function t90(s, name, fin, Ttot) { var j = M.idx(s.c, name), r = M.tran(s.c, Ttot, 3000); if (!r.ok) return null; var a = r.v[j], tg = 0.9 * fin;
+    for (var k = 1; k < a.length; k++) if (a[k] >= tg) return r.t[k - 1] + (tg - a[k - 1]) / (a[k] - a[k - 1]) * (r.t[k] - r.t[k - 1]); return null; }
+  /* the ripple on a load: largest minus smallest voltage over the last 20 % of a run */
+  function ripple(s, name, Ttot) {
+    var j = M.idx(s.c, name), r = M.tran(s.c, Ttot, 4000); if (!r.ok) return null; var lo = 1e9, hi = -1e9, sum = 0, n = 0;
+    for (var k = Math.floor(4000 * 0.8); k <= 4000; k++) { var v = Math.abs(r.v[j][k]); lo = Math.min(lo, v); hi = Math.max(hi, v); sum += v; n++; }
+    return { rip: hi - lo, mean: sum / n, hi: hi };
+  }
+  var P = [
+    /* ---------- Practical: change a value in a ready-made circuit ---------- */
+    T('t1', "In panel 1 the <b>Series</b> circuit has a 9 V battery and R1 = 100 Ω, R2 = 200 Ω, R3 = 300 Ω. Change <b>R3</b> so that the current is <b>10 mA</b>, within 3 % (keep the rest).",
+      ld('series'), "R_total = E ÷ I = 9 ÷ 0.010 = 900 Ω, so R3 = 900 − 100 − 200 = 600 Ω.",
+      chk({ B1: 9, R1: 100, R2: 200 }, function (s) { var I = el(s, 'R1').i; if (!rel(I, 0.010, 0.03)) return no('The current is ' + E(I, 'A') + '; it should be 10 mA.'); return yes('R3 = ' + E(part(s, 'R3').v, 'Ω') + ' gives ' + E(I, 'A') + '.'); })),
+    T('t2', "In the <b>Series</b> circuit, change <b>R2</b> so that the voltage across <b>R3</b> is <b>6.0 V</b>, within 3 % (keep B1, R1 and R3).",
+      ld('series'), "R3 takes 6 of the 9 V, so the current is 6 ÷ 300 = 20 mA and the total is 9 ÷ 0.020 = 450 Ω; R2 = 450 − 100 − 300 = 50 Ω.",
+      chk({ B1: 9, R1: 100, R3: 300 }, function (s) { var v = el(s, 'R3').v; if (!rel(v, 6, 0.03)) return no('The voltage across R3 is ' + E(v, 'V') + '; it should be 6.0 V.'); return yes('R2 = ' + E(part(s, 'R2').v, 'Ω') + ' gives ' + E(v, 'V') + ' across R3.'); })),
+    T('t3', "In the <b>Parallel</b> circuit (12 V; 100, 200 and 300 Ω) change <b>R3</b> so that the battery supplies <b>300 mA</b> in all, within 3 % (keep the others).",
+      ld('parallel'), "R1 and R2 take 120 + 60 = 180 mA, so R3 must take 120 mA: R3 = 12 ÷ 0.120 = 100 Ω.",
+      chk({ B1: 12, R1: 100, R2: 200 }, function (s) { var I = M.out(el(s, 'B1')); if (!rel(I, 0.3, 0.03)) return no('The battery supplies ' + E(I, 'A') + '; it should be 300 mA.'); return yes('R3 = ' + E(part(s, 'R3').v, 'Ω') + ' makes the battery supply ' + E(I, 'A') + '.'); })),
+    T('t4', "In the <b>Parallel</b> circuit change <b>R1</b> so that the battery supplies <b>500 mA</b> in all, within 3 % (keep B1, R2 and R3).",
+      ld('parallel'), "R2 and R3 take 60 + 40 = 100 mA, so R1 must take 400 mA: R1 = 12 ÷ 0.400 = 30 Ω.",
+      chk({ B1: 12, R2: 200, R3: 300 }, function (s) { var I = M.out(el(s, 'B1')); if (!rel(I, 0.5, 0.03)) return no('The battery supplies ' + E(I, 'A') + '; it should be 500 mA.'); return yes('R1 = ' + E(part(s, 'R1').v, 'Ω') + ' makes the battery supply ' + E(I, 'A') + '.'); })),
+    T('t5', "In the <b>Series–parallel</b> circuit (12 V; R1 = 100 Ω in series with R2 = 200 Ω ∥ R3 = 300 Ω, then R4 = 50 Ω) change <b>R4</b> so that the battery supplies <b>50 mA</b>, within 3 %.",
+      ld('mixed'), "The total must be 12 ÷ 0.050 = 240 Ω. The parallel pair is 120 Ω and R1 is 100 Ω, so R4 = 240 − 220 = 20 Ω.",
+      chk({ B1: 12, R1: 100, R2: 200, R3: 300 }, function (s) { var I = M.out(el(s, 'B1')); if (!rel(I, 0.05, 0.03)) return no('The battery supplies ' + E(I, 'A') + '; it should be 50 mA.'); return yes('R4 = ' + E(part(s, 'R4').v, 'Ω') + ' makes the battery supply ' + E(I, 'A') + '.'); })),
+    T('t6', "In the <b>Voltage divider</b> circuit (12 V, R1 = 1 kΩ) change <b>R2</b> so that the voltmeter reads <b>4.0 V</b>, within 2 %.",
+      ld('divider'), "V = E R2 ÷ (R1 + R2) = 4.0 gives 12 R2 = 4 (1000 + R2), so 8 R2 = 4000 and R2 = 500 Ω.",
+      chk({ B1: 12, R1: 1000 }, function (s) { var v = el(s, 'VM1').v; if (!rel(v, 4, 0.02)) return no('The voltmeter reads ' + E(v, 'V') + '; it should be 4.0 V.'); return yes('R2 = ' + E(part(s, 'R2').v, 'Ω') + ' gives ' + E(v, 'V') + '.'); })),
+    T('t7', "In the <b>Voltage divider</b> circuit (12 V, R2 = 2 kΩ) change <b>R1</b> so that the voltmeter reads <b>3.0 V</b>, within 2 %.",
+      ld('divider'), "12 × 2000 ÷ (R1 + 2000) = 3.0 gives R1 + 2000 = 8000, so R1 = 6000 Ω = 6 kΩ.",
+      chk({ B1: 12, R2: 2000 }, function (s) { var v = el(s, 'VM1').v; if (!rel(v, 3, 0.02)) return no('The voltmeter reads ' + E(v, 'V') + '; it should be 3.0 V.'); return yes('R1 = ' + E(part(s, 'R1').v, 'Ω') + ' gives ' + E(v, 'V') + '.'); })),
+    T('t8', "In the <b>Wheatstone bridge</b> circuit (R1 = R2 = R3 = 100 Ω, R4 = 120 Ω) change <b>R4</b> so that the bridge is balanced: the voltmeter reads less than <b>5 mV</b> in size.",
+      ld('wheatstone'), "Balance: R1 ÷ R2 = R3 ÷ R4, with R1 = R2 this gives R4 = R3 = 100 Ω.",
+      chk({ B1: 10, R1: 100, R2: 100, R3: 100 }, function (s) { var v = el(s, 'VM1').v; if (Math.abs(v) > 0.005) return no('The voltmeter reads ' + Z(v, 'V') + '; it should be below 5 mV in size.'); return yes('R4 = ' + E(part(s, 'R4').v, 'Ω') + ' gives a reading of ' + Z(v, 'V') + '.'); })),
+    T('t9', "In the <b>Wheatstone bridge</b> circuit keep R4 = 120 Ω, and balance the bridge by changing <b>R1</b> instead (the voltmeter must read less than <b>5 mV</b> in size).",
+      ld('wheatstone'), "R1 ÷ R2 = R3 ÷ R4 gives R1 = R2 R3 ÷ R4 = 100 × 100 ÷ 120 = 83.3 Ω.",
+      chk({ B1: 10, R2: 100, R3: 100, R4: 120 }, function (s) { var v = el(s, 'VM1').v; if (Math.abs(v) > 0.005) return no('The voltmeter reads ' + Z(v, 'V') + '; it should be below 5 mV in size.'); return yes('R1 = ' + E(part(s, 'R1').v, 'Ω') + ' gives a reading of ' + Z(v, 'V') + '.'); })),
+    T('t10', "The bridge has been set to R1 = 330 Ω, R3 = 1000 Ω and R4 = 220 Ω. Change <b>R2</b> to balance it (the voltmeter must read less than <b>5 mV</b> in size).",
+      ld('wheatstone', { R1: 330, R2: 100, R3: 1000, R4: 220 }), "R1 ÷ R2 = R3 ÷ R4 gives R2 = R1 R4 ÷ R3 = 330 × 220 ÷ 1000 = 72.6 Ω.",
+      chk({ B1: 10, R1: 330, R3: 1000, R4: 220 }, function (s) { var v = el(s, 'VM1').v; if (Math.abs(v) > 0.005) return no('The voltmeter reads ' + Z(v, 'V') + '; it should be below 5 mV in size.'); return yes('R2 = ' + E(part(s, 'R2').v, 'Ω') + ' gives a reading of ' + Z(v, 'V') + '.'); })),
+    T('t11', "Balance the <b>Wheatstone bridge</b> by changing R4, and then change the battery to <b>25 V</b>. The meter reading must stay below 0.05 % of the battery voltage in size: balance does not depend on the battery.",
+      ld('wheatstone'), "R4 = 100 Ω balances it (R1 = R2 = R3). Then set B1 to 25 V; the voltmeter still reads zero.",
+      chk({ R1: 100, R2: 100, R3: 100 }, function (s) { var E1 = part(s, 'B1').v, v = el(s, 'VM1').v; if (!rel(E1, 25, 0.02)) return no('B1 is ' + E(E1, 'V') + '; set it to 25 V.'); if (Math.abs(v) > 0.0005 * E1) return no('The voltmeter reads ' + Z(v, 'V') + '; the bridge is not balanced yet.'); return yes('With ' + E(E1, 'V') + ' the bridge still reads ' + Z(v, 'V') + '.'); })),
+    /* RC, RL */
+    T('t12', "In the <b>RC charging</b> circuit (5 V, R1 = 1 kΩ, C1 = 100 µF) change <b>R1</b> so that the time constant R C is <b>0.50 s</b>, within 3 % (keep C1).",
+      ld('rc'), "R = τ ÷ C = 0.50 ÷ (100 × 10⁻⁶) = 5000 Ω = 5 kΩ.",
+      chk({ B1: 5, C1: 100e-6 }, function (s) { var t = part(s, 'R1').v * part(s, 'C1').v; if (!rel(t, 0.5, 0.03)) return no('R C = ' + E(t, 's') + '; it should be 0.50 s.'); return yes('R C = ' + E(t, 's') + '.'); })),
+    T('t13', "In the <b>RC charging</b> circuit change <b>R1</b> (keep C1 = 100 µF and the 5 V battery) so that the capacitor takes <b>0.50 s</b> to reach 90 % of the battery voltage, within 5 %. The page finds the time by stepping the circuit.",
+      ld('rc'), "t = τ ln 10 = 0.50 s, so τ = 0.217 s and R = τ ÷ C = 2170 Ω. (Look at the time panel with the capacitor chosen.)",
+      chk({ B1: 5, C1: 100e-6, S1: 1 }, function (s) { var fin = el(s, 'C1').v, t = t90(s, 'C1', fin, 2.0); if (t === null) return no('The capacitor does not reach 90 % of the final voltage within 2 s.'); if (!rel(t, 0.5, 0.05)) return no('It takes ' + E(t, 's') + ' to reach 90 %; it should take 0.50 s.'); return yes('R1 = ' + E(part(s, 'R1').v, 'Ω') + ' gives 90 % in ' + E(t, 's') + '.'); })),
+    T('t14', "In the <b>RL circuit</b> (6 V, R1 = 100 Ω, L1 = 1 H) change <b>L1</b> so that the time constant L ÷ R is <b>20 ms</b>, within 3 % (keep R1).",
+      ld('rl'), "L = τ R = 0.020 × 100 = 2.0 H.",
+      chk({ B1: 6, R1: 100 }, function (s) { var t = part(s, 'L1').v / part(s, 'R1').v; if (!rel(t, 0.02, 0.03)) return no('L ÷ R = ' + E(t, 's') + '; it should be 20 ms.'); return yes('L ÷ R = ' + E(t, 's') + '.'); })),
+    T('t15', "In the <b>RL circuit</b> (6 V, L1 = 1 H) change <b>R1</b> so that the final steady current is <b>30 mA</b>, within 3 %.",
+      ld('rl'), "In the steady state the inductor is a wire: I = E ÷ R, so R = 6 ÷ 0.030 = 200 Ω.",
+      chk({ B1: 6, L1: 1, S1: 1 }, function (s) { var I = el(s, 'L1').i; if (!rel(I, 0.03, 0.03)) return no('The final current is ' + E(I, 'A') + '; it should be 30 mA.'); return yes('R1 = ' + E(part(s, 'R1').v, 'Ω') + ' gives a final current of ' + E(I, 'A') + '.'); })),
+    /* LCR */
+    T('t16', "In the <b>Series LCR on AC</b> circuit (R = 20 Ω, L = 0.10 H) change <b>C1</b> so that the resonant frequency 1 ÷ (2π √(L C)) is <b>100 Hz</b>, within 2 %.",
+      ld('lcr'), "C = 1 ÷ (4π² f² L) = 1 ÷ (39.48 × 10⁴ × 0.10) = 25.3 µF.",
+      chk({ L1: 0.1, R1: 20 }, function (s) { var f0 = 1 / (2 * PI * SQ(part(s, 'L1').v * part(s, 'C1').v)); if (!rel(f0, 100, 0.02)) return no('The resonant frequency is ' + E(f0, 'Hz') + '; it should be 100 Hz.'); return yes('C1 = ' + E(part(s, 'C1').v, 'F') + ' resonates at ' + E(f0, 'Hz') + '.'); })),
+    T('t17', "The <b>LCR</b> circuit has been set to L = 0.10 H and C = 47 µF. Set the <b>AC frequency</b> (the control below the toolbar) to the resonant frequency, within 2 %.",
+      function () { CS.load('lcr'); CS.setv('C1', 'v', 47e-6); },
+      "f₀ = 1 ÷ (2π √(L C)) = 1 ÷ (2π √(0.10 × 47 × 10⁻⁶)) = 73.4 Hz.",
+      chk({ L1: 0.1, C1: 47e-6 }, function (s) { var f0 = 1 / (2 * PI * SQ(0.1 * 47e-6)), f = s.c.f, a = M.ac(s.c); if (!rel(f, f0, 0.02)) return no('The frequency is ' + E(f, 'Hz') + '; the resonant frequency is not that.'); return yes('At ' + E(f, 'Hz') + ' the current is ' + E(a.el[M.idx(s.c, 'R1')].I, 'A') + ' (peak), close to the largest possible.'); })),
+    T('t18', "In the <b>LCR</b> circuit (L = 0.10 H, C = 100 µF, 50 Hz) change <b>R1</b> so that the quality factor Q = (1 ÷ R) √(L ÷ C) is <b>3.0</b>, within 4 %.",
+      ld('lcr'), "√(L ÷ C) = √1000 = 31.6 Ω, so R = 31.6 ÷ 3.0 = 10.5 Ω.",
+      chk({ L1: 0.1, C1: 100e-6 }, function (s) { var Q = SQ(0.1 / 100e-6) / part(s, 'R1').v; if (!rel(Q, 3, 0.04)) return no('Q = ' + N3(Q) + '; it should be 3.0.'); return yes('R1 = ' + E(part(s, 'R1').v, 'Ω') + ' gives Q = ' + N3(Q) + '.'); })),
+    T('t19', "The <b>LCR</b> circuit has been set to L = 0.20 H (R = 20 Ω, C = 100 µF, 50 Hz). Change <b>C1</b> so that the source current is in phase with its voltage (power factor above 0.995).",
+      function () { CS.load('lcr'); CS.setv('L1', 'v', 0.2); },
+      "In phase means resonance at 50 Hz: C = 1 ÷ (ω² L) = 1 ÷ (98 696 × 0.20) = 50.7 µF.",
+      chk({ L1: 0.2, R1: 20, AC1: 10 }, function (s) { var a = M.ac(s.c); if (!a.ok) return no('The circuit cannot be solved.'); var e = a.el[M.idx(s.c, 'AC1')], pf = Math.abs(e.P) / (0.5 * e.V * e.I); if (!(pf > 0.995)) return no('The power factor is ' + N3(pf) + '; it should be above 0.995.'); return yes('C1 = ' + E(part(s, 'C1').v, 'F') + ' gives a power factor of ' + N3(pf) + '.'); })),
+    /* rectifier */
+    T('t20', "In the <b>Half-wave rectifier</b> circuit (12 V peak, 50 Hz, R1 = 1 kΩ) change <b>C1</b> so that the ripple on the load is below <b>0.5 V</b>. The page finds the ripple by stepping the circuit for 0.8 s.",
+      ld('rect'), "Ripple ≈ I ÷ (f C), with I ≈ 11 mA: C ≳ 11 mA ÷ (50 × 0.5 V) = 440 µF (a little less in practice, as the estimate runs high).",
+      chk({ AC1: 12, R1: 1000 }, function (s) { var r = ripple(s, 'R1', 0.8); if (!r) return no('The time analysis failed.'); if (r.mean < 9) return no('The load voltage is only ' + E(r.mean, 'V') + ' on average: check the diode.'); if (r.rip > 0.5) return no('The ripple is ' + E(r.rip, 'V') + '; it should be below 0.5 V.'); return yes('C1 = ' + E(part(s, 'C1').v, 'F') + ' gives a ripple of ' + E(r.rip, 'V') + '.'); })),
+    T('t21', "In the <b>Half-wave rectifier</b> circuit (12 V peak, 50 Hz, C1 = 100 µF) change the load <b>R1</b> so that the ripple is below <b>1.0 V</b>. (A lighter load takes less current.)",
+      ld('rect'), "The ripple is roughly proportional to the load current, about 1.85 V at 1 kΩ, so R must be a little over 1.85 kΩ: try 2 kΩ and 2.5 kΩ.",
+      chk({ AC1: 12, C1: 100e-6 }, function (s) { var r = ripple(s, 'R1', 0.8); if (!r) return no('The time analysis failed.'); if (r.mean < 9) return no('The load voltage is only ' + E(r.mean, 'V') + ' on average: check the diode.'); if (r.rip > 1.0) return no('The ripple is ' + E(r.rip, 'V') + '; it should be below 1.0 V.'); return yes('R1 = ' + E(part(s, 'R1').v, 'Ω') + ' gives a ripple of ' + E(r.rip, 'V') + '.'); })),
+    /* ---------- Practical: build from the blank board ---------- */
+    T('t22', "Press <b>Blank</b> and build a circuit with a <b>12 V battery</b> and an <b>ammeter</b> that reads <b>50 mA</b> (±3 %). Choose the resistor yourself.",
+      ld('blank'), "R = 12 ÷ 0.050 = 240 Ω in series with the ammeter. Place the battery, the resistor and the ammeter, and join them in a loop with wires.",
+      chk(null, function (s) { var c = s.c, b = first(c, 'V'), a = first(c, 'A');
+        if (b < 0) return no('Place a battery.'); if (count(c, 'V') > 1) return no('Use one battery.'); if (!rel(c.parts[b].v, 12, 0.02)) return no('The battery is ' + E(c.parts[b].v, 'V') + '; set it to 12 V.');
+        if (count(c, 'R') < 1) return no('Place a resistor.'); if (a < 0) return no('Place an ammeter in the circuit.');
+        var I = Math.abs(s.d.el[a].i); if (I < 1e-6) return no('The ammeter reads ' + E(I, 'A') + ': the circuit is not a closed loop through the ammeter.'); if (!rel(I, 0.05, 0.03)) return no('The ammeter reads ' + E(I, 'A') + '; it should read 50 mA.'); return yes('The ammeter reads ' + E(I, 'A') + '.'); })),
+    T('t23', "Press <b>Blank</b> and build a <b>series</b> circuit: a <b>9 V battery</b>, <b>two resistors</b>, each of at least 100 Ω, and an ammeter that reads <b>20 mA</b> (±3 %).",
+      ld('blank'), "R_total = 9 ÷ 0.020 = 450 Ω, for example 150 Ω and 300 Ω. All three parts and the battery are joined in one loop.",
+      chk(null, function (s) { var c = s.c, b = first(c, 'V'), a = first(c, 'A');
+        if (b < 0) return no('Place a battery.'); if (count(c, 'V') > 1) return no('Use one battery.'); if (!rel(c.parts[b].v, 9, 0.02)) return no('The battery is ' + E(c.parts[b].v, 'V') + '; set it to 9 V.');
+        if (count(c, 'R') !== 2) return no('Use exactly two resistors (you have ' + count(c, 'R') + ').'); if (a < 0) return no('Place an ammeter.');
+        var small = c.parts.filter(function (p) { return p.t === 'R' && p.v < 99.5; }); if (small.length) return no(small[0].name + ' is ' + E(small[0].v, 'Ω') + '; each resistor must be at least 100 Ω.');
+        var I = Math.abs(s.d.el[a].i); if (I < 1e-6) return no('The ammeter reads ' + E(I, 'A') + ': the loop is not closed.');
+        var bad = c.parts.filter(function (p, j) { return p.t === 'R' && Math.abs(Math.abs(s.d.el[j].i) / I - 1) > 0.02; }); if (bad.length) return no(bad[0].name + ' does not carry the same current as the ammeter, so the resistors are not in series with it.');
+        if (!rel(I, 0.02, 0.03)) return no('The ammeter reads ' + E(I, 'A') + '; it should read 20 mA.'); return yes('The current is ' + E(I, 'A') + ' through both resistors.'); })),
+    T('t24', "Press <b>Blank</b> and build a <b>parallel</b> circuit: a <b>6 V battery</b> and <b>two resistors</b> such that the battery supplies <b>100 mA</b> (±3 %) and one resistor carries <b>three times</b> the current of the other (±4 %).",
+      ld('blank'), "Branch currents 25 mA and 75 mA: 6 ÷ 0.025 = 240 Ω and 6 ÷ 0.075 = 80 Ω. Join both resistors across the battery.",
+      chk(null, function (s) { var c = s.c, b = first(c, 'V');
+        if (b < 0) return no('Place a battery.'); if (count(c, 'V') > 1) return no('Use one battery.'); if (!rel(c.parts[b].v, 6, 0.02)) return no('The battery is ' + E(c.parts[b].v, 'V') + '; set it to 6 V.');
+        if (count(c, 'R') !== 2) return no('Use exactly two resistors (you have ' + count(c, 'R') + ').');
+        var I = M.out(s.d.el[b]), cur = []; c.parts.forEach(function (p, j) { if (p.t === 'R') cur.push(Math.abs(s.d.el[j].i)); }); var hi = Math.max(cur[0], cur[1]), lo = Math.min(cur[0], cur[1]);
+        if (lo < 1e-6) return no('One resistor carries no current: join both across the battery.'); if (!rel(I, 0.1, 0.03)) return no('The battery supplies ' + E(I, 'A') + '; it should supply 100 mA.');
+        if (Math.abs(cur[0] + cur[1] - I) > 0.02 * I) return no('The two resistors do not share the whole current: they are not in parallel.');
+        if (!rel(hi / lo, 3, 0.04)) return no('The currents are in the ratio ' + N3(hi / lo) + ' : 1; it should be 3 : 1.'); return yes('The currents are ' + E(hi, 'A') + ' and ' + E(lo, 'A') + '.'); })),
+    T('t25', "Press <b>Blank</b> and build a <b>voltage divider</b>: a <b>10 V battery</b>, two resistors in series that draw <b>5.0 mA</b> (±5 %), and a <b>voltmeter</b> across one of them that reads <b>2.5 V</b> (±3 %).",
+      ld('blank'), "R_total = 10 ÷ 0.0050 = 2000 Ω, and the part with 2.5 V across it is 500 Ω, so the other is 1500 Ω.",
+      chk(null, function (s) { var c = s.c, b = first(c, 'V'), m = first(c, 'Vm');
+        if (b < 0) return no('Place a battery.'); if (count(c, 'V') > 1) return no('Use one battery.'); if (!rel(c.parts[b].v, 10, 0.02)) return no('The battery is ' + E(c.parts[b].v, 'V') + '; set it to 10 V.');
+        if (count(c, 'R') !== 2) return no('Use exactly two resistors (you have ' + count(c, 'R') + ').'); if (m < 0) return no('Place a voltmeter.');
+        var I = M.out(s.d.el[b]), v = Math.abs(s.d.el[m].v); if (!rel(I, 0.005, 0.05)) return no('The battery supplies ' + E(I, 'A') + '; it should supply 5.0 mA.');
+        if (!rel(v, 2.5, 0.03)) return no('The voltmeter reads ' + E(v, 'V') + '; it should read 2.5 V.'); return yes('The voltmeter reads ' + E(v, 'V') + ' with ' + E(I, 'A') + ' drawn.'); })),
+    T('t26', "Press <b>Blank</b> and build a circuit in which a <b>lamp</b> uses <b>3.0 W</b> (±5 %) from a <b>12 V battery</b>. A series resistor is allowed.",
+      ld('blank'), "Without a series resistor, P = V² ÷ R gives R = 144 ÷ 3.0 = 48 Ω (set the lamp to 48 Ω). With a series resistor many other pairs work.",
+      chk(null, function (s) { var c = s.c, b = first(c, 'V'), l = first(c, 'LAMP');
+        if (b < 0) return no('Place a battery.'); if (count(c, 'V') > 1) return no('Use one battery.'); if (!rel(c.parts[b].v, 12, 0.02)) return no('The battery is ' + E(c.parts[b].v, 'V') + '; set it to 12 V.');
+        if (l < 0) return no('Place a lamp.'); var P = Math.abs(s.d.el[l].v * s.d.el[l].i); if (P < 1e-6) return no('The lamp uses no power: the circuit is not a closed loop through it.');
+        if (!rel(P, 3, 0.05)) return no('The lamp uses ' + E(P, 'W') + '; it should use 3.0 W.'); return yes('The lamp uses ' + E(P, 'W') + '.'); })),
+    T('t27', "Press <b>Blank</b> and build an <b>RC charging</b> circuit with a time constant of <b>1.0 s</b> (±5 %): a battery, a switch (closed), a resistor and a capacitor in series. The page steps the circuit and finds when the capacitor reaches 63 % of its final voltage.",
+      ld('blank'), "τ = R C = 1.0 s, for example 10 kΩ and 100 µF. Place the battery, switch, resistor and capacitor in one loop; the capacitor’s final voltage is the battery voltage.",
+      chk(null, function (s) { var c = s.c;
+        if (count(c, 'V') !== 1) return no('Use one battery.'); if (count(c, 'R') < 1) return no('Place a resistor.'); if (count(c, 'C') !== 1) return no('Use one capacitor.'); if (count(c, 'S') < 1) return no('Place a switch.');
+        var fin = s.d.el[first(c, 'C')].v; if (Math.abs(fin) < 0.5) return no('The capacitor does not charge: check the loop and that the switch is closed.');
+        var t = tau(s, c.parts[first(c, 'C')].name, 'v', fin, 8); if (t === null) return no('The capacitor does not reach 63 % of its final voltage within 8 s.');
+        if (!rel(t, 1.0, 0.05)) return no('The capacitor reaches 63 % at ' + E(t, 's') + '; it should be 1.0 s.'); return yes('The capacitor reaches 63 % of ' + E(fin, 'V') + ' at ' + E(t, 's') + '.'); })),
+    T('t28', "Press <b>Blank</b> and build an <b>RL growth</b> circuit with a time constant of <b>5.0 ms</b> (±5 %): a battery, a switch (closed), a resistor and an inductor in series. The page finds when the current reaches 63 % of its final value.",
+      ld('blank'), "τ = L ÷ R = 5.0 ms, for example 100 Ω and 0.50 H. Place the four parts in one loop.",
+      chk(null, function (s) { var c = s.c;
+        if (count(c, 'V') !== 1) return no('Use one battery.'); if (count(c, 'R') < 1) return no('Place a resistor.'); if (count(c, 'L') !== 1) return no('Use one inductor.'); if (count(c, 'S') < 1) return no('Place a switch.');
+        var fin = s.d.el[first(c, 'L')].i; if (Math.abs(fin) < 1e-4) return no('There is no final current in the inductor: check the loop and that the switch is closed.');
+        var t = tau(s, c.parts[first(c, 'L')].name, 'i', fin, 0.05); if (t === null) return no('The current does not reach 63 % of its final value within 50 ms.');
+        if (!rel(t, 0.005, 0.05)) return no('The current reaches 63 % at ' + E(t, 's') + '; it should be 5.0 ms.'); return yes('The current reaches 63 % of ' + E(Math.abs(fin), 'A') + ' at ' + E(t, 's') + '.'); })),
+    T('t29', "Press <b>Blank</b> and build a series <b>LCR</b> circuit that resonates at <b>100 Hz</b>: an AC source set to 100 Hz (the AC frequency control), a resistor, an inductor and a capacitor. The power factor must be above 0.99.",
+      ld('blank'), "Choose L and C with L C = 1 ÷ (2π × 100)² = 2.533 × 10⁻⁶ s², for example L = 0.10 H and C = 25.3 µF; then set the frequency to 100 Hz.",
+      function () { var s = S(), c = s.c;
+        if (count(c, 'AC') !== 1) return no('Use one AC source.'); if (count(c, 'R') !== 1 || count(c, 'L') !== 1 || count(c, 'C') !== 1) return no('Use one resistor, one inductor and one capacitor.');
+        if (!rel(c.f, 100, 0.03)) return no('The frequency is ' + E(c.f, 'Hz') + '; set it to 100 Hz.');
+        var a = M.ac(c); if (!a.ok) return no('The circuit cannot be solved.'); var e = a.el[first(c, 'AC')]; if (e.I < 1e-6) return no('No current flows: check that the parts are in a closed loop.');
+        var pf = Math.abs(e.P) / (0.5 * e.V * e.I), f0 = 1 / (2 * PI * SQ(c.parts[first(c, 'L')].v * c.parts[first(c, 'C')].v));
+        if (!(pf > 0.99)) return no('The power factor is ' + N3(pf) + ' at ' + E(c.f, 'Hz') + '; the circuit resonates at ' + E(f0, 'Hz') + '.'); return yes('Resonance at ' + E(f0, 'Hz') + ', power factor ' + N3(pf) + '.'); }),
+    T('t30', "Press <b>Blank</b> and build a <b>half-wave rectifier</b>: a 12 V peak, 50 Hz AC source, a diode, a <b>1 kΩ</b> load and a capacitor across the load, chosen so that the ripple on the load is below <b>1.0 V</b>. The page finds the ripple by stepping the circuit for 0.8 s.",
+      ld('blank'), "Source, diode and load in series, the capacitor across the load (a diode turned the other way round gives a negative output and also counts). The ripple is about 1.85 V × 100 µF ÷ C, so C of 220 µF or more is enough.",
+      function () { var s = S(), c = s.c;
+        if (count(c, 'AC') !== 1 || count(c, 'D') !== 1 || count(c, 'R') !== 1 || count(c, 'C') !== 1) return no('Use one AC source, one diode, one resistor and one capacitor.');
+        var ac = c.parts[first(c, 'AC')], r = c.parts[first(c, 'R')]; if (!rel(ac.v, 12, 0.02)) return no('The source is ' + E(ac.v, 'V') + ' peak; set it to 12 V.'); if (!rel(c.f, 50, 0.02)) return no('The frequency is ' + E(c.f, 'Hz') + '; set it to 50 Hz.'); if (!rel(r.v, 1000, 0.05)) return no('The load is ' + E(r.v, 'Ω') + '; set it to 1 kΩ.');
+        if (!s.d.ok) return no('The circuit cannot be solved: check that every part is joined.');
+        var q = ripple(s, r.name, 0.8); if (!q) return no('The time analysis failed.'); if (q.mean < 9) return no('The load voltage is only ' + E(q.mean, 'V') + ' on average: check the diode’s direction and the connections.');
+        if (q.rip > 1.0) return no('The ripple is ' + E(q.rip, 'V') + '; it should be below 1.0 V.'); return yes('C = ' + E(c.parts[first(c, 'C')].v, 'F') + ' gives a ripple of ' + E(q.rip, 'V') + '.'); })
+  ];
+  window.CSP = window.CSP.concat(P);
+})();
+
+</script>
+<script>
+(function () {
+  'use strict';
+  var A = window.Atlas;
+  A.top('cs1', [['simulate', 'Simulate'], ['theory', 'Theory'], ['formulae', 'Formulae'], ['practice', 'Practice']]);
+  A.quiz(document.getElementById('quiz'), { module: 'cs1', problems: window.CSP });
+})();
+</script>
+</body></html>

@@ -1,0 +1,939 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vibrating Strings and Harmonics</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="atlas.css">
+<style>
+.top { margin: 22px 0 18px; }
+.kicker { margin: 0 0 4px; font: 600 12px/1.4 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--disc); }
+h1 { margin: 0; font-family: var(--font-display); font-stretch: 85%; font-weight: 700; font-size: clamp(30px, 4.6vw, 46px); line-height: 1.05; letter-spacing: -0.01em; text-wrap: balance; }
+.lede { margin: 8px 0 0; max-width: 66ch; color: var(--ink-2); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 980px) {
+  .layout { grid-template-columns: 330px minmax(0, 1fr); align-items: start; }
+  .controls { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto; }
+}
+.stack { display: grid; gap: 16px; min-width: 0; }
+.duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.duo > * { min-width: 0; }
+.field { display: grid; gap: 6px; margin-bottom: 18px; }
+.field > label, .field > .lab { font-weight: 500; font-size: 14px; }
+.field .seg { width: 100%; }
+.field .seg button { flex: 1 1 0; }
+.hint { font-size: 12.5px; color: var(--ink-2); margin: 0; }
+select { width: 100%; font: 500 14px/1.3 var(--font-body); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.vrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; }
+.num { display: inline-flex; align-items: baseline; gap: 6px; }
+.num input { width: 70px; text-align: right; font: 500 14px/1.2 var(--font-mono); padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.slider { -webkit-appearance: none; appearance: none; grid-column: 1 / -1; width: 100%; height: 26px; background: transparent; margin: 0; cursor: pointer; display: block; }
+.slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; border-radius: 4px; }
+.vpre { display: flex; flex-wrap: wrap; gap: 6px; }
+.pb { flex: 1 1 52px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 4px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px/1.2 var(--font-body); }
+.pb small { font: 500 11px var(--font-mono); color: var(--ink-2); }
+.pb[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pb:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.togs { display: flex; flex-wrap: wrap; gap: 6px; }
+.togs .btn { flex: 1 1 130px; }
+.playrow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; }
+
+.stage { background: #070C10; border-radius: 10px; border: 1px solid #1c2a33; overflow: hidden; }
+.stage svg, .plot svg { display: block; }
+.stage text, .plot text { font-family: var(--font-mono); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0 0 10px; }
+.chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; font: 500 12.5px/1.6 var(--font-mono); background: var(--panel-2); white-space: nowrap; }
+.chip b { font-weight: 600; color: var(--disc); }
+.kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 0 24px; margin: 10px 0 0; }
+.kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.kv dt { color: var(--ink-2); }
+.kv dd { margin: 0; font: 500 14px var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.sub-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 10px; }
+.sub-tools .field { margin: 0; flex: 1 1 200px; }
+.sub-tools .field.sm { flex: 0 1 120px; }
+.exp { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.exp li { padding-top: 14px; border-top: 1px solid var(--line); }
+.exp li:first-child { padding-top: 0; border-top: 0; }
+.exp p { margin: 0 0 4px; }
+.tablewrap table { min-width: 520px; }
+.tablewrap table.fsheet { min-width: 0; }
+tr.pick td { cursor: default; }
+tr.hl td { background: var(--accent-soft); }
+.theory .eq { overflow-x: auto; }
+.theory h3 small { font: 400 13px var(--font-body); color: var(--ink-2); }
+.warn { color: var(--vr); }
+.trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; }
+.trio > * { min-width: 0; }
+.cv { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: pan-y; }
+.cvwrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.cvwrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; font-size: 13px; color: var(--ink-2); align-items: center; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.legend .wheel { width: 90px; height: 12px; border-radius: 6px; display: inline-block; vertical-align: -2px; margin: 0 6px; background: linear-gradient(90deg, hsl(0,80%,60%), hsl(60,80%,55%), hsl(120,70%,50%), hsl(180,75%,50%), hsl(240,80%,65%), hsl(300,75%,60%), hsl(360,80%,60%)); }
+.eqline { margin: 12px 0 0; padding: 10px 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; font: 500 14px/1.6 var(--font-mono); text-align: center; overflow-x: auto; }
+.eqline b { color: var(--disc); }
+.mini { font-size: 12.5px; color: var(--ink-2); margin: 6px 0 0; text-align: center; }
+.mseg { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; width: 100%; }
+.mseg button { flex: 1 1 34px; font: 500 12px/1.2 var(--font-body); padding: 8px 4px; min-height: 36px; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; margin: 0 -1px -1px 0; }
+.mseg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.mseg button:focus-visible { outline: 2px solid var(--disc); outline-offset: -2px; }
+.tabrow { margin-bottom: 12px; }
+.trans td, .trans th { white-space: nowrap; }
+@media (max-width: 640px) { .fsheet td:last-child { white-space: normal; overflow-wrap: anywhere; } .fsheet td:first-child { width: 38%; } }
+
+.scene { width: 100%; display: block; border-radius: 10px; touch-action: pan-y; cursor: grab; }
+.scenewrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.scenewrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.ebar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); margin: 10px 0 4px; font: 600 12px/26px var(--font-mono); color: #07121a; }
+.ebar > div { white-space: nowrap; overflow: hidden; text-align: center; transition: none; }
+.lisgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start; }
+.lisgrid > * { min-width: 0; }
+.pillrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.pillrow .btn { padding: 6px 10px; min-height: 34px; font-size: 12.5px; }
+.state { margin: 6px 0 0; padding: 6px 10px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--line); font-size: 13px; }
+.medgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.medgrid .pb { flex: none; min-height: 52px; }
+.medgrid .pb[disabled] { opacity: 0.4; cursor: not-allowed; }
+.seg button[disabled] { opacity: 0.4; cursor: not-allowed; }
+.explain { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid var(--disc); background: var(--panel-2); border-radius: 0 8px 8px 0; font-size: 14px; }
+.sptab tr.sel td { background: var(--accent-soft); font-weight: 600; }
+.sptab { min-width: 640px; }
+.sptab td, .sptab th { text-align: left; vertical-align: top; }
+.sptab td:nth-child(3) { font-family: var(--font-mono); white-space: nowrap; }
+.sptab td:nth-child(1) { white-space: nowrap; }
+.sptab td:nth-child(2), .sptab td:nth-child(4) { white-space: normal; }
+
+.chk { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); color: var(--ink); }
+.phbox { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; margin: 0 0 10px; font: 500 13px/1.3 var(--font-mono); }
+.phbox > div { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); }
+.phbox > span { align-self: center; color: var(--ink-2); font-weight: 600; }
+.phbox b { display: block; font-size: 15px; }
+.phbox small { display: block; font: 500 11px var(--font-body); color: var(--ink-2); }
+.pb1 { border-left: 4px solid #FFB347 !important; } .pb2 { border-left: 4px solid #4FD1E0 !important; } .pb3 { border-left: 4px solid #FF86B4 !important; } .pb4 { border-left: 4px solid var(--disc) !important; }
+.phgrid { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 700px) { .phgrid { grid-template-columns: minmax(0, 1fr); } }
+.d3 { touch-action: pan-y; cursor: grab; }
+.togs .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pre { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.pre .btn { padding: 5px 10px; min-height: 32px; font-size: 12.5px; }
+
+.wsel { display: flex; flex-wrap: wrap; gap: 6px; }
+.wsel button { flex: 1 1 60px; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px var(--font-body); }
+.wsel button i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.wsel button.off i { opacity: 0.25; }
+.wsel button.off { color: var(--ink-2); font-weight: 500; }
+.wsel button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.wsel button:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.swrow { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.swrow input { width: 18px; height: 18px; accent-color: var(--disc); }
+.wlist { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font: 500 13px/1.5 var(--font-mono); }
+.wlist li { display: flex; gap: 8px; align-items: baseline; }
+.wlist i { flex: none; width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.wlist li.off { opacity: 0.4; }
+.cohgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px 18px; margin: 12px 0 0; }
+.cohgrid .field { margin: 0; }
+.bar2 { display: grid; gap: 6px; margin: 12px 0 0; font: 500 12.5px var(--font-mono); }
+.bar2 > div { display: grid; grid-template-columns: 150px minmax(0, 1fr) 70px; gap: 8px; align-items: center; }
+.bar2 .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.bar2 .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.bar2 .tr u { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ink); }
+@media (max-width: 520px) { .bar2 > div { grid-template-columns: 110px minmax(0, 1fr) 56px; } }
+
+details.grp { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 10px; }
+details.grp > summary { cursor: pointer; font: 600 12px var(--font-display); font-stretch: 90%; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); list-style: none; display: flex; justify-content: space-between; padding: 4px 0 10px; }
+details.grp > summary::after { content: '+'; font-weight: 700; }
+details.grp[open] > summary::after { content: '−'; }
+details.grp > summary::-webkit-details-marker { display: none; }
+.swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1px solid #0003; }
+.vb { display: grid; gap: 8px; margin: 6px 0 0; font: 500 13px var(--font-mono); }
+.vb > div { display: grid; grid-template-columns: 190px minmax(0, 1fr) 62px; gap: 8px; align-items: center; }
+.vb .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.vb .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.vb > div.tot { padding-top: 8px; border-top: 1px solid var(--line); font-weight: 600; }
+@media (max-width: 560px) { .vb > div { grid-template-columns: 120px minmax(0, 1fr) 54px; font-size: 12px; } }
+.mdl { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 0 0 10px; }
+.mdl .field { margin: 0; flex: 1 1 220px; }
+.phgrid.pg2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 700px) { .phgrid.pg2 { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="simulate" class="at-sec" style="margin-top:0">
+  <header class="top">
+    <p class="kicker">Classical physics · Waves and oscillations</p>
+    <h1>Vibrating Strings: Which Notes Fit?</h1>
+    <p class="lede">A string that is held at both ends, or at one end only, can ring only at certain frequencies: the ones whose stationary wave fits exactly between the ends. Choose the harmonic, change the length, tension and mass of the string, and see why a guitar string has a fundamental and overtones, and why plucking it in the middle sounds different from plucking it near the end.</p>
+  </header>
+
+  <div class="layout">
+    <aside class="panel controls" aria-label="Controls">
+      <p class="eyebrow">The string</p>
+      <div class="field">
+        <span class="lab" id="lab-ends">Ends</span>
+        <div class="seg" id="eseg" role="group" aria-labelledby="lab-ends">
+          <button type="button" data-e="ff" aria-pressed="true">Both ends fixed</button>
+          <button type="button" data-e="fr" aria-pressed="false">One fixed, one free</button>
+        </div>
+        <p class="hint" id="ehint"></p>
+      </div>
+      <div class="field">
+        <label for="sl-L">Length L: <b id="Lval"></b></label>
+        <input id="sl-L" class="slider" type="range" min="0.3" max="1.2" step="0.01" style="grid-column:auto">
+      </div>
+      <div class="field">
+        <label for="sl-T">Tension T: <b id="Tval"></b></label>
+        <input id="sl-T" class="slider" type="range" min="10" max="150" step="1" style="grid-column:auto">
+      </div>
+      <div class="field">
+        <label for="sl-mu">Mass per unit length μ: <b id="muval"></b></label>
+        <input id="sl-mu" class="slider" type="range" min="0.2" max="5" step="0.05" style="grid-column:auto">
+        <p class="hint" id="vhint"></p>
+      </div>
+
+      <p class="eyebrow" style="margin-top:18px">The mode</p>
+      <div class="field">
+        <span class="lab" id="lab-mode">Mode (harmonic)</span>
+        <div class="seg" id="mseg" role="group" aria-labelledby="lab-mode" style="flex-wrap:wrap"></div>
+      </div>
+      <div class="field">
+        <span class="lab">Show</span>
+        <div class="togs" id="togs">
+          <button type="button" class="btn" data-g="tw" aria-pressed="false">The two travelling waves</button>
+          <button type="button" class="btn" data-g="env" aria-pressed="true">Envelope</button>
+        </div>
+      </div>
+      <div class="field" style="margin-bottom:0">
+        <span class="lab">Motion (slowed down)</span>
+        <div class="tools">
+          <button type="button" class="btn primary" id="play" aria-pressed="true">Pause</button>
+          <button type="button" class="btn" id="restart">Restart</button>
+        </div>
+      </div>
+    </aside>
+
+    <div class="stack">
+      <section class="panel" aria-labelledby="h-1">
+        <div class="ph"><h2 id="h-1" class="eyebrow">1 · A mode of the string</h2></div>
+        <div class="chips" id="chips"></div>
+        <div class="cvwrap"><canvas class="cv" id="c1" aria-label="Stationary wave on the string with nodes and antinodes"></canvas><span class="tag" id="t1"></span></div>
+        <p class="legend" id="leg1"></p>
+        <dl class="kv" id="kvt"></dl>
+        <p class="explain" id="ex1"></p>
+      </section>
+
+      <section class="panel" aria-labelledby="h-2">
+        <div class="ph"><h2 id="h-2" class="eyebrow">2 · The ladder of allowed frequencies</h2></div>
+        <div class="cvwrap"><canvas class="cv" id="c2" aria-label="Allowed frequencies for both boundary types"></canvas><span class="tag" id="t2"></span></div>
+        <p class="legend" id="leg2"></p>
+        <p class="explain" id="ex2"></p>
+      </section>
+
+      <section class="panel" aria-labelledby="h-3">
+        <div class="ph"><h2 id="h-3" class="eyebrow">3 · Pluck it: which harmonics are in the sound?</h2></div>
+        <div class="mdl">
+          <div class="field"><label for="sl-p">Pluck at a fraction p of the length from one end (both ends fixed): <b id="pval"></b></label><input id="sl-p" class="slider" type="range" min="0.05" max="0.5" step="0.01" style="grid-column:auto"></div>
+        </div>
+        <div class="cvwrap"><canvas class="cv" id="c3" aria-label="Plucked string shape and the harmonic amplitudes"></canvas><span class="tag" id="t3"></span></div>
+        <p class="legend" id="leg3"></p>
+        <p class="explain" id="ex3"></p>
+      </section>
+
+      <section class="panel" aria-labelledby="h-4">
+        <div class="ph"><h2 id="h-4" class="eyebrow">4 · How pitch depends on length, tension and mass</h2></div>
+        <div class="field" style="margin:0 0 10px">
+          <span class="lab" id="lab-var">Plot the fundamental frequency against</span>
+          <div class="seg" id="vseg" role="group" aria-labelledby="lab-var">
+            <button type="button" data-v="T" aria-pressed="true">Tension T</button>
+            <button type="button" data-v="L" aria-pressed="false">Length L</button>
+            <button type="button" data-v="mu" aria-pressed="false">Mass per length μ</button>
+          </div>
+        </div>
+        <div class="cvwrap"><canvas class="cv" id="c4" aria-label="Fundamental frequency against one variable"></canvas><span class="tag" id="t4"></span></div>
+        <p class="legend" id="leg4"></p>
+        <dl class="kv" id="kv4"></dl>
+        <p class="explain" id="ex4"></p>
+      </section>
+
+      <section class="panel" aria-labelledby="h-exp">
+        <div class="ph"><h2 id="h-exp" class="eyebrow">Things to try</h2></div>
+        <ol class="exp">
+          <li><p><b>Count the loops.</b> Both ends fixed: pick harmonic 3 and count three loops, four nodes (two of them at the ends). The length is exactly three half-wavelengths. Change L and the wavelength changes with it.</p></li>
+          <li><p><b>Free end.</b> Switch to one fixed, one free end. The free end is now an antinode, the length is a quarter-wavelength for the fundamental, and only odd harmonics appear: 1, 3, 5, … The fundamental is half as high as for the same string held at both ends.</p></li>
+          <li><p><b>Turn the tension up.</b> In section 4 plot against T: the frequency grows as √T, so quadrupling the tension only doubles the pitch. Plot against L: halving the length doubles the pitch (stopping a guitar string at the 12th fret).</p></li>
+          <li><p><b>Pluck at the middle.</b> In section 3 set p = 0.50: all the even harmonics vanish because the middle of the string is a node of every even mode. Pluck at p = 0.25 and the 4th harmonic disappears.</p></li>
+          <li><p><b>The two travelling waves.</b> Switch on "The two travelling waves": the stationary wave is the sum of one wave running right and one running left, which reflect at the ends.</p></li>
+          <li><p><b>Notes.</b> The chip shows the nearest musical note. Raise the tension until the fundamental reaches 440 Hz (concert A) and watch how the harmonics land on A5, E6, A6 …</p></li>
+        </ol>
+      </section>
+    </div>
+  </div>
+</section>
+
+<script>
+(function () {
+  'use strict';
+  var MINUS = '−', PI = Math.PI, TAU = 2 * PI;
+  var RED = '#FF5C5C', BG = '#070C10', GRID = '#16232b', AXC = '#3b5160', TXT = '#c6d6dd', DIM = '#7f95a1', AMB = '#FFB347', CY = '#4FD1E0', PK = '#FF86B4', GR = '#6EE29A';
+  var MONO = '500 11px "IBM Plex Mono", ui-monospace, monospace', MONOB = '600 12px "IBM Plex Mono", ui-monospace, monospace';
+  function $(sel, root) { return (root || document).querySelector(sel); }
+  function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+  function clamp(x, a, b) { return Math.min(b, Math.max(a, x)); }
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function fx(x, d) { return (Math.abs(x) < 0.5 * Math.pow(10, -d) ? 0 : x).toFixed(d).replace('-', MINUS); }
+  function g3(x) { return String(Number(x.toPrecision(3))).replace('-', MINUS); }
+  var NOTES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
+  function noteOf(f) { var m = 69 + 12 * Math.log(f / 440) / Math.LN2, r = Math.round(m), c = Math.round((m - r) * 100); return NOTES[((r % 12) + 12) % 12] + (Math.floor(r / 12) - 1) + ' ' + (c >= 0 ? '+' : MINUS) + Math.abs(c) + '¢'; }
+
+/* ---------- canvas helpers ---------- */
+  function fit(cv, H) {
+    var W = Math.max(240, Math.floor(cv.parentNode.clientWidth)), dpr = Math.min(2, window.devicePixelRatio || 1), bw = Math.round(W * dpr), bh = Math.round(H * dpr);
+    if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh; }
+    cv.style.height = H + 'px';
+    var c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = BG; c.fillRect(0, 0, W, H);
+    return { c: c, W: W, H: H, dpr: dpr };
+  }
+  function line(c, x0, y0, x1, y1, col, w, dash) { c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.strokeStyle = col; c.lineWidth = w || 1; if (c.setLineDash) c.setLineDash(dash || []); c.stroke(); if (c.setLineDash) c.setLineDash([]); }
+  function text(c, str, x, y, col, align, font) { c.font = font || MONO; c.fillStyle = col || TXT; c.textAlign = align || 'left'; c.textBaseline = 'alphabetic'; c.fillText(str, x, y); }
+  function label(c, str, x, y, col, align, font, W) {
+    c.font = font || MONO; var w = c.measureText(str).width, al = align || 'left', x0 = al === 'center' ? x - w / 2 : al === 'right' ? x - w : x;
+    if (W) x0 = Math.max(4, Math.min(W - 4 - w, x0));
+    c.fillStyle = 'rgba(7,12,16,0.8)'; c.fillRect(x0 - 3, y - 11, w + 6, 16); text(c, str, x0, y, col, 'left', font);
+  }
+  function arrow(c, x0, y0, x1, y1, col, w) {
+    line(c, x0, y0, x1, y1, col, w || 2);
+    var a = Math.atan2(y1 - y0, x1 - x0), L = 7;
+    c.beginPath(); c.moveTo(x1, y1); c.lineTo(x1 - L * Math.cos(a - 0.4), y1 - L * Math.sin(a - 0.4)); c.lineTo(x1 - L * Math.cos(a + 0.4), y1 - L * Math.sin(a + 0.4)); c.closePath(); c.fillStyle = col; c.fill();
+  }
+  function disc(c, x, y, r, col, glow) {
+    if (col.length === 4) col = '#' + col[1] + col[1] + col[2] + col[2] + col[3] + col[3];
+    if (glow) { var g = c.createRadialGradient(x, y, 0, x, y, r * 3); g.addColorStop(0, col + 'cc'); g.addColorStop(1, col + '00'); c.fillStyle = g; c.beginPath(); c.arc(x, y, r * 3, 0, TAU); c.fill(); }
+    c.beginPath(); c.arc(x, y, r, 0, TAU); c.fillStyle = col; c.fill();
+  }
+
+  var s = { ends: 'ff', L: 0.65, T: 70, mu: 0.5, m: 1, tw: false, env: true, p: 0.25, pvar: 'T', t: 0, play: !reduce };
+
+  function vel(T, mu) { return Math.sqrt(T / (mu * 1e-3)); }
+  function V() { return vel(s.T, s.mu); }
+  function f1of(ends, L, T, mu) { return vel(T, mu) / ((ends === 'ff' ? 2 : 4) * L); }
+  function F1() { return f1of(s.ends, s.L, s.T, s.mu); }
+  function hn() { return s.ends === 'ff' ? s.m : 2 * s.m - 1; }
+  function fH() { return hn() * F1(); }
+  function lamH() { return V() / fH(); }
+  function kap() { return (s.ends === 'ff' ? 1 : 0.5) * hn() * PI / s.L; }
+  function nodesAt() { var h = hn(), o = [], j; if (s.ends === 'ff') for (j = 0; j <= h; j++) o.push(j / h); else for (j = 0; j <= (h - 1) / 2; j++) o.push(2 * j / h); return o; }
+  function antisAt() { var h = hn(), o = [], j; if (s.ends === 'ff') for (j = 0; j < h; j++) o.push((2 * j + 1) / (2 * h)); else for (j = 0; j <= (h - 1) / 2; j++) o.push((2 * j + 1) / h); return o; }
+  function Bn(n, p) { return 2 * Math.sin(n * PI * p) / (PI * PI * p * (1 - p) * n * n); }
+  function ordinal(n) { return n === 1 ? 'fundamental' : (n === 2 ? 'first overtone' : n === 3 ? 'second overtone' : n === 4 ? 'third overtone' : n === 5 ? 'fourth overtone' : (n - 1) + 'th overtone'); }
+
+
+  var c1 = $('#c1'), c2 = $('#c2'), c3 = $('#c3'), c4 = $('#c4');
+  function nice(span, n) { var raw = span / n, p = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10)), f = raw / p; return (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * p; }
+
+  /* ---------- 1. the string ---------- */
+  function draw1() {
+    var small = c1.parentNode.clientWidth < 560, F = fit(c1, small ? 300 : 340), c = F.c, W = F.W, H = F.H, i, ff = s.ends === 'ff';
+    var L0 = 54, R0 = W - 54, pw = R0 - L0, T0 = 30, PB = H - 70, ph = PB - T0, cy = T0 + ph / 2, amp = ph / 2 * 0.82;
+    function X(fr) { return L0 + fr * pw; }
+    var k = kap(), wv = TAU * 0.5 * hn(), t = s.t;
+    var yf = function (fr) { return Math.sin(k * fr * s.L) * Math.cos(wv * t); };
+    line(c, L0, cy, R0, cy, AXC, 1);
+    // ends
+    c.fillStyle = '#2b3a44'; c.fillRect(L0 - 12, T0 - 4, 8, ph + 8); for (i = 0; i < 10; i++) line(c, L0 - 12, T0 - 4 + i * (ph + 8) / 10 + 8, L0 - 18, T0 - 4 + i * (ph + 8) / 10, '#7f95a1', 1);
+    if (ff) { c.fillStyle = '#2b3a44'; c.fillRect(R0 + 4, T0 - 4, 8, ph + 8); for (i = 0; i < 10; i++) line(c, R0 + 12, T0 - 4 + i * (ph + 8) / 10 + 8, R0 + 18, T0 - 4 + i * (ph + 8) / 10, '#7f95a1', 1); }
+    else { line(c, R0, T0 - 4, R0, T0 + ph + 4, '#7f95a1', 3); c.beginPath(); c.arc(R0, cy - amp * yf(1), 6, 0, TAU); c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke(); }
+    var N = 400, x, yy;
+    if (s.env) { [1, -1].forEach(function (sg) { c.beginPath(); for (i = 0; i <= N; i++) { x = i / N; yy = cy - sg * amp * Math.abs(Math.sin(k * x * s.L)); if (i === 0) c.moveTo(X(x), yy); else c.lineTo(X(x), yy); } c.strokeStyle = 'rgba(255,179,71,0.7)'; c.lineWidth = 1.2; c.setLineDash([5, 4]); c.stroke(); c.setLineDash([]); }); }
+    if (s.tw) {
+      c.beginPath(); for (i = 0; i <= N; i++) { x = i / N; yy = cy - amp * 0.5 * Math.sin(k * x * s.L - wv * t); if (i === 0) c.moveTo(X(x), yy); else c.lineTo(X(x), yy); } c.strokeStyle = CY; c.lineWidth = 1.6; c.stroke();
+      c.beginPath(); for (i = 0; i <= N; i++) { x = i / N; yy = cy - amp * 0.5 * Math.sin(k * x * s.L + wv * t); if (i === 0) c.moveTo(X(x), yy); else c.lineTo(X(x), yy); } c.strokeStyle = PK; c.lineWidth = 1.6; c.stroke();
+    }
+    c.beginPath(); for (i = 0; i <= N; i++) { x = i / N; yy = cy - amp * yf(x); if (i === 0) c.moveTo(X(x), yy); else c.lineTo(X(x), yy); } c.strokeStyle = '#fff'; c.lineWidth = 3; c.lineJoin = 'round'; c.stroke();
+    var nl = nodesAt(), al = antisAt(), spx = (ff ? 1 / hn() / 2 : 1 / hn()) * pw, lab = spx >= 30;
+    nl.forEach(function (fr) { disc(c, X(fr), cy, 4, RED); if (lab) label(c, 'N', X(fr), cy + 20, RED, 'center', MONOB, W); });
+    al.forEach(function (fr) { var xa = X(fr); line(c, xa, T0 + 4, xa, T0 + 12, PK, 2); if (lab) label(c, 'A', xa, T0 + 24, PK, 'center', MONOB, W); });
+    // brackets: lambda/2 or lambda/4
+    var bx = function (a, b, yb, col, str) { line(c, X(a), yb, X(b), yb, col, 1.4); line(c, X(a), yb - 4, X(a), yb + 4, col, 1.4); line(c, X(b), yb - 4, X(b), yb + 4, col, 1.4); label(c, str, (X(a) + X(b)) / 2, yb + 15, col, 'center', MONO, W); };
+    if (ff) bx(nl[0], nl[1], PB + 22, RED, 'one loop = λ/2'); else bx(nl[0], al[0], PB + 22, PK, 'node to antinode = λ/4');
+    bx(0, 1, PB + 52, TXT, 'L = ' + (ff ? hn() + ' × λ/2' : hn() + ' × λ/4'));
+    $('#t1').textContent = 'slowed down: the fundamental here swings 0.5 times a second (really ' + fx(F1(), 0) + ' Hz)';
+    $('#leg1').innerHTML = '<span><i style="background:#fff;border:1px solid #889"></i>the string</span>' + (s.tw ? '<span><i style="background:' + CY + '"></i>wave running right</span><span><i style="background:' + PK + '"></i>wave running left</span>' : '') + '<span><i style="background:' + RED + '"></i>N node</span><span><i style="background:' + PK + '"></i>A antinode</span>' + (s.env ? '<span><i style="background:' + AMB + '"></i>envelope</span>' : '');
+  }
+
+  /* ---------- 2. the ladder ---------- */
+  function draw2() {
+    var small = c2.parentNode.clientWidth < 560, F = fit(c2, small ? 290 : 300), c = F.c, W = F.W, H = F.H, i;
+    var L0 = 36, R0 = W - 20, pw = R0 - L0, f1ff = f1of('ff', s.L, s.T, s.mu), fmax = 8.4 * f1ff;
+    function X(f) { return L0 + f / fmax * pw; }
+    var rows = [['ff', 'both ends fixed', 68], ['fr', 'fixed + free end', 170]], axY = H - 50;
+    var step = nice(fmax, small ? 4 : 8);
+    for (i = 0; i * step <= fmax; i++) { line(c, X(i * step), 30, X(i * step), axY, GRID, 1); text(c, String(Math.round(i * step)), X(i * step), axY + 16, DIM, 'center'); }
+    line(c, L0, axY, R0, axY, AXC, 1.4); text(c, 'frequency (Hz)', L0 + pw / 2, H - 8, DIM, 'center');
+    rows.forEach(function (r) {
+      var cur = r[0] === s.ends, f1 = f1of(r[0], s.L, s.T, s.mu), j, h;
+      text(c, r[1], L0 + 2, r[2] - 28, cur ? '#fff' : DIM, 'left', cur ? MONOB : MONO);
+      for (j = 1; j < 30; j++) {
+        h = r[0] === 'ff' ? j : 2 * j - 1; var f = h * f1; if (f > fmax) break;
+        var isCur = cur && h === hn();
+        line(c, X(f), r[2] - 18, X(f), r[2] + 22, isCur ? RED : (cur ? AMB : '#4a5d69'), isCur ? 4 : 2.4);
+        if (!small || h < 10) text(c, String(h), X(f), r[2] + 38, isCur ? RED : DIM, 'center', isCur ? MONOB : MONO);
+      }
+    });
+    $('#t2').textContent = 'L = ' + fx(s.L, 2) + ' m · v = ' + fx(V(), 0) + ' m/s';
+    $('#leg2').innerHTML = '<span><i style="background:' + RED + '"></i>the mode shown in section 1</span><span><i style="background:' + AMB + '"></i>other allowed frequencies of this string</span><span><i style="background:#4a5d69"></i>the other boundary type, same L, T, μ</span><span>numbers: harmonic number</span>';
+  }
+
+  /* ---------- 3. pluck ---------- */
+  function draw3() {
+    var small = c3.parentNode.clientWidth < 560, F = fit(c3, small ? 360 : 400), c = F.c, W = F.W, H = F.H, i, n;
+    var L0 = 48, R0 = W - 20, pw = R0 - L0, T1 = 48, B1 = Math.round(H * 0.5), cy = (T1 + B1) / 2, amp = (B1 - T1) / 2 * 0.85, p = s.p, t = s.t;
+    function X(x) { return L0 + x * pw; }
+    line(c, L0, cy, R0, cy, AXC, 1);
+    var N = 160, NT = 60, x, yy, j, bn = [];
+    for (n = 1; n <= NT; n++) bn.push(Bn(n, p));
+    var shape = function (xx, tt) { var sum = 0; for (j = 1; j <= NT; j++) sum += bn[j - 1] * Math.sin(j * PI * xx) * Math.cos(TAU * 0.5 * j * tt); return sum; };
+    c.beginPath(); for (i = 0; i <= N; i++) { x = i / N; yy = cy - amp * (x < p ? x / p : (1 - x) / (1 - p)); if (i === 0) c.moveTo(X(x), yy); else c.lineTo(X(x), yy); } c.strokeStyle = 'rgba(255,255,255,0.3)'; c.lineWidth = 1.2; c.setLineDash([4, 4]); c.stroke(); c.setLineDash([]);
+    c.beginPath(); for (i = 0; i <= N; i++) { x = i / N; yy = cy - amp * shape(x, t); if (i === 0) c.moveTo(X(x), yy); else c.lineTo(X(x), yy); } c.strokeStyle = '#fff'; c.lineWidth = 3; c.lineJoin = 'round'; c.stroke();
+    disc(c, X(p), cy - amp, 4, AMB); text(c, 'plucked here', X(p) + 10, T1 - 8, AMB, 'left');
+    c.fillStyle = '#2b3a44'; c.fillRect(L0 - 8, cy - amp - 6, 6, 2 * amp + 12); c.fillRect(R0 + 2, cy - amp - 6, 6, 2 * amp + 12);
+    // bars
+    var T2 = B1 + 40, B2 = H - 34, nb = small ? 10 : 14, bw = pw / nb;
+    line(c, L0, B2, R0, B2, AXC, 1.2); text(c, 'harmonic number n', L0 + pw / 2, H - 6, DIM, 'center'); text(c, 'amplitude of harmonic n, relative to a full pluck (|sin nπp| / n²)', L0, T2 - 8, DIM, 'left');
+    var mx = 1;
+    for (n = 1; n <= nb; n++) {
+      var a = Math.abs(Math.sin(n * PI * p)) / (n * n), hh = (B2 - T2) * a / mx, miss = a < 0.003;
+      c.fillStyle = miss ? '#3b5160' : (n === 1 ? AMB : CY); c.fillRect(L0 + (n - 0.5) * bw - bw * 0.3, B2 - Math.max(hh, miss ? 2 : 0), bw * 0.6, Math.max(hh, miss ? 2 : 0));
+      text(c, String(n), L0 + (n - 0.5) * bw, B2 + 15, miss ? RED : DIM, 'center', miss ? MONOB : MONO);
+      if (miss) text(c, '0', L0 + (n - 0.5) * bw, B2 - 6, RED, 'center', MONOB);
+    }
+    $('#t3').textContent = 'pluck at p = ' + fx(p, 2) + ' L (slowed down)';
+    $('#leg3').innerHTML = '<span><i style="background:#fff;border:1px solid #889"></i>string now</span><span><i style="background:rgba(255,255,255,0.4)"></i>shape at the moment of release</span><span><i style="background:' + AMB + '"></i>fundamental</span><span><i style="background:' + CY + '"></i>overtones</span><span><i style="background:#3b5160"></i>absent harmonic (a node sits at the pluck point)</span>';
+  }
+
+  /* ---------- 4. dependence ---------- */
+  function fFor(vr, x) { var L = s.L, T = s.T, mu = s.mu; if (vr === 'T') T = x; else if (vr === 'L') L = x; else mu = x; return f1of(s.ends, L, T, mu); }
+  var RANGE = { T: [10, 150, 'N', 'tension T (N)'], L: [0.3, 1.2, 'm', 'length L (m)'], mu: [0.2, 5, 'g/m', 'mass per unit length μ (g/m)'] };
+  function draw4() {
+    var small = c4.parentNode.clientWidth < 560, F = fit(c4, small ? 270 : 300), c = F.c, W = F.W, H = F.H, i, vr = s.pvar, rg = RANGE[vr];
+    var L0 = 56, R0 = W - 18, T0 = 36, PB = H - 46, pw = R0 - L0, ph = PB - T0;
+    var fm = 0, N = 160, xs = []; for (i = 0; i <= N; i++) { var xv = rg[0] + (rg[1] - rg[0]) * i / N; xs.push([xv, fFor(vr, xv)]); fm = Math.max(fm, xs[i][1]); }
+    var ymax = Math.ceil(fm / nice(fm, 5)) * nice(fm, 5), ys = nice(ymax, 5);
+    function X(v) { return L0 + (v - rg[0]) / (rg[1] - rg[0]) * pw; } function Y(f) { return PB - f / ymax * ph; }
+    for (i = 0; i * ys <= ymax + 1e-9; i++) { line(c, L0, Y(i * ys), R0, Y(i * ys), i === 0 ? AXC : GRID, 1); text(c, String(Math.round(i * ys)), L0 - 8, Y(i * ys) + 4, DIM, 'right'); }
+    var xst = nice(rg[1] - rg[0], 6); for (i = Math.ceil(rg[0] / xst); i * xst <= rg[1] + 1e-9; i++) { line(c, X(i * xst), T0, X(i * xst), PB, GRID, 1); text(c, String(Number((i * xst).toFixed(2))), X(i * xst), PB + 16, DIM, 'center'); }
+    text(c, rg[3], L0 + pw / 2, H - 8, DIM, 'center'); c.save(); c.translate(12, T0 + ph / 2); c.rotate(-PI / 2); text(c, 'fundamental frequency (Hz)', 0, 0, DIM, 'center'); c.restore();
+    c.beginPath(); xs.forEach(function (q, k) { if (k === 0) c.moveTo(X(q[0]), Y(q[1])); else c.lineTo(X(q[0]), Y(q[1])); }); c.strokeStyle = CY; c.lineWidth = 2.6; c.stroke();
+    var cur = vr === 'T' ? s.T : vr === 'L' ? s.L : s.mu, fcur = F1();
+    line(c, X(cur), T0, X(cur), PB, '#ffffff66', 1, [3, 3]); line(c, L0, Y(fcur), R0, Y(fcur), '#ffffff44', 1, [3, 3]); disc(c, X(cur), Y(fcur), 6, RED, true);
+    var d2 = cur * 2; if (d2 <= rg[1]) { var f2 = fFor(vr, d2); disc(c, X(d2), Y(f2), 5, AMB); label(c, 'double it: f × ' + g3(f2 / fcur), X(d2), Y(f2) - 10, AMB, 'center', MONO, W); }
+    else { var h2 = cur / 2; if (h2 >= rg[0]) { var f3 = fFor(vr, h2); disc(c, X(h2), Y(f3), 5, AMB); label(c, 'halve it: f × ' + g3(f3 / fcur), X(h2) + 12, Y(f3) - 10, AMB, 'left', MONO, W); } }
+    $('#t4').textContent = vr === 'T' ? 'f ∝ √T' : vr === 'L' ? 'f ∝ 1/L' : 'f ∝ 1/√μ';
+    $('#leg4').innerHTML = '<span><i style="background:' + CY + '"></i>f₁ as ' + (vr === 'T' ? 'T' : vr === 'L' ? 'L' : 'μ') + ' changes (the other two as set)</span><span><i style="background:' + RED + '"></i>now</span><span><i style="background:' + AMB + '"></i>the effect of doubling (or halving)</span>';
+  }
+
+  /* ---------- text ---------- */
+  function updateText() {
+    var ff = s.ends === 'ff', h = hn(), f = fH(), lm = lamH(), nl = nodesAt(), al = antisAt();
+    $('#chips').innerHTML = [['v = √(T/μ)', fx(V(), 1) + ' m/s'], ['harmonic', h + ' (' + ordinal(ff ? h : (h + 1) / 2 === 1 ? 1 : (h + 1) / 2) + (ff ? '' : '; odd only') + ')'], ['f', fx(f, 1) + ' Hz'], ['λ', fx(lm * 100, 1) + ' cm'], ['note', noteOf(f)]].map(function (q) { return '<span class="chip">' + q[0] + ' <b>' + q[1] + '</b></span>'; }).join('');
+    var rows = [['Wave speed v = √(T/μ)', fx(V(), 2) + ' m/s'], ['Fundamental f₁ = ' + (ff ? 'v/2L' : 'v/4L'), fx(F1(), 2) + ' Hz (' + noteOf(F1()) + ')'], ['This mode, f = ' + (ff ? 'n' : 'n') + ' f₁ (n = ' + h + ')', fx(f, 2) + ' Hz'], ['Wavelength λ = v/f', fx(lm, 4) + ' m'], ['Length in wavelengths, L/λ', fx(s.L / lm, 3) + (ff ? ' = n/2' : ' = n/4')], ['Nodes (including a fixed end) / antinodes', nl.length + ' / ' + al.length]];
+    var fl = []; for (var j = 1; j <= 6; j++) fl.push(fx((ff ? j : 2 * j - 1) * F1(), 0)); rows.push(['First six allowed frequencies', fl.join(', ') + ' Hz']);
+    $('#kvt').innerHTML = rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join('');
+    $('#ex1').innerHTML = ff ? 'Both ends are fixed, so both ends are nodes: the wave must fit with a whole number of half-wavelengths, <b>L = n λ/2</b>, giving f = n v/2L for n = 1, 2, 3, …. This is the ' + ordinal(h) + '. The string between neighbouring nodes forms a loop of length λ/2.' : 'The fixed end is a node and the free end is an antinode, so the wave must fit with an odd number of quarter-wavelengths, <b>L = n λ/4</b> with n = 1, 3, 5, …, giving f = n v/4L. The even harmonics are not allowed: they would need a node at the free end.';
+    var fr = F1(), o = s.ends === 'ff' ? 'fr' : 'ff', fo = f1of(o, s.L, s.T, s.mu);
+    $('#ex2').innerHTML = 'For the same string, the fundamental with one free end is <b>' + fx(f1of('fr', s.L, s.T, s.mu), 1) + ' Hz</b>, exactly half of ' + fx(f1of('ff', s.L, s.T, s.mu), 1) + ' Hz for both ends fixed (an octave lower), and it has only the odd harmonics 1, 3, 5, … (frequencies f₁, 3f₁, 5f₁). With both ends fixed all whole multiples occur.';
+    var absent = []; for (var n = 1; n <= 12; n++) if (Math.abs(Math.sin(n * PI * s.p)) / (n * n) < 0.003) absent.push(n);
+    $('#ex3').innerHTML = 'The plucked string is a triangle. Fourier analysis (a sum of harmonics, one for each mode) gives harmonic n an amplitude ∝ sin(nπp)/n². ' + (absent.length ? 'With p = ' + fx(s.p, 2) + ' the harmonic' + (absent.length > 1 ? 's' : '') + ' <b>' + absent.join(', ') + '</b> ' + (absent.length > 1 ? 'are' : 'is') + ' absent: ' + (absent.length > 1 ? 'each has' : 'it has') + ' a node exactly at the plucked point, and a node cannot be set moving.' : 'No harmonic up to the 12th has a node at the plucked point, so all of them are present, with amplitudes that fall off as 1/n².') + ' Pluck near the end (small p) and the sound is bright, rich in overtones; pluck at the middle and it is dull.';
+    var T = s.T, L = s.L, mu = s.mu, fcur = F1();
+    $('#kv4').innerHTML = [['Fundamental now', fx(fcur, 2) + ' Hz'], ['Double T', 'f × ' + g3(Math.sqrt(2)) + ' = ' + fx(fcur * Math.sqrt(2), 1) + ' Hz'], ['Double L', 'f × 0.5 = ' + fx(fcur / 2, 1) + ' Hz'], ['Double μ', 'f × ' + g3(1 / Math.sqrt(2)) + ' = ' + fx(fcur / Math.sqrt(2), 1) + ' Hz'], ['T needed for 440 Hz (L, μ as set)', fx(s.mu * 1e-3 * Math.pow((ff ? 2 : 4) * s.L * 440, 2), 0) + ' N']].map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join('');
+    $('#ex4').innerHTML = 'Since v = √(T/μ) and f₁ = v/(' + (ff ? '2' : '4') + 'L): <b>f₁ = ' + (ff ? '(1/2L)' : '(1/4L)') + '√(T/μ)</b>. A tighter string is faster and so higher; a longer or heavier one is lower. Strings of a piano or guitar differ in all three: the bass strings are long and heavy (large μ), the treble strings short and light, so that the tensions stay similar.';
+  }
+
+  /* ---------- controls ---------- */
+  function drawAll() { draw1(); draw2(); draw3(); draw4(); updateText(); }
+  function buildModes() {
+    var ff = s.ends === 'ff', html = '', j; for (j = 1; j <= 8; j++) html += '<button type="button" data-m="' + j + '" aria-pressed="' + (j === s.m) + '">' + (ff ? j : 2 * j - 1) + '</button>';
+    $('#mseg').innerHTML = html;
+  }
+  function syncControls() {
+    $$('#eseg button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-e') === s.ends)); });
+    $('#ehint').textContent = s.ends === 'ff' ? 'Like a guitar string: it cannot move at either end.' : 'The free end is a light ring sliding on a rod: it is an antinode.';
+    $('#sl-L').value = s.L; $('#Lval').textContent = fx(s.L, 2) + ' m';
+    $('#sl-T').value = s.T; $('#Tval').textContent = fx(s.T, 0) + ' N';
+    $('#sl-mu').value = s.mu; $('#muval').textContent = fx(s.mu, 2) + ' g/m';
+    $('#vhint').textContent = 'Wave speed v = √(T/μ) = ' + fx(V(), 1) + ' m/s';
+    $('#sl-p').value = s.p; $('#pval').textContent = fx(s.p, 2);
+    buildModes();
+    $$('#togs button').forEach(function (b) { b.setAttribute('aria-pressed', String(!!s[b.getAttribute('data-g')])); });
+    $$('#vseg button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-v') === s.pvar)); });
+    var pb = $('#play'); pb.textContent = s.play ? 'Pause' : 'Play'; pb.setAttribute('aria-pressed', String(s.play));
+  }
+  function ch() { syncControls(); drawAll(); }
+  function bind(id, key) { $(id).addEventListener('input', function () { s[key] = +this.value; ch(); }); }
+  bind('#sl-L', 'L'); bind('#sl-T', 'T'); bind('#sl-mu', 'mu'); bind('#sl-p', 'p');
+  $('#eseg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { s.ends = b.getAttribute('data-e'); ch(); } });
+  $('#mseg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { s.m = +b.getAttribute('data-m'); ch(); } });
+  $('#vseg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { s.pvar = b.getAttribute('data-v'); ch(); } });
+  $('#togs').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { var g = b.getAttribute('data-g'); s[g] = !s[g]; ch(); } });
+  $('#play').addEventListener('click', function () { s.play = !s.play; syncControls(); ensureLoop(); });
+  $('#restart').addEventListener('click', function () { s.t = 0; ch(); });
+  var raf = 0, last = 0;
+  function frame(now) { raf = 0; var dt = Math.min(0.05, (now - last) / 1000); last = now; if (s.play) { s.t += dt; draw1(); draw3(); if (!document.hidden) raf = requestAnimationFrame(frame); } }
+  function ensureLoop() { if (s.play && !raf) { last = performance.now(); raf = requestAnimationFrame(frame); } }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) ensureLoop(); });
+  if (window.ResizeObserver) new ResizeObserver(function () { drawAll(); }).observe(c1.parentNode);
+
+  window.Strm = {
+    snapshot: function () {
+      var bs = []; for (var n = 1; n <= 12; n++) bs.push(Math.abs(Math.sin(n * PI * s.p)) / (n * n));
+      return { ends: s.ends, L: s.L, T: s.T, mu: s.mu, m: s.m, h: hn(), p: s.p, tw: s.tw, v: V(), f1: F1(), f: fH(), lam: lamH(), nNodes: nodesAt().length, nAntis: antisAt().length, nodes: nodesAt(), antis: antisAt(), bars: bs, t: s.t, play: s.play, pvar: s.pvar };
+    },
+    set: function (o) { Object.keys(o).forEach(function (k) { if (k in s) s[k] = o[k]; }); ch(); ensureLoop(); }
+  };
+  syncControls(); drawAll(); ensureLoop();
+})();
+</script>
+
+<section id="theory" class="at-sec">
+  <div class="at-sec-h"><h2>Theory</h2><span>Boundary conditions, allowed frequencies, and the shape of the sound</span></div>
+  <div class="panel theory"><div class="col">
+    <div class="callout" style="margin-top:0"><b>How to read this section.</b> In the previous module a wave met <i>one</i> barrier and a stationary pattern could form at any frequency. A string of finite length has <i>two</i> ends, and both impose a condition on the wave. Only certain wavelengths satisfy both conditions at once: those are the modes of the string. Sections 1 to 3 find them, section 4 shows how a real pluck mixes them, section 5 turns this into the sonometer experiment.</div>
+
+    <h3>1. Why only some frequencies are allowed</h3>
+    <p>Any wave on the string is a sum of a wave running one way and its reflection running back, so (from the previous module) a wave with frequency f and wave number k = 2πf/v has the form y = 2A sin(kx) cos(ωt) when measured from a fixed end at x = 0 (the node there is already built in). The other end, at x = L, adds its own condition.</p>
+    <p><b>Both ends fixed.</b> y(L, t) = 0 at all times, so</p>
+    <div class="eq">sin kL = 0 &nbsp;⟹&nbsp; kL = nπ, &nbsp; n = 1, 2, 3, … &nbsp;⟹&nbsp; <span class="fr"><span>2π</span><span>λ</span></span> L = nπ</div>
+    <div class="eq key">λ<sub>n</sub> = <span class="fr"><span>2L</span><span>n</span></span>, &nbsp;&nbsp; f<sub>n</sub> = <span class="fr"><span>v</span><span>λ<sub>n</sub></span></span> = n <span class="fr"><span>v</span><span>2L</span></span></div>
+    <p>The length of the string holds a whole number of half-wavelengths: <b>L = nλ/2</b>. The lowest frequency f₁ = v/2L is the <b>fundamental</b> (first harmonic); f₂ = 2f₁, f₃ = 3f₁, … are the higher <b>harmonics</b>. The names "overtone" count from the second: the first overtone is the 2nd harmonic, the second overtone the 3rd harmonic. The mode n has n loops and n + 1 nodes, two of them at the ends.</p>
+    <p><b>One end fixed, one free.</b> The free end must have zero slope (the previous module: no sideways force on a massless ring), so</p>
+    <div class="eq">y = 2A sin kx cos ωt &nbsp;⟹&nbsp; ∂y/∂x = 2Ak cos kx cos ωt = 0 at x = L &nbsp;⟹&nbsp; cos kL = 0</div>
+    <div class="eq key">kL = (2m − 1)<span class="fr"><span>π</span><span>2</span></span> &nbsp;⟹&nbsp; λ = <span class="fr"><span>4L</span><span>2m − 1</span></span>, &nbsp;&nbsp; f = (2m − 1) <span class="fr"><span>v</span><span>4L</span></span>, &nbsp; m = 1, 2, 3, …</div>
+    <p>The string holds an odd number of quarter-wavelengths: <b>L = nλ/4</b> with n = 1, 3, 5, …. The fundamental is v/4L, <b>half</b> the fundamental of the same string held at both ends (an octave lower), and the even harmonics are missing: they would put a node at the free end.</p>
+
+    <h3>2. The speed on the string, and the laws of vibrating strings</h3>
+    <p>Take a short piece of string of length Δx, mass μΔx, under tension T. If the string is slightly curved, the tensions at its two ends do not quite cancel: the vertical component of the net force is T(∂y/∂x)<sub>x+Δx</sub> − T(∂y/∂x)<sub>x</sub> ≈ T Δx ∂²y/∂x². Newton's second law gives</p>
+    <div class="eq">μ Δx ∂²y/∂t² = T Δx ∂²y/∂x² &nbsp;⟹&nbsp; ∂²y/∂t² = <span class="fr"><span>T</span><span>μ</span></span> ∂²y/∂x²</div>
+    <p>This is the wave equation with v² = T/μ. Put this speed into the frequencies of section 1:</p>
+    <div class="eq key">f<sub>n</sub> = <span class="fr"><span>n</span><span>2L</span></span> √<span class="fr"><span>T</span><span>μ</span></span> &nbsp;(both ends fixed); &nbsp;&nbsp; f = <span class="fr"><span>n</span><span>4L</span></span> √<span class="fr"><span>T</span><span>μ</span></span>, n odd &nbsp;(one end free)</div>
+    <p>These contain <b>Mersenne's laws</b> (for a given mode): f ∝ 1/L (law of length), f ∝ √T (law of tension), f ∝ 1/√μ (law of mass). For a wire of density ρ and diameter d, μ = ρπd²/4, so f ∝ 1/d. Doubling the length halves the pitch; quadrupling the tension doubles it. Section 4 of the simulation plots all three.</p>
+
+    <h3>3. Any motion is a sum of modes</h3>
+    <p>Each mode is a solution of the wave equation that satisfies the boundary conditions, and the equation is linear, so any sum of modes is also a solution. For both ends fixed:</p>
+    <div class="eq">y(x, t) = Σ<sub>n</sub> b<sub>n</sub> sin(nπx/L) cos(ω<sub>n</sub>t + φ<sub>n</sub>), &nbsp;&nbsp; ω<sub>n</sub> = nω₁</div>
+    <p>Since all the frequencies are whole multiples of the fundamental, the sum repeats every 1/f₁: the sound has a definite pitch, that of the fundamental, and its quality (<b>timbre</b>) depends on how much of each harmonic is present, the numbers b<sub>n</sub>. How the string is started decides b<sub>n</sub>.</p>
+
+    <h3>4. The plucked string: how much of each harmonic?</h3>
+    <p>Pull the string aside at a point x = pL by a height h₀ and let go. At t = 0 the string is at rest (so every φ<sub>n</sub> = 0) with the triangular shape</p>
+    <div class="eq">y(x, 0) = h₀ x/(pL) &nbsp;(x &lt; pL); &nbsp;&nbsp; y(x, 0) = h₀ (L − x)/((1 − p)L) &nbsp;(x &gt; pL)</div>
+    <p>At t = 0 the sum of modes must equal this shape. The sine functions sin(nπx/L) are orthogonal: ∫₀ᴸ sin(nπx/L) sin(n′πx/L) dx = L/2 if n = n′ and 0 otherwise. Multiply both sides by sin(nπx/L) and integrate, so only one term survives: b<sub>n</sub> = (2/L)∫₀ᴸ y(x, 0) sin(nπx/L) dx. With a = nπ/L, use ∫x sin ax dx = −x cos ax/a + sin ax/a²:</p>
+    <div class="eq">∫₀<sup>pL</sup> <span class="fr"><span>h₀x</span><span>pL</span></span> sin ax dx = <span class="fr"><span>h₀</span><span>pL</span></span> [ −<span class="fr"><span>pL cos npπ</span><span>a</span></span> + <span class="fr"><span>sin npπ</span><span>a²</span></span> ]</div>
+    <div class="eq">∫<sub>pL</sub><sup>L</sup> <span class="fr"><span>h₀(L − x)</span><span>(1 − p)L</span></span> sin ax dx = <span class="fr"><span>h₀</span><span>(1 − p)L</span></span> [ <span class="fr"><span>(1 − p)L cos npπ</span><span>a</span></span> + <span class="fr"><span>sin npπ</span><span>a²</span></span> ]</div>
+    <p>(the second used ∫(L − x) sin ax dx = −(L − x)cos ax/a − sin ax/a² and sin nπ = 0). Add them: the cos terms cancel, and what remains is h₀ sin(npπ)/(a²L) × [1/p + 1/(1 − p)] = h₀ sin(npπ)/(a²L p(1 − p)). Put a² = n²π²/L² and multiply by 2/L:</p>
+    <div class="eq key">b<sub>n</sub> = <span class="fr"><span>2h₀</span><span>π²p(1 − p)</span></span> · <span class="fr"><span>sin(nπp)</span><span>n²</span></span></div>
+    <p>Two lessons follow. <b>(i)</b> The amplitudes fall off as 1/n², so the fundamental dominates and higher harmonics are weaker. Plucking near the end (small p) makes sin(nπp) large for many n, so many overtones are strong (a bright, twangy tone, as with a guitar plucked near the bridge); plucking near the middle gives a mellow tone. <b>(ii)</b> If p = j/n for a whole number j then sin(nπp) = sin(jπ) = 0: harmonic n is <b>absent</b>. There is a node of that harmonic exactly where the string was plucked, and a node cannot be made to move. Pluck at the middle (p = ½): all even harmonics vanish. Pluck at p = ⅓: the 3rd, 6th, 9th, … vanish. The time-dependent shape is y(x, t) = Σ b<sub>n</sub> sin(nπx/L) cos(nω₁t), shown in section 3 of the simulation (the kinks travel along the string and reflect).</p>
+
+    <h3>5. The sonometer experiment</h3>
+    <p>A sonometer is a wire stretched over two bridges whose distance L can be changed, with the tension T set by a hanging mass. A tuning fork of known frequency f is struck and its stem placed on the box. The bridges are moved until the wire resonates with the fork (a small paper rider on the wire at an antinode jumps off, while one at a node stays put). The wire then vibrates in its fundamental with L = λ/2:</p>
+    <div class="eq">f = <span class="fr"><span>1</span><span>2L</span></span> √<span class="fr"><span>T</span><span>μ</span></span> &nbsp;⟹&nbsp; μ = <span class="fr"><span>T</span><span>4L²f²</span></span> &nbsp;&nbsp; or, for a known μ, &nbsp; f = <span class="fr"><span>1</span><span>2L</span></span> √<span class="fr"><span>Mg</span><span>μ</span></span></div>
+    <p>With the tension changed, the resonant length changes as L ∝ √T (check: plot L² against T, a straight line through the origin). With different forks at fixed T: L ∝ 1/f (plot L against 1/f).</p>
+
+    <h3>6. Real strings: what the model leaves out</h3>
+    <ul>
+      <li>The ends are never perfectly fixed; the energy leaks into the bridge and the soundboard. This damping is the reason a plucked string dies away, and the soundboard is the reason it is loud.</li>
+      <li>Stiff strings (a piano wire) are not perfectly flexible, so the overtones are slightly higher than exact multiples: <i>inharmonicity</i>.</li>
+      <li>The string transmits the sound to the air through the body; the pitch we hear is that of the string, the quality that of the body as well.</li>
+    </ul>
+
+    <h3>7. Common mistakes</h3>
+    <ul>
+      <li><b>Mixing up "harmonic" and "overtone".</b> The n-th harmonic is the (n − 1)-th overtone.</li>
+      <li><b>Writing L = λ for the fundamental.</b> With both ends fixed the fundamental has L = λ/2; L = λ belongs to the 2nd harmonic (λ₂ = 2L/2 = L).</li>
+      <li><b>Forgetting that the free-end string has only odd harmonics</b>, and that its fundamental is v/4L, not v/2L.</li>
+      <li><b>Writing f ∝ T.</b> It is f ∝ √T.</li>
+      <li><b>Thinking that the pluck position changes the pitch.</b> The pitch is the fundamental, set by L, T, μ. The pluck position changes only the mixture of harmonics (the timbre).</li>
+      <li><b>Counting nodes without the ends.</b> Mode n of a string fixed at both ends has n + 1 nodes including the ends, n − 1 between them.</li>
+    </ul>
+  </div></div>
+</section>
+
+<section id="formulae" class="at-sec">
+  <div class="at-sec-h"><h2>Formula sheet</h2><span>SI units: L in m, T in N, μ in kg/m</span></div>
+  <div class="panel" style="padding:0">
+    <div class="tablewrap" style="margin:0;border:0">
+      <table class="fsheet">
+        <thead><tr><th>Physical quantity</th><th>Formula</th></tr></thead>
+        <tbody>
+          <tr class="grp"><td colspan="2">Waves on a string</td></tr>
+          <tr><td>Wave speed</td><td>v = √(T/μ)</td></tr>
+          <tr><td>Linear mass density of a wire</td><td>μ = ρπd²/4 (density ρ, diameter d)</td></tr>
+          <tr class="grp"><td colspan="2">Both ends fixed</td></tr>
+          <tr><td>Condition</td><td>L = nλ/2, n = 1, 2, 3, …</td></tr>
+          <tr><td>Wavelength</td><td>λ<sub>n</sub> = 2L/n</td></tr>
+          <tr><td>Frequencies</td><td>f<sub>n</sub> = nv/2L = (n/2L)√(T/μ)</td></tr>
+          <tr><td>Nodes / antinodes of mode n</td><td>n + 1 (including the two ends) / n</td></tr>
+          <tr><td>Positions of nodes</td><td>x = jL/n, j = 0, 1, …, n</td></tr>
+          <tr class="grp"><td colspan="2">One end fixed, one free</td></tr>
+          <tr><td>Condition</td><td>L = nλ/4, n = 1, 3, 5, …</td></tr>
+          <tr><td>Wavelength</td><td>λ<sub>n</sub> = 4L/n</td></tr>
+          <tr><td>Frequencies</td><td>f<sub>n</sub> = nv/4L = (n/4L)√(T/μ); odd n only</td></tr>
+          <tr><td>Fundamental, compared with both ends fixed</td><td>half as high (an octave lower)</td></tr>
+          <tr class="grp"><td colspan="2">Laws of vibrating strings</td></tr>
+          <tr><td>Length</td><td>f ∝ 1/L (T, μ constant)</td></tr>
+          <tr><td>Tension</td><td>f ∝ √T (L, μ constant)</td></tr>
+          <tr><td>Mass per length</td><td>f ∝ 1/√μ (L, T constant)</td></tr>
+          <tr><td>Sonometer</td><td>μ = T/(4L²f²); L² ∝ T; L ∝ 1/f</td></tr>
+          <tr class="grp"><td colspan="2">Plucked string (both ends fixed)</td></tr>
+          <tr><td>Motion as a sum of modes</td><td>y = Σ b<sub>n</sub> sin(nπx/L) cos(nω₁t)</td></tr>
+          <tr><td>Amplitude of harmonic n</td><td>b<sub>n</sub> = 2h₀ sin(nπp)/(π²p(1 − p)n²), p = fraction of L</td></tr>
+          <tr><td>Missing harmonics</td><td>n with nπp = jπ: p = ½ removes all even n; p = ⅓ removes 3, 6, 9, …</td></tr>
+          <tr class="grp"><td colspan="2">Musical intervals</td></tr>
+          <tr><td>Octave / fifth</td><td>frequency ratio 2 : 1 / 3 : 2</td></tr>
+          <tr><td>Equal temperament</td><td>note number = 69 + 12 log₂(f/440 Hz)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="practice" class="at-sec">
+  <div class="at-sec-h"><h2>Practice</h2><span>Work them out, click the answer, or set the simulation above</span></div>
+  <div class="panel"><div id="quiz"></div></div>
+</section>
+
+</div>
+
+<script src="atlas.js"></script>
+
+<script>
+(function () {
+  'use strict';
+  var A = window.Atlas, S = window.Strm, MINUS = '−', PI = Math.PI;
+  A.top('strmodes', [['simulate', 'Simulate'], ['theory', 'Theory'], ['formulae', 'Formulae'], ['practice', 'Practice']]);
+  function g3(x) { return String(Number(x.toPrecision(3))).replace('-', MINUS); }
+  function near(a, b, rel, abs) { return Math.abs(a - b) <= Math.max(abs || 0, Math.abs(b) * rel); }
+  var RESET = { ends: 'ff', L: 0.65, T: 70, mu: 0.5, m: 1, tw: false, env: true, p: 0.25, pvar: 'T', t: 0, play: false };
+  function base(o) { var q = {}; Object.keys(RESET).forEach(function (k) { q[k] = RESET[k]; }); if (o) Object.keys(o).forEach(function (k) { q[k] = o[k]; }); return q; }
+
+  var problems = [
+    { id: 't1', group: 'Theory', kind: 'mcq',
+      q: 'A string of length L is fixed at both ends. Which wavelengths can form a stationary pattern on it?',
+      options: ['λ = 2L/n, with n = 1, 2, 3, …', 'Any wavelength at all', 'λ = 4L/(2n − 1), with n = 1, 2, 3, …', 'λ = L/n, with n = 1, 2, 3, … only'],
+      answer: 0,
+      explain: 'Both ends must be nodes, so the length holds a whole number of half-wavelengths: L = nλ/2. The expression with 4L/(2n − 1) belongs to a string with one free end.' },
+
+    { id: 't2', group: 'Theory', kind: 'mcq',
+      q: 'A string fixed at both ends vibrates in its 4th harmonic. How many nodes does it have, counting the two ends?',
+      options: ['5', '4', '3', '6'],
+      answer: 0,
+      explain: 'Mode n has n loops and n + 1 nodes including the ends. For n = 4 that is 5 nodes (and 4 antinodes).' },
+
+    { id: 't3', group: 'Theory', kind: 'mcq',
+      q: 'A string has one end fixed and the other free (a ring sliding on a rod). Which harmonics can it carry?',
+      options: ['Only the odd ones: 1, 3, 5, …', 'Only the even ones: 2, 4, 6, …', 'All of them', 'Only the fundamental'],
+      answer: 0,
+      explain: 'The fixed end is a node and the free end is an antinode, so L = (2m − 1)λ/4. The even harmonics would put a node at the free end.' },
+
+    { id: 't4', group: 'Theory', kind: 'mcq',
+      q: 'On a string fixed at both ends, the "second overtone" is the same as the:',
+      options: ['3rd harmonic', '2nd harmonic', '4th harmonic', 'Fundamental'],
+      answer: 0,
+      explain: 'The fundamental is the 1st harmonic and is <i>not</i> an overtone. The first overtone is the 2nd harmonic and the second overtone is the 3rd harmonic.' },
+
+    { id: 't5', group: 'Theory', kind: 'mcq',
+      q: 'The tension in a stretched string is made four times as large. Its fundamental frequency becomes:',
+      options: ['Twice as high', 'Four times as high', 'Sixteen times as high', 'One half'],
+      answer: 0,
+      explain: 'f ∝ √T, since v = √(T/μ). Four times the tension gives √4 = 2 times the frequency.' },
+
+    { id: 't6', group: 'Theory', kind: 'mcq',
+      q: 'A guitar string is plucked exactly at its midpoint. Which harmonics are missing from the sound?',
+      options: ['All the even ones', 'All the odd ones', 'Only the 2nd', 'None: all are present'],
+      answer: 0,
+      explain: 'The midpoint is a node of every even harmonic, and a node cannot be set moving by plucking there. In the formula, sin(nπ/2) = 0 for even n.' },
+
+    { id: 't7', group: 'Theory', kind: 'mcq',
+      q: 'The same string, with the same tension, is first fixed at both ends and then has one end made free. The fundamental frequency changes to:',
+      options: ['Half its former value', 'Twice its former value', 'The same value', 'One quarter of its former value'],
+      answer: 0,
+      explain: 'Fixed at both ends: λ = 2L. Fixed and free: λ = 4L. The same speed with twice the wavelength gives half the frequency.' },
+
+    { id: 't8', group: 'Theory', kind: 'mcq',
+      q: 'Plucking the string near the bridge instead of the middle gives a brighter, twangier sound. What has changed?',
+      options: ['The mixture of harmonics (the timbre); the pitch is unchanged', 'The fundamental frequency, which is now higher', 'The wave speed on the string', 'The length of the string'],
+      answer: 0,
+      explain: 'The pitch is the fundamental, set by L, T and μ. The pluck position only sets the amplitudes b<sub>n</sub> ∝ sin(nπp)/n², so more overtones are strong when p is small.' },
+
+    { id: 't9', group: 'Theory', kind: 'order',
+      q: 'Put the steps that give the allowed frequencies of a string fixed at both ends in order.',
+      steps: [
+        'Take y = 2A sin kx cos ωt, which already has a node at x = 0',
+        'The other end is fixed too, so y(L, t) = 0 for all t, which needs sin kL = 0',
+        'Hence kL = nπ, with n = 1, 2, 3, …',
+        'Put k = 2π/λ: this gives λ = 2L/n',
+        'Use f = v/λ to obtain f<sub>n</sub> = nv/2L'
+      ],
+      explain: 'The condition at the second end is what quantises the allowed wavelengths.' },
+
+    { id: 't10', group: 'Theory', kind: 'order',
+      q: 'Put the steps that give the speed of a wave on a string in order.',
+      steps: [
+        'Take a short piece of length Δx and mass μΔx, with the string under tension T',
+        'If the string is slightly curved, the net vertical force is about T Δx ∂²y/∂x²',
+        'Newton\'s second law: μ Δx ∂²y/∂t² = T Δx ∂²y/∂x²',
+        'Cancel Δx: ∂²y/∂t² = (T/μ) ∂²y/∂x²',
+        'Compare with the wave equation ∂²y/∂t² = v² ∂²y/∂x²: v = √(T/μ)'
+      ],
+      explain: 'The curvature ∂²y/∂x² is what makes the tension pull the piece back towards the axis.' },
+
+    { id: 't11', group: 'Theory', random: true, make: function () {
+        var L = A.pick([0.5, 0.6, 0.8, 1.0]), v = A.pick([200, 300, 400, 500]), f = v / (2 * L);
+        return { kind: 'num', unit: 'Hz', answer: f, rel: 0.02, abs: 0.5,
+          q: 'A string ' + L + ' m long is fixed at both ends. Waves travel on it at ' + v + ' m/s. Find the fundamental frequency.',
+          hint: 'L = λ/2 for the fundamental, so f = v/2L.',
+          explain: 'f₁ = v/2L = ' + v + '/(2 × ' + L + ') = <b>' + g3(f) + ' Hz</b>.' };
+      } },
+
+    { id: 't12', group: 'Theory', random: true, make: function () {
+        var T = A.pick([40, 64, 100, 160]), mu = A.pick([0.4, 1, 2.5]), v = Math.sqrt(T / (mu * 1e-3));
+        return { kind: 'num', unit: 'm/s', answer: v, rel: 0.02, abs: 0.5,
+          q: 'A wire has mass ' + mu + ' g per metre and is stretched with a tension of ' + T + ' N. What is the speed of a transverse wave on it?',
+          hint: 'v = √(T/μ). Convert μ to kg/m first.',
+          explain: 'μ = ' + mu + ' × 10⁻³ kg/m, so v = √(' + T + '/' + (mu * 1e-3) + ') = <b>' + g3(v) + ' m/s</b>.' };
+      } },
+
+    { id: 't13', group: 'Theory', random: true, make: function () {
+        var f = A.pick([110, 196, 220, 262]), n = A.pick([3, 4, 5]);
+        return { kind: 'num', unit: 'Hz', answer: n * f, rel: 0.01, abs: 0.5,
+          q: 'The fundamental of a string fixed at both ends is ' + f + ' Hz. What is the frequency of its harmonic number ' + n + '?',
+          hint: 'The harmonics of a string fixed at both ends are whole multiples of the fundamental.',
+          explain: 'f<sub>' + n + '</sub> = ' + n + ' × ' + f + ' = <b>' + (n * f) + ' Hz</b>.' };
+      } },
+
+    { id: 't14', group: 'Theory', random: true, make: function () {
+        var f = A.pick([200, 240, 300, 360]);
+        return { kind: 'num', unit: 'Hz', answer: 1.5 * f, rel: 0.01, abs: 0.5,
+          q: 'A string fixed at both ends has a fundamental of ' + f + ' Hz. One end is now made free, with L, T and μ unchanged. What is the frequency of the <b>first overtone</b> of the new arrangement?',
+          hint: 'The new fundamental is f/2, and only odd harmonics are present. The first overtone is the 3rd harmonic.',
+          explain: 'New fundamental = ' + f + '/2 = ' + (f / 2) + ' Hz. The first overtone is the 3rd harmonic: 3 × ' + (f / 2) + ' = <b>' + (1.5 * f) + ' Hz</b>.' };
+      } },
+
+    { id: 't15', group: 'Theory', random: true, make: function () {
+        var pr = A.pick([[50, 200, 2], [25, 100, 2], [16, 81, 2.25], [40, 90, 1.5]]), f = A.pick([200, 240, 320, 400]), fn = f * pr[2];
+        return { kind: 'num', unit: 'Hz', answer: fn, rel: 0.01, abs: 0.5,
+          q: 'A string vibrates at ' + f + ' Hz in its fundamental when the tension is ' + pr[0] + ' N. The tension is changed to ' + pr[1] + ' N. What is the new fundamental frequency?',
+          hint: 'f ∝ √T when L and μ stay the same.',
+          explain: 'f′ = ' + f + ' × √(' + pr[1] + '/' + pr[0] + ') = ' + f + ' × ' + pr[2] + ' = <b>' + g3(fn) + ' Hz</b>.' };
+      } },
+
+    { id: 't16', group: 'Theory', random: true, make: function () {
+        var T = A.pick([20, 30, 40]), L = A.pick([0.4, 0.5, 0.6]), f = A.pick([256, 320, 384, 440]), mu = T / (4 * L * L * f * f) * 1e3;
+        return { kind: 'num', unit: 'g/m', answer: mu, rel: 0.03, abs: 0.002,
+          q: 'In a sonometer experiment a wire under a tension of ' + T + ' N resonates with a ' + f + ' Hz tuning fork when the bridges are ' + L + ' m apart, vibrating in its fundamental. Find the mass per unit length of the wire.',
+          hint: 'f = (1/2L)√(T/μ), so μ = T/(4L²f²). The answer in kg/m is small; give grams per metre.',
+          explain: 'μ = ' + T + '/(4 × ' + L + '² × ' + f + '²) = ' + g3(mu / 1e3) + ' kg/m = <b>' + g3(mu) + ' g/m</b>.' };
+      } },
+
+    { id: 't17', group: 'Theory', random: true, make: function () {
+        var L = A.pick([0.6, 0.8, 1.2]), n = A.pick([2, 3, 4, 5]), d = L / n;
+        return { kind: 'num', unit: 'm', answer: d, rel: 0.02, abs: 0.002,
+          q: 'A string ' + L + ' m long, fixed at both ends, vibrates in its harmonic number ' + n + '. What is the distance between two neighbouring nodes?',
+          hint: 'Neighbouring nodes are λ/2 apart, and L holds n half-wavelengths.',
+          explain: 'λ/2 = L/n = ' + L + '/' + n + ' = <b>' + g3(d) + ' m</b>.' };
+      } },
+
+    { id: 't18', group: 'Theory', random: true, make: function () {
+        var p = A.pick([0.2, 0.25, 0.4]), n = A.pick([2, 3]), r = Math.abs(Math.sin(n * PI * p)) / (n * n) / Math.sin(PI * p);
+        return { kind: 'num', unit: '', answer: r, rel: 0.03, abs: 0.003,
+          q: 'A string is plucked at a fraction p = ' + p + ' of its length. How large is the amplitude of the ' + (n === 2 ? '2nd' : '3rd') + ' harmonic compared with that of the fundamental? (Use b<sub>n</sub> ∝ sin(nπp)/n².)',
+          hint: 'Ratio = [sin(nπp)/n²] / sin(πp).',
+          explain: 'Ratio = |sin(' + n + 'π × ' + p + ')|/' + (n * n) + ' ÷ sin(π × ' + p + ') = <b>' + g3(r) + '</b>.' };
+      } },
+
+    { id: 't19', group: 'Theory', random: true, make: function () {
+        var k = A.pick([3, 4, 5, 6, 7]);
+        return { kind: 'num', unit: '', answer: k, rel: 0, abs: 0.01,
+          q: 'A string is plucked at exactly 1/' + k + ' of its length from one end. What is the number of the <b>lowest</b> harmonic that is missing from the sound?',
+          hint: 'Harmonic n is absent when sin(nπp) = 0, i.e. np is a whole number.',
+          explain: 'With p = 1/' + k + ', n/' + k + ' is a whole number first for n = <b>' + k + '</b>. The pluck point is then a node of that harmonic.' };
+      } },
+
+    { id: 't20', group: 'Theory', random: true, make: function () {
+        var L = A.pick([0.4, 0.5, 0.6, 0.75]), v = A.pick([240, 300, 360, 420]), f = v / (4 * L);
+        return { kind: 'num', unit: 'Hz', answer: f, rel: 0.02, abs: 0.5,
+          q: 'A string of length ' + L + ' m has one end fixed and the other end free. The wave speed is ' + v + ' m/s. What is the fundamental frequency?',
+          hint: 'For the fundamental L = λ/4.',
+          explain: 'f₁ = v/4L = ' + v + '/(4 × ' + L + ') = <b>' + g3(f) + ' Hz</b>.' };
+      } },
+
+    { id: 't21', group: 'Theory', random: true, make: function () {
+        var f = A.pick([200, 300, 400]), r = A.pick([2, 3]);
+        return { kind: 'num', unit: 'Hz', answer: f / r, rel: 0.01, abs: 0.5,
+          q: 'Two wires of the same material, length and tension differ in diameter: the second is ' + r + ' times as thick as the first, which vibrates at ' + f + ' Hz. What is the fundamental of the thicker wire?',
+          hint: 'μ = ρπd²/4, so μ grows as d², and f ∝ 1/√μ ∝ 1/d.',
+          explain: 'f ∝ 1/d, so f = ' + f + '/' + r + ' = <b>' + g3(f / r) + ' Hz</b>.' };
+      } },
+
+    { id: 't22', group: 'Theory', random: true, make: function () {
+        var L = A.pick([0.6, 0.63, 0.65]), r = A.pick([[3, 2, 'a fifth (3 : 2)'], [4, 3, 'a fourth (4 : 3)'], [5, 4, 'a major third (5 : 4)']]), Ln = L * r[1] / r[0];
+        return { kind: 'num', unit: 'm', answer: Ln, rel: 0.01, abs: 0.002,
+          q: 'A string of vibrating length ' + L + ' m sounds a note. To sound a note ' + r[2] + ' higher, to what length is the string shortened (same T and μ)?',
+          hint: 'f ∝ 1/L, so the length is multiplied by the inverse of the frequency ratio.',
+          explain: 'L′ = ' + L + ' × ' + r[1] + '/' + r[0] + ' = <b>' + g3(Ln) + ' m</b>.' };
+      } },
+
+    { id: 'p1', group: 'Practical', kind: 'num', unit: 'Hz', answer: 287.8, rel: 0.01, abs: 0.5,
+      q: 'Load the default string (both ends fixed, L = 0.65 m, T = 70 N, μ = 0.5 g/m) and read its fundamental frequency.',
+      setupLabel: 'Load the default string',
+      setup: function () { S.set(base()); },
+      hint: 'The frequency is in the key figures under section 1.',
+      explain: 'v = √(70/0.0005) = 374 m/s and f₁ = v/2L = 374.2/1.30 = <b>287.8 Hz</b>.' },
+
+    { id: 'p2', group: 'Practical', kind: 'num', unit: 'Hz', answer: 863.5, rel: 0.01, abs: 1,
+      q: 'With the same string, select the 3rd harmonic and read its frequency.',
+      setupLabel: 'Default string, 3rd harmonic',
+      setup: function () { S.set(base({ m: 3 })); },
+      hint: 'Three times the fundamental.',
+      explain: 'f₃ = 3 × 287.8 = <b>863.5 Hz</b>. It has three loops and four nodes.' },
+
+    { id: 'p3', group: 'Practical', kind: 'task',
+      q: 'Tune the string to the note E<sub>4</sub>: make the fundamental <b>330 Hz</b> (within 1%) by changing only the tension. Keep L = 0.65 m and μ = 0.5 g/m.',
+      setupLabel: 'Default string',
+      setup: function () { S.set(base()); },
+      hint: 'T = μ(2Lf)². Raise the tension; f grows as √T.',
+      check: function () {
+        var s = S.snapshot();
+        if (s.ends !== 'ff') return { ok: false, msg: 'Keep both ends fixed.' };
+        if (!near(s.L, 0.65, 0.001) || !near(s.mu, 0.5, 0.001)) return { ok: false, msg: 'Change only the tension: L = 0.65 m and μ = 0.5 g/m must stay.' };
+        if (!near(s.f1, 330, 0.01)) return { ok: false, msg: 'The fundamental is ' + s.f1.toFixed(1) + ' Hz. It should be 330 Hz.' };
+        return { ok: true, msg: 'T = ' + s.T.toFixed(0) + ' N gives ' + s.f1.toFixed(1) + ' Hz.' };
+      },
+      explain: 'T = μ(2Lf)² = 0.0005 × (2 × 0.65 × 330)² = 92 N.' },
+
+    { id: 'p4', group: 'Practical', kind: 'task',
+      q: 'Shorten the string (the way a guitarist presses a fret) until the fundamental is <b>400 Hz</b> (within 2%). Keep T = 70 N and μ = 0.5 g/m.',
+      setupLabel: 'Default string',
+      setup: function () { S.set(base()); },
+      hint: 'L = v/(2f) = 374.2/800.',
+      check: function () {
+        var s = S.snapshot();
+        if (s.ends !== 'ff') return { ok: false, msg: 'Keep both ends fixed.' };
+        if (!near(s.T, 70, 0.001) || !near(s.mu, 0.5, 0.001)) return { ok: false, msg: 'Change only the length.' };
+        if (!near(s.f1, 400, 0.02)) return { ok: false, msg: 'The fundamental is ' + s.f1.toFixed(1) + ' Hz. It should be 400 Hz.' };
+        return { ok: true, msg: 'L = ' + s.L.toFixed(2) + ' m gives ' + s.f1.toFixed(1) + ' Hz.' };
+      },
+      explain: 'L = v/2f = 374.2/(2 × 400) = 0.47 m.' },
+
+    { id: 'p5', group: 'Practical', kind: 'task',
+      q: 'Make the string vibrate in the <b>3rd harmonic</b> while one end is free (a ring on a rod).',
+      setupLabel: 'Default string',
+      setup: function () { S.set(base()); },
+      hint: 'With a free end the harmonics are 1, 3, 5, …; the buttons show their numbers.',
+      check: function () {
+        var s = S.snapshot();
+        if (s.ends !== 'fr') return { ok: false, msg: 'Switch to one fixed end and one free end.' };
+        if (s.h !== 3) return { ok: false, msg: 'This is harmonic ' + s.h + '. Choose the 3rd.' };
+        return { ok: true, msg: 'Three quarter-wavelengths fit on the string: ' + s.nNodes + ' nodes, ' + s.nAntis + ' antinodes.' };
+      },
+      explain: 'L = 3λ/4. There are two nodes (one at the fixed end) and two antinodes (one at the free end).' },
+
+    { id: 'p6', group: 'Practical', kind: 'task',
+      q: 'In section 3 pluck the string so that the <b>3rd harmonic is missing</b> from its spectrum.',
+      setupLabel: 'Pluck at L/4',
+      setup: function () { S.set(base({ p: 0.25 })); },
+      hint: 'Harmonic 3 is absent when 3p is a whole number, so p = 1/3.',
+      check: function () {
+        var s = S.snapshot();
+        if (s.ends !== 'ff') return { ok: false, msg: 'Keep both ends fixed.' };
+        if (s.bars[2] / s.bars[0] > 0.02) return { ok: false, msg: 'The 3rd harmonic is still ' + (100 * s.bars[2] / s.bars[0]).toFixed(1) + '% of the fundamental.' };
+        return { ok: true, msg: 'Plucked at p = ' + s.p.toFixed(2) + ', a node of harmonic 3.' };
+      },
+      explain: 'p = 1/3: a third of the way along is a node of the 3rd harmonic (and the 6th, 9th, …).' },
+
+    { id: 'p7', group: 'Practical', kind: 'task',
+      q: 'The string is 1.00 m long. Make its fundamental <b>one octave higher</b> by changing only the length.',
+      setupLabel: 'L = 1.00 m',
+      setup: function () { S.set(base({ L: 1.0 })); },
+      hint: 'An octave is a factor 2 in frequency; f ∝ 1/L.',
+      check: function () {
+        var s = S.snapshot();
+        if (s.ends !== 'ff') return { ok: false, msg: 'Keep both ends fixed.' };
+        if (!near(s.T, 70, 0.001) || !near(s.mu, 0.5, 0.001)) return { ok: false, msg: 'Change only the length.' };
+        if (!near(s.L, 0.5, 0.02)) return { ok: false, msg: 'L = ' + s.L.toFixed(2) + ' m. The frequency is ' + (s.f1 / (374.166 / 2)).toFixed(2) + ' times the original.' };
+        return { ok: true, msg: 'L = ' + s.L.toFixed(2) + ' m: half the length, twice the frequency.' };
+      },
+      explain: 'f ∝ 1/L, so L must be halved: 0.50 m. Pressing a guitar string at the 12th fret does just that.' },
+
+    { id: 'p8', group: 'Practical', kind: 'task',
+      q: 'The tension is 30 N. Make the fundamental <b>twice</b> as high by changing only the tension.',
+      setupLabel: 'T = 30 N',
+      setup: function () { S.set(base({ T: 30 })); },
+      hint: 'f ∝ √T: doubling f needs four times the tension.',
+      check: function () {
+        var s = S.snapshot();
+        if (s.ends !== 'ff') return { ok: false, msg: 'Keep both ends fixed.' };
+        if (!near(s.L, 0.65, 0.001) || !near(s.mu, 0.5, 0.001)) return { ok: false, msg: 'Change only the tension.' };
+        if (!near(s.T, 120, 0.03)) return { ok: false, msg: 'T = ' + s.T.toFixed(0) + ' N, so the frequency is ' + Math.sqrt(s.T / 30).toFixed(2) + ' times the original.' };
+        return { ok: true, msg: 'T = ' + s.T.toFixed(0) + ' N is four times 30 N.' };
+      },
+      explain: 'T = 4 × 30 = 120 N.' },
+
+    { id: 'p9', group: 'Practical', kind: 'task',
+      q: 'With both ends fixed, show a stationary pattern with <b>five antinodes</b>.',
+      setupLabel: 'Default string',
+      setup: function () { S.set(base()); },
+      hint: 'Mode n has n antinodes.',
+      check: function () {
+        var s = S.snapshot();
+        if (s.ends !== 'ff') return { ok: false, msg: 'Keep both ends fixed.' };
+        if (s.nAntis !== 5) return { ok: false, msg: 'There are ' + s.nAntis + ' antinodes. Choose the 5th harmonic.' };
+        return { ok: true, msg: 'The 5th harmonic: f = ' + s.f.toFixed(0) + ' Hz.' };
+      },
+      explain: 'Harmonic 5: five loops, six nodes including the two ends.' },
+
+    { id: 'p10', group: 'Practical', kind: 'num', unit: 'Hz', answer: 719.6, rel: 0.01, abs: 1,
+      q: 'Switch to one fixed end and one free end, with L = 0.65 m, T = 70 N, μ = 0.5 g/m. Choose the 5th harmonic and read its frequency.',
+      setupLabel: 'Fixed and free, 5th harmonic',
+      setup: function () { S.set(base({ ends: 'fr', m: 3 })); },
+      hint: 'The buttons show harmonics 1, 3, 5, …; the 5th is the third button. f = 5v/4L.',
+      explain: 'f₅ = 5 × v/4L = 5 × 374.2/2.6 = <b>719.6 Hz</b>.' },
+
+    { id: 'p11', group: 'Practical', kind: 'num', unit: '', answer: 5, rel: 0, abs: 0.01,
+      q: 'Select the 4th harmonic with both ends fixed. How many nodes does the string have, counting both ends?',
+      setupLabel: 'Default string, 4th harmonic',
+      setup: function () { S.set(base({ m: 4 })); },
+      hint: 'Count the dots on the string.',
+      explain: 'n + 1 = <b>5</b> nodes.' },
+
+    { id: 'p12', group: 'Practical', kind: 'num', unit: 'Hz', answer: 407.0, rel: 0.01, abs: 1,
+      q: 'Set the tension to 140 N, keeping L = 0.65 m and μ = 0.5 g/m, and read the fundamental frequency.',
+      setupLabel: 'T = 140 N',
+      setup: function () { S.set(base({ T: 140, pvar: 'T' })); },
+      hint: 'The dot on the graph in section 4 shows it.',
+      explain: 'v = √(140/0.0005) = 529.2 m/s, f₁ = 529.2/1.30 = <b>407.0 Hz</b>.' },
+
+    { id: 'p13', group: 'Practical', kind: 'num', unit: 'Hz', answer: 143.9, rel: 0.01, abs: 0.5,
+      q: 'Change the string to a heavier one: μ = 2.0 g/m, with L = 0.65 m and T = 70 N. What is the fundamental?',
+      setupLabel: 'μ = 2.0 g/m',
+      setup: function () { S.set(base({ mu: 2.0, pvar: 'mu' })); },
+      hint: 'Four times the mass per length halves the speed.',
+      explain: 'v = √(70/0.002) = 187.1 m/s, f₁ = 187.1/1.30 = <b>143.9 Hz</b>: half the earlier value.' },
+
+    { id: 'p14', group: 'Practical', kind: 'num', unit: '', answer: 0.111, rel: 0.03, abs: 0.003,
+      q: 'In section 3 the string is plucked at p = 0.25. How large is the 3rd harmonic compared with the fundamental (ratio of amplitudes)?',
+      setupLabel: 'Pluck at L/4',
+      setup: function () { S.set(base({ p: 0.25 })); },
+      hint: 'Ratio = [sin(3π/4)/9] / sin(π/4).',
+      explain: 'sin(3π/4) = sin(π/4), so the ratio is 1/9 = <b>0.111</b>.' }
+  ];
+
+  A.quiz(document.getElementById('quiz'), { module: 'strmodes', problems: problems });
+})();
+</script>
+</body></html>

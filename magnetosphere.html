@@ -1,0 +1,1264 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Earth’s magnetosphere</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="atlas.css">
+<style>
+.top { margin: 22px 0 18px; }
+.kicker { margin: 0 0 4px; font: 600 12px/1.4 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--disc); }
+h1 { margin: 0; font-family: var(--font-display); font-stretch: 85%; font-weight: 700; font-size: clamp(30px, 4.6vw, 46px); line-height: 1.05; letter-spacing: -0.01em; text-wrap: balance; }
+.lede { margin: 8px 0 0; max-width: 66ch; color: var(--ink-2); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 980px) {
+  .layout { grid-template-columns: 330px minmax(0, 1fr); align-items: start; }
+  .controls { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto; }
+}
+.stack { display: grid; gap: 16px; min-width: 0; }
+.duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.duo > * { min-width: 0; }
+.field { display: grid; gap: 6px; margin-bottom: 18px; }
+.field > label, .field > .lab { font-weight: 500; font-size: 14px; }
+.field .seg { width: 100%; }
+.field .seg button { flex: 1 1 0; }
+.hint { font-size: 12.5px; color: var(--ink-2); margin: 0; }
+select { width: 100%; font: 500 14px/1.3 var(--font-body); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.vrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; }
+.num { display: inline-flex; align-items: baseline; gap: 6px; }
+.num input { width: 70px; text-align: right; font: 500 14px/1.2 var(--font-mono); padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.slider { -webkit-appearance: none; appearance: none; grid-column: 1 / -1; width: 100%; height: 26px; background: transparent; margin: 0; cursor: pointer; display: block; }
+.slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; border-radius: 4px; }
+.vpre { display: flex; flex-wrap: wrap; gap: 6px; }
+.pb { flex: 1 1 52px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 4px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px/1.2 var(--font-body); }
+.pb small { font: 500 11px var(--font-mono); color: var(--ink-2); }
+.pb[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pb:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.togs { display: flex; flex-wrap: wrap; gap: 6px; }
+.togs .btn { flex: 1 1 130px; }
+.playrow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; }
+
+.stage { background: radial-gradient(ellipse 70% 95% at 50% 42%, #1c2d38 0, #070C10 100%); border-radius: 10px; border: 1px solid #1c2a33; overflow: hidden; }
+.stage svg, .plot svg { display: block; }
+.stage text, .plot text { font-family: var(--font-mono); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0 0 10px; }
+.chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; font: 500 12.5px/1.6 var(--font-mono); background: var(--panel-2); white-space: nowrap; }
+.chip b { font-weight: 600; color: var(--disc); }
+.kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 0 24px; margin: 10px 0 0; }
+.kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.kv dt { color: var(--ink-2); }
+.kv dd { margin: 0; font: 500 14px var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.sub-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 10px; }
+.sub-tools .field { margin: 0; flex: 1 1 200px; }
+.sub-tools .field.sm { flex: 0 1 120px; }
+.exp { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.exp li { padding-top: 14px; border-top: 1px solid var(--line); }
+.exp li:first-child { padding-top: 0; border-top: 0; }
+.exp p { margin: 0 0 4px; }
+.tablewrap table { min-width: 520px; }
+.tablewrap table.fsheet { min-width: 0; }
+tr.pick td { cursor: default; }
+tr.hl td { background: var(--accent-soft); }
+.theory .eq { overflow-x: auto; }
+.theory h3 small { font: 400 13px var(--font-body); color: var(--ink-2); }
+.warn { color: var(--vr); }
+.trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; }
+.trio > * { min-width: 0; }
+.cv { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: pan-y; }
+.cvwrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.cvwrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; font-size: 13px; color: var(--ink-2); align-items: center; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.legend .wheel { width: 90px; height: 12px; border-radius: 6px; display: inline-block; vertical-align: -2px; margin: 0 6px; background: linear-gradient(90deg, hsl(0,80%,60%), hsl(60,80%,55%), hsl(120,70%,50%), hsl(180,75%,50%), hsl(240,80%,65%), hsl(300,75%,60%), hsl(360,80%,60%)); }
+.eqline { margin: 12px 0 0; padding: 10px 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; font: 500 14px/1.6 var(--font-mono); text-align: center; overflow-x: auto; }
+.eqline b { color: var(--disc); }
+.mini { font-size: 12.5px; color: var(--ink-2); margin: 6px 0 0; text-align: center; }
+.mseg { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; width: 100%; }
+.mseg button { flex: 1 1 34px; font: 500 12px/1.2 var(--font-body); padding: 8px 4px; min-height: 36px; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; margin: 0 -1px -1px 0; }
+.mseg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.mseg button:focus-visible { outline: 2px solid var(--disc); outline-offset: -2px; }
+.tabrow { margin-bottom: 12px; }
+.trans td, .trans th { white-space: nowrap; }
+@media (max-width: 640px) { .fsheet td:last-child { white-space: normal; overflow-wrap: anywhere; } .fsheet td:first-child { width: 38%; } }
+
+.scene { width: 100%; display: block; border-radius: 10px; touch-action: pan-y; cursor: grab; }
+.scenewrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.scenewrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.ebar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); margin: 10px 0 4px; font: 600 12px/26px var(--font-mono); color: #07121a; }
+.ebar > div { white-space: nowrap; overflow: hidden; text-align: center; transition: none; }
+.lisgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start; }
+.lisgrid > * { min-width: 0; }
+.pillrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.pillrow .btn { padding: 6px 10px; min-height: 34px; font-size: 12.5px; }
+.state { margin: 6px 0 0; padding: 6px 10px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--line); font-size: 13px; }
+.medgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.medgrid .pb { flex: none; min-height: 52px; }
+.medgrid .pb[disabled] { opacity: 0.4; cursor: not-allowed; }
+.seg button[disabled] { opacity: 0.4; cursor: not-allowed; }
+.explain { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid var(--disc); background: var(--panel-2); border-radius: 0 8px 8px 0; font-size: 14px; }
+.sptab tr.sel td { background: var(--accent-soft); font-weight: 600; }
+.sptab { min-width: 640px; }
+.sptab td, .sptab th { text-align: left; vertical-align: top; }
+.sptab td:nth-child(3) { font-family: var(--font-mono); white-space: nowrap; }
+.sptab td:nth-child(1) { white-space: nowrap; }
+.sptab td:nth-child(2), .sptab td:nth-child(4) { white-space: normal; }
+
+.chk { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); color: var(--ink); }
+.phbox { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; margin: 0 0 10px; font: 500 13px/1.3 var(--font-mono); }
+.phbox > div { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); }
+.phbox > span { align-self: center; color: var(--ink-2); font-weight: 600; }
+.phbox b { display: block; font-size: 15px; }
+.phbox small { display: block; font: 500 11px var(--font-body); color: var(--ink-2); }
+.pb1 { border-left: 4px solid #FFB347 !important; } .pb2 { border-left: 4px solid #4FD1E0 !important; } .pb3 { border-left: 4px solid #FF86B4 !important; } .pb4 { border-left: 4px solid var(--disc) !important; }
+.phgrid { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 700px) { .phgrid { grid-template-columns: minmax(0, 1fr); } }
+.d3 { touch-action: pan-y; cursor: grab; }
+.togs .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pre { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.pre .btn { padding: 5px 10px; min-height: 32px; font-size: 12.5px; }
+
+.wsel { display: flex; flex-wrap: wrap; gap: 6px; }
+.wsel button { flex: 1 1 60px; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px var(--font-body); }
+.wsel button i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.wsel button.off i { opacity: 0.25; }
+.wsel button.off { color: var(--ink-2); font-weight: 500; }
+.wsel button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.wsel button:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.swrow { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.swrow input { width: 18px; height: 18px; accent-color: var(--disc); }
+.wlist { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font: 500 13px/1.5 var(--font-mono); }
+.wlist li { display: flex; gap: 8px; align-items: baseline; }
+.wlist i { flex: none; width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.wlist li.off { opacity: 0.4; }
+.cohgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px 18px; margin: 12px 0 0; }
+.cohgrid .field { margin: 0; }
+.bar2 { display: grid; gap: 6px; margin: 12px 0 0; font: 500 12.5px var(--font-mono); }
+.bar2 > div { display: grid; grid-template-columns: 150px minmax(0, 1fr) 70px; gap: 8px; align-items: center; }
+.bar2 .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.bar2 .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.bar2 .tr u { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ink); }
+@media (max-width: 520px) { .bar2 > div { grid-template-columns: 110px minmax(0, 1fr) 56px; } }
+
+details.grp { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 10px; }
+details.grp > summary { cursor: pointer; font: 600 12px var(--font-display); font-stretch: 90%; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); list-style: none; display: flex; justify-content: space-between; padding: 4px 0 10px; }
+details.grp > summary::after { content: '+'; font-weight: 700; }
+details.grp[open] > summary::after { content: '−'; }
+details.grp > summary::-webkit-details-marker { display: none; }
+.swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1px solid #0003; }
+.vb { display: grid; gap: 8px; margin: 6px 0 0; font: 500 13px var(--font-mono); }
+.vb > div { display: grid; grid-template-columns: 190px minmax(0, 1fr) 62px; gap: 8px; align-items: center; }
+.vb .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.vb .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.vb > div.tot { padding-top: 8px; border-top: 1px solid var(--line); font-weight: 600; }
+@media (max-width: 560px) { .vb > div { grid-template-columns: 120px minmax(0, 1fr) 54px; font-size: 12px; } }
+.mdl { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 0 0 10px; }
+.mdl .field { margin: 0; flex: 1 1 220px; }
+.phgrid.pg2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 700px) { .phgrid.pg2 { grid-template-columns: minmax(0, 1fr); } }
+
+.stages { margin: 0 0 16px; }
+.dsteps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.dstep { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: start; }
+.dn { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--disc); color: #fff; font: 700 13px var(--font-body); margin-top: 2px; }
+.dstep p { margin: 0 0 4px; }
+.dstep .eqline { text-align: left; margin: 6px 0 0; font-size: 13.5px; }
+.live { color: var(--disc); font-weight: 600; }
+.ok { color: var(--ok); font-weight: 600; }
+.predict { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.predict input { width: 110px; font: 500 14px/1.2 var(--font-mono); padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.sgn { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 8px 0 0; font-size: 13px; color: var(--ink-2); }
+.sgn b { color: var(--ink); }
+
+.brow { display: grid; grid-template-columns: 22px 1fr; gap: 6px 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.brow:first-child { border-top: 0; }
+.dotb { width: 18px; height: 18px; border-radius: 50%; display: inline-block; box-shadow: 0 0 8px currentColor; }
+.brow .num { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.brow .num input[type=text] { width: 86px; }
+.brow .rm { margin-left: auto; min-width: 32px; padding: 2px 8px; }
+.brow .slider { grid-column: 1 / -1; }
+.cvwrap canvas { touch-action: none; cursor: grab; }
+table.mini { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.mini th, table.mini td { padding: 6px 8px; border-top: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.mini th:first-child, table.mini td:first-child { text-align: left; }
+table.mini th { font: 600 11.5px var(--font-body); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); border-top: 0; }
+table.mini.lc th { text-transform: none; letter-spacing: 0; font-size: 12px; }
+table.mini td.mono { font-family: var(--font-mono); }
+.tw { overflow-x: auto; }
+.subh { margin: 14px 0 6px; font: 600 12px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.subh:first-child { margin-top: 0; }
+.gtools { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 10px; }
+.gtools .mseg { width: auto; flex: 1 1 260px; }
+.gtools select { width: auto; min-width: 110px; }
+.tmrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin: 6px 0 0; font-size: 14px; }
+.tmrow input { width: 80px; font: 500 14px var(--font-mono); padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.pre { margin: 0 0 14px; }
+@media (max-width: 560px) { table.mini { font-size: 11.5px; } table.mini th, table.mini td { padding: 5px 4px; white-space: normal; } }
+
+.cs { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line); padding: 0; cursor: pointer; position: relative; box-shadow: inset 0 -4px 6px rgba(0,0,0,.28), inset 0 3px 4px rgba(255,255,255,.35); }
+.cs[aria-pressed="true"] { border-color: var(--ink); outline: 2px solid var(--disc); outline-offset: 1px; }
+.cs:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.cs.nonec { background: repeating-linear-gradient(45deg, transparent 0 4px, var(--line) 4px 5px); box-shadow: none; }
+.bandrow { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 6px 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.bandrow:first-child { border-top: 0; }
+.bandrow > b { font-size: 13px; font-weight: 600; }
+.bandrow > b small { display: block; font: 500 11.5px var(--font-mono); color: var(--ink-2); }
+.swlist { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 560px) { .bandrow { grid-template-columns: minmax(0, 1fr); } }
+.inrow { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; margin: 0 0 12px; }
+.inrow .field { margin: 0; flex: 1 1 150px; }
+.inrow input[type=text] { width: 100%; font: 500 15px/1.2 var(--font-mono); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.bigval { font: 700 clamp(26px, 5vw, 38px)/1.1 var(--font-display); font-stretch: 85%; letter-spacing: -0.01em; }
+.bigval small { font: 500 clamp(14px, 2.4vw, 18px) var(--font-mono); color: var(--ink-2); margin-left: 8px; }
+.resrow { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: baseline; margin: 12px 0 4px; }
+.good { color: var(--ok); font-weight: 600; } .bad { color: var(--vr); font-weight: 600; }
+.stage svg text { font-family: var(--font-mono); }
+.stage > svg { max-width: 900px; margin: 0 auto; }
+.stage .key { color: #c6d6dd; }
+.explain:empty { display: none; }
+.kv.txt { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+.kv.txt > div { flex-direction: column; align-items: flex-start; gap: 2px; }
+.kv.txt dd { text-align: left; font: 400 14px/1.4 var(--font-body); }
+#btab th:nth-child(2), #btab td:nth-child(2), #btab th:nth-child(3), #btab td:nth-child(3) { text-align: left; }
+.key { margin: 10px 14px 12px; padding-left: 22px; font-size: 13.5px; color: var(--ink-2); } .key li { margin: 2px 0; } .key li::marker { color: var(--disc); font-weight: 700; }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); }
+
+.bar { display: grid; gap: 10px 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); align-items: end; }
+.bar .field { margin: 0; }
+.bar input[type=time], .bar input[type=date], .bar input[type=text], .bar input[type=number] { width: 100%; font: 500 14px var(--font-mono); padding: 8px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.bar2 { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+.bar2 .btn { padding: 6px 10px; min-height: 34px; font-size: 13px; }
+.sky { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: manipulation; cursor: crosshair; }
+.tgl { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.tgl .btn { padding: 5px 10px; min-height: 32px; font-size: 12.5px; }
+.infobox { margin: 10px 0 0; padding: 10px 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; font-size: 14px; min-height: 44px; }
+.infobox b { color: var(--disc); }
+.three { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 10px; margin: 10px 0; }
+.three > div { padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }
+.three small { display: block; font: 600 11px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.three b { display: block; font: 600 17px var(--font-display); font-stretch: 90%; margin-top: 2px; }
+.three i { display: block; font-style: normal; font-size: 12.5px; color: var(--ink-2); margin-top: 2px; }
+table.nk { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.nk th, table.nk td { padding: 6px 8px; border-top: 1px solid var(--line); text-align: left; vertical-align: top; }
+table.nk th { font: 600 11.5px var(--font-body); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); border-top: 0; white-space: nowrap; }
+table.nk td.n { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.nk tr.sel td { background: var(--accent-soft); font-weight: 600; }
+table.nk tr.clk { cursor: pointer; }
+table.nk tr.clk:hover td { background: var(--panel-2); }
+table.nk .dv { font-size: 12px; color: var(--ink-2); display: block; }
+.pgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 860px) { .pgrid { grid-template-columns: minmax(0, 1fr); } }
+.legendk { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 8px 0 0; font-size: 13px; color: var(--ink-2); }
+.legendk i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+.tw { overflow-x: auto; }
+.yr { display: grid; grid-template-columns: minmax(0, 1fr) 110px; gap: 10px; align-items: center; }
+.cvwrap.scrollx { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.scrollnote { display: none; margin: 6px 0 0; }
+@media (max-width: 760px) {
+  #cv1, #cv1b, #cv2, #cv3, #cv4, #cv5, #cv6 { width: 720px; max-width: none; }
+  .scrollnote { display: block; }
+}
+@media (max-width: 560px) {
+  #kpre, #kpre4 { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #kpre button, #kpre4 button { white-space: normal; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="simulate" class="at-sec" style="margin-top:0">
+  <header class="top">
+    <p class="kicker">Astronomy · The solar system</p>
+    <h1>The Earth’s magnetosphere</h1>
+    <p class="lede">The Earth is a huge magnet, and the solar wind is pressing on it. Draw the field lines of the Earth’s dipole and read off the field anywhere along them, push the magnetopause in and out with the wind, follow a proton or an electron as it circles, bounces and drifts in the radiation belts, and find out how your own place on the Earth sits under the field lines and the aurora. The field is the dipole of the 2025 International Geomagnetic Reference Field.</p>
+  </header>
+
+  <div class="stack" style="margin-top:16px">
+
+    <section class="panel" aria-labelledby="h-1">
+      <div class="ph"><h2 id="h-1" class="eyebrow">1 · The field of the Earth’s dipole</h2></div>
+      <div class="gtools">
+        <div class="field" style="margin:0;flex:1 1 260px"><label for="kL">Field line, L = <b id="kLo"></b> (the distance at which it crosses the magnetic equator, in Earth radii)</label><input id="kL" class="slider" type="range" min="1.2" max="12" step="0.1" value="4" style="grid-column:auto"></div>
+        <div class="field" style="margin:0;flex:1 1 260px"><label for="kLat">Position along the line, magnetic latitude <b id="kLato"></b></label><input id="kLat" class="slider" type="range" min="-60" max="60" step="0.5" value="0" style="grid-column:auto"></div>
+      </div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv1" aria-label="Field lines of the Earth's dipole in a plane through the magnetic axis"></canvas></div></div>
+      <p class="hint scrollnote">The chart is wide: slide it sideways.</p>
+      <div class="three" id="kv1"></div>
+      <div class="stage" style="margin-top:12px"><div class="cvwrap scrollx"><canvas class="sky" id="cv1b" aria-label="Field strength at the surface against magnetic latitude"></canvas></div></div>
+      <p class="hint scrollnote">The chart is wide: slide it sideways.</p>
+      <div class="tw" style="margin-top:10px"><table class="nk" id="tb1"></table></div>
+      <p class="explain">Close to the Earth the field is that of a bar magnet, a <b>dipole</b>, whose field lines leave the Earth in the southern hemisphere (the south pole of the Earth’s “bar magnet” is the one in the north) and come back in the north. Each line is a curve r = L cos²λ, where λ is the magnetic latitude, so a line is named by the single number L, the distance at which it crosses the equator. The field is twice as strong over the poles as at the equator, and its direction changes with latitude: <b>dip angle</b> tan I = 2 tan λ. The dashed line is the Earth’s spin axis; the dipole axis is tilted by 9.2° from it, so the magnetic poles are not the geographic ones. Moving the white point shows how fast the field falls with height: it goes as 1/r³.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-2">
+      <div class="ph"><h2 id="h-2" class="eyebrow">2 · The magnetopause: the solar wind against the field</h2></div>
+      <div class="gtools"><div class="mseg" id="kpre" role="group" aria-label="Examples of solar-wind conditions" style="flex:1 1 100%"></div></div>
+      <div class="gtools">
+        <div class="field" style="margin:0;flex:1 1 200px"><label for="kn">Density n: <b id="kno"></b></label><input id="kn" class="slider" type="range" min="1" max="40" step="0.5" value="5" style="grid-column:auto"></div>
+        <div class="field" style="margin:0;flex:1 1 200px"><label for="kvv">Speed v: <b id="kvo"></b></label><input id="kvv" class="slider" type="range" min="250" max="1000" step="10" value="400" style="grid-column:auto"></div>
+        <div class="field" style="margin:0;flex:1 1 200px"><label for="kbz">Field in the wind, B<sub>z</sub>: <b id="kbzo"></b></label><input id="kbz" class="slider" type="range" min="-25" max="20" step="1" value="0" style="grid-column:auto"></div>
+      </div>
+      <div class="three" id="k2big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv2" aria-label="The magnetopause and bow shock in the noon-midnight plane"></canvas></div></div>
+      <p class="hint scrollnote">The chart is wide: slide it sideways.</p>
+      <dl class="kv" id="kv2"></dl>
+      <p class="explain" id="ex2"></p>
+      <p class="hint" style="margin-top:8px">The examples are round numbers chosen to show the effect, not records. “Very strong compression” lies outside the range of the formula, so the nose it gives is an extrapolation. The bow shock is a guide: it is drawn as the same curve scaled up, with its nose 1.3 times as far as the magnetopause’s (that factor is from memory), not as a fitted model.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-3">
+      <div class="ph"><h2 id="h-3" class="eyebrow">3 · How far in? The pressure and the field in the wind</h2></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv3" aria-label="Nose of the magnetopause against solar-wind pressure"></canvas></div></div>
+      <p class="hint scrollnote">The chart is wide: slide it sideways.</p>
+      <p class="explain" id="ex3"></p>
+      <p class="explain">The dashed pressure-balance curve is a plain calculation: the pressure of the wind, ρv², against the magnetic pressure of a dipole field doubled at the boundary, which gives r<sub>0</sub> = (B<sub>0</sub>² ÷ µ₀ρv²)<sup>1/6</sup> in Earth radii (B<sub>0</sub> is the dipole’s equatorial field at the surface; the derivation is in the theory). It follows the same slope, D<sup>−1/6</sup>, as the fitted curves because both express the same balance; its level is below the fitted curve for B<sub>z</sub> = 0 by about a fifth at a typical pressure, because it leaves out several effects, among them the shape of the boundary and the currents flowing on it. The fitted curves (Shue et al.) come from satellite crossings of the magnetopause, not from theory.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-4">
+      <div class="ph"><h2 id="h-4" class="eyebrow">4 · A charged particle trapped in the field</h2></div>
+      <div class="gtools"><div class="mseg" id="kpre4" role="group" aria-label="Examples" style="flex:1 1 100%"></div></div>
+      <div class="gtools">
+        <div class="mseg" id="ksp" role="group" aria-label="Particle" style="flex:0 1 220px"></div>
+        <div class="field" style="margin:0;flex:1 1 200px"><label for="kE">Energy: <b id="kEo"></b></label><input id="kE" class="slider" type="range" min="0" max="5" step="0.05" value="3" style="grid-column:auto"></div>
+        <div class="field" style="margin:0;flex:1 1 200px"><label for="kLp">Field line L = <b id="kLpo"></b></label><input id="kLp" class="slider" type="range" min="1.2" max="10" step="0.1" value="4" style="grid-column:auto"></div>
+        <div class="field" style="margin:0;flex:1 1 200px"><label for="kPA">Pitch angle at the equator: <b id="kPAo"></b></label><input id="kPA" class="slider" type="range" min="1" max="88" step="1" value="45" style="grid-column:auto"></div>
+      </div>
+      <div class="gtools"><button type="button" class="btn primary" id="krun" aria-pressed="true">Pause</button><div class="mseg" id="kspd" role="group" aria-label="Animation speed" style="flex:0 1 220px"></div></div>
+      <div class="pgrid" style="margin-top:6px">
+        <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv4" aria-label="Particle bouncing along a field line"></canvas></div><p class="hint scrollnote">The chart is wide: slide it sideways.</p></div>
+        <div class="stage"><div class="cvwrap"><canvas class="sky" id="cv4b" aria-label="Particle drifting round the Earth, seen from above"></canvas></div></div>
+      </div>
+      <dl class="kv" id="kv4"></dl>
+      <p class="explain" id="ex4"></p>
+      <p class="hint" style="margin-top:8px">The pitch angle is the angle between the velocity and the field line; at the equator of the line it is the one that decides how far the particle can go along it. The examples are typical kinds of particle, chosen for the kinds of motion they show; they are not measured values.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-5">
+      <div class="ph"><h2 id="h-5" class="eyebrow">5 · The radiation belts and where the satellites fly</h2></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv5" aria-label="Van Allen belts with satellite orbits"></canvas></div></div>
+      <p class="hint scrollnote">The chart is wide: slide it sideways.</p>
+      <div class="tw" style="margin-top:10px"><table class="nk" id="tb5"></table></div>
+      <p class="explain">The trapped particles of panel 4 are crowded into two doughnuts of field lines, the <b>Van Allen belts</b>. The <b>inner belt</b> holds mostly protons of very high energy (up to gigaelectronvolts) and reaches from just above the dense air up to an equatorial height of about 10,000 km; the <b>outer belt</b> holds electrons from about a hundred keV to over 10 MeV, from about 3 to 6.5 Earth radii; between them is a gap, the <b>slot</b>, at about L = 2 to 3. The limits depend on the energy and the kind of particle and change with the activity of the Sun. The field is weakest over Brazil and the South Atlantic (the <b>South Atlantic Anomaly</b>), where the belt particles come down to low altitudes, where low-orbit satellites meet many belt particles when they pass over it. Click a row to highlight an orbit.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-6">
+      <div class="ph"><h2 id="h-6" class="eyebrow">6 · Where you are: geomagnetic latitude and the aurora</h2></div>
+      <div class="gtools">
+        <div class="field" style="margin:0;flex:1 1 220px"><label for="kplace">Place</label><select id="kplace"></select></div>
+        <div class="field" style="margin:0;flex:0 1 140px"><label for="klat">Latitude (° N)</label><input type="number" id="klat" min="-90" max="90" step="any" style="width:100%;font:500 14px var(--font-mono);padding:8px 10px;min-height:40px;border:1px solid var(--line);border-radius:6px;background:var(--panel-2);color:var(--ink)"></div>
+        <div class="field" style="margin:0;flex:0 1 140px"><label for="klon">Longitude (° E)</label><input type="number" id="klon" min="-180" max="180" step="any" style="width:100%;font:500 14px var(--font-mono);padding:8px 10px;min-height:40px;border:1px solid var(--line);border-radius:6px;background:var(--panel-2);color:var(--ink)"></div>
+        <div class="field" style="margin:0;flex:1 1 220px"><label for="kkp">Disturbance of the field, Kp = <b id="kkpo"></b></label><input id="kkp" class="slider" type="range" min="0" max="9" step="1" value="3" style="grid-column:auto"></div>
+      </div>
+      <div class="three" id="k6big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv6" aria-label="Geomagnetic latitudes of the places and the auroral oval edge"></canvas></div></div>
+      <p class="hint scrollnote">The chart is wide: slide it sideways.</p>
+      <div class="tw" style="margin-top:10px"><table class="nk" id="tb6"></table></div>
+      <p class="explain">Geomagnetic latitude is measured from the <b>geomagnetic</b> pole, the point where the axis of the dipole leaves the Earth (about 80.8° N, 72.8° W in 2025), not from the geographic pole; the dipole is taken as centred, which is a first approximation. The <b>auroral oval</b> is a ring round that pole: in the NOAA Space Weather Prediction Center’s rule of thumb its equatorward edge is at about 66° geomagnetic latitude when Kp = 0 and moves about 2° equatorward for each step of Kp, reaching about 48° at Kp = 9. The page uses that rule exactly, so it is an average, and the aurora also needs darkness (best within an hour or two of local midnight, says NOAA) and a clear sky. Places near the geomagnetic <em>equator</em> have L close to 1 and a horizontal field; the real dip equator wanders several degrees from the dipole’s one, so the dipole is only a rough guide for a place such as Thiruvananthapuram.</p>
+    </section>
+  </div>
+</section>
+
+
+<section id="theory" class="at-sec">
+  <div class="at-sec-h"><h2>Theory</h2><span>The dipole and its field lines, the solar wind and the magnetopause, the motion of trapped particles, the belts and the aurora, with all steps</span></div>
+  <div class="panel theory"><div class="col">
+    <div class="callout" style="margin-top:0"><b>How to read this section.</b> Sections 1 to 3 are about the Earth’s own field (the dipole and the lines named by L). Sections 4 and 5 are the solar wind and the magnetopause. Section 6 is the motion of a charged particle in the field: circling, bouncing and drifting. Section 7 is the radiation belts, section 8 the aurora and the weather in space, and section 9 what the page leaves out. The dipole’s numbers come from the 14th generation of the International Geomagnetic Reference Field, epoch 2025.0, as listed on a web page I read through a summary and checked against the NOAA pole positions; the magnetopause formula and its range come from the paper of Shue and co-workers; the belt limits come from a review in <i>Space Science Reviews</i>; the aurora rule is NOAA’s. A value marked <b>from memory</b> was not checked against a source in this session.</div>
+
+    <h3>1. A magnet’s field, and the dipole</h3>
+    <p>A small magnet, or a small loop of current, has a <b>magnetic moment</b> m. Far from it the field has a simple form, the <b>dipole field</b>: its strength falls as 1/r³, where r is the distance from the magnet. In the 2025 field model the Earth’s dipole has a moment m = 7.69 × 10²² A m² (the page computes this from the three degree-one coefficients g<sub>1</sub><sup>0</sup> = −29,350.0 nT, g<sub>1</sub><sup>1</sup> = −1,410.3 nT and h<sub>1</sub><sup>1</sup> = 4,545.5 nT). The field the dipole makes at the equator of the Earth’s surface is</p>
+    <div class="eq">B<sub>0</sub> = <span class="fr"><span>µ<sub>0</sub> m</span><span>4π R<sub>E</sub>³</span></span> = √(g<sub>1</sub><sup>0</sup>² + g<sub>1</sub><sup>1</sup>² + h<sub>1</sub><sup>1</sup>²) = <b>29,733 nT = 29.7 µT</b></div>
+    <p>with R<sub>E</sub> = 6371.2 km, the reference radius of the field model. Because the field goes as 1/r³, it is 29.7 nT at ten Earth radii and 103 nT at the height of geosynchronous orbit (6.6 R<sub>E</sub>), about 290 times weaker than at the equator of the ground, yet strong enough to guide a particle there.</p>
+    <p>The dipole is only the largest part of the Earth’s field. The rest (the “non-dipole” part) is not small near the surface, which is why the real magnetic poles and the real dip equator do not coincide with those of the dipole (section 2). The page uses the dipole alone.</p>
+
+    <h3>2. The Earth’s field is not a bar magnet</h3>
+    <p>The Earth’s core is far above the temperature at which iron loses its permanent magnetism, so the field is not a frozen bar magnet. It is believed to be made by the motion of the liquid iron of the outer core, which carries electric currents (the <b>dynamo</b>) (<b>from memory</b>). One consequence is that the field changes with time: the dipole has reversed its direction many times in the Earth’s history, the last complete reversal being about 780,000 years ago (<b>from memory</b>). The dipole’s axis in 2025 is inclined by 9.21° to the Earth’s axis of rotation (NOAA), and it meets the surface at the <b>geomagnetic poles</b>, at 80.85° N, 72.76° W and the opposite point (NOAA; the page, using geocentric latitude, gets 80.79° N, 72.76° W).</p>
+    <p>The <b>north magnetic pole</b>, where a compass dips straight down, is a different point, because it comes from the whole field: 85.762° N, 139.298° E for 2025 according to the World Magnetic Model (NOAA). It has been moving: about 10 km a year from 1600 to 1990, a record of up to 55 km a year in the 2000s, and about 35 km a year over the last five years, towards Siberia (British Geological Survey). A compass needle points along the horizontal part of the field towards the <em>magnetic</em> pole, not the geographic one; the angle between the two directions is the declination (<b>from memory</b>).</p>
+
+    <h3>3. Field lines, L and the dip angle</h3>
+    <p>Take the dipole along the z-axis and let θ be the angle from the axis (the <b>colatitude</b>). The components of the field at distance r are B<sub>r</sub> ∝ 2 cos θ ÷ r³ and B<sub>θ</sub> ∝ sin θ ÷ r³. A field line is a curve that is everywhere along the field, so dr ÷ (r dθ) = B<sub>r</sub> ÷ B<sub>θ</sub> = 2 cos θ ÷ sin θ. Integrating,</p>
+    <div class="eq">ln r = 2 ln sin θ + constant &nbsp;⟹&nbsp; <b>r = L cos² λ</b> &nbsp;&nbsp; (λ = 90° − θ is the magnetic latitude)</div>
+    <p>where the constant L is the distance at which the line crosses the equator, measured in Earth radii. A single number <b>L</b>, the <b>L-shell</b>, names the whole surface of field lines of that kind. The line reaches the ground (r = 1) at cos² λ<sub>f</sub> = 1/L. For L = 4 that is a latitude of 60.0°; for L = 6.6 it is 67.1°; for L = 1.2 it is only 24.1°. <b>Check with the page:</b> in panel 1 set L = 4 and slide the latitude to its end: the white point reaches 60° and the radius 1.</p>
+    <p>The strength and direction follow from the same two components:</p>
+    <div class="eq">B = B<sub>0</sub> <span class="fr"><span>R<sub>E</sub>³</span><span>r³</span></span> √(1 + 3 sin² λ) &nbsp;&nbsp; H = B<sub>0</sub> <span class="fr"><span>R<sub>E</sub>³</span><span>r³</span></span> cos λ &nbsp;&nbsp; Z = 2 B<sub>0</sub> <span class="fr"><span>R<sub>E</sub>³</span><span>r³</span></span> sin λ &nbsp;&nbsp; <b>tan I = Z ÷ H = 2 tan λ</b></div>
+    <p>H is the horizontal part (the part that turns a compass needle) and Z the part pointing down, in the northern hemisphere. At the surface the field runs from 29.7 µT at the equator to 59.5 µT at the poles, and the dip angle I from 0° to 90°. A line of constant magnetic latitude has the same dip everywhere: at 45° the field points 63.4° below the horizontal. <b>Check:</b> the table of panel 1 gives I = 63.4° at 45°, and a horizontal field of 21.0 µT against a total of 47.0 µT.</p>
+
+    <h3>4. The solar wind and its pressure</h3>
+    <p>The Sun’s outer atmosphere flows out continuously as a plasma, mostly protons and electrons, the <b>solar wind</b>. Typical values near the Earth are a speed of 400 km/s and a few particles per cm³, with fast streams several hundred km/s faster; the paper I used takes 10 protons/cm³ and 400 km/s as an example, and the page’s default of 5 per cm³ is chosen for the same kind of case (the actual values vary a great deal). The wind also carries the Sun’s own magnetic field, the <b>interplanetary magnetic field</b>, a few nanotesla in strength (<b>from memory</b>), whose north-south component is B<sub>z</sub> (positive northward).</p>
+    <p>The wind’s push is the rate at which it brings momentum to a unit area, the <b>dynamic pressure</b> D = ρ v² = n m<sub>p</sub> v². For n = 5 cm<sup>−3</sup> and v = 400 km/s: ρ = 5 × 10⁶ m<sup>−3</sup> × 1.6726 × 10<sup>−27</sup> kg = 8.36 × 10<sup>−21</sup> kg/m³, and D = 8.36 × 10<sup>−21</sup> × (4 × 10⁵)² = <b>1.34 × 10<sup>−9</sup> Pa = 1.34 nPa</b>. The page uses D = 1.6726 × 10<sup>−6</sup> n v² in nPa, with n in cm<sup>−3</sup> and v in km/s, and counts protons only; helium nuclei, a few per cent of the ions (<b>from memory</b>), would raise D by something like a sixth. For scale, the air pressure at the ground, about 10⁵ Pa, is some 10¹⁴ times larger. Weak as it is, it acts over a surface a hundred thousand kilometres across.</p>
+
+    <h3>5. The magnetopause</h3>
+    <p>The wind cannot enter the Earth’s field freely. Charged particles are bent by a magnetic field, so the field acts as a barrier, and the surface where the wind’s pressure is balanced by the field’s is the <b>magnetopause</b>. Inside it is the <b>magnetosphere</b>.</p>
+    <p><b>Pressure balance (Chapman and Ferraro).</b> At the nose, where the wind meets the boundary head-on, suppose the particles are reflected, so each hands over twice its momentum and the pressure is 2ρv². Currents on the boundary double the field just inside it, to B<sub>mp</sub> = 2B<sub>dip</sub>, a standard textbook step (<b>from memory</b>). The magnetic pressure there is B<sub>mp</sub>² ÷ 2µ<sub>0</sub> = 2B<sub>dip</sub>² ÷ µ<sub>0</sub>. Equating,</p>
+    <div class="eq">2 ρ v² = <span class="fr"><span>2 B<sub>dip</sub>²</span><span>µ<sub>0</sub></span></span> &nbsp;⟹&nbsp; B<sub>dip</sub>² = µ<sub>0</sub> ρ v², &nbsp; B<sub>dip</sub> = B<sub>0</sub> (R<sub>E</sub> ÷ r<sub>0</sub>)³ &nbsp;⟹&nbsp; <b>r<sub>0</sub> = R<sub>E</sub> ( <span class="fr"><span>B<sub>0</sub>²</span><span>µ<sub>0</sub> ρ v²</span></span> )<sup>1/6</sup></b></div>
+    <p>For 10 protons per cm³ and 400 km/s, ρ v² = 2.67 nPa and r<sub>0</sub> = (8.84 × 10<sup>−10</sup> ÷ (1.2566 × 10<sup>−6</sup> × 2.67 × 10<sup>−9</sup>))<sup>1/6</sup> = <b>8.0 R<sub>E</sub></b>. The paper I used, an undergraduate laboratory article, obtains the same estimate for the same numbers and compares it with an observed value of about 10 R<sub>E</sub>. The sixth root makes r<sub>0</sub> insensitive to everything: doubling the density moves the nose by only 12 %.</p>
+    <p><b>The fitted model (Shue and co-workers).</b> Satellites have crossed the magnetopause very many times (<b>from memory</b>), and a fit to their records gives a shape and size that depend on the pressure and on B<sub>z</sub> (D in nPa, B<sub>z</sub> in nT, r in R<sub>E</sub>):</p>
+    <div class="eq"><b>r = r<sub>0</sub> ( <span class="fr"><span>2</span><span>1 + cos θ</span></span> )<sup>α</sup></b> &nbsp;&nbsp; r<sub>0</sub> = ( 10.22 + 1.29 tanh [0.184 (B<sub>z</sub> + 8.14)] ) D<sup>−1/6.6</sup> &nbsp;&nbsp; α = (0.58 − 0.007 B<sub>z</sub>) [1 + 0.024 ln D]</div>
+    <p>where θ is the angle from the Sun–Earth line. The authors state that the model is valid for −18 nT &lt; B<sub>z</sub> &lt; 15 nT and 0.5 nPa &lt; D &lt; 8.5 nPa; the page warns when you leave that range. <b>Worked numbers:</b> D = 2 nPa and B<sub>z</sub> = 0 give r<sub>0</sub> = 11.39 × 2<sup>−0.1515</sup> = 10.25 R<sub>E</sub> and α = 0.590; B<sub>z</sub> = −10 nT gives 8.82 R<sub>E</sub> and B<sub>z</sub> = +10 nT gives 10.36 R<sub>E</sub>. A southward field is much more effective than a northward one, because the tanh saturates for positive B<sub>z</sub> and falls for negative values. The tail is the part of the curve beyond θ = 90°: the larger α, the more the tail flares.</p>
+    <p><b>Geosynchronous orbit.</b> The nose is inside the orbit at 6.6 R<sub>E</sub> when D is larger than (r<sub>0</sub> coefficient ÷ 6.6)<sup>6.6</sup>: 36.6 nPa for B<sub>z</sub> = 0 and 8.5 nPa for B<sub>z</sub> = −15 nT. The first is far outside the fitted range, the second is at its upper edge. The same paper reports a magnetopause pushed inside geosynchronous orbit by a pressure of up to about 60 nPa in January 1997, and says the model is then extrapolated.</p>
+    <p><b>The bow shock.</b> The solar wind is faster than the speed at which the plasma can pass on a disturbance, so, like water ahead of a fast boat, it cannot be warned of the obstacle and instead meets it in a thin <b>shock</b>, in front of the magnetopause. Between the shock and the magnetopause is the turbulent <b>magnetosheath</b>. The page draws the shock only as a guide (its nose at 1.3 times the magnetopause’s, a ratio <b>from memory</b>), not from a model.</p>
+    <p><b>Reconnection.</b> When the field in the wind points southward, opposite to the Earth’s field at the nose, the two sets of field lines can break and join up (<b>reconnect</b>), opening a path for energy to enter. This is the usual explanation of why a southward B<sub>z</sub> is more effective than a northward one at disturbing the magnetosphere, and of the tail’s long, stretched lines (<b>from memory</b>; the Shue formula only records the effect on the size).</p>
+
+    <h3>6. A charged particle in the field</h3>
+    <p>A particle of charge q and velocity v in a field B feels the force q v × B, perpendicular to both. Three motions follow, each much slower than the last.</p>
+    <p><b>(a) Circling.</b> In a uniform field a particle moves along a helix: it goes round a circle in the plane perpendicular to B, and along B at a steady speed. With the component of velocity perpendicular to the field v<sub>⊥</sub>, the particle’s momentum p = γ m v and the pitch angle α (the angle between v and B):</p>
+    <div class="eq">r<sub>g</sub> = <span class="fr"><span>γ m v<sub>⊥</sub></span><span>q B</span></span> = <span class="fr"><span>p sin α</span><span>q B</span></span> &nbsp;&nbsp; Ω = <span class="fr"><span>q B</span><span>γ m</span></span> &nbsp;&nbsp; T<sub>g</sub> = <span class="fr"><span>2π γ m</span><span>q B</span></span></div>
+    <p>The factor γ = 1 ÷ √(1 − v²/c²) = 1 + T ÷ mc² (T the kinetic energy) matters for the electrons of the belts. <b>Worked example (the page’s “outer-belt electron”):</b> a 1 MeV electron at L = 4.5, where the equatorial field is 29,733 ÷ 4.5³ = 326 nT: γ = 2.957, v = 0.941 c, p = 1.42 MeV/c, and r<sub>g</sub> = 10.3 km for a pitch angle of 45°; the circling takes 0.32 ms. The Earth is 6371 km in radius, so r<sub>g</sub> is large for a particle, though it is small compared with the 28,700 km distance of the line from the Earth’s centre.</p>
+    <p><b>(b) Bounce.</b> Along the line the field gets stronger towards the Earth. The <b>magnetic moment</b> μ = p<sub>⊥</sub>² ÷ 2mB stays nearly constant when the field changes slowly (a result I use without proof; it is called the first adiabatic invariant). Since the energy is constant, v<sub>⊥</sub>² ÷ B is constant, which means sin² α ÷ B = constant along the particle’s path. A particle with equatorial pitch angle α<sub>0</sub> therefore reaches α = 90° (v<sub>∥</sub> = 0) at the <b>mirror point</b> where B = B<sub>eq</sub> ÷ sin² α<sub>0</sub>, and is reflected. For the dipole the mirror latitude λ<sub>m</sub> follows from</p>
+    <div class="eq"><span class="fr"><span>cos⁶ λ<sub>m</sub></span><span>√(1 + 3 sin² λ<sub>m</sub>)</span></span> = sin² α<sub>0</sub></div>
+    <p>which the page solves by bisection. The bounce period is T<sub>b</sub> = 2 ∫ ds ÷ v<sub>∥</sub> from one mirror point to the other, with v<sub>∥</sub> = v √(1 − B ÷ B<sub>m</sub>) and ds = L R<sub>E</sub> cos λ √(1 + 3 sin² λ) dλ; the page evaluates it numerically. <b>Worked example:</b> the same 1 MeV electron (L = 4.5, α<sub>0</sub> = 45°) has λ<sub>m</sub> = 23.1° and T<sub>b</sub> = 0.36 s, and its mirror points are 17,900 km above the ground. For a 1 keV proton at L = 4 with a pitch angle of 88° the period is 173 s.</p>
+    <p><b>Loss cone.</b> If the mirror point would lie below the top of the atmosphere (taken as 100 km up) the particle is absorbed there. The line of a given L reaches that height at a latitude λ<sub>f</sub>, and a particle whose pitch angle is smaller than the angle α<sub>LC</sub> with sin² α<sub>LC</sub> = B<sub>eq</sub> ÷ B(foot) is lost. The page gives α<sub>LC</sub> = 28.1° at L = 1.5, 16.8° at L = 2, 5.5° at L = 4 and 2.5° at L = 6.6. The farther out the line, the smaller the cone and the longer the particle stays trapped.</p>
+    <p><b>(c) Drift.</b> The field is stronger on the Earth side of the circle than on the far side, and the lines are curved, so the radius of the circle changes round the turn and the particle slides sideways. The combined gradient and curvature drift, for a field with no currents, is</p>
+    <div class="eq">v<sub>d</sub> = <span class="fr"><span>γ m</span><span>q B³</span></span> ( v<sub>∥</sub>² + <span class="fr"><span>v<sub>⊥</sub>²</span><span>2</span></span> ) ( B × ∇B )</div>
+    <p>It points east for a negative charge and west for a positive one, because the sign of q is in the formula, so <b>electrons drift east and protons west</b>, all the way round the Earth. A particle mirroring at the equator has v<sub>∥</sub> = 0, ∇B ÷ B = 3 ÷ (L R<sub>E</sub>) there, and B = B<sub>0</sub> ÷ L³, so its angular speed is v<sub>d</sub> ÷ (L R<sub>E</sub>) = 3 E L ÷ (q B<sub>0</sub> R<sub>E</sub>²) for kinetic energy E, and the drift period is</p>
+    <div class="eq">T<sub>d</sub> = <span class="fr"><span>2π q B<sub>0</sub> R<sub>E</sub>²</span><span>3 L E</span></span> = <b><span class="fr"><span>42.1 min</span><span>L × E (MeV)</span></span></b> &nbsp;&nbsp; (slow particles, mirroring at the equator)</div>
+    <p><b>Check against the page.</b> The formula gives 10,532 min for a 1 keV proton at L = 4; the page’s numerical value for a pitch angle of 88° is 10,535 min, 0.03 % more, because the page averages the full formula above over the bounce. For fast electrons E is replaced by pv ÷ 2, which for 1 MeV is 0.67 MeV and gives 15.7 min at L = 4, the page’s value for a pitch angle almost 90°. The period does not depend on the mass, only on the energy, for slow particles. For 1 MeV at L = 4 a particle goes once round the Earth in about a quarter of an hour, and bounces over three thousand times while doing so (T<sub>b</sub> = 0.32 s for a pitch angle of 45°).</p>
+    <p>The three motions have three conserved quantities (the <b>adiabatic invariants</b>), which hold only while the field changes slowly compared with the motion in question (<b>from memory</b>). When a storm changes the field quickly, particles can be lost or accelerated.</p>
+
+    <h3>7. The radiation belts</h3>
+    <p>Particles which are trapped by all three motions form the <b>Van Allen belts</b>. According to a review in <i>Space Science Reviews</i>, the <b>inner belt</b> reaches from just above the dense atmosphere to an equatorial altitude of about 10,000 km (r about 2.6 R<sub>E</sub>), with proton energies up to several GeV; the <b>slot region</b> lies roughly between L = 2 and L = 3; and the <b>outer belt</b> extends from about L = 3 to 6.5 and beyond, with electrons from about 100 keV to over 10 MeV. It adds that the boundaries depend on the energy and species, and that electrons of 2.5 MeV or more rarely get inside L = 2.8 on short timescales. The page uses 1.2 to 2, 2 to 3 and 3 to 6.5; those limits are a simplification.</p>
+    <p>The same review calls the Earth’s field an “offset, tilted dipole”, and notes that the field is weakest over Brazil and the South Atlantic, the <b>South Atlantic Anomaly</b>. In that region the lines come closer to the Earth, the mirror points are lower, and belt particles reach heights at which satellites orbit, so spacecraft in low orbit are exposed when they pass over it. The British Geological Survey reports that the weak area is moving and that a second weak area is appearing offshore South Africa. The page has no model of it: a centred dipole has no anomaly (see section 9).</p>
+    <p><b>Where the satellites are.</b> The International Space Station and the Hubble telescope are at about 400 and 540 km, far below the belts at the equator; a navigation satellite of the GPS kind at about 20,200 km (4.2 R<sub>E</sub> from the centre) flies through the outer belt’s region; and a geostationary satellite at 35,786 km (6.6 R<sub>E</sub>) is at its outer edge. The period of a circular orbit, T = 2π √(a³ ÷ GM), with GM = 3.986 × 10<sup>14</sup> m³/s², gives 92.4 minutes at 400 km and 23.9 hours at 35,786 km; the table of panel 5 shows them (altitude values are round figures from memory).</p>
+
+    <h3>8. The aurora and the weather in space</h3>
+    <p>Some of the particles in the tail and near the Earth are sent down the field lines into the upper atmosphere at high latitudes, where they make the air glow: the <b>aurora</b>, which forms a ring, the <b>auroral oval</b>, round each geomagnetic pole (<b>from memory</b>). The NOAA Space Weather Prediction Center states that at Kp = 0 the equatorward edge of the oval is at about 66° geomagnetic latitude, that it moves about 2° equatorward for each unit of Kp, and that at Kp = 9 it is at about 48°, with the best displays within an hour or two of local midnight and around the equinoxes; these are approximate averages. Kp is a number from 0 to 9 which measures how disturbed the Earth’s field is (<b>from memory</b>; NOAA uses it as above).</p>
+    <p>The edge of the oval at 66° is on the line L = 1/cos² 66° = 6.0 and at 48° on L = 2.2, by the formula of section 3: the aurora comes from regions far out in the tail, mapped along the lines. The geomagnetic latitude of a place from its geographic latitude φ and longitude, with the geomagnetic pole at (φ<sub>p</sub>, λ<sub>p</sub>), is</p>
+    <div class="eq">sin λ<sub>m</sub> = sin φ sin φ<sub>p</sub> + cos φ cos φ<sub>p</sub> cos (λ − λ<sub>p</sub>)</div>
+    <p><b>Worked example.</b> For Tromsø (69.65° N, 18.96° E) with the pole at (80.79° N, −72.76°): the page gives 67.5°, so it is inside the oval’s edge (66°) even at Kp = 0. Delhi (28.61° N, 77.21° E) comes out at 20.5° on this dipole, far from the edge, which is at 48° even for the greatest storm (Kp = 9). The full field would change the 20.5° by some degrees; the centred dipole is only a guide.</p>
+    <p>A burst of plasma and field thrown out by the Sun (a coronal mass ejection, <b>from memory</b>) that hits the Earth with a strong southward B<sub>z</sub> compresses the magnetosphere, as the extreme end of panel 2 shows, and sets off a geomagnetic storm: the oval widens, the belts change, and satellites, radio links, GPS and long power lines can be affected (<b>from memory</b>).</p>
+
+    <h3>9. What the page leaves out</h3>
+    <ul>
+      <li>The page uses only the dipole of the 2025 field model (epoch 2025.0). The higher-degree terms, which make the field at the surface depart from the dipole and create the South Atlantic Anomaly, are not included, nor is the change of the field from year to year.</li>
+      <li>The magnetopause is the fitted formula, without time dependence, without the east-west direction, and without the effects of the field’s other components. The bow shock is only a guide.</li>
+      <li>The magnetotail is cut off at 45 R<sub>E</sub> in the drawing; in reality it is much longer (<b>from memory</b>). The page does not draw the field lines inside the magnetosphere distorted by the wind, but undistorted dipole lines.</li>
+      <li>The particles follow the guiding-centre equations for a dipole, with the circling’s size and period given but not drawn. There are no electric fields, no collisions and no waves, and nothing happens to the particle during a storm. The pitch-angle and energy sliders show kinds of particle, not the measured distribution of the belts.</li>
+      <li>The dynamic pressure counts protons only; helium and the dependence on the direction of the wind are ignored.</li>
+      <li>The geomagnetic latitudes of the places use the centred dipole and geocentric pole latitude (80.79° N), not the full field: the true geomagnetic latitude of a place can differ by several degrees, more in some regions than others.</li>
+    </ul>
+  </div></div>
+</section>
+
+
+<section id="formulae" class="at-sec">
+  <div class="at-sec-h"><h2>Formulae</h2><span>Everything from the theory, ready for use</span></div>
+  <div class="panel"><div class="col">
+    <div class="tw">
+      <table class="fsheet">
+        <thead><tr><th>Quantity</th><th>Formula</th></tr></thead>
+        <tbody>
+          <tr class="grp"><td colspan="2">The dipole</td></tr>
+          <tr><td>Equatorial surface field</td><td>B<sub>0</sub> = µ<sub>0</sub> m ÷ (4π R<sub>E</sub>³) = √(g<sub>10</sub>² + g<sub>11</sub>² + h<sub>11</sub>²) = 29,733 nT (2025); &nbsp; m = 7.69 × 10²² A m²; &nbsp; R<sub>E</sub> = 6371.2 km</td></tr>
+          <tr><td>Field line</td><td><b>r = L cos² λ</b>; &nbsp; reaches the ground at cos² λ<sub>f</sub> = 1/L; &nbsp; L = 1/cos² λ at the ground</td></tr>
+          <tr><td>Field strength</td><td>B = B<sub>0</sub> (R<sub>E</sub>/r)³ √(1 + 3 sin² λ); &nbsp; equator B<sub>0</sub> (R<sub>E</sub>/r)³; &nbsp; pole 2 B<sub>0</sub> (R<sub>E</sub>/r)³</td></tr>
+          <tr><td>Components, dip</td><td>H = B<sub>0</sub> (R<sub>E</sub>/r)³ cos λ; &nbsp; Z = 2 B<sub>0</sub> (R<sub>E</sub>/r)³ sin λ; &nbsp; tan I = 2 tan λ</td></tr>
+          <tr><td>Along a line</td><td>B(λ) = (B<sub>0</sub> ÷ L³) √(1 + 3 sin² λ) ÷ cos⁶ λ; &nbsp; ds = L R<sub>E</sub> cos λ √(1 + 3 sin² λ) dλ</td></tr>
+          <tr><td>Geomagnetic latitude</td><td>sin λ<sub>m</sub> = sin φ sin φ<sub>p</sub> + cos φ cos φ<sub>p</sub> cos (λ − λ<sub>p</sub>); &nbsp; pole 80.79° N, 72.76° W (2025, geocentric)</td></tr>
+          <tr><td>Pole from the coefficients</td><td>sin φ<sub>p</sub> = −g<sub>10</sub> ÷ B<sub>0</sub>; &nbsp; λ<sub>p</sub> = atan2(h<sub>11</sub>, g<sub>11</sub>) + 180°; &nbsp; tilt = arccos(−g<sub>10</sub> ÷ B<sub>0</sub>) = 9.21°</td></tr>
+          <tr class="grp"><td colspan="2">The solar wind and the magnetopause</td></tr>
+          <tr><td>Dynamic pressure</td><td>D = ρ v² = n m<sub>p</sub> v² = 1.6726 × 10<sup>−6</sup> n v² nPa (n in cm<sup>−3</sup>, v in km/s)</td></tr>
+          <tr><td>Pressure balance at the nose</td><td>2 ρ v² = (2 B<sub>dip</sub>)² ÷ 2µ<sub>0</sub> ⟹ r<sub>0</sub> = R<sub>E</sub> [ B<sub>0</sub>² ÷ (µ<sub>0</sub> ρ v²) ]<sup>1/6</sup>; &nbsp; n = 10, v = 400 km/s: 8.0 R<sub>E</sub></td></tr>
+          <tr><td>Magnetopause (Shue)</td><td>r = r<sub>0</sub> [2 ÷ (1 + cos θ)]<sup>α</sup>; &nbsp; r<sub>0</sub> = (10.22 + 1.29 tanh [0.184 (B<sub>z</sub> + 8.14)]) D<sup>−1/6.6</sup>; &nbsp; α = (0.58 − 0.007 B<sub>z</sub>) (1 + 0.024 ln D)</td></tr>
+          <tr><td>Range of the fit</td><td>−18 nT &lt; B<sub>z</sub> &lt; 15 nT; &nbsp; 0.5 nPa &lt; D &lt; 8.5 nPa</td></tr>
+          <tr><td>Pressure for r<sub>0</sub> = 6.6 R<sub>E</sub></td><td>D = [(10.22 + 1.29 tanh [0.184 (B<sub>z</sub> + 8.14)]) ÷ 6.6]<sup>6.6</sup></td></tr>
+          <tr class="grp"><td colspan="2">A charged particle</td></tr>
+          <tr><td>Relativistic factors</td><td>γ = 1 + T ÷ mc²; &nbsp; v = c √(1 − 1/γ²); &nbsp; p = γ m v; &nbsp; mc² = 938.272 MeV (proton), 0.510999 MeV (electron)</td></tr>
+          <tr><td>Circling</td><td>r<sub>g</sub> = p sin α ÷ (q B); &nbsp; Ω = q B ÷ (γ m); &nbsp; T<sub>g</sub> = 2π γ m ÷ (q B)</td></tr>
+          <tr><td>Magnetic moment, mirror</td><td>sin² α ÷ B = constant; &nbsp; mirror where B<sub>m</sub> = B<sub>eq</sub> ÷ sin² α<sub>0</sub></td></tr>
+          <tr><td>Mirror latitude</td><td>cos⁶ λ<sub>m</sub> ÷ √(1 + 3 sin² λ<sub>m</sub>) = sin² α<sub>0</sub></td></tr>
+          <tr><td>Bounce period</td><td>T<sub>b</sub> = 2 ∫<sub>−λm</sub><sup>+λm</sup> ds ÷ v<sub>∥</sub>, &nbsp; v<sub>∥</sub> = v √(1 − B ÷ B<sub>m</sub>)</td></tr>
+          <tr><td>Loss cone (at 100 km)</td><td>sin² α<sub>LC</sub> = B<sub>eq</sub> ÷ B(foot), with cos² λ<sub>f</sub> = (1 + 100/6371.2) ÷ L</td></tr>
+          <tr><td>Drift velocity</td><td>v<sub>d</sub> = [γ m ÷ (q B³)] (v<sub>∥</sub>² + v<sub>⊥</sub>²/2) (B × ∇B); &nbsp; electrons east, protons west</td></tr>
+          <tr><td>Drift period, mirroring at the equator, slow particle</td><td>T<sub>d</sub> = 2π q B<sub>0</sub> R<sub>E</sub>² ÷ (3 L E) = 42.1 min ÷ (L E<sub>MeV</sub>); &nbsp; fast particle: replace E by p v ÷ 2</td></tr>
+          <tr class="grp"><td colspan="2">Orbits and the aurora</td></tr>
+          <tr><td>Circular orbit</td><td>T = 2π √(a³ ÷ GM), &nbsp; GM = 3.986004 × 10¹⁴ m³/s², &nbsp; a = R<sub>E</sub> + altitude</td></tr>
+          <tr><td>Edge of the auroral oval (NOAA rule)</td><td>≈ 66° − 2° × Kp (geomagnetic latitude; an average)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div></div>
+</section>
+
+
+<section id="practice" class="at-sec">
+  <div class="at-sec-h"><h2>Practice</h2><span>Work them out, click the answer, or set the simulation above</span></div>
+  <div class="panel"><div id="quiz"></div></div>
+</section>
+
+<section id="credits" class="at-sec">
+  <div class="at-sec-h"><h2>Credits and sources</h2><span>What is used, where it comes from, and what is mine</span></div>
+  <div class="panel"><div class="col">
+    <ul>
+      <li><b>The dipole.</b> The three degree-one Gauss coefficients (g<sub>1</sub><sup>0</sup> = −29,350.0 nT, g<sub>1</sub><sup>1</sup> = −1,410.3 nT, h<sub>1</sub><sup>1</sup> = 4,545.5 nT) are those of the 14th generation of the <b>International Geomagnetic Reference Field</b>, epoch 2025.0, as listed in an online textbook chapter on the field (R. Börner, <i>Potential Theory</i>) that I read through a web summary. The same page’s dipole moment (7.69 × 10²² A m²), the geomagnetic pole position and the tilt (9.21°) were checked against NOAA’s published geomagnetic pole (80.85° N geodetic, 72.76° W; axis inclined 9.21° to the spin axis). The reference radius 6371.2 km is that of the field model, from memory.</li>
+      <li><b>Magnetic pole drift.</b> NOAA National Centers for Environmental Information (north magnetic pole 85.762° N, 139.298° E, World Magnetic Model 2025) and the British Geological Survey (speeds of about 10, 55 and 35 km per year).</li>
+      <li><b>Magnetopause.</b> The model of J.-H. Shue and co-workers (the formula and its fitted range were read in an undergraduate laboratory paper, arXiv 0706.1985, and in a paper on the magnetopause under extreme conditions by Russell and co-workers, both through summaries). The pressure-balance formula is the standard textbook one and gives the same 8 R<sub>E</sub> as the arXiv paper for 10 protons per cm³ at 400 km/s.</li>
+      <li><b>Belts.</b> The limits of the inner belt, the slot and the outer belt, the energies, the offset and tilted dipole and the South Atlantic Anomaly come from a review in <i>Space Science Reviews</i> (volume 214, 2017, article 11214-017-0452-7), read through a summary that covered only the first 100,000 of its 122,878 characters.</li>
+      <li><b>Aurora.</b> The NOAA Space Weather Prediction Center page “Tips on viewing the aurora”: equatorward edge of the oval at about 66° geomagnetic latitude for Kp = 0, about 2° per unit of Kp, 48° for Kp = 9, best times near midnight and the equinoxes.</li>
+      <li><b>From memory.</b> The statements about the dynamo, the reversals, the typical solar wind, the bow-shock distance, the helium fraction, the Chapman–Ferraro doubling of the field at the boundary, the adiabatic invariants, the coronal mass ejections, the length of the tail, the altitudes of the satellites and the Earth’s GM are not checked. They are marked in the text.</li>
+      <li><b>Mine.</b> The text, the drawings, the code (the dipole field, the magnetopause formulae, the numerical integration for the bounce and drift of the particle, the loss cone) and the problems are original. The values said to be “the page’s” were computed by the page’s own code and were also run outside the page. The 42.1 min ÷ (L E) result was derived from the dipole’s B<sub>0</sub> and checked against the page’s numerical value.</li>
+    </ul>
+  </div></div>
+</section>
+
+</div>
+<script src="atlas.js"></script>
+<script>
+/* data.js: constants and lists for the magnetosphere viewer */
+window.MGD = {
+  RE: 6371.2,                                   // km, the IGRF reference radius
+  g10: -29350.0, g11: -1410.3, h11: 4545.5,     // nT, IGRF-14, epoch 2025.0 (degree-1 terms)
+  Q: 1.602176634e-19, C: 299792458, MU0: 1.25663706212e-6, MP: 1.67262192e-27, ME: 9.1093837e-31,
+  MC2: { proton: 938.272, electron: 0.510999 }, // rest energies, MeV
+  SAT: [
+    ['ISS', 400, 'low Earth orbit (about 400 km)'],
+    ['Hubble Space Telescope', 540, 'low Earth orbit (about 540 km)'],
+    ['GPS satellite', 20200, 'medium Earth orbit (about 20,200 km)'],
+    ['Geostationary satellite', 35786, 'geostationary orbit (35,786 km)'],
+    ['The Moon', 384400, 'mean distance, centre to centre (not an altitude)']
+  ],
+  // place, latitude (north +), longitude (east +)
+  CITY: [
+    ['Delhi', 28.61, 77.21], ['Mumbai', 19.08, 72.88], ['Kolkata', 22.57, 88.36], ['Chennai', 13.08, 80.27],
+    ['Thiruvananthapuram', 8.52, 76.94], ['Leh', 34.16, 77.58], ['Tromsø', 69.65, 18.96], ['Fairbanks', 64.84, -147.72],
+    ['Reykjavík', 64.15, -21.94], ['London', 51.51, -0.13], ['New York', 40.71, -74.01], ['Singapore', 1.35, 103.82],
+    ['Nairobi', -1.29, 36.82], ['Quito', -0.18, -78.47], ['Sydney', -33.87, 151.21], ['Hobart', -42.88, 147.33], ['Cape Town', -33.92, 18.42]
+  ]
+};
+
+
+</script>
+<script>
+/* ui1.js: state, physics, helpers, panel 1 (the dipole field) */
+(function () {
+  'use strict';
+  var D = window.MGD, MINUS = '−', D2R = Math.PI / 180, R2D = 180 / Math.PI;
+  var $ = function (id) { return document.getElementById(id); };
+  var U = window.MGU = { panels: [], $: $ };
+  var FONT = '"IBM Plex Mono", ui-monospace, monospace';
+  var s = U.s = {
+    L: 4, lam: 0, n: 5, v: 400, bz: 0, sp: 'electron', lE: 3, lp: 4, pa: 45, run: true, spd: 1,
+    lat: 28.61, lon: 77.21, place: 'Delhi', kp: 3, sat: 2
+  };
+  function f(x, d) { var v = Math.abs(x) < 5e-13 ? 0 : x; return v.toFixed(d).replace('-', MINUS); }
+  U.f = f;
+  function fmtN(x) { var a = Math.abs(x); if (a >= 1000) return x.toLocaleString('en-US', { maximumFractionDigits: a < 1e5 ? 1 : 0 }).replace('-', MINUS); return String(+x.toPrecision(4)).replace('-', MINUS); }
+  U.fmtN = fmtN;
+  function sci(x, d) { if (x === 0) return '0'; var e = Math.floor(Math.log10(Math.abs(x))); var m = x / Math.pow(10, e); return f(m, d === undefined ? 2 : d) + ' × 10<sup>' + (e < 0 ? MINUS + (-e) : e) + '</sup>'; }
+  U.sci = sci;
+  U.cvs = function (id, w, h) {
+    var c = $(id), dpr = Math.min(2, window.devicePixelRatio || 1);
+    c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); c.style.aspectRatio = w + ' / ' + h; c.style.maxWidth = w + 'px';
+    var g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { c: c, g: g, w: w, h: h };
+  };
+  U.pos = function (cv, ev) { var r = cv.c.getBoundingClientRect(), t = ev.touches && ev.touches[0] ? ev.touches[0] : ev; return [(t.clientX - r.left) * cv.w / r.width, (t.clientY - r.top) * cv.h / r.height]; };
+  U.txt = function (g, t, x, y, size, col, al, w) { g.font = (w || 500) + ' ' + size + 'px ' + FONT; g.fillStyle = col; g.textAlign = al || 'left'; g.textBaseline = 'middle'; g.fillText(t, x, y); };
+  U.kv = function (id, rows) { $(id).innerHTML = rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join(''); };
+  U.three = function (id, rows) { $(id).innerHTML = rows.map(function (r) { return '<div><small>' + r[0] + '</small><b>' + r[1] + '</b><i>' + r[2] + '</i></div>'; }).join(''); };
+  U.seg = function (host, items, cur, on) {
+    host.innerHTML = '';
+    items.forEach(function (it) {
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = it[1]; b.setAttribute('aria-pressed', it[0] === cur ? 'true' : 'false');
+      b.addEventListener('click', function () { Array.prototype.forEach.call(host.children, function (c) { c.setAttribute('aria-pressed', 'false'); }); b.setAttribute('aria-pressed', 'true'); on(it[0]); });
+      host.appendChild(b);
+    });
+  };
+  U.segSet = function (host, i) { Array.prototype.forEach.call(host.children, function (c, k) { c.setAttribute('aria-pressed', k === i ? 'true' : 'false'); }); };
+  U.ticks = function (lo, hi, n) {
+    var span = hi - lo, raw = span / n, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p, st = (m < 1.5 ? 1 : m < 3 ? 2 : m < 7 ? 5 : 10) * p, out = [];
+    for (var v = Math.ceil(lo / st - 1e-9) * st; v <= hi + 1e-9; v += st) out.push(+v.toPrecision(12));
+    return out;
+  };
+
+  /* ---------- physics ---------- */
+  var B0 = Math.sqrt(D.g10 * D.g10 + D.g11 * D.g11 + D.h11 * D.h11);        // nT: equatorial surface field of the dipole
+  var M = U.M = {
+    B0: B0,
+    poleLat: Math.asin(-D.g10 / B0) * R2D,                                  // geocentric latitude of the geomagnetic north pole
+    poleLon: (Math.atan2(D.h11, D.g11) * R2D + 180) % 360 - 360 * (((Math.atan2(D.h11, D.g11) * R2D + 180) % 360) > 180 ? 1 : 0),
+    tilt: Math.acos(-D.g10 / B0) * R2D,
+    moment: 4 * Math.PI * Math.pow(D.RE * 1000, 3) * B0 * 1e-9 / D.MU0         // A m^2
+  };
+  // field of the dipole at distance r (Earth radii) and magnetic latitude lam (rad): nT
+  M.field = function (r, lam) {
+    var Bs = B0 / (r * r * r), s2 = Math.sin(lam) * Math.sin(lam), H = Bs * Math.cos(lam), Z = 2 * Bs * Math.sin(lam);
+    return { B: Bs * Math.sqrt(1 + 3 * s2), H: H, Z: Z, I: Math.atan(2 * Math.tan(lam)) * R2D };
+  };
+  M.footLat = function (L, r) { r = r || 1; var c2 = r / L; return c2 >= 1 ? 0 : Math.acos(Math.sqrt(c2)) * R2D; };
+  M.Lof = function (latDeg) { var c = Math.cos(latDeg * D2R); return 1 / (c * c); };
+  // solar wind and the magnetopause
+  M.Dp = function (n, v) { return 1.6726e-6 * n * v * v; };                  // nPa, protons only
+  M.r0S = function (Dp, bz) { return (10.22 + 1.29 * Math.tanh(0.184 * (bz + 8.14))) * Math.pow(Dp, -1 / 6.6); };
+  M.alS = function (Dp, bz) { return (0.58 - 0.007 * bz) * (1 + 0.024 * Math.log(Dp)); };
+  M.rS = function (r0, al, th) { return r0 * Math.pow(2 / (1 + Math.cos(th)), al); };
+  M.r0CF = function (n, v) { var rho = n * 1e6 * D.MP, vv = v * 1e3, b = B0 * 1e-9; return Math.pow(b * b / (D.MU0 * rho * vv * vv), 1 / 6); };
+  // geomagnetic latitude of a place (centred dipole)
+  M.mlat = function (lat, lon) {
+    var a = lat * D2R, b = M.poleLat * D2R, dl = (lon - M.poleLon) * D2R;
+    return Math.asin(Math.max(-1, Math.min(1, Math.sin(a) * Math.sin(b) + Math.cos(a) * Math.cos(b) * Math.cos(dl)))) * R2D;
+  };
+  // charged particle in the dipole: guiding-centre quantities
+  M.particle = function (sp, TMeV, paDeg, L) {
+    var mc2 = D.MC2[sp], m = sp === 'proton' ? D.MP : D.ME, gam = 1 + TMeV / mc2, beta = Math.sqrt(1 - 1 / (gam * gam)), v = beta * D.C;
+    var Beq = B0 * 1e-9 / (L * L * L), RE = D.RE * 1000, sa2 = Math.pow(Math.sin(paDeg * D2R), 2), Bm = Beq / sa2;
+    var o = { sp: sp, T: TMeV, gam: gam, beta: beta, v: v, L: L, Beq: Beq, pa: paDeg, m: m };
+    o.rg = gam * m * v * Math.sin(paDeg * D2R) / (D.Q * Beq);
+    o.Tg = 2 * Math.PI * gam * m / (D.Q * Beq);
+    // mirror latitude: cos^6 / sqrt(1 + 3 sin^2) = sin^2(alpha_eq)
+    var lo = 0, hi = Math.PI / 2 - 1e-9, i;
+    for (i = 0; i < 60; i++) { var mid = (lo + hi) / 2, sn = Math.sin(mid); if (Math.pow(Math.cos(mid), 6) / Math.sqrt(1 + 3 * sn * sn) > sa2) lo = mid; else hi = mid; }
+    var lm = (lo + hi) / 2; o.lm = lm;
+    // bounce and drift by quadrature over u, lambda = lm sin u
+    var N = 600, tab = [], cum = 0, sumW = 0, sumDt = 0, dtPrev;
+    var tt = [0], la = [-lm];
+    for (i = 0; i < N; i++) {
+      var u = -Math.PI / 2 + (i + 0.5) * Math.PI / N, lam = lm * Math.sin(u), dlam = lm * Math.cos(u) * Math.PI / N;
+      var sn2 = Math.sin(lam), cs = Math.cos(lam), q = 1 + 3 * sn2 * sn2, r = L * cs * cs * RE;
+      var Bl = Beq * Math.sqrt(q) / Math.pow(cs, 6), vpar = v * Math.sqrt(Math.max(1e-12, 1 - Bl / Bm)), vperp2 = v * v * Bl / Bm;
+      var ds = L * RE * cs * Math.sqrt(q) * dlam, dt = ds / vpar;
+      // azimuthal drift rate at this point
+      var Bs = Bl / Math.sqrt(q), Brho = Bs * (-3 * sn2 * cs), Bz = Bs * (1 - 3 * sn2 * sn2);
+      var dBr = -3 * Bl / r, dBl = 3 * sn2 * cs * Bl / (q * r);
+      var dRho = cs * dBr - sn2 * dBl, dZ = sn2 * dBr + cs * dBl;
+      var cr = Bz * dRho - Brho * dZ, rho = r * cs;
+      var om = (gam * m / (D.Q * Bl * Bl * Bl)) * (vpar * vpar + vperp2 / 2) * cr / rho;
+      sumW += om * dt; sumDt += dt; cum += dt; tt.push(cum); la.push(lam + dlam / 2);
+    }
+    o.Th = sumDt; o.Tb = 2 * sumDt; o.Om = sumW / sumDt; o.Td = Math.abs(2 * Math.PI / o.Om);
+    o.tt = tt; o.la = la;
+    // loss cone at 100 km
+    var hh = (D.RE + 100) / D.RE, c2 = hh / L;
+    if (c2 < 1) { var sf = Math.sqrt(1 - c2), bf = Math.sqrt(1 + 3 * sf * sf) / Math.pow(c2, 3); o.lc = Math.asin(Math.sqrt(1 / bf)) * R2D; o.lamF = Math.acos(Math.sqrt(c2)); o.lost = lm > o.lamF; } else { o.lc = NaN; o.lamF = 0; o.lost = true; }
+    return o;
+  };
+  // latitude at time t within a bounce period for a particle record
+  M.latAt = function (o, t) {
+    t = ((t % o.Tb) + o.Tb) % o.Tb; var up = t <= o.Th, x = up ? t : o.Tb - t, a = o.tt, lo = 0, hi = a.length - 1;
+    while (hi - lo > 1) { var m = (lo + hi) >> 1; if (a[m] <= x) lo = m; else hi = m; }
+    var fr = (x - a[lo]) / Math.max(1e-30, a[hi] - a[lo]), lam = o.la[lo] + fr * (o.la[hi] - o.la[lo]);
+    return up ? lam : lam;   // the same latitude is visited on the way back; direction is kept by the caller
+  };
+  M.sgnAt = function (o, t) { t = ((t % o.Tb) + o.Tb) % o.Tb; return t <= o.Th ? 1 : -1; };
+
+  /* ---------- panel 1: the dipole field ---------- */
+  var cv1, cv1b;
+  function lineXY(L, lam, cx, cy, sc) { var r = L * Math.cos(lam) * Math.cos(lam); return [cx + r * Math.cos(lam) * sc, cy - r * Math.sin(lam) * sc]; }
+  function drawField() {
+    var g = cv1.g, W = cv1.w, H = cv1.h, cx = W / 2, cy = H / 2, sc = 34, i, L;
+    g.fillStyle = '#070C10'; g.fillRect(0, 0, W, H);
+    // rings of constant distance
+    g.strokeStyle = 'rgba(160,190,205,0.12)'; g.lineWidth = 1; [2, 4, 6, 8, 10, 12].forEach(function (R) { g.beginPath(); g.arc(cx, cy, R * sc, 0, 6.2832); g.stroke(); });
+    [4, 8, 12].forEach(function (R) { U.txt(g, R + ' RE', cx + R * sc + 3, cy + 11, 11, 'rgba(160,190,205,0.6)', 'left'); });
+    // field lines, both sides
+    var Ls = [1.5, 2, 3, 4, 6, 8, 10, 12];
+    Ls.forEach(function (Lv) {
+      [1, -1].forEach(function (sd) {
+        g.beginPath(); var lf = Math.acos(Math.sqrt(1 / Lv));
+        for (i = -60; i <= 60; i++) { var lam = lf * i / 60, p = lineXY(Lv, lam, cx, cy, sc); if (sd < 0) p[0] = 2 * cx - p[0]; if (i === -60) g.moveTo(p[0], p[1]); else g.lineTo(p[0], p[1]); }
+        g.strokeStyle = 'rgba(120,170,200,0.45)'; g.lineWidth = 1.1; g.stroke();
+      });
+      if (Lv >= 3) U.txt(g, 'L=' + Lv, cx + Lv * sc + 2, cy - 9, 10.5, 'rgba(160,190,205,0.75)', 'left');
+    });
+    // chosen line, both sides
+    [1, -1].forEach(function (sd) {
+      g.beginPath(); var lf = Math.acos(Math.sqrt(1 / s.L));
+      for (i = -80; i <= 80; i++) { var lam = lf * i / 80, p = lineXY(s.L, lam, cx, cy, sc); if (sd < 0) p[0] = 2 * cx - p[0]; if (i === -80) g.moveTo(p[0], p[1]); else g.lineTo(p[0], p[1]); }
+      g.strokeStyle = '#ffd23f'; g.lineWidth = 2.4; g.stroke();
+    });
+    // spin axis (dashed) and magnetic axis
+    var ta = M.tilt * D2R; g.save(); g.setLineDash([5, 5]); g.strokeStyle = 'rgba(255,255,255,0.55)'; g.lineWidth = 1.2;
+    g.beginPath(); g.moveTo(cx - Math.sin(ta) * 4.3 * sc * -1, cy - Math.cos(ta) * 4.3 * sc); g.lineTo(cx + Math.sin(ta) * 4.3 * sc * -1, cy + Math.cos(ta) * 4.3 * sc); g.stroke(); g.restore();
+    U.txt(g, 'spin axis (' + f(M.tilt, 1) + '° from the magnetic axis)', cx + Math.sin(ta) * 4.4 * sc + 6, cy - Math.cos(ta) * 4.4 * sc, 11.5, 'rgba(255,255,255,0.75)', 'left');
+    // Earth
+    g.fillStyle = '#17445f'; g.beginPath(); g.arc(cx, cy, sc, 0, 6.2832); g.fill(); g.strokeStyle = '#5fa8d3'; g.lineWidth = 1.5; g.stroke();
+    U.txt(g, 'N', cx, cy - sc + 10, 12, '#dfe9ee', 'center', 700); U.txt(g, 'S', cx, cy + sc - 10, 12, '#dfe9ee', 'center', 700);
+    // probe
+    var lam = s.lam * D2R, p = lineXY(s.L, lam, cx, cy, sc), fl = M.field(s.L * Math.cos(lam) * Math.cos(lam), lam), sn = Math.sin(lam), cs = Math.cos(lam);
+    var bx = -3 * sn * cs, bz = 1 - 3 * sn * sn, bl = Math.hypot(bx, bz); bx /= bl; bz /= bl;
+    var len = 46, x2 = p[0] + bx * len, y2 = p[1] - bz * len;
+    g.strokeStyle = '#ff9f43'; g.fillStyle = '#ff9f43'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(x2, y2); g.stroke();
+    var ang = Math.atan2(y2 - p[1], x2 - p[0]); g.beginPath(); g.moveTo(x2, y2); g.lineTo(x2 - 10 * Math.cos(ang - 0.4), y2 - 10 * Math.sin(ang - 0.4)); g.lineTo(x2 - 10 * Math.cos(ang + 0.4), y2 - 10 * Math.sin(ang + 0.4)); g.closePath(); g.fill();
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(p[0], p[1], 5, 0, 6.2832); g.fill();
+    U.txt(g, 'Dipole field lines, in a plane through the magnetic axis', 12, 16, 12.5, '#dfe9ee', 'left', 600);
+    U.txt(g, 'Orange arrow: the field at the white point. Yellow: the chosen line.', 12, H - 14, 12, '#9fb4bd', 'left');
+  }
+  function drawSurface() {
+    var g = cv1b.g, W = cv1b.w, H = cv1b.h, ml = 54, mr = 14, mt = 28, mb = 34, pw = W - ml - mr, ph = H - mt - mb;
+    g.fillStyle = '#070C10'; g.fillRect(0, 0, W, H);
+    var ymax = 65, X = function (la) { return ml + (la + 90) / 180 * pw; }, Y = function (v) { return mt + ph / 2 - v / ymax * ph / 2; };
+    g.lineWidth = 1; g.strokeStyle = 'rgba(160,190,205,0.16)';
+    [-60, -40, -20, 0, 20, 40, 60].forEach(function (v) { g.beginPath(); g.moveTo(ml, Y(v)); g.lineTo(W - mr, Y(v)); g.stroke(); U.txt(g, (v < 0 ? MINUS : '') + Math.abs(v), ml - 6, Y(v), 11, 'rgba(160,190,205,0.8)', 'right'); });
+    [-90, -60, -30, 0, 30, 60, 90].forEach(function (la) { g.beginPath(); g.moveTo(X(la), mt); g.lineTo(X(la), mt + ph); g.stroke(); U.txt(g, (la > 0 ? '+' : la < 0 ? MINUS : '') + Math.abs(la) + '°', X(la), mt + ph + 14, 11, 'rgba(160,190,205,0.8)', 'center'); });
+    var curves = [['B total', '#ffd23f', function (fl) { return fl.B; }], ['Horizontal H', '#5fd3a8', function (fl) { return fl.H; }], ['Vertical Z (down +)', '#ff7a7a', function (fl) { return fl.Z; }]];
+    curves.forEach(function (c) {
+      g.beginPath(); for (var i = 0; i <= 180; i++) { var la = -90 + i, v = c[2](M.field(1, la * D2R)) / 1000, x = X(la), y = Y(v); if (i === 0) g.moveTo(x, y); else g.lineTo(x, y); }
+      g.strokeStyle = c[1]; g.lineWidth = 2; g.stroke();
+    });
+    U.txt(g, 'Magnetic latitude', ml + pw / 2, H - 8, 11.5, '#c6d6dd', 'center');
+    U.txt(g, 'µT at the surface', 4, 14, 11.5, '#c6d6dd', 'left');
+    var lf = M.footLat(s.L), mk = X(lf); g.strokeStyle = '#ffd23f'; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(mk, mt); g.lineTo(mk, mt + ph); g.stroke(); g.setLineDash([]);
+    var lx = ml + 100; curves.forEach(function (c) { g.fillStyle = c[1]; g.fillRect(lx, 7, 10, 10); U.txt(g, c[0], lx + 14, 12, 11, '#dfe9ee', 'left'); lx += 28 + c[0].length * 6.6; });
+  }
+  function table1() {
+    var h = '<tr><th>Magnetic latitude</th><th style="text-align:right">B total (µT)</th><th style="text-align:right">H horizontal (µT)</th><th style="text-align:right">Z vertical (µT)</th><th style="text-align:right">Dip angle I</th><th>Compass needle</th></tr>';
+    [0, 15, 30, 45, 60, 75, 90].forEach(function (la) {
+      var fl = M.field(1, la * D2R), note = la === 0 ? 'lies flat, one end low at neither side' : la === 90 ? 'no horizontal pull: useless' : la >= 60 ? 'weak H; the needle tends to stick' : 'works';
+      h += '<tr><td class="n" style="text-align:left">' + la + '°</td><td class="n">' + f(fl.B / 1000, 1) + '</td><td class="n">' + f(fl.H / 1000, 1) + '</td><td class="n">' + f(fl.Z / 1000, 1) + '</td><td class="n">' + f(fl.I, 1) + '°</td><td>' + note + '</td></tr>';
+    });
+    $('tb1').innerHTML = h;
+  }
+  function info1() {
+    var lf = M.footLat(s.L), lam = s.lam * D2R, r = s.L * Math.cos(lam) * Math.cos(lam), fl = M.field(r, lam), alt = (r - 1) * D.RE;
+    U.three('kv1', [
+      ['Field line', 'L = ' + f(s.L, 1), 'crosses the equator at ' + f(s.L, 1) + ' RE = ' + fmtN(s.L * D.RE) + ' km; reaches the ground at ±' + f(lf, 1) + '°'],
+      ['At the white point', f(r, 2) + ' RE', 'altitude ' + (alt < 0 ? '—' : fmtN(alt) + ' km') + ', latitude ' + f(s.lam, 1) + '°'],
+      ['Field there', f(fl.B, 0) + ' nT', 'H = ' + f(fl.H, 0) + ' nT, Z = ' + f(fl.Z, 0) + ' nT; dip ' + f(fl.I, 1) + '°']
+    ]);
+  }
+  function wire1() {
+    cv1 = U.cvs('cv1', 900, 480); cv1b = U.cvs('cv1b', 900, 300);
+    var kl = $('kL'), ka = $('kLat');
+    function limits() { var lf = M.footLat(s.L); ka.min = -Math.round(lf * 10) / 10; ka.max = Math.round(lf * 10) / 10; s.lam = Math.max(+ka.min, Math.min(+ka.max, s.lam)); ka.value = s.lam; }
+    kl.addEventListener('input', function () { s.L = +kl.value; limits(); U.draw(); });
+    ka.addEventListener('input', function () { s.lam = +ka.value; U.draw(); });
+    kl.value = s.L; limits(); table1();
+  }
+  U.panels.push(function () {
+    if (!cv1) wire1();
+    $('kL').value = s.L; var lf = M.footLat(s.L), ka = $('kLat'); ka.min = -Math.round(lf * 10) / 10; ka.max = Math.round(lf * 10) / 10; s.lam = Math.max(+ka.min, Math.min(+ka.max, s.lam)); ka.value = s.lam;
+    $('kLo').textContent = f(s.L, 1); $('kLato').textContent = f(s.lam, 1) + '°';
+    drawField(); drawSurface(); info1();
+  });
+})();
+
+/* ui2.js: panel 2 (the magnetopause) and panel 3 (standoff against pressure) */
+(function () {
+  'use strict';
+  var U = window.MGU, D = window.MGD, M = U.M, s = U.s, $ = U.$, f = U.f, g3 = U.fmtN, MINUS = '−';
+  var GEO = 6.6;
+  var PRE = [['q', 'Quiet', 5, 400, 0], ['fast', 'Fast stream', 3, 700, 0], ['north', 'Northward field', 5, 400, 10], ['dist', 'Disturbed', 10, 500, -10], ['hard', 'Very strong compression', 30, 700, -15]];
+  function geom() { var Dp = M.Dp(s.n, s.v), r0 = M.r0S(Dp, s.bz), al = M.alS(Dp, s.bz); return { Dp: Dp, r0: r0, al: al, cf: M.r0CF(s.n, s.v) }; }
+  function tailR(r0, al, xt) {   // radius of the magnetopause where x = xt (negative), by scanning theta
+    var best = null, th;
+    for (th = 0.2; th < 3.1; th += 0.002) { var r = M.rS(r0, al, th), x = r * Math.cos(th); if (x <= xt) { best = r * Math.sin(th); break; } }
+    return best;
+  }
+  var cv2, cv3;
+  function drawMP() {
+    var g = cv2.g, W = cv2.w, H = cv2.h, sc = 12.5, X0 = 24, cy = 250, G = geom();
+    var X = function (x) { return X0 + (22 - x) * sc; }, Y = function (y) { return cy - y * sc; };
+    g.fillStyle = '#070C10'; g.fillRect(0, 0, W, H);
+    g.strokeStyle = 'rgba(160,190,205,0.12)'; g.lineWidth = 1; g.fillStyle = 'rgba(160,190,205,0.6)';
+    for (var x = 20; x >= -40; x -= 10) { g.beginPath(); g.moveTo(X(x), 40); g.lineTo(X(x), H - 42); g.stroke(); U.txt(g, (x < 0 ? MINUS : '') + Math.abs(x), X(x), H - 28, 11.5, 'rgba(160,190,205,0.75)', 'center'); }
+    for (var y = -15; y <= 15; y += 10) { g.beginPath(); g.moveTo(X0, Y(y)); g.lineTo(W - 4, Y(y)); g.stroke(); }
+    U.txt(g, 'distance along the Sun–Earth line, in Earth radii (Sun at the left)', W / 2, H - 10, 11.5, '#9fb4bd', 'center');
+    function shape(r0, al, col, w, dash, fill) {
+      g.save(); g.beginPath(); g.rect(X0, 36, W - X0, H - 80); g.clip();
+      g.beginPath(); var i, first = true, th, pts = [];
+      for (th = 0; th <= 3.0; th += 0.01) { var r = M.rS(r0, al, th); pts.push([r * Math.cos(th), r * Math.sin(th)]); }
+      pts.forEach(function (p, k) { if (k === 0) g.moveTo(X(p[0]), Y(p[1])); else g.lineTo(X(p[0]), Y(p[1])); });
+      if (fill) { for (i = pts.length - 1; i >= 0; i--) g.lineTo(X(pts[i][0]), Y(-pts[i][1])); g.closePath(); g.fillStyle = fill; g.fill(); }
+      g.beginPath(); pts.forEach(function (p, k) { if (k === 0) g.moveTo(X(p[0]), Y(p[1])); else g.lineTo(X(p[0]), Y(p[1])); });
+      pts.forEach(function (p, k) { if (k === 0) g.moveTo(X(p[0]), Y(-p[1])); else g.lineTo(X(p[0]), Y(-p[1])); });
+      g.setLineDash(dash || []); g.strokeStyle = col; g.lineWidth = w; g.stroke(); g.setLineDash([]); g.restore();
+    }
+    shape(G.r0 * 1.3, G.al + 0.1, '#7aa7ff', 1.6, [6, 5], null);                    // schematic bow shock
+    shape(G.r0, G.al, '#ffd23f', 2.4, null, 'rgba(60,110,170,0.22)');
+    // geosynchronous orbit
+    g.beginPath(); g.arc(X(0), Y(0), GEO * sc, 0, 6.2832); g.setLineDash([3, 4]); g.strokeStyle = 'rgba(255,255,255,0.55)'; g.lineWidth = 1.2; g.stroke(); g.setLineDash([]);
+    U.txt(g, 'geosynchronous orbit, 6.6', X(0) - GEO * sc * 0.72, Y(0) - GEO * sc * 0.72 - 6, 11.5, 'rgba(255,255,255,0.8)', 'right');
+    // Earth
+    g.fillStyle = '#17445f'; g.beginPath(); g.arc(X(0), Y(0), sc, 0, 6.2832); g.fill(); g.strokeStyle = '#5fa8d3'; g.lineWidth = 1.5; g.stroke();
+    // nose marker
+    g.strokeStyle = '#ffd23f'; g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(X(G.r0), Y(0), 4, 0, 6.2832); g.fill();
+    U.txt(g, 'nose: ' + f(G.r0, 1) + ' RE', X(G.r0) - 8, Y(0) + 18, 13, '#ffd23f', 'right', 600);
+    U.txt(g, 'dashed: bow shock (a guide)', X0 + 4, H - 58, 12, '#7aa7ff', 'left');
+    // solar wind arrows
+    [-10, -4, 4, 10].forEach(function (yy) { var x0 = X(21.5), x1 = X(21.5) + 34, y0 = Y(yy); g.strokeStyle = '#ff9f43'; g.fillStyle = '#ff9f43'; g.lineWidth = 2; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y0); g.stroke(); g.beginPath(); g.moveTo(x1 + 7, y0); g.lineTo(x1 - 2, y0 - 4); g.lineTo(x1 - 2, y0 + 4); g.closePath(); g.fill(); });
+    U.txt(g, 'solar wind', X0 + 4, 50, 12.5, '#ff9f43', 'left', 600);
+    U.txt(g, 'Yellow: magnetopause (Shue model). Dashed blue: bow shock, drawn only as a guide.', 12, 16, 12, '#dfe9ee', 'left', 600);
+    U.txt(g, 'tail', X(-30), Y(0), 12.5, '#9fb4bd', 'center');
+    if (G.Dp < 0.5 || G.Dp > 8.5 || s.bz < -18 || s.bz > 15) U.txt(g, 'outside the range the model was fitted to', W - 10, 50, 12.5, '#ff7a7a', 'right', 600);
+  }
+  function info2() {
+    var G = geom(), t20 = tailR(G.r0, G.al, -20), geoOk = G.r0 > GEO;
+    U.three('k2big', [
+      ['Solar-wind pressure', f(G.Dp, G.Dp < 10 ? 2 : 1) + ' nPa', 'D = 1.6726 × 10<sup>−6</sup> n v² (protons only)'],
+      ['Nose, Shue model', f(G.r0, 1) + ' RE', fmtKm(G.r0) + ' from the Earth’s centre'],
+      ['Nose, pressure balance', f(G.cf, 1) + ' RE', 'dipole at the Earth, no IMF effect, ' + f(G.cf / G.r0 * 100, 0) + ' % of the Shue value']
+    ]);
+    U.kv('kv2', [
+      ['Tail flaring α', f(G.al, 2)],
+      ['Tail radius at 20 RE behind the Earth', t20 ? f(t20, 1) + ' RE = ' + fmtKm(t20) : '—'],
+      ['Geosynchronous orbit (6.6 RE)', geoOk ? 'inside the magnetosphere, ' + f(G.r0 - GEO, 1) + ' RE below the boundary' : '<b style="color:#ff7a7a">outside the magnetopause: satellites are exposed to the solar wind</b>'],
+      ['Fitted range of the model', (G.Dp >= 0.5 && G.Dp <= 8.5 && s.bz >= -18 && s.bz <= 15) ? 'inside it' : '<b style="color:#ff7a7a">outside it: an extrapolation</b>']
+    ]);
+    $('ex2').innerHTML = 'The solar wind carries momentum, so it presses on the Earth’s field like wind on a sail. The Earth’s field pushes back with a magnetic pressure B²/2µ₀ that grows quickly towards the Earth (as r<sup>−6</sup>), so the boundary sits where the two pressures balance. A stronger wind (larger n or v) pushes the nose closer, but only as the <b>sixth root</b>: to move the nose from 10 to 5 RE the pressure must rise by a factor 2<sup>6.6</sup> ≈ 100 in the Shue formula. A <b>southward</b> field (negative B<sub>z</sub>) in the wind joins up with the Earth’s field on the day side and takes the boundary in a little more, and it flares the tail more.';
+  }
+  function fmtKm(re) { return g3(re * D.RE) + ' km'; }
+  function drawStand() {
+    var g = cv3.g, W = cv3.w, H = cv3.h, ml = 48, mr = 16, mt = 26, mb = 38, pw = W - ml - mr, ph = H - mt - mb;
+    var xl = Math.log10(0.3), xh = Math.log10(60), ylo = 3, yhi = 14;
+    var X = function (d) { return ml + (Math.log10(d) - xl) / (xh - xl) * pw; }, Y = function (r) { return mt + ph - (r - ylo) / (yhi - ylo) * ph; };
+    g.fillStyle = '#070C10'; g.fillRect(0, 0, W, H);
+    // outside the fitted range
+    g.fillStyle = 'rgba(255,255,255,0.05)'; g.fillRect(ml, mt, X(0.5) - ml, ph); g.fillRect(X(8.5), mt, W - mr - X(8.5), ph);
+    g.strokeStyle = 'rgba(160,190,205,0.16)'; g.lineWidth = 1;
+    [4, 6, 8, 10, 12, 14].forEach(function (r) { g.beginPath(); g.moveTo(ml, Y(r)); g.lineTo(W - mr, Y(r)); g.stroke(); U.txt(g, String(r), ml - 6, Y(r), 11.5, 'rgba(160,190,205,0.8)', 'right'); });
+    [0.3, 0.5, 1, 2, 5, 10, 20, 50].forEach(function (d) { g.beginPath(); g.moveTo(X(d), mt); g.lineTo(X(d), mt + ph); g.stroke(); U.txt(g, String(d), X(d), mt + ph + 14, 11.5, 'rgba(160,190,205,0.8)', 'center'); });
+    U.txt(g, 'solar-wind dynamic pressure (nPa), logarithmic', ml + pw / 2, H - 6, 11.5, '#c6d6dd', 'center');
+    U.txt(g, 'nose, RE', 4, 14, 11.5, '#c6d6dd', 'left');
+    g.strokeStyle = 'rgba(255,255,255,0.6)'; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(ml, Y(GEO)); g.lineTo(W - mr, Y(GEO)); g.stroke(); g.setLineDash([]);
+    U.txt(g, 'geosynchronous orbit', ml + 8, Y(GEO) - 9, 11.5, 'rgba(255,255,255,0.85)', 'left');
+    var curves = [['Bz = +15 nT', '#5fd3a8', 15], ['0', '#dfe9ee', 0], ['−18 nT', '#ff7a7a', -18]];
+    curves.forEach(function (c) {
+      g.beginPath(); for (var i = 0; i <= 200; i++) { var d = Math.pow(10, xl + (xh - xl) * i / 200), r = M.r0S(d, c[2]); if (i === 0) g.moveTo(X(d), Y(r)); else g.lineTo(X(d), Y(r)); }
+      g.strokeStyle = c[1]; g.lineWidth = 2; g.stroke();
+    });
+    // pressure balance curve for protons at 400 km/s: r0 = k D^(-1/6)
+    var kCF = M.r0CF(1, 1) / Math.pow(1.6726e-6, -1 / 6);
+    g.beginPath(); for (var j = 0; j <= 200; j++) { var d2 = Math.pow(10, xl + (xh - xl) * j / 200), r2 = M.r0CF(1, Math.sqrt(d2 / 1.6726e-6)); if (j === 0) g.moveTo(X(d2), Y(r2)); else g.lineTo(X(d2), Y(r2)); }
+    g.setLineDash([5, 4]); g.strokeStyle = '#ff9f43'; g.lineWidth = 2; g.stroke(); g.setLineDash([]);
+    var lx = ml + 70, ly = 12; [['Shue, Bz = +15 nT', '#5fd3a8'], ['Shue, 0', '#dfe9ee'], ['Shue, −18 nT', '#ff7a7a'], ['pressure balance (dashed)', '#ff9f43']].forEach(function (c) { g.fillStyle = c[1]; g.fillRect(lx, ly - 5, 10, 10); U.txt(g, c[0], lx + 14, ly, 11, '#dfe9ee', 'left'); lx += 30 + c[0].length * 6.5; });
+    var G = geom(), dx = Math.max(0.3, Math.min(60, G.Dp));
+    g.fillStyle = '#ffd23f'; g.strokeStyle = '#000'; g.lineWidth = 1.5; g.beginPath(); g.arc(X(dx), Y(Math.max(ylo, Math.min(yhi, G.r0))), 6, 0, 6.2832); g.fill(); g.stroke();
+    U.txt(g, 'shaded: outside the fitted range', X(0.3) + 6, mt + ph - 12, 11, 'rgba(255,255,255,0.6)', 'left');
+  }
+  function info3() {
+    var coef = 10.22 + 1.29 * Math.tanh(0.184 * (s.bz + 8.14)), Dg = Math.pow(coef / GEO, 6.6);
+    $('ex3').innerHTML = 'On the day side, the Shue formula puts the nose at r<sub>0</sub> = (10.22 + 1.29 tanh[0.184 (B<sub>z</sub> + 8.14)]) D<sup>−1/6.6</sup>. For B<sub>z</sub> = ' + f(s.bz, 0) + ' nT the pressure that would bring the nose to the height of geosynchronous orbit is D = (' + f(coef, 2) + ' ÷ 6.6)<sup>6.6</sup> = <b>' + f(Dg, Dg < 10 ? 1 : 0) + ' nPa</b>' + (Dg > 8.5 ? ', above the 8.5 nPa the formula was fitted to, so that is an extrapolation' : '') + ', about ' + f(Dg / 2, 0) + ' times a typical 2 nPa. Dense, fast ejections from the Sun have been seen to push the boundary below that orbit.';
+  }
+  function wire() {
+    cv2 = U.cvs('cv2', 900, 500); cv3 = U.cvs('cv3', 900, 380);
+    var kn = $('kn'), kvv = $('kvv'), kb = $('kbz');
+    kn.addEventListener('input', function () { s.n = +kn.value; U.draw(); });
+    kvv.addEventListener('input', function () { s.v = +kvv.value; U.draw(); });
+    kb.addEventListener('input', function () { s.bz = +kb.value; U.draw(); });
+    U.seg($('kpre'), PRE.map(function (p) { return [p[0], p[1]]; }), 'q', function (id) { var p = PRE.filter(function (q) { return q[0] === id; })[0]; s.n = p[2]; s.v = p[3]; s.bz = p[4]; U.draw(); });
+  }
+  U.panels.push(function () {
+    if (!cv2) wire();
+    $('kn').value = s.n; $('kvv').value = s.v; $('kbz').value = s.bz;
+    $('kno').textContent = f(s.n, 1) + ' per cm³'; $('kvo').textContent = f(s.v, 0) + ' km/s'; $('kbzo').textContent = f(s.bz, 0) + ' nT';
+    var hit = -1; PRE.forEach(function (p, i) { if (p[2] === s.n && p[3] === s.v && p[4] === s.bz) hit = i; }); U.segSet($('kpre'), hit);
+    drawMP(); info2(); drawStand(); info3();
+  });
+})();
+
+/* ui3.js: panel 4 (trapped particles), panel 5 (belts and orbits), panel 6 (where you are), controls and API */
+(function () {
+  'use strict';
+  var U = window.MGU, D = window.MGD, M = U.M, s = U.s, $ = U.$, f = U.f, fmtN = U.fmtN, MINUS = '−', D2R = Math.PI / 180, R2D = 180 / Math.PI;
+  function tim(sec) {
+    var a = Math.abs(sec);
+    if (a < 1e-3) return f(sec * 1e6, a < 1e-4 ? 0 : 1) + ' µs'; if (a < 1) return f(sec * 1e3, a < 0.01 ? 2 : 1) + ' ms'; if (a < 60) return f(sec, a < 10 ? 2 : 1) + ' s';
+    if (a < 3600) return f(sec / 60, 1) + ' min'; if (a < 172800) return f(sec / 3600, 1) + ' h'; return f(sec / 86400, 1) + ' days';
+  }
+  U.tim = tim;
+  function lenS(m) { var a = Math.abs(m); if (a < 1) return f(m * 100, 1) + ' cm'; if (a < 1000) return f(m, a < 10 ? 2 : 1) + ' m'; return fmtN(m / 1000) + ' km'; }
+  function eStr(keV) { return keV >= 1000 ? f(keV / 1000, keV >= 1e4 ? 0 : 2) + ' MeV' : f(keV, keV >= 100 ? 0 : keV >= 10 ? 1 : 2) + ' keV'; }
+
+  /* ---------- panel 4 ---------- */
+  var cv4, cv4b, P4 = null, P4key = '', clk = 0, PRE4 = [
+    ['p1', 'Ring-current proton: 100 keV, L = 4', 'proton', 2, 4, 50],
+    ['p2', 'Inner-belt proton: 50 MeV, L = 1.5', 'proton', 4.699, 1.5, 45],
+    ['e1', 'Outer-belt electron: 1 MeV, L = 4.5', 'electron', 3, 4.5, 45],
+    ['e2', 'Auroral electron in the loss cone: 10 keV, L = 6.5', 'electron', 1, 6.5, 2]
+  ];
+  function particle() {
+    var key = [s.sp, s.lE, s.lp, s.pa].join('|');
+    if (key !== P4key) { P4 = M.particle(s.sp, Math.pow(10, s.lE) / 1000, s.pa, s.lp); P4key = key; }
+    return P4;
+  }
+  var SCR_B = 3, SCR_D = 14;      // seconds of screen time per bounce / per drift revolution (at speed 1)
+  function drawP4() {
+    if (!cv4) return;
+    var o = particle(), g = cv4.g, W = cv4.w, H = cv4.h, cx = W / 2, cy = H / 2 + 10, sc = Math.min(410 / s.lp, 150), i;
+    g.fillStyle = '#070C10'; g.fillRect(0, 0, W, H);
+    g.strokeStyle = 'rgba(160,190,205,0.12)'; g.lineWidth = 1; g.beginPath(); g.moveTo(cx, 30); g.lineTo(cx, H - 6); g.moveTo(10, cy); g.lineTo(W - 10, cy); g.stroke();
+    var lf = Math.acos(Math.sqrt(1 / s.lp));
+    function line(sd, col, w) { g.beginPath(); for (var k = -100; k <= 100; k++) { var lam = lf * k / 100, r = s.lp * Math.cos(lam) * Math.cos(lam), x = cx + sd * r * Math.cos(lam) * sc, y = cy - r * Math.sin(lam) * sc; if (k === -100) g.moveTo(x, y); else g.lineTo(x, y); } g.strokeStyle = col; g.lineWidth = w; g.stroke(); }
+    line(-1, 'rgba(120,170,200,0.35)', 1.2); line(1, '#ffd23f', 2.2);
+    g.fillStyle = '#17445f'; g.beginPath(); g.arc(cx, cy, sc, 0, 6.2832); g.fill(); g.strokeStyle = '#5fa8d3'; g.lineWidth = 1.5; g.stroke();
+    // mirror points
+    var lm = o.lm;
+    [1, -1].forEach(function (sg) {
+      var r = s.lp * Math.cos(lm) * Math.cos(lm), x = cx + r * Math.cos(lm) * sc, y = cy - sg * r * Math.sin(lm) * sc;
+      g.fillStyle = o.lost ? '#ff7a7a' : '#5fd3a8'; g.fillRect(x - 5, y - 5, 10, 10);
+    });
+    U.txt(g, 'mirror points (squares) at ±' + f(lm * R2D, 1) + '° latitude' + (o.lost ? ': inside the atmosphere, the particle is lost' : ''), 12, 16, 12.5, o.lost ? '#ff7a7a' : '#5fd3a8', 'left', 600);
+    // particle with a short trail
+    var tNow = clk * o.Tb / (SCR_B / s.spd) / (1), sg, lam;
+    for (i = 24; i >= 0; i--) {
+      var tt = tNow - i * o.Tb / 120; lam = M.latAt(o, tt);
+      var r = s.lp * Math.cos(lam) * Math.cos(lam), x = cx + r * Math.cos(lam) * sc, y = cy - r * Math.sin(lam) * sc;
+      g.fillStyle = 'rgba(255,255,255,' + (0.5 * (1 - i / 25)) + ')'; g.beginPath(); g.arc(x, y, 3, 0, 6.2832); g.fill();
+    }
+    lam = M.latAt(o, tNow); var rr = s.lp * Math.cos(lam) * Math.cos(lam), px = cx + rr * Math.cos(lam) * sc, py = cy - rr * Math.sin(lam) * sc;
+    g.strokeStyle = 'rgba(255,255,255,0.7)'; g.lineWidth = 1.3; g.beginPath(); g.ellipse(px, py, 11, 5, -Math.atan2(1 - 3 * Math.sin(lam) * Math.sin(lam), -3 * Math.sin(lam) * Math.cos(lam)) + 1.5708, 0, 6.2832); g.stroke();
+    g.fillStyle = s.sp === 'proton' ? '#ff7a7a' : '#7aa7ff'; g.beginPath(); g.arc(px, py, 6, 0, 6.2832); g.fill();
+    U.txt(g, 'The small ring (not to scale) is the circling about the line.', 12, H - 12, 12, '#9fb4bd', 'left');
+    // top view
+    var gb = cv4b.g, Wb = cv4b.w, Hb = cv4b.h, c = Wb / 2, sb = 190 / Math.max(s.lp, 1.5);
+    gb.fillStyle = '#070C10'; gb.fillRect(0, 0, Wb, Hb);
+    gb.strokeStyle = 'rgba(160,190,205,0.15)'; gb.lineWidth = 1; [2, 4, 6, 8, 10].forEach(function (R) { if (R * sb < 215) { gb.beginPath(); gb.arc(c, c, R * sb, 0, 6.2832); gb.stroke(); U.txt(gb, 'L=' + R, c + R * sb * 0.7071 + 3, c - R * sb * 0.7071 - 3, 10.5, 'rgba(160,190,205,0.6)', 'left'); } });
+    gb.strokeStyle = '#ffd23f'; gb.lineWidth = 1.6; gb.beginPath(); gb.arc(c, c, s.lp * sb, 0, 6.2832); gb.stroke();
+    gb.fillStyle = '#17445f'; gb.beginPath(); gb.arc(c, c, sb, 0, 6.2832); gb.fill(); gb.strokeStyle = '#5fa8d3'; gb.stroke();
+    var dir = s.sp === 'electron' ? 1 : -1, ph = dir * 2 * Math.PI * clk * s.spd / SCR_D, rho = s.lp * Math.pow(Math.cos(lam), 3) * sb;
+    gb.fillStyle = s.sp === 'proton' ? '#ff7a7a' : '#7aa7ff'; gb.beginPath(); gb.arc(c + rho * Math.cos(ph), c - rho * Math.sin(ph), 6, 0, 6.2832); gb.fill();
+    var ax = c + s.lp * sb * Math.cos(ph + dir * 0.35), ay = c - s.lp * sb * Math.sin(ph + dir * 0.35);
+    U.txt(gb, 'Seen from above the north pole', 10, 16, 12.5, '#dfe9ee', 'left', 600);
+    U.txt(gb, (s.sp === 'electron' ? 'electrons drift east (anticlockwise)' : 'protons drift west (clockwise)'), 10, Hb - 12, 12.5, '#9fb4bd', 'left');
+  }
+  function info4() {
+    var o = particle(), alt = (s.lp * Math.cos(o.lm) * Math.cos(o.lm) - 1) * D.RE;
+    $('kEo').textContent = eStr(Math.pow(10, s.lE)); $('kLpo').textContent = f(s.lp, 1); $('kPAo').textContent = f(s.pa, 0) + '°';
+    U.kv('kv4', [
+      ['Speed', f(o.beta, o.beta < 0.1 ? 4 : 3) + ' c = ' + fmtN(o.v / 1000) + ' km/s (γ = ' + f(o.gam, o.gam < 1.01 ? 5 : 3) + ')'],
+      ['Field at the equator of the line', f(o.Beq * 1e9, 0) + ' nT'],
+      ['Radius of the circling', lenS(o.rg)],
+      ['Period of the circling', tim(o.Tg)],
+      ['Bounce period (mirror to mirror and back)', tim(o.Tb)],
+      ['Drift once round the Earth', tim(o.Td) + (s.sp === 'electron' ? ', eastward' : ', westward')],
+      ['Drift period ÷ bounce period', fmtN(o.Td / o.Tb)],
+      ['Mirror points', '±' + f(o.lm * R2D, 1) + '° latitude, ' + (alt > 0 ? 'altitude ' + fmtN(alt) + ' km' : 'below the ground')],
+      ['Loss cone at 100 km altitude', isNaN(o.lc) ? 'the line does not leave the atmosphere' : f(o.lc, 1) + '° (equatorial pitch angles below this are lost)'],
+      ['Status', o.lost ? '<b style="color:#ff7a7a">not trapped: it dips into the atmosphere within one bounce</b>' : '<b style="color:#5fd3a8">trapped</b>']
+    ]);
+    $('ex4').innerHTML = 'The page does not follow the particle’s little circles: it treats the motion as a <b>circling</b> about the field line (its size and period are in the table), plus a <b>bounce</b> along the line between the two mirror points, plus a slow <b>drift</b> round the Earth. The bounce and the drift are worked out by numerical integration with the particle’s magnetic moment kept constant, and the two animations run at different speeds (one bounce takes ' + f(SCR_B / s.spd, 1) + ' s on the screen, one drift ' + f(SCR_D / s.spd, 0) + ' s), because in reality the drift takes ' + fmtN(o.Td / o.Tb) + ' times longer than a bounce.';
+  }
+  function wire4() {
+    cv4 = U.cvs('cv4', 900, 460); cv4b = U.cvs('cv4b', 460, 460);
+    U.seg($('ksp'), [['proton', 'Proton'], ['electron', 'Electron']], s.sp, function (v) { s.sp = v; U.draw(); });
+    $('kE').addEventListener('input', function () { s.lE = +$('kE').value; U.draw(); });
+    $('kLp').addEventListener('input', function () { s.lp = +$('kLp').value; U.draw(); });
+    $('kPA').addEventListener('input', function () { s.pa = +$('kPA').value; U.draw(); });
+    U.seg($('kspd'), [[0.5, '½×'], [1, '1×'], [2, '2×']], s.spd, function (v) { s.spd = +v; U.draw(); });
+    U.seg($('kpre4'), PRE4.map(function (p) { return [p[0], p[1]]; }), '', function (id) { var p = PRE4.filter(function (q) { return q[0] === id; })[0]; s.sp = p[2]; s.lE = p[3]; s.lp = p[4]; s.pa = p[5]; U.draw(); });
+    var pb = $('krun'); pb.addEventListener('click', function () { s.run = !s.run; U.draw(); if (s.run) { last = 0; requestAnimationFrame(loop); } });
+    if (window.IntersectionObserver) new IntersectionObserver(function (en) { vis = en[0].isIntersecting; if (vis && s.run) { last = 0; requestAnimationFrame(loop); } }).observe($('cv4'));
+  }
+  var last = 0, vis = true;
+  function loop(ts) { if (!s.run || !vis || document.hidden) return; if (!last) last = ts; var dt = Math.min(0.1, (ts - last) / 1000); last = ts; clk += dt; drawP4(); requestAnimationFrame(loop); }
+  U.panels.push(function (light) {
+    if (!cv4) { wire4(); if (s.run) requestAnimationFrame(loop); }
+    var hit = -1; PRE4.forEach(function (p, i) { if (p[2] === s.sp && Math.abs(p[3] - s.lE) < 1e-6 && p[4] === s.lp && p[5] === s.pa) hit = i; }); U.segSet($('kpre4'), hit);
+    U.segSet($('ksp'), s.sp === 'proton' ? 0 : 1); U.segSet($('kspd'), s.spd === 0.5 ? 0 : s.spd === 1 ? 1 : 2);
+    $('kE').value = s.lE; $('kLp').value = s.lp; $('kPA').value = s.pa; $('krun').textContent = s.run ? 'Pause' : 'Play'; $('krun').setAttribute('aria-pressed', s.run ? 'true' : 'false');
+    info4(); drawP4();
+  });
+
+  /* ---------- panel 5: belts and orbits ---------- */
+  var cv5, BELTS = [[1.2, 2.0, 'inner belt', 'rgba(255,122,122,0.30)', '#ff7a7a'], [2.0, 3.0, 'slot', 'rgba(255,255,255,0.05)', '#9fb4bd'], [3.0, 6.5, 'outer belt', 'rgba(95,168,211,0.28)', '#5fa8d3']];
+  function drawBelts() {
+    var g = cv5.g, W = cv5.w, H = cv5.h, cx = W / 2, cy = H / 2 + 14, sc = 44, i;
+    g.fillStyle = '#070C10'; g.fillRect(0, 0, W, H);
+    BELTS.forEach(function (b) {
+      [1, -1].forEach(function (sd) {
+        var la = Math.acos(Math.sqrt(1 / b[0])), lb = Math.acos(Math.sqrt(1 / b[1])); g.beginPath();
+        for (i = -60; i <= 60; i++) { var lam = lb * i / 60, r = b[1] * Math.cos(lam) * Math.cos(lam), x = cx + sd * r * Math.cos(lam) * sc, y = cy - r * Math.sin(lam) * sc; if (i === -60) g.moveTo(x, y); else g.lineTo(x, y); }
+        for (i = 60; i >= -60; i--) { var lam2 = la * i / 60, r2 = b[0] * Math.cos(lam2) * Math.cos(lam2), x2 = cx + sd * r2 * Math.cos(lam2) * sc, y2 = cy - r2 * Math.sin(lam2) * sc; g.lineTo(x2, y2); }
+        g.closePath(); g.fillStyle = b[3]; g.fill();
+      });
+      /* legend drawn below */
+    });
+    g.strokeStyle = 'rgba(160,190,205,0.13)'; g.lineWidth = 1; for (var R = 1; R <= 8; R++) { g.beginPath(); g.arc(cx, cy, R * sc, 0, 6.2832); g.stroke(); }
+    g.fillStyle = '#17445f'; g.beginPath(); g.arc(cx, cy, sc, 0, 6.2832); g.fill(); g.strokeStyle = '#5fa8d3'; g.lineWidth = 1.5; g.stroke();
+    D.SAT.forEach(function (sa, k) {
+      var r = 1 + sa[1] / D.RE; if (r > 8.4) return;
+      g.beginPath(); g.arc(cx, cy, r * sc, 0, 6.2832); g.strokeStyle = k === s.sat ? '#ffd23f' : 'rgba(255,255,255,0.4)'; g.lineWidth = k === s.sat ? 2 : 1; g.setLineDash(k === s.sat ? [] : [3, 4]); g.stroke(); g.setLineDash([]);
+      var a = [-25, 35, 20, -15, 10][k] * D2R; g.fillStyle = k === s.sat ? '#ffd23f' : '#fff'; g.beginPath(); g.arc(cx + r * sc * Math.cos(a), cy - r * sc * Math.sin(a), k === s.sat ? 6 : 4, 0, 6.2832); g.fill();
+      U.txt(g, sa[0], cx + r * sc * Math.cos(a) + (k === 3 ? -9 : 8), cy - r * sc * Math.sin(a) - 8, 11.5, k === s.sat ? '#ffd23f' : '#dfe9ee', k === 3 ? 'right' : 'left', k === s.sat ? 700 : 500);
+    });
+    var lx = 12; BELTS.forEach(function (b) { g.fillStyle = b[3].replace(/0\.\d+\)/, '0.8)'); g.fillRect(lx, 11, 11, 11); var tt = b[2] + ', L = ' + b[0] + ' to ' + b[1]; U.txt(g, tt, lx + 16, 17, 12, b[4], 'left', 600); lx += 40 + tt.length * 7.4; });
+    U.txt(g, 'In the plane of the magnetic equator, in Earth radii. The edges are not sharp.', 12, H - 12, 12, '#9fb4bd', 'left');
+  }
+  function table5() {
+    var GMe = 3.986004418e14, h = '<tr><th>Object</th><th style="text-align:right">Altitude (km)</th><th style="text-align:right">Distance from the centre (RE)</th><th style="text-align:right">Period</th><th>Where it is, in the equatorial plane</th></tr>';
+    D.SAT.forEach(function (sa, k) {
+      var a = sa[1] + (sa[0] === 'The Moon' ? 0 : D.RE), r = a / D.RE, per = 2 * Math.PI * Math.sqrt(Math.pow(a * 1000, 3) / GMe);
+      var where = r < 1.2 ? 'below the belts' : r < 2 ? 'inner belt' : r < 3 ? 'slot' : r < 6.5 ? 'outer belt' : r < 7 ? 'at the outer edge of the usual outer belt' : 'far outside the belts';
+      if (sa[0] === 'The Moon') where = 'far beyond the belts; it spends part of each month inside the long magnetotail';
+      h += '<tr class="clk' + (k === s.sat ? ' sel' : '') + '" data-k="' + k + '"><td>' + sa[0] + '</td><td class="n">' + (sa[0] === 'The Moon' ? '—' : fmtN(sa[1])) + '</td><td class="n">' + f(r, r < 3 ? 2 : 1) + '</td><td class="n">' + tim(per) + '</td><td>' + where + '</td></tr>';
+    });
+    $('tb5').innerHTML = h; Array.prototype.forEach.call($('tb5').querySelectorAll('tr.clk'), function (tr) { tr.addEventListener('click', function () { s.sat = +tr.dataset.k; U.draw(); }); });
+  }
+  U.panels.push(function () { if (!cv5) cv5 = U.cvs('cv5', 900, 440); drawBelts(); table5(); });
+
+  /* ---------- panel 6: where you are ---------- */
+  var cv6;
+  function edge(kp) { return 66 - 2 * kp; }
+  function place(lat, lon) { var ml = M.mlat(lat, lon), a = Math.abs(ml); return { ml: ml, L: M.Lof(ml), I: Math.atan(2 * Math.tan(ml * D2R)) * R2D, B: M.field(1, ml * D2R).B, edge: edge(s.kp), a: a }; }
+  function drawRuler() {
+    var g = cv6.g, W = cv6.w, H = cv6.h, ml = 30, mr = 24, pw = W - ml - mr, y0 = 108, X = function (a) { return ml + a / 90 * pw; };
+    g.fillStyle = '#070C10'; g.fillRect(0, 0, W, H);
+    var e = edge(s.kp); g.fillStyle = 'rgba(95,211,168,0.22)'; g.fillRect(X(e), 34, X(90) - X(e), 90);
+    g.strokeStyle = 'rgba(160,190,205,0.6)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(ml, y0); g.lineTo(W - mr, y0); g.stroke();
+    for (var a = 0; a <= 90; a += 10) { g.beginPath(); g.moveTo(X(a), y0 - 5); g.lineTo(X(a), y0 + 5); g.stroke(); U.txt(g, a + '°', X(a), y0 + 20, 11.5, 'rgba(160,190,205,0.85)', 'center'); }
+    U.txt(g, 'absolute geomagnetic latitude', W / 2, H - 6, 11.5, '#9fb4bd', 'center');
+    g.strokeStyle = '#5fd3a8'; g.lineWidth = 2; g.beginPath(); g.moveTo(X(e), 30); g.lineTo(X(e), y0); g.stroke();
+    U.txt(g, 'equatorward edge of the auroral oval at Kp ' + s.kp + ': about ' + f(e, 0) + '°', X(e) - 6, 22, 12, '#5fd3a8', 'right', 600);
+    var cur = place(s.lat, s.lon), lev = 0;
+    D.CITY.forEach(function (c) { var p = place(c[1], c[2]), x = X(p.a); g.fillStyle = 'rgba(255,255,255,0.7)'; g.beginPath(); g.arc(x, y0, 3.2, 0, 6.2832); g.fill(); });
+    U.txt(g, (s.place === '*' ? 'your place' : s.place) + ': ' + f(cur.a, 1) + '°', Math.max(60, Math.min(W - 60, X(cur.a))), y0 - 18, 12.5, '#ffd23f', 'center', 700);
+    g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(X(cur.a), y0, 6, 0, 6.2832); g.fill(); g.strokeStyle = '#000'; g.lineWidth = 1.4; g.stroke();
+  }
+  function table6() {
+    var h = '<tr><th>Place</th><th style="text-align:right">Latitude</th><th style="text-align:right">Longitude</th><th style="text-align:right">Geomagnetic latitude</th><th style="text-align:right">L at the ground</th><th style="text-align:right">Dip angle</th><th style="text-align:right">B at the ground (nT)</th><th>Aurora at Kp ' + s.kp + '</th></tr>';
+    D.CITY.forEach(function (c) {
+      var p = place(c[1], c[2]), ok = p.a >= p.edge;
+      h += '<tr class="clk' + (c[0] === s.place ? ' sel' : '') + '" data-p="' + c[0] + '"><td>' + c[0] + '</td><td class="n">' + f(c[1], 1) + '°</td><td class="n">' + f(c[2], 1) + '°</td><td class="n">' + f(p.ml, 1) + '°</td><td class="n">' + f(p.L, p.L < 10 ? 2 : 1) + '</td><td class="n">' + f(p.I, 1) + '°</td><td class="n">' + fmtN(p.B) + '</td><td>' + (ok ? 'possible overhead' : f(p.edge - p.a, 0) + '° (' + fmtN((p.edge - p.a) * 111) + ' km) from the edge') + '</td></tr>';
+    });
+    $('tb6').innerHTML = h;
+    Array.prototype.forEach.call($('tb6').querySelectorAll('tr.clk'), function (tr) { tr.addEventListener('click', function () { var c = D.CITY.filter(function (q) { return q[0] === tr.dataset.p; })[0]; s.place = c[0]; s.lat = c[1]; s.lon = c[2]; U.draw(); }); });
+  }
+  function info6() {
+    var p = place(s.lat, s.lon), ok = p.a >= p.edge;
+    $('kkpo').textContent = String(s.kp);
+    U.three('k6big', [
+      ['Geomagnetic latitude', f(p.ml, 1) + '°', 'geographic latitude ' + f(s.lat, 1) + '°; the dipole pole is at ' + f(M.poleLat, 2) + '° N, ' + f(-M.poleLon, 2) + '° W'],
+      ['Field line through here', 'L = ' + f(p.L, p.L < 10 ? 2 : 1), 'reaches ' + f(p.L, 1) + ' RE (' + fmtN(p.L * D.RE) + ' km) out in the equatorial plane'],
+      ['Field here (centred dipole)', fmtN(p.B) + ' nT', 'dip angle ' + f(p.I, 1) + '°; ' + (ok ? 'inside the auroral oval’s equatorward edge at Kp ' + s.kp : f(p.edge - p.a, 0) + '° from the oval’s edge at Kp ' + s.kp)]
+    ]);
+  }
+  function wire6() {
+    cv6 = U.cvs('cv6', 900, 150);
+    var sel = $('kplace'); D.CITY.forEach(function (c) { var o = document.createElement('option'); o.value = c[0]; o.textContent = c[0]; sel.appendChild(o); });
+    var o2 = document.createElement('option'); o2.value = '*'; o2.textContent = 'My own latitude and longitude'; sel.appendChild(o2);
+    sel.addEventListener('change', function () { if (sel.value === '*') { s.place = '*'; U.draw(); return; } var c = D.CITY.filter(function (q) { return q[0] === sel.value; })[0]; s.place = c[0]; s.lat = c[1]; s.lon = c[2]; U.draw(); });
+    $('klat').addEventListener('change', function () { var v = parseFloat($('klat').value); if (isFinite(v)) { s.lat = Math.max(-90, Math.min(90, v)); s.place = '*'; } U.draw(); });
+    $('klon').addEventListener('change', function () { var v = parseFloat($('klon').value); if (isFinite(v)) { s.lon = Math.max(-180, Math.min(180, v)); s.place = '*'; } U.draw(); });
+    $('kkp').addEventListener('input', function () { s.kp = +$('kkp').value; U.draw(); });
+  }
+  U.panels.push(function () {
+    if (!cv6) wire6();
+    $('kplace').value = s.place; if (document.activeElement !== $('klat')) $('klat').value = s.lat; if (document.activeElement !== $('klon')) $('klon').value = s.lon; $('kkp').value = s.kp;
+    drawRuler(); info6(); table6();
+  });
+
+  U.draw = function () { U.panels.forEach(function (fn) { fn(); }); };
+  U.draw();
+
+  window.Mg = {
+    set: function (o) { Object.keys(o).forEach(function (k) { s[k] = o[k]; }); U.draw(); },
+    snap: function () { var o = particle(); return { s: JSON.parse(JSON.stringify(s)), part: { Tb: o.Tb, Td: o.Td, lm: o.lm * R2D, lost: o.lost, rg: o.rg, Tg: o.Tg, lc: o.lc } }; },
+    U: U, M: M, D: D, place: place
+  };
+})();
+
+
+</script>
+
+<script>
+(function () {
+  'use strict';
+  var Mg = window.Mg, U = window.MGU, M = U.M, D = window.MGD, MINUS = '−', R2D = 180 / Math.PI;
+  function f(x, d) { return (Math.abs(x) < 5e-13 ? 0 : x).toFixed(d).replace('-', MINUS); }
+  var BASE = { L: 4, lam: 0, n: 5, v: 400, bz: 0, sp: 'electron', lE: 3, lp: 4, pa: 45, run: false, spd: 1, lat: 28.61, lon: 77.21, place: 'Delhi', kp: 3, sat: 2 };
+  function go(o) { Mg.set(Object.assign({}, BASE, o)); }
+  var B0 = M.B0, Dpf = function (n, v) { return M.Dp(n, v); };
+  function part(sp, T, pa, L) { return M.particle(sp, T, pa, L); }
+
+  var P = [
+    /* ---------- Theory: choose ---------- */
+    { id: 'm1', group: 'Theory', kind: 'mcq', q: "What is believed to make the Earth’s magnetic field?",
+      options: ["Electric currents in the moving liquid iron of the outer core (the dynamo)", "A permanent bar magnet of iron in the centre", "The solar wind pressing on the atmosphere", "The rotation of the crust"], answer: 0,
+      explain: "The core is far hotter than the temperature at which iron loses its permanent magnetism, so it cannot be a bar magnet. The accepted explanation is the dynamo of the liquid outer core (from memory). One sign of this is that the field changes in time and has reversed many times." },
+    { id: 'm2', group: 'Theory', kind: 'mcq', q: "In the dipole formula r = L cos² λ, what does L tell you?",
+      options: ["How far from the Earth’s centre, in Earth radii, the field line crosses the magnetic equator", "The latitude of the place where the line reaches the ground", "The length of the field line", "The strength of the field at the ground"], answer: 0,
+      explain: "At λ = 0, r = L. So L = 4 crosses the equatorial plane at 4 R<sub>E</sub>. The latitude where the line reaches the ground follows from cos² λ<sub>f</sub> = 1/L (60° for L = 4)." },
+    { id: 'm3', group: 'Theory', kind: 'mcq', q: "How does the Earth’s dipole field at the surface compare at the magnetic poles and at the magnetic equator?",
+      options: ["Twice as strong at the poles (59.5 µT against 29.7 µT)", "The same everywhere", "Twice as strong at the equator", "Zero at the poles"], answer: 0,
+      explain: "B = B<sub>0</sub> √(1 + 3 sin² λ): at λ = 90° the root is 2. Panel 1 draws the curve." },
+    { id: 'm4', group: 'Theory', kind: 'mcq', q: "Where on the Earth would an ordinary compass needle have <b>no horizontal force</b> to turn it, in the dipole model?",
+      options: ["At the geomagnetic poles, where the field is vertical (H = B<sub>0</sub> cos λ = 0)", "At the magnetic equator", "At 45° latitude", "Nowhere"], answer: 0,
+      explain: "The horizontal part is H = B<sub>0</sub> cos λ, which is zero at λ = 90°, where the dip angle is 90°. This is the reason a compass becomes useless and sticks near the poles." },
+    { id: 'm5', group: 'Theory', kind: 'mcq', q: "Why does doubling the solar wind’s density move the magnetopause nose in by only 12 %?",
+      options: ["The nose goes as the sixth root of the pressure, and 2<sup>1/6</sup> = 1.12", "The Earth’s field becomes twice as strong", "The wind is partly reflected", "The magnetopause does not depend on density"], answer: 0,
+      explain: "Balancing the wind’s pressure against the field’s gives r<sub>0</sub> ∝ (ρ v²)<sup>−1/6</sup>, because the dipole field goes as 1/r³ and its pressure as 1/r⁶. 2<sup>1/6</sup> = 1.122." },
+    { id: 'm6', group: 'Theory', kind: 'mcq', q: "In the Shue formula, which change brings the nose closer to the Earth by more, at D = 2 nPa?",
+      options: ["B<sub>z</sub> = −10 nT (8.8 R<sub>E</sub>) rather than 0 (10.25 R<sub>E</sub>)", "B<sub>z</sub> = +10 nT (10.36 R<sub>E</sub>) rather than 0", "They have the same effect", "The field B<sub>z</sub> does not appear in the formula"], answer: 0,
+      explain: "The factor 10.22 + 1.29 tanh[0.184 (B<sub>z</sub> + 8.14)] changes from 11.39 (0) to 9.80 (−10) and 11.50 (+10), because the tanh saturates for positive B<sub>z</sub>. A southward field matters, a northward one hardly does." },
+    { id: 'm7', group: 'Theory', kind: 'mcq', q: "Why is there a <b>bow shock</b> in front of the magnetopause?",
+      options: ["The solar wind moves faster than the waves that could warn it of the obstacle, like water ahead of a fast boat", "The wind is cooled by the Earth’s atmosphere", "The Earth’s rotation drags the wind", "The Moon reflects the wind"], answer: 0,
+      explain: "This is the standard explanation (from memory): a supersonic flow meets an obstacle in a thin shock where it is slowed and heated, and the region behind it is the magnetosheath." },
+    { id: 'm8', group: 'Theory', kind: 'mcq', q: "Seen from above the north pole, in which direction do <b>electrons</b> and <b>protons</b> trapped in the field drift round the Earth?",
+      options: ["Electrons east (anticlockwise), protons west (clockwise)", "Both east", "Both west", "Electrons west, protons east"], answer: 0,
+      explain: "The drift velocity is proportional to q (B × ∇B), so it reverses with the sign of the charge. The page shows it in panel 4." },
+    { id: 'm9', group: 'Theory', kind: 'mcq', q: "A trapped particle’s speed is constant but it turns back at the mirror point. Which quantity stays constant on the way?",
+      options: ["sin² α ÷ B (the magnetic moment, to a good approximation)", "The pitch angle α", "The strength of the field", "The velocity along the line"], answer: 0,
+      explain: "The magnetic moment p<sub>⊥</sub>²/2mB is nearly constant when the field changes slowly. As B grows towards the Earth, sin² α grows with it until α = 90° and v<sub>∥</sub> = 0: the mirror point." },
+    { id: 'm10', group: 'Theory', kind: 'mcq', q: "A particle is at the equator of the line L = 1.5 with a pitch angle of 20°, and another at L = 6.6 with a pitch angle of 20°. Which is more likely to be lost to the atmosphere? (loss cone: 28.1° at L = 1.5, 2.5° at L = 6.6)",
+      options: ["The one at L = 1.5, since 20° is inside its loss cone", "The one at L = 6.6", "Both equally", "Neither"], answer: 0,
+      explain: "The loss cone is wide near the Earth, where the line reaches the ground at a low latitude and the field there is only slightly stronger than at the equator of the line, and narrow far out. A particle with α<sub>0</sub> smaller than the cone has its mirror point below 100 km." },
+    { id: 'm11', group: 'Theory', kind: 'mcq', q: "Where is the <b>slot region</b> between the two Van Allen belts, according to the review used for this page?",
+      options: ["Roughly between L = 2 and L = 3", "At L = 1", "Between L = 6.5 and L = 10", "At the poles"], answer: 0,
+      explain: "The review in <i>Space Science Reviews</i> gives 2 ≤ L ≤ 3 for the slot, with a boundary that depends on energy and species; the outer belt follows from about L = 3 to 6.5." },
+    { id: 'm12', group: 'Theory', kind: 'mcq', q: "Where is the Earth’s surface field <b>weakest</b>, in the review’s words?",
+      options: ["Over Brazil and the South Atlantic (the South Atlantic Anomaly)", "At the geographic equator everywhere", "Over the north pole", "Over Australia"], answer: 0,
+      explain: "A centred dipole has no such anomaly; it comes from the offset and the higher-order parts of the real field, which the page does not include. There the belt particles reach low heights." },
+    { id: 'm13', group: 'Theory', kind: 'mcq', q: "According to NOAA, about where is the equatorward edge of the auroral oval when Kp = 0?",
+      options: ["About 66° geomagnetic latitude", "About 30°", "At the equator", "About 85°"], answer: 0,
+      explain: "NOAA gives about 66° at Kp = 0 and about 2° further equatorward for each step of Kp, reaching 48° at Kp = 9. These are averages." },
+    { id: 'm14', group: 'Theory', kind: 'mcq', q: "How far is the geomagnetic north pole of the 2025 dipole from the geographic north pole?",
+      options: ["About 9.2° (about 1000 km)", "0°: they coincide", "About 45°", "About 90°"], answer: 0,
+      explain: "The tilt of the dipole axis is arccos(−g<sub>10</sub> ÷ B<sub>0</sub>) = 9.21° (NOAA also gives 9.21°). That is 9.21 × 111 km = 1020 km along the surface." },
+
+    /* ---------- Claims ---------- */
+    { id: 'c1', group: 'Theory', kind: 'mcq', q: "“I have heard that a compass needle points to the <b>geographic</b> north pole.” What is right?",
+      options: ["It lines up with the horizontal part of the field, which points towards the magnetic pole, not the geographic one; the angle between them is the declination", "True: it always points to true north", "False: it points to the Sun", "True, but only in India"], answer: 0,
+      explain: "The north magnetic pole (85.76° N, 139.30° E in 2025, NOAA) is not at 90° N. (The declination at a place is the difference; I have not tabulated it, so the page does not show it.)" },
+    { id: 'c2', group: 'Theory', kind: 'mcq', q: "“I have heard that the north magnetic pole stays where it is.” Compare what the British Geological Survey says.",
+      options: ["False: it has moved about 10 km a year on average from 1600 to 1990, up to 55 km a year in the 2000s and about 35 km a year recently", "True: it has not moved in 400 years", "False: it moves 1000 km a day", "True, but the south pole moves"], answer: 0,
+      explain: "It has moved from Canada towards Siberia; the south magnetic pole has moved very little over the past decade (BGS)." },
+    { id: 'c3', group: 'Theory', kind: 'mcq', q: "“I have heard that the magnetosphere is a <b>sphere</b> round the Earth.” Look at panel 2.",
+      options: ["False: the solar wind squeezes it to about 10 R<sub>E</sub> on the Sun’s side and stretches it into a long tail on the other side", "True: it is a sphere of radius 10 R<sub>E</sub>", "False: it is a flat disc", "True, if the wind stops"], answer: 0,
+      explain: "The drawing of the magnetopause is the Shue curve: its nose at 10 to 11 R<sub>E</sub> for ordinary conditions, then widening to the tail. A pure dipole would be nearly a sphere only close to the Earth." },
+    { id: 'c4', group: 'Theory', kind: 'mcq', q: "“I have heard that the aurora happens only at the geographic poles.” What does the NOAA rule say?",
+      options: ["The oval is a ring round the <em>geomagnetic</em> pole, with its equatorward edge at about 66° geomagnetic latitude for Kp = 0 and about 48° for Kp = 9", "True: only at 90° N and 90° S", "False: only at the equator", "True, and it never moves"], answer: 0,
+      explain: "NOAA gives these edges as average values; a place at 66° geomagnetic latitude is 24° (about 2700 km) from the geomagnetic pole." },
+    { id: 'c5', group: 'Theory', kind: 'mcq', q: "“I have heard that the Earth’s magnetic field keeps all the particles of the solar wind out.” What does the page show?",
+      options: ["It holds most of them off at the magnetopause, but it also traps energetic particles in the belts, and a strong compression can push the boundary inside geosynchronous orbit", "True: nothing gets in", "False: it does nothing", "True, but only for electrons"], answer: 0,
+      explain: "The nose can be pushed in to 6.6 R<sub>E</sub> or less by a high pressure (panel 3), and reconnection when B<sub>z</sub> is southward lets energy in (from memory); the belts are full of trapped particles." },
+
+    /* ---------- Theory: numbers ---------- */
+    { id: 'n1', group: 'Theory', kind: 'num', unit: 'µT', answer: D.MU0 / (4 * Math.PI) * 7.69e22 / Math.pow(6.3712e6, 3) * 1e6, rel: 0.01, abs: 0,
+      q: "Find the field at the equator of the surface from the dipole moment m = 7.69 × 10²² A m² and R<sub>E</sub> = 6371.2 km, using B<sub>0</sub> = µ<sub>0</sub> m ÷ (4π R<sub>E</sub>³).",
+      hint: "µ<sub>0</sub> ÷ 4π = 10<sup>−7</sup> T m/A.", explain: "B<sub>0</sub> = 10<sup>−7</sup> × 7.69 × 10²² ÷ (6.3712 × 10⁶)³ = 7.69 × 10¹⁵ ÷ 2.586 × 10²⁰ = <b>" + f(D.MU0 / (4 * Math.PI) * 7.69e22 / Math.pow(6.3712e6, 3) * 1e6, 1) + " µT</b>." },
+    { id: 'n2', group: 'Theory', kind: 'num', unit: 'nT', answer: B0 / Math.pow(6.6, 3), rel: 0.01, abs: 0,
+      q: "Using B<sub>0</sub> = 29,733 nT, find the dipole field on the magnetic equator at the height of geosynchronous orbit, 6.6 R<sub>E</sub> from the centre.",
+      hint: "B = B<sub>0</sub> ÷ r³ with r in Earth radii.", explain: "29,733 ÷ 6.6³ = 29,733 ÷ 287.5 = <b>" + f(B0 / Math.pow(6.6, 3), 1) + " nT</b>." },
+    { id: 'n3', group: 'Theory', kind: 'num', unit: '°', answer: M.footLat(6.6), rel: 0.01, abs: 0,
+      q: "At what magnetic latitude does the field line L = 6.6 reach the ground?",
+      hint: "cos² λ = 1/L.", explain: "cos² λ = 1/6.6 = 0.1515, cos λ = 0.3892, λ = <b>" + f(M.footLat(6.6), 1) + "°</b>." },
+    { id: 'n4', group: 'Theory', kind: 'num', unit: '', answer: 4, rel: 0.01, abs: 0,
+      q: "A field line reaches the ground at a magnetic latitude of 60°. What is its L?",
+      hint: "L = 1/cos² λ.", explain: "cos 60° = 0.5, so L = 1 ÷ 0.25 = <b>4</b>." },
+    { id: 'n5', group: 'Theory', kind: 'num', unit: '', answer: M.Lof(66), rel: 0.01, abs: 0,
+      q: "The equatorward edge of the auroral oval at Kp = 0 is at 66° geomagnetic latitude. Which line L reaches the ground there?",
+      hint: "L = 1/cos² 66°.", explain: "cos 66° = 0.4067, squared 0.1654, so L = <b>" + f(M.Lof(66), 2) + "</b>: the aurora is linked to lines that cross the equatorial plane 6 Earth radii away." },
+    { id: 'n6', group: 'Theory', kind: 'num', unit: '°', answer: Math.atan(2 * Math.tan(30 * Math.PI / 180)) * R2D, rel: 0.01, abs: 0,
+      q: "Find the dip angle of the dipole field at a magnetic latitude of 30°.",
+      hint: "tan I = 2 tan λ.", explain: "tan I = 2 × 0.5774 = 1.1547, I = <b>" + f(Math.atan(2 * Math.tan(30 * Math.PI / 180)) * R2D, 1) + "°</b>." },
+    { id: 'n7', group: 'Theory', kind: 'num', unit: 'µT', answer: B0 / 1000 * Math.sqrt(1 + 3 * 0.75), rel: 0.01, abs: 0,
+      q: "Find the total field of the dipole at the ground at a magnetic latitude of 60° (B<sub>0</sub> = 29.73 µT).",
+      hint: "B = B<sub>0</sub> √(1 + 3 sin² λ).", explain: "sin² 60° = 0.75, so √(1 + 2.25) = 1.803 and B = 29.73 × 1.803 = <b>" + f(B0 / 1000 * Math.sqrt(3.25), 1) + " µT</b>." },
+    { id: 'n8', group: 'Theory', kind: 'num', unit: 'nPa', answer: Dpf(8, 500), rel: 0.01, abs: 0,
+      q: "Find the dynamic pressure of a solar wind of 8 protons per cm³ at 500 km/s, using D = 1.6726 × 10<sup>−6</sup> n v² (nPa; n in cm<sup>−3</sup>, v in km/s).",
+      hint: "8 × 500² × 1.6726 × 10<sup>−6</sup>.", explain: "D = 1.6726 × 10<sup>−6</sup> × 8 × 250,000 = <b>" + f(Dpf(8, 500), 2) + " nPa</b>." },
+    { id: 'n9', group: 'Theory', kind: 'num', unit: 'R<sub>E</sub>', answer: M.r0S(4, 0), rel: 0.01, abs: 0,
+      q: "Use the Shue formula, r<sub>0</sub> = (10.22 + 1.29 tanh [0.184 (B<sub>z</sub> + 8.14)]) D<sup>−1/6.6</sup>, to find the nose for D = 4 nPa and B<sub>z</sub> = 0.",
+      hint: "tanh(1.4978) = 0.9048.", explain: "10.22 + 1.29 × 0.9048 = 11.39; 4<sup>−1/6.6</sup> = e<sup>−0.2100</sup> = 0.8106; r<sub>0</sub> = <b>" + f(M.r0S(4, 0), 2) + " R<sub>E</sub></b>." },
+    { id: 'n10', group: 'Theory', kind: 'num', unit: 'R<sub>E</sub>', answer: M.r0CF(20, 500), rel: 0.01, abs: 0,
+      q: "Use the pressure balance r<sub>0</sub> = R<sub>E</sub> [B<sub>0</sub>² ÷ (µ<sub>0</sub> ρ v²)]<sup>1/6</sup> to find the nose for 20 protons per cm³ at 500 km/s (B<sub>0</sub> = 29.733 µT, m<sub>p</sub> = 1.6726 × 10<sup>−27</sup> kg, µ<sub>0</sub> = 1.2566 × 10<sup>−6</sup>).",
+      hint: "ρ = 20 × 10⁶ × m<sub>p</sub>; v = 5 × 10⁵ m/s.", explain: "ρ v² = 3.345 × 10<sup>−20</sup> × 2.5 × 10¹¹ = 8.36 × 10<sup>−9</sup> Pa; B<sub>0</sub>² = 8.84 × 10<sup>−10</sup> T²; the ratio is 8.84 × 10<sup>−10</sup> ÷ (1.2566 × 10<sup>−6</sup> × 8.36 × 10<sup>−9</sup>) = 84.1 × 10³; the sixth root is <b>" + f(M.r0CF(20, 500), 2) + " R<sub>E</sub></b>." },
+    { id: 'n11', group: 'Theory', kind: 'num', unit: '', answer: Math.pow(2, 6.6), rel: 0.03, abs: 0,
+      q: "By what factor must the solar-wind pressure rise to take the Shue nose from 10 R<sub>E</sub> to 5 R<sub>E</sub>, at the same B<sub>z</sub>?",
+      hint: "r<sub>0</sub> ∝ D<sup>−1/6.6</sup>.", explain: "(D<sub>2</sub> ÷ D<sub>1</sub>)<sup>1/6.6</sup> = 2, so D<sub>2</sub> ÷ D<sub>1</sub> = 2<sup>6.6</sup> = <b>" + f(Math.pow(2, 6.6), 0) + "</b>." },
+    { id: 'n12', group: 'Theory', kind: 'num', unit: 'km', answer: part('electron', 1, 45, 4).rg / 1000, rel: 0.03, abs: 0,
+      q: "Find the radius of the circling of a 1 MeV electron at the equator of the line L = 4, for a pitch angle of 45°. (momentum p = 1.422 MeV/c = 7.58 × 10<sup>−22</sup> kg m/s; field there = 29,733 nT ÷ 4³; e = 1.602 × 10<sup>−19</sup> C)",
+      hint: "r<sub>g</sub> = p sin α ÷ (e B).", explain: "B = 464.6 nT. r<sub>g</sub> = 7.58 × 10<sup>−22</sup> × 0.7071 ÷ (1.602 × 10<sup>−19</sup> × 4.646 × 10<sup>−7</sup>) = <b>" + f(part('electron', 1, 45, 4).rg / 1000, 1) + " km</b>." },
+    { id: 'n13', group: 'Theory', kind: 'num', unit: 's', answer: 2 * Math.PI * D.MP / (D.Q * B0 * 1e-9 / 64), rel: 0.01, abs: 0,
+      q: "How long does a slow proton take to go once round its circle at the equator of the line L = 4 (field 29,733 nT ÷ 4³)? (m<sub>p</sub> = 1.6726 × 10<sup>−27</sup> kg)",
+      hint: "T = 2π m ÷ (q B).", explain: "T = 2π × 1.6726 × 10<sup>−27</sup> ÷ (1.602 × 10<sup>−19</sup> × 4.646 × 10<sup>−7</sup>) = <b>" + f(2 * Math.PI * D.MP / (D.Q * B0 * 1e-9 / 64), 3) + " s</b>." },
+    { id: 'n14', group: 'Theory', kind: 'num', unit: 'min', answer: 42.1 / 3, rel: 0.02, abs: 0,
+      q: "A 1 MeV proton (slow enough to use the non-relativistic formula) mirrors at the equator of the line L = 3. How long does it take to drift once round the Earth, using T<sub>d</sub> = 42.1 min ÷ (L E<sub>MeV</sub>)?",
+      hint: "L E = 3 × 1.", explain: "T<sub>d</sub> = 42.1 ÷ 3 = <b>14.0 min</b>. It does not depend on the mass; a 1 MeV electron would need the relativistic correction." },
+    { id: 'n15', group: 'Theory', kind: 'num', unit: 'min', answer: 2.5278e9 / (4 * 0.669e6) / 60, rel: 0.02, abs: 0,
+      q: "A 1 MeV electron has p v ÷ 2 = 0.669 MeV. Using T<sub>d</sub> = 2π q B<sub>0</sub> R<sub>E</sub>² ÷ (3 L E) with E replaced by p v ÷ 2, find its drift period at L = 4 for a pitch angle near 90°, in minutes. (2π B<sub>0</sub> R<sub>E</sub>² ÷ 3 = 2.5278 × 10⁹ V s)",
+      hint: "T = 2.5278 × 10⁹ ÷ (L × energy in eV).", explain: "T = 2.5278 × 10⁹ ÷ (4 × 6.69 × 10⁵) = 945 s = <b>15.7 min</b>." },
+    { id: 'n16', group: 'Theory', kind: 'num', unit: '', answer: 4, rel: 0.01, abs: 0,
+      q: "A particle has a pitch angle of 30° at the equator of its line. By what factor is the field at its mirror point larger than at the equator?",
+      hint: "B<sub>m</sub> ÷ B<sub>eq</sub> = 1 ÷ sin² α<sub>0</sub>.", explain: "sin² 30° = 0.25, so B<sub>m</sub> ÷ B<sub>eq</sub> = <b>4</b>." },
+    { id: 'n17', group: 'Theory', kind: 'num', unit: '°', answer: part('proton', 1, 45, 4).lc, rel: 0.03, abs: 0,
+      q: "Find the loss cone angle at L = 4 for the atmosphere’s top at 100 km: the line reaches r = 1.0157 R<sub>E</sub> where cos² λ<sub>f</sub> = 1.0157 ÷ 4. Use sin² α<sub>LC</sub> = B<sub>eq</sub> ÷ B(foot) with B(foot) ÷ B<sub>eq</sub> = √(1 + 3 sin² λ<sub>f</sub>) ÷ cos⁶ λ<sub>f</sub>.",
+      hint: "cos² λ<sub>f</sub> = 0.2539, sin² λ<sub>f</sub> = 0.7461.", explain: "√(1 + 2.238) = 1.7995; cos⁶ λ<sub>f</sub> = 0.2539³ = 0.01637; the ratio is 109.9; sin² α<sub>LC</sub> = 0.0091; α<sub>LC</sub> = <b>" + f(part('proton', 1, 45, 4).lc, 2) + "°</b>." },
+    { id: 'n18', group: 'Theory', kind: 'num', unit: 'hours', answer: 2 * Math.PI * Math.sqrt(Math.pow((D.RE + 20200) * 1000, 3) / 3.986004418e14) / 3600, rel: 0.01, abs: 0,
+      q: "Find the period of a satellite on a circular orbit 20,200 km above the ground (R<sub>E</sub> = 6371.2 km, GM = 3.986 × 10<sup>14</sup> m³/s²).",
+      hint: "T = 2π √(a³ ÷ GM) with a = 26,571 km.", explain: "a³ = (2.6571 × 10⁷)³ = 1.876 × 10<sup>22</sup>; ÷ GM = 4.706 × 10⁷; the root is 6860 s; ×2π = 43,100 s = <b>" + f(2 * Math.PI * Math.sqrt(Math.pow((D.RE + 20200) * 1000, 3) / 3.986004418e14) / 3600, 2) + " h</b>." },
+    { id: 'n19', group: 'Theory', kind: 'num', unit: '°', answer: 66 - 2 * 6, rel: 0, abs: 0.5,
+      q: "By the NOAA rule (66° at Kp = 0, 2° less for each step), at what geomagnetic latitude is the equatorward edge of the oval for Kp = 6?",
+      hint: "66 − 2 × 6.", explain: "<b>54°</b>. For comparison, London is at 53.4° on the centred dipole of this page, so it is just under the edge." },
+    { id: 'n20', group: 'Theory', kind: 'num', unit: '°', answer: M.mlat(69.65, 18.96), rel: 0, abs: 0.3,
+      q: "Find the geomagnetic latitude of Tromsø (69.65° N, 18.96° E) for a pole at 80.79° N, 72.76° W (that is, longitude −72.76°). Use sin λ<sub>m</sub> = sin φ sin φ<sub>p</sub> + cos φ cos φ<sub>p</sub> cos (λ − λ<sub>p</sub>).",
+      hint: "The longitude difference is 18.96 + 72.76 = 91.72°.", explain: "sin 69.65° × sin 80.79° = 0.9373 × 0.9872 = 0.9253; cos 69.65° × cos 80.79° × cos 91.72° = 0.3484 × 0.1599 × (−0.0300) = −0.0017; the sum is 0.9236; λ<sub>m</sub> = <b>" + f(M.mlat(69.65, 18.96), 1) + "°</b>." },
+    { id: 'n21', group: 'Theory', kind: 'num', unit: 'nT', answer: B0, rel: 0.002, abs: 0,
+      q: "Find B<sub>0</sub> from the coefficients g<sub>10</sub> = −29,350.0 nT, g<sub>11</sub> = −1,410.3 nT and h<sub>11</sub> = 4,545.5 nT, using B<sub>0</sub> = √(g<sub>10</sub>² + g<sub>11</sub>² + h<sub>11</sub>²).",
+      hint: "29,350² = 8.614 × 10⁸.", explain: "8.614 × 10⁸ + 1.989 × 10⁶ + 2.066 × 10⁷ = 8.841 × 10⁸; the root is <b>" + f(B0, 0) + " nT</b>." },
+    { id: 'n22', group: 'Theory', kind: 'num', unit: '°', answer: M.tilt, rel: 0.01, abs: 0,
+      q: "Find the angle between the dipole axis and the spin axis: arccos(−g<sub>10</sub> ÷ B<sub>0</sub>), with g<sub>10</sub> = −29,350.0 nT and B<sub>0</sub> = 29,733 nT.",
+      hint: "29,350 ÷ 29,733.", explain: "0.98712; arccos = <b>" + f(M.tilt, 2) + "°</b>." },
+
+    /* ---------- Practical ---------- */
+    { id: 'p1', group: 'Practical', kind: 'task', q: "In panel 1, choose the line <b>L = 6.6</b> and put the white point on the <b>magnetic equator</b>. Read the field: it is that at geosynchronous orbit.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ L: 3, lam: 20 }); },
+      hint: "Slide L to 6.6, then set the latitude to 0.",
+      check: function () { var q = Mg.snap().s; if (Math.abs(q.L - 6.6) > 0.15) return { ok: false, msg: 'L is ' + f(q.L, 1) + '.' }; if (Math.abs(q.lam) > 0.6) return { ok: false, msg: 'The point is at a latitude of ' + f(q.lam, 1) + '°.' }; return { ok: true, msg: 'B = ' + f(M.field(q.L, 0).B, 1) + ' nT at ' + f(q.L, 1) + ' R<sub>E</sub>.' }; } },
+    { id: 'p2', group: 'Practical', kind: 'task', q: "In panel 1, choose the field line that reaches the ground at a magnetic latitude of <b>60°</b> (within 1°).",
+      setupLabel: 'Set up the simulation', setup: function () { go({ L: 8 }); },
+      hint: "L = 1/cos² 60° = 4.",
+      check: function () { var q = Mg.snap().s, lf = M.footLat(q.L); if (Math.abs(lf - 60) > 1) return { ok: false, msg: 'This line reaches the ground at ' + f(lf, 1) + '°.' }; return { ok: true, msg: 'L = ' + f(q.L, 1) + ' reaches the ground at ' + f(lf, 1) + '°.' }; } },
+    { id: 'p3', group: 'Practical', kind: 'task', q: "In panel 1, put the white point <b>at the ground</b> (distance 1 R<sub>E</sub>) on the line L = 2.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ L: 5 }); },
+      hint: "L = 2 reaches the ground at ±45°; move the point to the end of its range.",
+      check: function () { var q = Mg.snap().s; if (Math.abs(q.L - 2) > 0.11) return { ok: false, msg: 'L is ' + f(q.L, 1) + '.' }; var r = q.L * Math.pow(Math.cos(q.lam * Math.PI / 180), 2); if (r > 1.03) return { ok: false, msg: 'The point is at ' + f(r, 2) + ' R<sub>E</sub> from the centre.' }; return { ok: true, msg: 'At latitude ' + f(q.lam, 1) + '° the field is ' + f(M.field(r, q.lam * Math.PI / 180).B / 1000, 1) + ' µT.' }; } },
+    { id: 'p4', group: 'Practical', kind: 'task', q: "In panel 2, set the wind so that the magnetopause nose is <b>inside the geosynchronous orbit</b> (nearer than 6.6 R<sub>E</sub>).",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "A fast, dense wind with southward B<sub>z</sub>; try the last example.",
+      check: function () { var q = Mg.snap().s, Dp = M.Dp(q.n, q.v), r0 = M.r0S(Dp, q.bz); if (r0 >= 6.6) return { ok: false, msg: 'The nose is at ' + f(r0, 1) + ' R<sub>E</sub>.' }; return { ok: true, msg: 'D = ' + f(Dp, 1) + ' nPa and B<sub>z</sub> = ' + f(q.bz, 0) + ' nT put the nose at ' + f(r0, 1) + ' R<sub>E</sub>' + (Dp > 8.5 ? ' (outside the range of the formula)' : '') + '.' }; } },
+    { id: 'p5', group: 'Practical', kind: 'task', q: "In panel 2, make a wind of dynamic pressure <b>2.0 nPa</b> (within 0.1) with <b>B<sub>z</sub> = 0</b>.",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "D = 1.6726 × 10<sup>−6</sup> n v²: for n = 5 the speed is about 490 km/s.",
+      check: function () { var q = Mg.snap().s, Dp = M.Dp(q.n, q.v); if (q.bz !== 0) return { ok: false, msg: 'B<sub>z</sub> is ' + f(q.bz, 0) + ' nT.' }; if (Math.abs(Dp - 2) > 0.1) return { ok: false, msg: 'D = ' + f(Dp, 2) + ' nPa.' }; return { ok: true, msg: 'D = ' + f(Dp, 2) + ' nPa: nose at ' + f(M.r0S(Dp, 0), 2) + ' R<sub>E</sub>.' }; } },
+    { id: 'p6', group: 'Practical', kind: 'task', q: "With the wind at 5 per cm³ and 400 km/s, change only B<sub>z</sub> until the nose is <b>closer than 10 R<sub>E</sub></b>.",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "At B<sub>z</sub> = 0 the nose is at 10.9 R<sub>E</sub>; make B<sub>z</sub> negative.",
+      check: function () { var q = Mg.snap().s; if (q.n !== 5 || q.v !== 400) return { ok: false, msg: 'The density and speed must stay 5 and 400.' }; var r0 = M.r0S(M.Dp(q.n, q.v), q.bz); if (r0 >= 10) return { ok: false, msg: 'The nose is at ' + f(r0, 2) + ' R<sub>E</sub>.' }; return { ok: true, msg: 'B<sub>z</sub> = ' + f(q.bz, 0) + ' nT gives ' + f(r0, 2) + ' R<sub>E</sub>.' }; } },
+    { id: 'p7', group: 'Practical', kind: 'task', q: "In panel 4, find a <b>trapped electron</b> whose bounce period is under <b>0.5 s</b> and whose drift period is under <b>30 minutes</b>.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ sp: 'proton', lE: 2, lp: 6, pa: 20 }); },
+      hint: "Choose “electron”, about 1 MeV, L about 4, and a pitch angle of 45°.",
+      check: function () { var q = Mg.snap(), p = q.part, s = q.s; if (s.sp !== 'electron') return { ok: false, msg: 'The particle is a ' + s.sp + '.' }; if (p.lost) return { ok: false, msg: 'This electron is not trapped.' }; if (p.Tb >= 0.5) return { ok: false, msg: 'Bounce period ' + U.tim(p.Tb) + '.' }; if (p.Td >= 1800) return { ok: false, msg: 'Drift period ' + U.tim(p.Td) + '.' }; return { ok: true, msg: 'Bounce ' + U.tim(p.Tb) + ', drift ' + U.tim(p.Td) + '.' }; } },
+    { id: 'p8', group: 'Practical', kind: 'task', q: "In panel 4, put a particle <b>in the loss cone</b> on L = 4 (any species), so that it is lost to the atmosphere.",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "The loss cone at L = 4 is 5.5°; use a smaller pitch angle.",
+      check: function () { var q = Mg.snap(), s = q.s; if (Math.abs(s.lp - 4) > 0.15) return { ok: false, msg: 'L is ' + f(s.lp, 1) + '.' }; if (!q.part.lost) return { ok: false, msg: 'This particle is trapped (pitch angle ' + f(s.pa, 0) + '°, cone ' + f(q.part.lc, 1) + '°).' }; return { ok: true, msg: 'Pitch angle ' + f(s.pa, 0) + '° is inside the cone of ' + f(q.part.lc, 1) + '°.' }; } },
+    { id: 'p9', group: 'Practical', kind: 'task', q: "In panel 4, find a <b>trapped</b> particle whose circling radius is <b>under 1 km</b>.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ sp: 'electron', lE: 3, lp: 4, pa: 45 }); },
+      hint: "A low-energy electron (10 keV) has a small radius.",
+      check: function () { var q = Mg.snap(), p = q.part; if (p.lost) return { ok: false, msg: 'This particle is not trapped.' }; if (p.rg >= 1000) return { ok: false, msg: 'The radius is ' + f(p.rg / 1000, 2) + ' km.' }; return { ok: true, msg: 'The radius is ' + f(p.rg, 0) + ' m.' }; } },
+    { id: 'p10', group: 'Practical', kind: 'task', q: "In panel 4, choose a <b>proton</b> whose drift period is <b>longer than a day</b> and that is trapped.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ sp: 'electron', lE: 3, lp: 4, pa: 45 }); },
+      hint: "A low-energy proton far out; T<sub>d</sub> = 42.1 min ÷ (L E<sub>MeV</sub>).",
+      check: function () { var q = Mg.snap(), s = q.s, p = q.part; if (s.sp !== 'proton') return { ok: false, msg: 'The particle is an ' + s.sp + '.' }; if (p.lost) return { ok: false, msg: 'This particle is not trapped.' }; if (p.Td < 86400) return { ok: false, msg: 'The drift period is ' + U.tim(p.Td) + '.' }; return { ok: true, msg: 'The drift period is ' + U.tim(p.Td) + '.' }; } },
+    { id: 'p11', group: 'Practical', kind: 'task', q: "In panel 5, click the row of the <b>geostationary satellite</b>, to highlight its orbit.",
+      setupLabel: 'Set up the simulation', setup: function () { go({ sat: 0 }); },
+      hint: "It is the fourth row.",
+      check: function () { var q = Mg.snap().s; if (q.sat !== 3) return { ok: false, msg: 'The highlighted orbit is “' + D.SAT[q.sat][0] + '”.' }; return { ok: true, msg: 'Its distance from the centre is ' + f(1 + D.SAT[3][1] / D.RE, 2) + ' R<sub>E</sub>, at the outer edge of the usual outer belt.' }; } },
+    { id: 'p12', group: 'Practical', kind: 'task', q: "In panel 6, choose a place where the aurora can be <b>overhead</b> at Kp = 5 (its geomagnetic latitude is at or beyond the edge of the oval).",
+      setupLabel: 'Set up the simulation', setup: function () { go({ kp: 5 }); },
+      hint: "At Kp = 5 the edge is at 56°. Try Tromsø or Fairbanks.",
+      check: function () { var q = Mg.snap().s; if (q.kp !== 5) return { ok: false, msg: 'Kp is ' + q.kp + '.' }; var p = Mg.place(q.lat, q.lon); if (p.a < p.edge) return { ok: false, msg: 'This place is at ' + f(p.ml, 1) + '°, ' + f(p.edge - p.a, 0) + '° short of the edge.' }; return { ok: true, msg: 'Geomagnetic latitude ' + f(p.ml, 1) + '°, beyond the edge at ' + f(p.edge, 0) + '°.' }; } },
+    { id: 'p13', group: 'Practical', kind: 'task', q: "In panel 6, choose <b>London</b> and the lowest Kp at which the centred-dipole rule puts the oval’s edge at London’s latitude or beyond.",
+      setupLabel: 'Set up the simulation', setup: function () { go({}); },
+      hint: "London is at 53.4°; the edge is 66 − 2 Kp.",
+      check: function () { var q = Mg.snap().s; if (q.place !== 'London') return { ok: false, msg: 'The place is ' + q.place + '.' }; var p = Mg.place(q.lat, q.lon); if (p.a < p.edge) return { ok: false, msg: 'At Kp ' + q.kp + ' the edge is at ' + f(p.edge, 0) + '° and London is at ' + f(p.a, 1) + '°.' }; if (q.kp > 7) return { ok: false, msg: 'Kp ' + q.kp + ' works, but a lower value does too.' }; return { ok: true, msg: 'London is at ' + f(p.a, 1) + '° and the edge at Kp ' + q.kp + ' is ' + f(p.edge, 0) + '°.' }; } }
+  ];
+  window.MgP = (window.MgP || []).concat(P);
+})();
+
+</script>
+<script>
+(function () {
+  'use strict';
+  var A = window.Atlas;
+  A.top('mgs1', [['simulate', 'Simulate'], ['theory', 'Theory'], ['formulae', 'Formulae'], ['practice', 'Practice']]);
+  A.quiz(document.getElementById('quiz'), { module: 'mgs1', problems: window.MgP });
+})();
+</script>
+</body></html>

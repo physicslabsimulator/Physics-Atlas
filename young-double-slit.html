@@ -1,0 +1,1137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Young's Double Slit</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="atlas.css">
+<style>
+.top { margin: 22px 0 18px; }
+.kicker { margin: 0 0 4px; font: 600 12px/1.4 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--disc); }
+h1 { margin: 0; font-family: var(--font-display); font-stretch: 85%; font-weight: 700; font-size: clamp(30px, 4.6vw, 46px); line-height: 1.05; letter-spacing: -0.01em; text-wrap: balance; }
+.lede { margin: 8px 0 0; max-width: 66ch; color: var(--ink-2); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 980px) {
+  .layout { grid-template-columns: 330px minmax(0, 1fr); align-items: start; }
+  .controls { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto; }
+}
+.stack { display: grid; gap: 16px; min-width: 0; }
+.duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.duo > * { min-width: 0; }
+.field { display: grid; gap: 6px; margin-bottom: 18px; }
+.field > label, .field > .lab { font-weight: 500; font-size: 14px; }
+.field .seg { width: 100%; }
+.field .seg button { flex: 1 1 0; }
+.hint { font-size: 12.5px; color: var(--ink-2); margin: 0; }
+select { width: 100%; font: 500 14px/1.3 var(--font-body); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.vrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; }
+.num { display: inline-flex; align-items: baseline; gap: 6px; }
+.num input { width: 70px; text-align: right; font: 500 14px/1.2 var(--font-mono); padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.slider { -webkit-appearance: none; appearance: none; grid-column: 1 / -1; width: 100%; height: 26px; background: transparent; margin: 0; cursor: pointer; display: block; }
+.slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; border-radius: 4px; }
+.vpre { display: flex; flex-wrap: wrap; gap: 6px; }
+.pb { flex: 1 1 52px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 4px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px/1.2 var(--font-body); }
+.pb small { font: 500 11px var(--font-mono); color: var(--ink-2); }
+.pb[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pb:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.togs { display: flex; flex-wrap: wrap; gap: 6px; }
+.togs .btn { flex: 1 1 130px; }
+.playrow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; }
+
+.stage { background: #070C10; border-radius: 10px; border: 1px solid #1c2a33; overflow: hidden; }
+.stage svg, .plot svg { display: block; }
+.stage text, .plot text { font-family: var(--font-mono); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0 0 10px; }
+.chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; font: 500 12.5px/1.6 var(--font-mono); background: var(--panel-2); white-space: nowrap; }
+.chip b { font-weight: 600; color: var(--disc); }
+.kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 0 24px; margin: 10px 0 0; }
+.kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.kv dt { color: var(--ink-2); }
+.kv dd { margin: 0; font: 500 14px var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.sub-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 10px; }
+.sub-tools .field { margin: 0; flex: 1 1 200px; }
+.sub-tools .field.sm { flex: 0 1 120px; }
+.exp { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.exp li { padding-top: 14px; border-top: 1px solid var(--line); }
+.exp li:first-child { padding-top: 0; border-top: 0; }
+.exp p { margin: 0 0 4px; }
+.tablewrap table { min-width: 520px; }
+.tablewrap table.fsheet { min-width: 0; }
+tr.pick td { cursor: default; }
+tr.hl td { background: var(--accent-soft); }
+.theory .eq { overflow-x: auto; }
+.theory h3 small { font: 400 13px var(--font-body); color: var(--ink-2); }
+.warn { color: var(--vr); }
+.trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; }
+.trio > * { min-width: 0; }
+.cv { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: pan-y; }
+.cvwrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.cvwrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; font-size: 13px; color: var(--ink-2); align-items: center; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.legend .wheel { width: 90px; height: 12px; border-radius: 6px; display: inline-block; vertical-align: -2px; margin: 0 6px; background: linear-gradient(90deg, hsl(0,80%,60%), hsl(60,80%,55%), hsl(120,70%,50%), hsl(180,75%,50%), hsl(240,80%,65%), hsl(300,75%,60%), hsl(360,80%,60%)); }
+.eqline { margin: 12px 0 0; padding: 10px 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; font: 500 14px/1.6 var(--font-mono); text-align: center; overflow-x: auto; }
+.eqline b { color: var(--disc); }
+.mini { font-size: 12.5px; color: var(--ink-2); margin: 6px 0 0; text-align: center; }
+.mseg { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; width: 100%; }
+.mseg button { flex: 1 1 34px; font: 500 12px/1.2 var(--font-body); padding: 8px 4px; min-height: 36px; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; margin: 0 -1px -1px 0; }
+.mseg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.mseg button:focus-visible { outline: 2px solid var(--disc); outline-offset: -2px; }
+.tabrow { margin-bottom: 12px; }
+.trans td, .trans th { white-space: nowrap; }
+@media (max-width: 640px) { .fsheet td:last-child { white-space: normal; overflow-wrap: anywhere; } .fsheet td:first-child { width: 38%; } }
+
+.scene { width: 100%; display: block; border-radius: 10px; touch-action: pan-y; cursor: grab; }
+.scenewrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.scenewrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.ebar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); margin: 10px 0 4px; font: 600 12px/26px var(--font-mono); color: #07121a; }
+.ebar > div { white-space: nowrap; overflow: hidden; text-align: center; transition: none; }
+.lisgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start; }
+.lisgrid > * { min-width: 0; }
+.pillrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.pillrow .btn { padding: 6px 10px; min-height: 34px; font-size: 12.5px; }
+.state { margin: 6px 0 0; padding: 6px 10px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--line); font-size: 13px; }
+.medgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.medgrid .pb { flex: none; min-height: 52px; }
+.medgrid .pb[disabled] { opacity: 0.4; cursor: not-allowed; }
+.seg button[disabled] { opacity: 0.4; cursor: not-allowed; }
+.explain { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid var(--disc); background: var(--panel-2); border-radius: 0 8px 8px 0; font-size: 14px; }
+.sptab tr.sel td { background: var(--accent-soft); font-weight: 600; }
+.sptab { min-width: 640px; }
+.sptab td, .sptab th { text-align: left; vertical-align: top; }
+.sptab td:nth-child(3) { font-family: var(--font-mono); white-space: nowrap; }
+.sptab td:nth-child(1) { white-space: nowrap; }
+.sptab td:nth-child(2), .sptab td:nth-child(4) { white-space: normal; }
+
+.chk { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); color: var(--ink); }
+.phbox { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; margin: 0 0 10px; font: 500 13px/1.3 var(--font-mono); }
+.phbox > div { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); }
+.phbox > span { align-self: center; color: var(--ink-2); font-weight: 600; }
+.phbox b { display: block; font-size: 15px; }
+.phbox small { display: block; font: 500 11px var(--font-body); color: var(--ink-2); }
+.pb1 { border-left: 4px solid #FFB347 !important; } .pb2 { border-left: 4px solid #4FD1E0 !important; } .pb3 { border-left: 4px solid #FF86B4 !important; } .pb4 { border-left: 4px solid var(--disc) !important; }
+.phgrid { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 700px) { .phgrid { grid-template-columns: minmax(0, 1fr); } }
+.d3 { touch-action: pan-y; cursor: grab; }
+.togs .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pre { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.pre .btn { padding: 5px 10px; min-height: 32px; font-size: 12.5px; }
+
+.wsel { display: flex; flex-wrap: wrap; gap: 6px; }
+.wsel button { flex: 1 1 60px; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px var(--font-body); }
+.wsel button i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.wsel button.off i { opacity: 0.25; }
+.wsel button.off { color: var(--ink-2); font-weight: 500; }
+.wsel button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.wsel button:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.swrow { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.swrow input { width: 18px; height: 18px; accent-color: var(--disc); }
+.wlist { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font: 500 13px/1.5 var(--font-mono); }
+.wlist li { display: flex; gap: 8px; align-items: baseline; }
+.wlist i { flex: none; width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.wlist li.off { opacity: 0.4; }
+.cohgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px 18px; margin: 12px 0 0; }
+.cohgrid .field { margin: 0; }
+.bar2 { display: grid; gap: 6px; margin: 12px 0 0; font: 500 12.5px var(--font-mono); }
+.bar2 > div { display: grid; grid-template-columns: 150px minmax(0, 1fr) 70px; gap: 8px; align-items: center; }
+.bar2 .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.bar2 .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.bar2 .tr u { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ink); }
+@media (max-width: 520px) { .bar2 > div { grid-template-columns: 110px minmax(0, 1fr) 56px; } }
+
+details.grp { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 10px; }
+details.grp > summary { cursor: pointer; font: 600 12px var(--font-display); font-stretch: 90%; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); list-style: none; display: flex; justify-content: space-between; padding: 4px 0 10px; }
+details.grp > summary::after { content: '+'; font-weight: 700; }
+details.grp[open] > summary::after { content: '−'; }
+details.grp > summary::-webkit-details-marker { display: none; }
+.swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1px solid #0003; }
+.vb { display: grid; gap: 8px; margin: 6px 0 0; font: 500 13px var(--font-mono); }
+.vb > div { display: grid; grid-template-columns: 190px minmax(0, 1fr) 62px; gap: 8px; align-items: center; }
+.vb .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.vb .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.vb > div.tot { padding-top: 8px; border-top: 1px solid var(--line); font-weight: 600; }
+@media (max-width: 560px) { .vb > div { grid-template-columns: 120px minmax(0, 1fr) 54px; font-size: 12px; } }
+.mdl { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 0 0 10px; }
+.mdl .field { margin: 0; flex: 1 1 220px; }
+.phgrid.pg2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 700px) { .phgrid.pg2 { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="simulate" class="at-sec" style="margin-top:0">
+  <header class="top">
+    <p class="kicker">Optics · Wave optics</p>
+    <h1>Young's Double Slit: When Do Waves Make Fringes?</h1>
+    <p class="lede">Light from one source passes through two narrow slits and lands on a screen. Bright and dark fringes appear where the two paths differ by a whole or a half number of wavelengths. Then spoil the experiment one condition at a time (a big source, white light, crossed polarisers, two separate lamps) and watch the fringes fade.</p>
+  </header>
+
+  <div class="layout">
+    <aside class="panel controls" aria-label="Controls">
+      <p class="eyebrow">The experiment</p>
+      <div class="field">
+        <label for="sl-l">Wavelength λ: <b id="lval"></b></label>
+        <input id="sl-l" class="slider" type="range" min="400" max="700" step="5" style="grid-column:auto">
+      </div>
+      <div class="field">
+        <label for="sl-d">Slit separation d: <b id="dval"></b></label>
+        <input id="sl-d" class="slider" type="range" min="0.05" max="1" step="0.01" style="grid-column:auto">
+      </div>
+      <div class="field">
+        <label for="sl-D">Screen distance D: <b id="Dval"></b></label>
+        <input id="sl-D" class="slider" type="range" min="0.5" max="3" step="0.05" style="grid-column:auto">
+      </div>
+      <div class="field">
+        <label for="sl-q">Probe point P on the screen: <b id="qval"></b></label>
+        <input id="sl-q" class="slider" type="range" min="-6.5" max="6.5" step="0.05" style="grid-column:auto">
+        <p class="hint">Measured in fringe widths from the centre. You can also drag on the screen graph.</p>
+      </div>
+      <div class="field" style="margin-bottom:0">
+        <span class="lab">Slit width</span>
+        <div class="seg" id="aseg" role="group" aria-label="Slit width">
+          <button type="button" data-a="0" aria-pressed="true">Ideal (very narrow)</button>
+          <button type="button" data-a="1" aria-pressed="false">Real (width a)</button>
+        </div>
+        <div id="afield" hidden style="margin-top:8px">
+          <label for="sl-a">Slit width a: <b id="aval"></b></label>
+          <input id="sl-a" class="slider" type="range" min="0.01" max="0.2" step="0.01" style="grid-column:auto">
+          <p class="hint">Each slit then diffracts light, which puts an envelope over the fringes (next module).</p>
+        </div>
+      </div>
+
+      <details class="grp" id="cond" open>
+        <summary>Spoil it: the conditions for fringes</summary>
+        <div class="field">
+          <span class="lab">The two beams come from</span>
+          <div class="seg" id="cseg" role="group" aria-label="Coherence of the sources">
+            <button type="button" data-c="1" aria-pressed="true">One source, two slits</button>
+            <button type="button" data-c="0" aria-pressed="false">Two separate lamps</button>
+          </div>
+        </div>
+        <div class="field">
+          <span class="lab">Light</span>
+          <div class="seg" id="sseg" role="group" aria-label="Spectrum">
+            <button type="button" data-s="mono" aria-pressed="true">Single colour</button>
+            <button type="button" data-s="band" aria-pressed="false">Band 100 nm</button>
+            <button type="button" data-s="white" aria-pressed="false">White</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="sl-w">Width of the source slit: <b id="wval"></b></label>
+          <input id="sl-w" class="slider" type="range" min="0" max="2" step="0.05" style="grid-column:auto">
+          <p class="hint">The source is 0.50 m from the double slit.</p>
+        </div>
+        <div class="field">
+          <label for="sl-pol">Angle between the two polarisations: <b id="polval"></b></label>
+          <input id="sl-pol" class="slider" type="range" min="0" max="90" step="5" style="grid-column:auto">
+        </div>
+        <div class="field">
+          <label for="sl-r">Intensity of slit 2 ÷ slit 1: <b id="rval"></b></label>
+          <input id="sl-r" class="slider" type="range" min="0.05" max="1" step="0.05" style="grid-column:auto">
+        </div>
+        <div class="field" style="margin-bottom:0">
+          <label for="sl-f">Glass film (n = 1.5) over the upper slit, thickness t: <b id="fval"></b></label>
+          <input id="sl-f" class="slider" type="range" min="0" max="6" step="0.1" style="grid-column:auto">
+        </div>
+      </details>
+
+      <div class="field" style="margin:14px 0 0">
+        <span class="lab">Motion of the model</span>
+        <div class="tools">
+          <button type="button" class="btn primary" id="play" aria-pressed="true">Pause</button>
+          <button type="button" class="btn" id="reset">Reset all</button>
+        </div>
+      </div>
+    </aside>
+
+    <div class="stack">
+      <section class="panel" aria-labelledby="h-1">
+        <div class="ph"><h2 id="h-1" class="eyebrow">1 · What the screen shows</h2></div>
+        <div class="chips" id="chips"></div>
+        <div class="cvwrap"><canvas class="cv" id="c1" aria-label="Fringe pattern and intensity graph" style="cursor:ew-resize"></canvas><span class="tag" id="t1"></span></div>
+        <p class="legend" id="leg1"></p>
+        <p class="explain" id="ex1"></p>
+      </section>
+
+      <section class="panel" aria-labelledby="h-2">
+        <div class="ph"><h2 id="h-2" class="eyebrow">2 · The path difference at P</h2></div>
+        <div class="phgrid pg2">
+          <div>
+            <div class="cvwrap"><canvas class="cv" id="c2" aria-label="Geometry of the path difference" style="touch-action:pan-y"></canvas></div>
+            <p class="mini">Angle drawn much larger than in reality (real θ is a fraction of a degree).</p>
+          </div>
+          <div><dl class="kv" id="kvt" style="margin-top:0"></dl></div>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="h-3">
+        <div class="ph"><h2 id="h-3" class="eyebrow">3 · The waves after the slits (a magnified model)</h2></div>
+        <div class="mdl">
+          <div class="field"><label for="sl-m">Model: slit separation d/λ = <b id="mval"></b></label><input id="sl-m" class="slider" type="range" min="1.5" max="10" step="0.5" style="grid-column:auto"></div>
+        </div>
+        <div class="cvwrap"><canvas class="cv" id="c3" aria-label="Wave field behind two slits"></canvas><span class="tag" id="t3"></span></div>
+        <p class="legend" id="leg3"></p>
+        <p class="mini" id="note3"></p>
+      </section>
+
+      <section class="panel" aria-labelledby="h-4">
+        <div class="ph"><h2 id="h-4" class="eyebrow">4 · How good are the fringes? A visibility budget</h2></div>
+        <p class="hint" style="margin:0 0 6px">Visibility V = (I<sub>max</sub> − I<sub>min</sub>)/(I<sub>max</sub> + I<sub>min</sub>). Each condition multiplies V by a factor between 0 and 1. The "measured" row is taken from the pattern itself, around the probe point P.</p>
+        <div class="vb" id="vb"></div>
+        <p class="explain" id="ex4"></p>
+      </section>
+
+      <section class="panel" aria-labelledby="h-exp">
+        <div class="ph"><h2 id="h-exp" class="eyebrow">Things to try</h2></div>
+        <ol class="exp">
+          <li><p><b>Fringe width.</b> Double D, then double d. The fringe width β = λD/d doubles and halves. Switch λ from red to blue and the fringes close in.</p></li>
+          <li><p><b>Count the orders.</b> In the magnified model, lower d/λ to 2. Only the straight-ahead beam and the first order (sin θ = λ/d = 0.5) exist: sin θ cannot exceed 1, so |m| ≤ d/λ.</p></li>
+          <li><p><b>Big source.</b> Widen the source slit. The fringes fade, vanish at w = λL/d, and may even come back faintly. Use a narrow first slit to restore spatial coherence.</p></li>
+          <li><p><b>White light.</b> Choose "White": a white central fringe with coloured fringes on both sides, and none beyond a few orders. The spectrum is too wide (short coherence length).</p></li>
+          <li><p><b>Crossed polarisers.</b> Turn the angle to 90°: the beams cannot interfere at all, only add. At 45° the visibility is cos 45° = 0.71.</p></li>
+          <li><p><b>Cover a slit with film.</b> A thin film of thickness t adds an optical path (n − 1)t. The whole pattern shifts towards the covered slit by (n − 1)t/λ fringes. With 5 µm film on a 600 nm beam the shift is 4.2 fringes.</p></li>
+          <li><p><b>Two lamps.</b> Select "Two separate lamps". The phase relation is random, so only I₁ + I₂ remains: a smooth, uniform screen.</p></li>
+        </ol>
+      </section>
+    </div>
+  </div>
+</section>
+
+<script>
+(function () {
+  'use strict';
+  var MINUS = '−', PI = Math.PI, TAU = 2 * PI, NF = 1.5, LSRC = 0.5, UM = 6.5, YMAX = 4.4;
+  var RED = '#FF5C5C', BG = '#070C10', GRID = '#16232b', AXC = '#3b5160', TXT = '#c6d6dd', DIM = '#7f95a1', AMB = '#FFB347', CY = '#4FD1E0', PK = '#FF86B4', GR = '#6EE29A';
+  var MONO = '500 11px "IBM Plex Mono", ui-monospace, monospace', MONOB = '600 12px "IBM Plex Mono", ui-monospace, monospace';
+  function $(sel, root) { return (root || document).querySelector(sel); }
+  function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+  function clamp(x, a, b) { return Math.min(b, Math.max(a, x)); }
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function fx(x, d) { return (Math.abs(x) < 0.5 * Math.pow(10, -d) ? 0 : x).toFixed(d).replace('-', MINUS); }
+  function g3(x) { if (x === 0) return '0'; var a = Math.abs(x); return (a >= 10000 || a < 0.001 ? x.toExponential(2).replace('e', ' × 10^').replace('^+', '^') : String(Number(x.toPrecision(3)))).replace('-', MINUS); }
+  function sinc(x) { return Math.abs(x) < 1e-9 ? 1 : Math.sin(x) / x; }
+
+
+  /* ---------- canvas helpers ---------- */
+  function fit(cv, H) {
+    var W = Math.max(240, Math.floor(cv.parentNode.clientWidth)), dpr = Math.min(2, window.devicePixelRatio || 1), bw = Math.round(W * dpr), bh = Math.round(H * dpr);
+    if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh; }
+    cv.style.height = H + 'px';
+    var c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = BG; c.fillRect(0, 0, W, H);
+    return { c: c, W: W, H: H, dpr: dpr };
+  }
+  function line(c, x0, y0, x1, y1, col, w, dash) { c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.strokeStyle = col; c.lineWidth = w || 1; if (c.setLineDash) c.setLineDash(dash || []); c.stroke(); if (c.setLineDash) c.setLineDash([]); }
+  function text(c, str, x, y, col, align, font) { c.font = font || MONO; c.fillStyle = col || TXT; c.textAlign = align || 'left'; c.textBaseline = 'alphabetic'; c.fillText(str, x, y); }
+  function label(c, str, x, y, col, align, font, W) {
+    c.font = font || MONO; var w = c.measureText(str).width, al = align || 'left', x0 = al === 'center' ? x - w / 2 : al === 'right' ? x - w : x;
+    if (W) x0 = Math.max(4, Math.min(W - 4 - w, x0));
+    c.fillStyle = 'rgba(7,12,16,0.8)'; c.fillRect(x0 - 3, y - 11, w + 6, 16); text(c, str, x0, y, col, 'left', font);
+  }
+  function arrow(c, x0, y0, x1, y1, col, w) {
+    line(c, x0, y0, x1, y1, col, w || 2);
+    var a = Math.atan2(y1 - y0, x1 - x0), L = 7;
+    c.beginPath(); c.moveTo(x1, y1); c.lineTo(x1 - L * Math.cos(a - 0.4), y1 - L * Math.sin(a - 0.4)); c.lineTo(x1 - L * Math.cos(a + 0.4), y1 - L * Math.sin(a + 0.4)); c.closePath(); c.fillStyle = col; c.fill();
+  }
+  function disc(c, x, y, r, col, glow) {
+    if (col.length === 4) col = '#' + col[1] + col[1] + col[2] + col[2] + col[3] + col[3];
+    if (glow) { var g = c.createRadialGradient(x, y, 0, x, y, r * 3); g.addColorStop(0, col + 'cc'); g.addColorStop(1, col + '00'); c.fillStyle = g; c.beginPath(); c.arc(x, y, r * 3, 0, TAU); c.fill(); }
+    c.beginPath(); c.arc(x, y, r, 0, TAU); c.fillStyle = col; c.fill();
+  }
+
+  var DEF = { lam: 600, d: 0.30, D: 1.5, u: 1, real: false, a: 0.06, coh: 1, spec: 'mono', w: 0, pol: 0, r: 1, film: 0, m: 6 };
+  var s = { lam: 600, d: 0.30, D: 1.5, u: 1, real: false, a: 0.06, coh: 1, spec: 'mono', w: 0, pol: 0, r: 1, film: 0, m: 6, t: 0, play: !reduce };
+
+  /* ---------- colour of light ---------- */
+  function rgbOf(l) {
+    var r = 0, g = 0, b = 0, f = 1;
+    if (l < 380) l = 380;
+    if (l < 440) { r = -(l - 440) / 60; b = 1; } else if (l < 490) { g = (l - 440) / 50; b = 1; } else if (l < 510) { g = 1; b = -(l - 510) / 20; } else if (l < 580) { r = (l - 510) / 70; g = 1; } else if (l < 645) { r = 1; g = -(l - 645) / 65; } else { r = 1; }
+    if (l < 420) f = 0.3 + 0.7 * (l - 380) / 40; else if (l > 645) f = 0.3 + 0.7 * (700 - Math.min(l, 700)) / 55;
+    return [Math.pow(r * f, 0.8), Math.pow(g * f, 0.8), Math.pow(b * f, 0.8)];
+  }
+  function css(c) { return 'rgb(' + Math.round(clamp(c[0], 0, 1) * 255) + ',' + Math.round(clamp(c[1], 0, 1) * 255) + ',' + Math.round(clamp(c[2], 0, 1) * 255) + ')'; }
+  var smKey = '', smVal = null;
+  function S() {
+    var key = s.spec + '|' + s.lam;
+    if (key === smKey) return smVal;
+    var out = [], i, l, k, n;
+    if (s.spec === 'mono') out.push({ l: s.lam });
+    else if (s.spec === 'band') for (i = 0; i <= 20; i++) out.push({ l: s.lam - 50 + 5 * i });
+    else for (l = 400; l <= 700; l += 10) out.push({ l: l });
+    out.forEach(function (o) { o.c = rgbOf(o.l); });
+    n = out.length;
+    if (s.spec === 'white') {
+      var sum = [0, 0, 0]; out.forEach(function (o) { for (k = 0; k < 3; k++) sum[k] += o.c[k]; });
+      var mx = Math.max(sum[0], sum[1], sum[2]); out.forEach(function (o) { for (k = 0; k < 3; k++) o.c[k] *= mx / sum[k]; });
+    }
+    var mean = [0, 0, 0]; out.forEach(function (o) { for (k = 0; k < 3; k++) mean[k] += o.c[k] / n; });
+    var kk = Math.max(mean[0], mean[1], mean[2]) || 1;
+    out.forEach(function (o) { for (k = 0; k < 3; k++) o.c[k] /= kk; });
+    smKey = key; smVal = out; return out;
+  }
+  function lamC() { return s.spec === 'white' ? 550 : s.lam; }
+  function aEff() { return Math.min(s.a, 0.9 * s.d); }
+
+  /* ---------- the physics ---------- */
+  function ev(y, sm) {
+    var I = 0, R = 0, G = 0, B = 0, n = sm.length, sq = 2 * Math.sqrt(s.r) * Math.cos(s.pol * PI / 180), j, o, env, gam, dl, Ij;
+    var dfilm = (NF - 1) * s.film * 1e3, ae = aEff();
+    for (j = 0; j < n; j++) {
+      o = sm[j]; env = s.real ? Math.pow(sinc(PI * ae * y * 1e3 / (o.l * s.D)), 2) : 1;
+      gam = s.coh ? sinc(PI * s.w * s.d * 1e3 / (o.l * LSRC)) : 0;
+      dl = s.d * y / s.D * 1e3 - dfilm;
+      Ij = env * ((1 + s.r) + sq * gam * Math.cos(TAU * dl / o.l));
+      I += Ij; R += Ij * o.c[0]; G += Ij * o.c[1]; B += Ij * o.c[2];
+    }
+    return [I / n, R / n, G / n, B / n];
+  }
+  function visAt(y, sm, withGam) {
+    var n = sm.length, sq = 2 * Math.sqrt(s.r) * Math.cos(s.pol * PI / 180), re = 0, im = 0, Sg = 0, j, o, env, gam, dl, ph, dfilm = (NF - 1) * s.film * 1e3, ae = aEff();
+    for (j = 0; j < n; j++) {
+      o = sm[j]; env = s.real ? Math.pow(sinc(PI * ae * y * 1e3 / (o.l * s.D)), 2) : 1;
+      gam = withGam ? (s.coh ? sinc(PI * s.w * s.d * 1e3 / (o.l * LSRC)) : 0) : 1;
+      dl = s.d * y / s.D * 1e3 - dfilm; ph = TAU * dl / o.l;
+      re += env * gam * Math.cos(ph); im += env * gam * Math.sin(ph); Sg += env;
+    }
+    if (Sg < 1e-12) return 0;
+    return withGam ? sq * Math.hypot(re, im) / ((1 + s.r) * Sg) : Math.hypot(re, im) / Sg;
+  }
+  function calc() {
+    var lc = lamC(), beta = lc * s.D / s.d * 1e-3, y = s.u * beta, sm = S();
+    var dg = s.d * y / s.D * 1e3, dfilm = (NF - 1) * s.film * 1e3, dl = dg - dfilm, e = ev(y, sm);
+    var Vr = 2 * Math.sqrt(s.r) / (1 + s.r), Vp = Math.abs(Math.cos(s.pol * PI / 180)), Vs = s.coh ? Math.abs(sinc(PI * s.w * s.d * 1e3 / (lc * LSRC))) : 1, Vt = visAt(y, sm, false), Vc = s.coh ? 1 : 0;
+    var pred = Vr * Vp * Vs * Vt * Vc, meas = Math.abs(visAt(y, sm, true));
+    return { lc: lc, beta: beta, y: y, dg: dg, dfilm: dfilm, dl: dl, ratio: dl / lc, delta: TAU * dl / lc, I: e[0], Vr: Vr, Vp: Vp, Vs: Vs, Vt: Vt, Vc: Vc, pred: pred, meas: meas, u0: dfilm / lc, theta: y * 1e-3 / s.D };
+  }
+
+
+  var c1 = $('#c1'), c2 = $('#c2'), c3 = $('#c3');
+
+  function niceStep(span, n) {
+    var raw = span / n, p = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10)), f = raw / p;
+    return (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * p;
+  }
+  function orderLabel(m) { return String(m).replace('-', MINUS); }
+
+  /* ---------- 1. the screen ---------- */
+  function draw1() {
+    var small = c1.parentNode.clientWidth < 560, F = fit(c1, small ? 330 : 370), c = F.c, W = F.W, H = F.H, K = calc(), sm = S(), i, m, u;
+    var L = 46, R = 14, pw = W - L - R, T0 = 40, SH = small ? 44 : 54, PT = T0 + SH + 30, PB = H - 46, ph = PB - PT;
+    function X(uu) { return L + (uu + UM) / (2 * UM) * pw; }
+    function Yp(I) { return PB - ph * clamp(I / YMAX, 0, 1); }
+    for (i = 0; i <= 4; i++) { var yy = Yp(i); line(c, L, yy, L + pw, yy, i === 0 ? AXC : GRID, 1); text(c, String(i), L - 8, yy + 4, DIM, 'right'); }
+    c.save(); c.translate(11, PT + ph / 2); c.rotate(-PI / 2); text(c, 'I ÷ I₁ (one slit alone)', 0, 0, DIM, 'center'); c.restore();
+    var step = niceStep(2 * UM * K.beta, small ? 4 : 6), v0 = Math.ceil(-UM * K.beta / step - 1e-9), dec = step >= 1 ? 0 : step >= 0.1 ? 1 : 2;
+    for (i = v0; i * step <= UM * K.beta + 1e-9; i++) { var xx = X(i * step / K.beta); line(c, xx, PT, xx, PB, GRID, 1); text(c, fx(i * step, dec), xx, PB + 16, DIM, 'center'); }
+    text(c, 'distance y from the centre of the screen (mm)', L + pw / 2, H - 8, DIM, 'center');
+    // strip and curve
+    var Ia = [], px, e, v;
+    for (px = 0; px <= pw; px++) {
+      u = -UM + 2 * UM * px / pw; e = ev(u * K.beta, sm); Ia.push(e[0]);
+      c.fillStyle = css([Math.pow(clamp(e[1] / 4, 0, 1), 0.55), Math.pow(clamp(e[2] / 4, 0, 1), 0.55), Math.pow(clamp(e[3] / 4, 0, 1), 0.55)]);
+      c.fillRect(L + px, T0, 1.2, SH);
+    }
+    c.strokeStyle = '#1c2a33'; c.lineWidth = 1; c.strokeRect(L - 0.5, T0 - 0.5, pw + 1, SH + 1);
+    text(c, 'screen', L + 4, T0 + SH - 4, 'rgba(255,255,255,0.55)', 'left', '500 10px "IBM Plex Mono", monospace');
+    if (s.real) {
+      c.beginPath(); for (px = 0; px <= pw; px++) { u = -UM + 2 * UM * px / pw; var en = (1 + Math.sqrt(s.r)) * (1 + Math.sqrt(s.r)) * Math.pow(sinc(PI * aEff() / s.d * u), 2); var yq = Yp(en); if (px === 0) c.moveTo(L + px, yq); else c.lineTo(L + px, yq); }
+      c.strokeStyle = PK; c.lineWidth = 1.3; c.setLineDash([5, 4]); c.stroke(); c.setLineDash([]);
+    }
+    var yb = Yp(1 + s.r); line(c, L, yb, L + pw, yb, 'rgba(255,179,71,0.55)', 1, [2, 4]);
+    var col = s.spec === 'mono' ? css(rgbOf(s.lam).map(function (q) { return 0.35 + 0.65 * q; })) : '#ffffff';
+    c.beginPath(); for (px = 0; px <= pw; px++) { var yc = Yp(Ia[px]); if (px === 0) c.moveTo(L + px, yc); else c.lineTo(L + px, yc); }
+    c.strokeStyle = col; c.lineWidth = 2.2; c.lineJoin = 'round'; c.stroke();
+    // orders
+    text(c, 'm', L - 8, T0 + SH + 18, DIM, 'right');
+    if (s.coh) for (m = -7; m <= 7; m++) { u = m + K.u0; if (Math.abs(u) <= UM + 0.001) { var xm = X(u); line(c, xm, T0 + SH, xm, T0 + SH + 5, DIM, 1); text(c, orderLabel(m), xm, T0 + SH + 19, m === 0 ? '#fff' : DIM, 'center', m === 0 ? MONOB : MONO); } }
+    // probe
+    var xp = X(clamp(s.u, -UM, UM)), ip = Yp(K.I);
+    line(c, xp, T0, xp, PB, '#ffffffaa', 1, [3, 3]); disc(c, xp, ip, 6, RED, true);
+    label(c, 'P', xp, T0 - 6, '#fff', 'center', MONOB, W);
+    $('#t1').textContent = 'fringe width β = λD/d = ' + fx(K.beta, 2) + ' mm';
+    $('#leg1').innerHTML = '<span><i style="background:' + col + '"></i>intensity on the screen</span><span><i style="background:rgba(255,179,71,0.8)"></i>I₁ + I₂, the level with no interference</span>' + (s.real ? '<span><i style="background:' + PK + '"></i>diffraction envelope</span>' : '') + '<span><i style="background:' + RED + '"></i>probe point P</span>';
+    // chips and text
+    $('#chips').innerHTML = [['λ', (s.spec === 'white' ? '400–700' : s.spec === 'band' ? s.lam + ' ± 50' : s.lam) + ' nm'], ['d', fx(s.d, 2) + ' mm'], ['D', fx(s.D, 2) + ' m'], ['β', fx(K.beta, 2) + ' mm'], ['λ/d', fx(K.lc / (s.d * 1e6) * 1e3, 2) + ' mrad'], ['V at P', fx(K.meas, 2)]].map(function (q) { return '<span class="chip">' + q[0] + ' <b>' + q[1] + '</b></span>'; }).join('');
+  }
+
+  function classify(K) {
+    var r = K.ratio, nr = Math.round(r), hr = Math.floor(r) + 0.5;
+    if (Math.abs(r - nr) < 0.06) return ['bright', 'bright fringe, order m = ' + orderLabel(nr)];
+    if (Math.abs(r - hr) < 0.06) return ['dark', 'dark fringe, between orders ' + orderLabel(Math.floor(r)) + ' and ' + orderLabel(Math.floor(r) + 1)];
+    return ['between', 'between a bright and a dark fringe'];
+  }
+  function updateText() {
+    var K = calc(), cl = classify(K), mono = s.spec === 'mono', lam = mono ? s.lam : lamC();
+    var weak = [['the unequal slit intensities', K.Vr], ['the polarisation angle', K.Vp], ['the size of the source slit', K.Vs], ['the spread of colours at this distance from the centre', K.Vt]].sort(function (a, b) { return a[1] - b[1]; })[0];
+    var t;
+    if (!s.coh) t = 'The two beams come from <b>separate sources</b>, so the phase difference between them wanders at random and cos Δφ averages to zero. The screen shows only <b>I₁ + I₂ = ' + fx(1 + s.r, 2) + ' I₁</b>, uniformly: no fringes.';
+    else if (K.meas < 0.05) t = 'The fringes are almost <b>washed out</b> at P (V = ' + fx(K.meas, 2) + '). The main culprit is ' + weak[0] + ' (factor ' + fx(weak[1], 2) + '). The beams are still interfering; the bright and dark patterns just overlap and fill each other in.';
+    else t = 'At P the waves arrive with a path difference Δ = ' + fx(K.dl, 0) + ' nm = <b>' + fx(K.ratio, 2) + ' λ</b>' + (mono ? '' : ' (for λ = ' + lam + ' nm)') + ': ' + cl[1] + '. The intensity there is <b>' + fx(K.I, 2) + ' I₁</b>.' + (K.meas < 0.95 ? ' The fringes have visibility V = ' + fx(K.meas, 2) + ' here.' : '');
+    $('#ex1').innerHTML = t;
+    // kv
+    var rows = [['Position of P on the screen, y', fx(K.y, 2) + ' mm (' + fx(s.u, 2) + ' β)'], ['Angle θ ≈ sin θ ≈ tan θ = y/D', fx(K.theta * 1e3, 2) + ' mrad (' + fx(K.theta * 180 / PI, 3) + '°)'], ['Path difference from geometry, d sin θ ≈ dy/D', fx(K.dg, 0) + ' nm']];
+    if (s.film > 0) rows.push(['Extra optical path from the film, (n − 1)t', MINUS + fx(K.dfilm, 0) + ' nm']);
+    rows.push(['Net path difference Δ', fx(K.dl, 0) + ' nm']);
+    rows.push(['Δ ÷ λ' + (mono ? '' : ' (λ = ' + lam + ' nm)'), fx(K.ratio, 3)]);
+    rows.push(['Phase difference δ = 2πΔ/λ', fx(K.delta / PI, 3) + ' π rad']);
+    rows.push(['What happens at P', cl[0] === 'bright' ? 'constructive' : cl[0] === 'dark' ? 'destructive' : 'partial']);
+    rows.push(['Intensity at P, I ÷ I₁', fx(K.I, 3)]);
+    $('#kvt').innerHTML = rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join('');
+    // budget
+    function bar(name, val, tot) { return '<div' + (tot ? ' class="tot"' : '') + '><span>' + name + '</span><span class="tr"><i style="width:' + Math.round(clamp(val, 0, 1) * 100) + '%"></i></span><span>' + fx(val, 2) + '</span></div>'; }
+    $('#vb').innerHTML = bar('Phase relation steady?', K.Vc) + bar('Slit intensity ratio', K.Vr) + bar('Polarisation, cos ψ', K.Vp) + bar('Source size', K.Vs) + bar('Colour spread at P', K.Vt) + bar('Product (predicted)', K.pred, true) + bar('Measured at P', K.meas, true);
+    var gap = Math.abs(K.pred - K.meas);
+    $('#ex4').innerHTML = (!s.coh ? 'With no steady phase relation, nothing is left of the interference term: V = 0 whatever else you set. ' : (K.pred > 0.97 ? 'Every condition is met, so the fringes are as good as the slit intensities allow. ' : 'Weakest link: <b>' + weak[0] + '</b> (factor ' + fx(weak[1], 2) + '). ')) + (gap > 0.04 && s.coh ? 'The product and the measured value differ because the source size and the colour spread act together (the source-size factor depends on the wavelength, so the factors multiply only approximately).' : 'The product of the factors matches the value measured on the pattern.');
+  }
+
+  /* ---------- 2. geometry of the path difference ---------- */
+  function draw2() {
+    var F = fit(c2, c2.parentNode.clientWidth < 420 ? 250 : 290), c = F.c, W = F.W, H = F.H, K = calc();
+    var x0 = 50, xs = W - 40, cy = H / 2, dp = Math.min(72, H * 0.27), half = H / 2 - 36, i;
+    var s1 = [x0, cy - dp / 2], s2 = [x0, cy + dp / 2], py = cy - clamp(s.u / UM, -1, 1) * half, P = [xs, py];
+    c.fillStyle = '#2b3a44'; c.fillRect(x0 - 3, 12, 6, s1[1] - 4 - 12); c.fillRect(x0 - 3, s1[1] + 4, 6, s2[1] - s1[1] - 8); c.fillRect(x0 - 3, s2[1] + 4, 6, H - 24 - s2[1] - 4);
+    line(c, x0, cy, xs, cy, AXC, 1, [4, 4]);
+    line(c, xs, 10, xs, H - 24, TXT, 2);
+    for (i = -6; i <= 6; i++) { var ty = cy - i / UM * half; line(c, xs - 6, ty, xs, ty, DIM, 1); }
+    text(c, 'screen', W - 4, H - 8, DIM, 'right');
+    line(c, s1[0], s1[1], P[0], P[1], CY, 1.6); line(c, s2[0], s2[1], P[0], P[1], AMB, 1.6);
+    var d1 = Math.hypot(P[0] - s1[0], P[1] - s1[1]), d2 = Math.hypot(P[0] - s2[0], P[1] - s2[1]), nearS = d1 <= d2 ? s1 : s2, farS = d1 <= d2 ? s2 : s1;
+    var ex = (P[0] - farS[0]) / Math.hypot(P[0] - farS[0], P[1] - farS[1]), ey = (P[1] - farS[1]) / Math.hypot(P[0] - farS[0], P[1] - farS[1]);
+    var tt = (nearS[0] - farS[0]) * ex + (nearS[1] - farS[1]) * ey, Fp = [farS[0] + ex * tt, farS[1] + ey * tt];
+    if (Math.abs(s.u) > 0.02) {
+      line(c, nearS[0], nearS[1], Fp[0], Fp[1], '#ffffffaa', 1, [3, 3]);
+      line(c, farS[0], farS[1], Fp[0], Fp[1], PK, 4);
+      var nx = -ey, ny = ex, sg = (nearS[0] - Fp[0]) * nx + (nearS[1] - Fp[1]) * ny > 0 ? 1 : -1, a = 7;
+      c.beginPath(); c.moveTo(Fp[0] + sg * nx * a, Fp[1] + sg * ny * a); c.lineTo(Fp[0] + sg * nx * a - ex * a, Fp[1] + sg * ny * a - ey * a); c.lineTo(Fp[0] - ex * a, Fp[1] - ey * a); c.strokeStyle = '#ffffffaa'; c.lineWidth = 1; c.stroke();
+      var mx = (farS[0] + Fp[0]) / 2, my = (farS[1] + Fp[1]) / 2;
+      label(c, 'Δ = d sin θ', mx + 14, my + (farS === s2 ? 22 : -14), PK, 'left', MONOB, W);
+    }
+    // theta arc
+    var ang = Math.atan2(py - cy, xs - x0), rr = Math.min(60, (xs - x0) * 0.45);
+    if (Math.abs(ang) > 0.01) { c.beginPath(); c.arc(x0, cy, rr, 0, ang, ang < 0); c.strokeStyle = GR; c.lineWidth = 1.6; c.stroke(); label(c, 'θ', x0 + (rr + 12) * Math.cos(ang / 2), cy + (rr + 12) * Math.sin(ang / 2) + 4, GR, 'center', MONOB, W); }
+    line(c, x0, cy, xs, py, 'rgba(110,226,154,0.45)', 1, [2, 3]);
+    // d bracket and labels
+    line(c, x0 - 26, s1[1], x0 - 26, s2[1], TXT, 1); line(c, x0 - 30, s1[1], x0 - 22, s1[1], TXT, 1); line(c, x0 - 30, s2[1], x0 - 22, s2[1], TXT, 1);
+    text(c, 'd', x0 - 34, cy + 4, TXT, 'right', MONOB);
+    disc(c, s1[0], s1[1], 4, CY); disc(c, s2[0], s2[1], 4, AMB);
+    text(c, 'S₁', x0 - 8, s1[1] - 7, CY, 'right', MONOB); text(c, 'S₂', x0 - 8, s2[1] + 16, AMB, 'right', MONOB);
+    arrow(c, x0 + 14, H - 14, xs - 40, H - 14, AXC, 1.2); text(c, 'D', (x0 + xs - 40) / 2, H - 19, DIM, 'center', MONOB);
+    disc(c, P[0], P[1], 6, RED, true); text(c, 'P', P[0] + 9, P[1] + 4, '#fff', 'left', MONOB);
+    label(c, 'r₁', (s1[0] + P[0]) / 2 + 20, (s1[1] + P[1]) / 2 - 8, CY, 'left', MONOB, W); label(c, 'r₂', (s2[0] + P[0]) / 2 + 20, (s2[1] + P[1]) / 2 + 22, AMB, 'left', MONOB, W);
+  }
+
+  /* ---------- 3. a magnified wave model ---------- */
+  var off = document.createElement('canvas'), offc = off.getContext('2d');
+  function hash(n) { var x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+  function draw3() {
+    var small = c3.parentNode.clientWidth < 560, F = fit(c3, small ? 300 : 340), c = F.c, W = F.W, H = F.H, i, j;
+    var x0 = 30, cy = H / 2, ppl = clamp(W / 46, 9, 15), dpx = s.m * ppl, y1 = cy - dpx / 2, y2 = cy + dpx / 2, cell = 3;
+    var cols = Math.floor((W - x0 - 18) / cell), rows = Math.floor(H / cell);
+    if (off.width !== cols || off.height !== rows) { off.width = cols; off.height = rows; }
+    var id = offc.createImageData(cols, rows), dt = id.data, ph2 = s.coh ? 0 : TAU * hash(Math.floor(s.t / 1.5) + 3), ot = TAU * 0.5 * s.t;
+    var Rr = 7, Gg = 12, Bb = 16;
+    for (j = 0; j < rows; j++) for (i = 0; i < cols; i++) {
+      var X = x0 + 2 + i * cell, Y = j * cell + cell / 2, r1 = Math.hypot(X - x0, Y - y1), r2 = Math.hypot(X - x0, Y - y2);
+      var v = Math.cos(TAU * r1 / ppl - ot) / Math.sqrt(1 + r1 / (3 * ppl)) + Math.cos(TAU * r2 / ppl - ot + ph2) / Math.sqrt(1 + r2 / (3 * ppl));
+      var q = clamp(v / 1.5, -1, 1), a = Math.pow(Math.abs(q), 0.85), k = (j * cols + i) * 4;
+      if (q >= 0) { dt[k] = Rr + (255 - Rr) * a; dt[k + 1] = Gg + (179 - Gg) * a; dt[k + 2] = Bb + (71 - Bb) * a; } else { dt[k] = Rr + (79 - Rr) * a; dt[k + 1] = Gg + (209 - Gg) * a; dt[k + 2] = Bb + (224 - Bb) * a; }
+      dt[k + 3] = 255;
+    }
+    offc.putImageData(id, 0, 0);
+    c.imageSmoothingEnabled = true; c.drawImage(off, 0, 0, cols, rows, x0 + 2, 0, cols * cell, rows * cell);
+    c.fillStyle = '#2b3a44'; c.fillRect(x0 - 3, 0, 6, y1 - 3); c.fillRect(x0 - 3, y1 + 3, 6, y2 - y1 - 6); c.fillRect(x0 - 3, y2 + 3, 6, H - y2 - 3);
+    c.fillStyle = BG; c.fillRect(0, 0, x0 - 3, H);
+    disc(c, x0, y1, 3.5, '#ffffff'); disc(c, x0, y2, 3.5, '#ffffff');
+    // directions
+    var mmax = Math.floor(s.m + 1e-9), lastLab = -99, ang, ex, ey, tt;
+    function ray(angle, col, dash, lab) {
+      ex = Math.cos(angle); ey = Math.sin(angle);
+      var lenX = ex > 1e-6 ? (W - 10 - x0) / ex : 1e9, lenY = Math.abs(ey) > 1e-6 ? (ey > 0 ? (H - 4 - cy) / ey : (cy - 4) / -ey) : 1e9;
+      tt = Math.min(lenX, lenY); var xe = x0 + ex * tt, ye = cy + ey * tt;
+      line(c, x0, cy, xe, ye, col, 1.1, dash);
+      if (lab && Math.abs(ye - lastLab) > 15 && !(ye < 30 && xe < 200)) { label(c, lab, Math.min(xe, W - 24), clamp(ye + (ey < -0.01 ? 12 : ey > 0.01 ? -4 : 4), 14, H - 4), '#fff', 'right', MONO, W - 20); lastLab = ye; }
+    }
+    for (var mm = mmax; mm >= -mmax; mm--) { ang = Math.asin(mm / s.m); ray(-ang, 'rgba(255,255,255,0.55)', [5, 4], Math.abs(mm) >= s.m - 1e-9 ? '' : mm === 0 ? 'm=0' : 'm=' + orderLabel(mm)); }
+    lastLab = -99;
+    for (var mh = -mmax - 1; mh <= mmax; mh++) { var sv = (mh + 0.5) / s.m; if (Math.abs(sv) <= 1) ray(-Math.asin(sv), 'rgba(79,209,224,0.5)', [1, 4]); }
+    // time-averaged strip on the right
+    var sx = W - 16;
+    for (j = 0; j < rows; j++) {
+      var Y2 = j * cell + cell / 2, ra = Math.hypot(sx - x0, Y2 - y1), rb = Math.hypot(sx - x0, Y2 - y2), aa = 1 / Math.sqrt(1 + ra / (3 * ppl)), bb = 1 / Math.sqrt(1 + rb / (3 * ppl));
+      var Iav = aa * aa + bb * bb + (s.coh ? 2 * aa * bb * Math.cos(TAU * (rb - ra) / ppl) : 0), qa = clamp(Iav / (4 * aa * aa), 0, 1);
+      c.fillStyle = 'rgb(' + Math.round(255 * Math.pow(qa, 0.7)) + ',' + Math.round(255 * Math.pow(qa, 0.7)) + ',' + Math.round(235 * Math.pow(qa, 0.7)) + ')'; c.fillRect(sx + 2, j * cell, 12, cell);
+    }
+    $('#t3').textContent = 't = ' + s.t.toFixed(2) + ' s · d = ' + s.m.toFixed(1) + ' λ';
+    $('#leg3').innerHTML = '<span><i style="background:' + AMB + '"></i>crest</span><span><i style="background:' + CY + '"></i>trough</span><span><i style="background:#cfd8dc;border:1px solid #889"></i>bright directions, d sin θ = mλ</span><span><i style="background:rgba(79,209,224,0.7)"></i>dark directions, d sin θ = (m+½)λ</span><span>right edge: time-averaged brightness</span>';
+    var angs = []; for (var q = 1; q <= Math.min(mmax, 3); q++) angs.push('m = ' + q + ' at ' + fx(Math.asin(q / s.m) * 180 / PI, 1) + '°');
+    $('#note3').innerHTML = 'Here d = ' + s.m.toFixed(1) + ' λ, so sin θ = m/' + s.m.toFixed(1) + ' and only |m| ≤ ' + mmax + ' exist (' + (angs.length ? angs.join(', ') : 'only the straight-ahead beam') + '). In a real experiment d/λ is about ' + g3(s.d * 1e6 / s.lam) + ', so the orders are crowded into tiny angles. ' + (s.coh ? 'The right edge averages the same field over time and shows steady fringes.' : 'Source 2 is now a separate lamp whose phase jumps at random (every 1.5 s here): the pattern keeps rearranging and its time-average is uniform.');
+  }
+
+
+  /* ---------- controls ---------- */
+  function syncControls() {
+    $('#sl-l').value = s.lam; $('#lval').textContent = s.lam + ' nm';
+    $('#sl-d').value = s.d; $('#dval').textContent = fx(s.d, 2) + ' mm';
+    $('#sl-D').value = s.D; $('#Dval').textContent = fx(s.D, 2) + ' m';
+    $('#sl-q').value = s.u; var K = calc(); $('#qval').textContent = fx(s.u, 2) + ' β = ' + fx(K.y, 2) + ' mm';
+    $('#sl-a').value = s.a; $('#aval').textContent = fx(aEff(), 2) + ' mm' + (s.a > 0.9 * s.d ? ' (limited to 0.9 d)' : '');
+    $('#afield').hidden = !s.real;
+    $$('#aseg button').forEach(function (b) { b.setAttribute('aria-pressed', String((b.getAttribute('data-a') === '1') === s.real)); });
+    $$('#cseg button').forEach(function (b) { b.setAttribute('aria-pressed', String(+b.getAttribute('data-c') === s.coh)); });
+    $$('#sseg button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-s') === s.spec)); });
+    $('#sl-w').value = s.w; $('#wval').textContent = fx(s.w, 2) + ' mm (first zero at ' + fx(lamC() * LSRC / (s.d * 1e3), 2) + ' mm)';
+    $('#sl-pol').value = s.pol; $('#polval').textContent = s.pol + '°';
+    $('#sl-r').value = s.r; $('#rval').textContent = fx(s.r, 2);
+    $('#sl-f').value = s.film; $('#fval').textContent = fx(s.film, 1) + ' µm';
+    $('#sl-m').value = s.m; $('#mval').textContent = fx(s.m, 1);
+    var pb = $('#play'); pb.textContent = s.play ? 'Pause' : 'Play'; pb.setAttribute('aria-pressed', String(s.play));
+  }
+  function drawAll() { draw1(); draw2(); draw3(); updateText(); }
+  function ch() { syncControls(); drawAll(); }
+  function bind(id, key, parse) { $(id).addEventListener('input', function () { s[key] = parse ? parse(this.value) : +this.value; ch(); }); }
+  bind('#sl-l', 'lam'); bind('#sl-d', 'd'); bind('#sl-D', 'D'); bind('#sl-q', 'u'); bind('#sl-a', 'a'); bind('#sl-w', 'w'); bind('#sl-pol', 'pol'); bind('#sl-r', 'r'); bind('#sl-f', 'film'); bind('#sl-m', 'm');
+  $('#aseg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { s.real = b.getAttribute('data-a') === '1'; ch(); } });
+  $('#cseg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { s.coh = +b.getAttribute('data-c'); ch(); } });
+  $('#sseg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { s.spec = b.getAttribute('data-s'); ch(); } });
+  $('#play').addEventListener('click', function () { s.play = !s.play; syncControls(); ensureLoop(); });
+  $('#reset').addEventListener('click', function () { Object.keys(DEF).forEach(function (k) { s[k] = DEF[k]; }); s.t = 0; ch(); });
+  var dragP = false;
+  function probeFrom(e) { var r = c1.getBoundingClientRect(), u = ((e.clientX - r.left - 46) / (r.width - 46 - 14) * 2 - 1) * UM; s.u = clamp(Math.round(u * 20) / 20, -UM, UM); ch(); }
+  c1.addEventListener('pointerdown', function (e) { dragP = true; try { c1.setPointerCapture(e.pointerId); } catch (_) {} probeFrom(e); });
+  c1.addEventListener('pointermove', function (e) { if (dragP) probeFrom(e); });
+  c1.addEventListener('pointerup', function () { dragP = false; });
+  c1.addEventListener('pointercancel', function () { dragP = false; });
+  c1.style.touchAction = 'pan-y';
+
+  var raf = 0, last = 0;
+  function frame(now) { raf = 0; var dt = Math.min(0.05, (now - last) / 1000); last = now; if (s.play) { s.t += dt; draw3(); if (!document.hidden) raf = requestAnimationFrame(frame); } }
+  function ensureLoop() { if (s.play && !raf) { last = performance.now(); raf = requestAnimationFrame(frame); } }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) ensureLoop(); });
+  if (window.ResizeObserver) new ResizeObserver(function () { drawAll(); }).observe(c1.parentNode);
+
+  window.Young = {
+    snapshot: function () {
+      var K = calc();
+      return { lam: s.lam, d: s.d, D: s.D, u: s.u, real: s.real, a: s.a, coh: s.coh, spec: s.spec, w: s.w, pol: s.pol, r: s.r, film: s.film, m: s.m, t: s.t, play: s.play,
+        beta: K.beta, y: K.y, dg: K.dg, dl: K.dl, ratio: K.ratio, I: K.I, u0: K.u0, V: K.meas, Vpred: K.pred, orders: Math.floor(s.m + 1e-9),
+        factors: { Vr: K.Vr, Vp: K.Vp, Vs: K.Vs, Vt: K.Vt, Vc: K.Vc } };
+    },
+    set: function (o) {
+      Object.keys(o).forEach(function (k) { if (k in s) s[k] = o[k]; });
+      ch(); ensureLoop();
+    }
+  };
+  syncControls(); drawAll(); ensureLoop();
+})();
+</script>
+
+<section id="theory" class="at-sec">
+  <div class="at-sec-h"><h2>Theory</h2><span>From two slits to the formulas, and the conditions that make fringes appear</span></div>
+  <div class="panel theory"><div class="col">
+    <div class="callout" style="margin-top:0"><b>How to read this section.</b> Sections 1 to 4 build the pattern: geometry gives the path difference, the path difference gives the phase difference, and the phase difference gives the intensity. Sections 5 to 7 then ask when the pattern is actually seen, and what each condition costs when it fails. You need the superposition module (adding two waves of the same frequency) for section 4.</div>
+
+    <h3>1. Why two slits, and why one source</h3>
+    <p>To see interference we need two waves with a <b>steady phase relation</b>. Two separate lamps cannot give that, because each atom emits for only about 10⁻⁸ s and starts again with a random phase. Young's idea (1801) was to take <i>one</i> wavefront and let two small openings pick out two pieces of it. By Huygens' principle each opening then acts as a new source of circular (cylindrical) waves, and the two new sources inherit the same phase history from the single source behind them: whatever the original wave does, both slits do together. This is called <b>division of wavefront</b>.</p>
+    <p>The slits are made narrow so that each one spreads (diffracts) its light over a wide angle. If the slits were wide, the light would stay in two narrow beams that barely overlap.</p>
+
+    <h3>2. The path difference</h3>
+    <p>Put the slits S₁ and S₂ a distance d apart, symmetric about the axis, and a screen a distance D away. Take a point P on the screen at height y above the axis. Use the origin on the axis, with the slits at heights +d/2 (S₁) and −d/2 (S₂). Pythagoras gives the two distances:</p>
+    <div class="eq">r₁² = D² + (y − d/2)², &nbsp;&nbsp; r₂² = D² + (y + d/2)²</div>
+    <p>Subtract:</p>
+    <div class="eq">r₂² − r₁² = (y + d/2)² − (y − d/2)² = 2yd</div>
+    <p>Factorise the left side as (r₂ − r₁)(r₂ + r₁):</p>
+    <div class="eq">Δ = r₂ − r₁ = <span class="fr"><span>2yd</span><span>r₁ + r₂</span></span></div>
+    <p>This is exact. Now use the fact that the screen is far away compared with everything else (D ≫ d and D ≫ y). Then r₁ and r₂ are both almost equal to D, so r₁ + r₂ ≈ 2D, and</p>
+    <div class="eq key">Δ ≈ <span class="fr"><span>d y</span><span>D</span></span> = d tan θ ≈ d sin θ</div>
+    <p><b>The same result from a picture.</b> Draw the line from S₂ to P. From S₁ drop a perpendicular onto it, meeting it at F. Because P is very far, the two rays are almost parallel, the triangle S₁S₂F has a right angle at F, and the angle at S₂ equals θ, the angle that the direction to P makes with the axis. So S₂F = d sin θ, and that is the extra distance the lower wave travels (section 2 of the simulation draws this construction). The drawing is exaggerated; in reality θ is a fraction of a degree. For d = 0.30 mm, D = 1.5 m and y = 3 mm: tan θ = 3 × 10⁻³/1.5 = 2 × 10⁻³ rad, and Δ = 0.30 × 10⁻³ × 2 × 10⁻³ = 6.0 × 10⁻⁷ m = 600 nm.</p>
+
+    <h3>3. Phase difference, bright and dark fringes, fringe width</h3>
+    <p>A path difference Δ is a phase difference because one wavelength corresponds to 2π radians:</p>
+    <div class="eq key">δ = <span class="fr"><span>2π</span><span>λ</span></span> Δ &nbsp;&nbsp;(for slits that are in phase)</div>
+    <p>From the superposition module the two waves reinforce when δ = 2mπ and cancel when δ = (2m + 1)π, with m = 0, ±1, ±2, …. In terms of path:</p>
+    <div class="eq key">bright: Δ = mλ; &nbsp;&nbsp; dark: Δ = (m + ½)λ</div>
+    <p>Insert Δ = dy/D:</p>
+    <div class="eq">bright: y<sub>m</sub> = <span class="fr"><span>mλD</span><span>d</span></span>; &nbsp;&nbsp; dark: y = <span class="fr"><span>(m + ½)λD</span><span>d</span></span></div>
+    <p>Neighbouring bright fringes are separated by</p>
+    <div class="eq key">β = y<sub>m+1</sub> − y<sub>m</sub> = <span class="fr"><span>λD</span><span>d</span></span></div>
+    <p>This is the <b>fringe width</b>: the distance between two consecutive bright fringes (or two consecutive dark ones). From a bright fringe to the next dark one it is β/2. Notice what it depends on: β grows with λ and with D, and shrinks as the slits move apart. That is why you need a very small d (a fraction of a millimetre) to get fringes that the eye can separate. With the values above β = 600 × 10⁻⁹ × 1.5/0.30 × 10⁻³ = 3.0 mm.</p>
+    <p>Equivalently, the <b>angular</b> separation of fringes is β/D = λ/d, independent of the screen distance. Fringes of red light (700 nm) are about 1.75 times wider than those of violet (400 nm), which is why the coloured fringes in white light are red at their outer edge.</p>
+    <p><b>Exact condition.</b> For a screen so far away that the rays are parallel, the exact condition is d sin θ = mλ. It needs no small-angle approximation. Because sin θ cannot exceed 1, only orders with |m| ≤ d/λ exist: try the magnified model in section 3 of the simulation. The step y<sub>m</sub> = mλD/d needs the further approximation tan θ ≈ sin θ, which holds when θ is small, as it nearly always is.</p>
+    <p><b>Inside another medium.</b> In a medium of refractive index n the wavelength shortens to λ/n and the fringes close in: β′ = λD/(nd) = β/n. The path difference that counts is the <i>optical</i> path (n × geometric path).</p>
+
+    <h3>4. The intensity pattern</h3>
+    <p>Let each slit send a wave of amplitude E₀ to P (the distances r₁ and r₂ differ so little that the amplitudes are the same). At P:</p>
+    <div class="eq">E₁ = E₀ cos(ωt − kr₁), &nbsp;&nbsp; E₂ = E₀ cos(ωt − kr₂)</div>
+    <p>Use cos A + cos B = 2 cos((A − B)/2) cos((A + B)/2) with A = ωt − kr₁ and B = ωt − kr₂:</p>
+    <div class="eq">E = E₁ + E₂ = 2E₀ cos<span class="fr"><span>k(r₂ − r₁)</span><span>2</span></span> cos(ωt − k<span class="fr"><span>r₁ + r₂</span><span>2</span></span>)</div>
+    <p>The second cosine is a wave of the same frequency; the first is a number that depends only on position. So the amplitude at P is 2E₀|cos(δ/2)|, where δ = kΔ = 2πΔ/λ. Intensity is proportional to amplitude squared, so with I₀ the intensity of one slit alone:</p>
+    <div class="eq key">I = 4I₀ cos²<span class="fr"><span>δ</span><span>2</span></span> = 4I₀ cos²<span class="fr"><span>π d y</span><span>λ D</span></span> = 4I₀ cos²<span class="fr"><span>π y</span><span>β</span></span></div>
+    <p>The maximum is 4I₀ (not 2I₀), the minimum is 0, and the average over a fringe is 2I₀ = I₀ + I₀, the sum of the two separate intensities (cos² averages to ½). <b>Energy is not created or destroyed.</b> It is moved from the dark fringes to the bright ones. This is the graph in section 1 of the simulation (take the intensity scale in units of I₁).</p>
+    <p><b>Unequal slits.</b> If the two intensities are I₁ and I₂, the amplitude (cosine) rule from the superposition module gives</p>
+    <div class="eq">I = I₁ + I₂ + 2√(I₁I₂) cos δ</div>
+    <p>and the contrast of the fringes is measured by the <b>visibility</b></p>
+    <div class="eq key">V = <span class="fr"><span>I<sub>max</sub> − I<sub>min</sub></span><span>I<sub>max</sub> + I<sub>min</sub></span></span> = <span class="fr"><span>2√(I₁I₂)</span><span>I₁ + I₂</span></span></div>
+    <p>(I<sub>max</sub> = (√I₁ + √I₂)² and I<sub>min</sub> = (√I₁ − √I₂)².) V = 1 only for equal intensities. The positions of the fringes do not depend on the intensities, only their contrast does.</p>
+
+    <h3>5. Conditions for interference: what is needed and what only helps</h3>
+    <p>Different books list these conditions with different emphasis, so it is worth separating what is <i>physically required</i> from what is only a convenience of the usual set-up. (The statement of the conditions here follows the standard treatments: the MIT 8.02 chapter on interference and diffraction, the Harvard wave notes by Morin, and the KIT optics script. I did not obtain an Oxford text, and the one Cambridge handout I found did not list conditions.) Each condition below multiplies the visibility by a factor between 0 and 1, which is exactly the budget in section 4 of the simulation.</p>
+    <ol>
+      <li><b>A constant phase relation (coherence).</b> The master condition. With a single source and two slits the relation is fixed. With two independent lamps, the relative phase jumps at random every ~10⁻⁸ s, so ⟨cos δ⟩ = 0 and the intensity is I₁ + I₂, with no fringes (the eye and detectors average over far longer times). Factor 1 or 0 in the simulation.</li>
+      <li><b>Narrow spread of wavelengths (temporal coherence).</b> Each wavelength makes fringes of its own width β = λD/d. At the centre (Δ = 0) all of them have a bright fringe together. At order m the bright fringes of λ and λ + Δλ are displaced by mΔλD/d = mβΔλ/λ, which is a whole fringe when m ≈ λ/Δλ. Beyond that the colours fill in each other's dark gaps. The path difference at which fringes fade is the <b>coherence length</b> l<sub>c</sub> ≈ λ²/Δλ. For white light (Δλ ≈ 300 nm at λ ≈ 550 nm), l<sub>c</sub> ≈ 1 µm: only 1 or 2 coloured fringes are seen, but the central one is always white, since Δ = 0 for every colour. For a sodium lamp (Δλ ≈ 0.6 nm) l<sub>c</sub> ≈ 0.5 mm, and the fringes are visible to m ≈ 1000.</li>
+      <li><b>A small source (spatial coherence).</b> Suppose the source is a slit of width w, a distance L from the double slit. Each point of the source makes its own fringe pattern. A point displaced sideways by s makes the path to the two slits differ by an extra sd/L, so its pattern shifts. Adding up points across the source:
+        <div class="eq">⟨cos(δ + κs)⟩ = <span class="fr"><span>1</span><span>w</span></span>∫<sub>−w/2</sub><sup>w/2</sup> cos(δ + κs) ds = cos δ · <span class="fr"><span>sin(κw/2)</span><span>κw/2</span></span>, &nbsp; κ = <span class="fr"><span>2πd</span><span>λL</span></span></div>
+        (expand cos(δ + κs) = cos δ cos κs − sin δ sin κs; the sine part is odd in s and integrates to zero.) So the fringes keep their shape but their visibility is multiplied by |sin(πwd/λL)/(πwd/λL)|. This first vanishes at <b>w = λL/d</b>. Rule of thumb: the angle the source subtends at the slits, w/L, must be much smaller than λ/d. This is why Young used a pinhole in front of the sun, and why a laser, which is a very small (and very coherent) source, gives bright fringes with no first slit at all. When the sinc factor is negative the fringes are reversed: bright where they were dark (second lobe in the simulation).</li>
+      <li><b>Parallel polarisation.</b> Only components of the electric field along the same direction can cancel or add. If the angle between the two polarisations is ψ, E₁·E₂ = E₁E₂ cos ψ, and the interference term is multiplied by cos ψ. At ψ = 90° the waves cannot interfere at all, only add (Fresnel and Arago found this around 1819, and it was the first strong evidence that light is a transverse wave). Light of two orthogonal polarisations from the same source has a steady phase relation yet makes no fringes: coherence is necessary but not sufficient.</li>
+      <li><b>Not too unequal.</b> Fringes exist for any ratio, but V = 2√r/(1 + r) falls when one slit is much dimmer (r = 0.1 gives 0.58, r = 0.01 gives 0.20).</li>
+    </ol>
+    <p>The geometry D ≫ d ≫ λ is <b>not</b> a condition for interference. It only makes the simple formulas Δ = d sin θ and y = mλD/d accurate. Interference exists for any geometry: the fringes are then curves (hyperbolae) rather than straight lines, and the maths gets harder. In practice you also need d small enough that the fringe width β exceeds what you can resolve (β ≳ 0.1 mm for the eye at 25 cm).</p>
+
+    <h3>6. Real slits: width, and what the film does</h3>
+    <p><b>Slit width.</b> A slit of width a spreads light with its own intensity pattern, the single-slit diffraction pattern (next module): I ∝ sinc²(πa sin θ/λ). This acts as an <b>envelope</b> over the fringes. With a = d/5 the envelope has its first zero at m = d/a = 5, so the fringes at m = ±5 are missing ("missing orders"). In the simulation choose "Real" slits to see it (a must be less than d, of course). Under the envelope the fringe spacing and the visibility do not change.</p>
+    <p><b>A thin film over one slit.</b> Cover S₁ with glass of thickness t and index n. Light crossing the film travels t in glass: its optical path is nt instead of t, so it has an extra (n − 1)t. The net path difference becomes</p>
+    <div class="eq">Δ = <span class="fr"><span>d y</span><span>D</span></span> − (n − 1)t</div>
+    <p>The central fringe (Δ = 0) moves to y₀ = (n − 1)tD/d, towards the covered slit, by (n − 1)t/λ fringe widths. The pattern shifts without changing its spacing. A shift of one fringe means the film adds exactly one wavelength of path. This is a very sensitive way to measure thickness or refractive index. (In the simulation, with t = 5 µm of n = 1.5 glass on 600 nm light the shift is 0.5 × 5000/600 = 4.2 fringes.)</p>
+    <p><b>Oblique incidence.</b> If the incoming beam makes an angle α with the axis, there is already a path difference d sin α before the slits, and the condition becomes d(sin θ ± sin α) = mλ. The whole pattern tilts with the incoming beam: the zero-order fringe lies along the original direction of travel of the beam.</p>
+
+    <h3>7. Other ways to make two coherent beams</h3>
+    <ul>
+      <li><b>Division of wavefront</b> (like Young's slits): Fresnel's biprism (two virtual images of the source), Lloyd's mirror (the source and its reflection). In Lloyd's mirror the reflected beam changes phase by π on reflection from the denser medium, so the pattern is shifted by half a fringe and the fringe at the mirror's surface is <b>dark</b>.</li>
+      <li><b>Division of amplitude</b>: thin films (soap bubbles, anti-reflection coatings) and the Michelson interferometer, where a beam splitter makes two copies of the whole beam.</li>
+    </ul>
+
+    <h3>8. Common mistakes</h3>
+    <ul>
+      <li><b>Using Δ = mλ for the dark fringes.</b> Dark needs (m + ½)λ (for slits that are in phase).</li>
+      <li><b>Confusing fringe width with the distance from bright to dark.</b> β is bright to bright; bright to dark is β/2.</li>
+      <li><b>Mixing up D and d in β = λD/d.</b> D is the screen distance (large), d is the slit separation (small). Closer slits make wider fringes.</li>
+      <li><b>"The waves destroy each other in the dark fringes."</b> The energy goes to the bright fringes. The average intensity is still I₁ + I₂.</li>
+      <li><b>"Two lamps of the same colour interfere."</b> Same colour is not same phase. They do not, unless made coherent (a laser beam split in two works).</li>
+      <li><b>Expecting a dark central fringe with white light.</b> Δ = 0 is the same for every colour, so the centre is white (unless one beam is reflected, as in Lloyd's mirror).</li>
+      <li><b>Using the single-slit pattern for the two-slit fringes.</b> The two-slit fringes have their spacing set by d, and the single-slit envelope (width a) only modulates their brightness.</li>
+      <li><b>Forgetting that λ shortens in a medium.</b> With the whole apparatus under water (n = 1.33) all fringes squeeze to 75% of their width in air.</li>
+    </ul>
+  </div></div>
+</section>
+
+<section id="formulae" class="at-sec">
+  <div class="at-sec-h"><h2>Formula sheet</h2><span>SI units throughout (d, D and λ in metres)</span></div>
+  <div class="panel" style="padding:0">
+    <div class="tablewrap" style="margin:0;border:0">
+      <table class="fsheet">
+        <thead><tr><th>Physical quantity</th><th>Formula</th></tr></thead>
+        <tbody>
+          <tr class="grp"><td colspan="2">Geometry</td></tr>
+          <tr><td>Exact path difference</td><td>Δ = r₂ − r₁ = 2yd/(r₁ + r₂)</td></tr>
+          <tr><td>Path difference, screen far away</td><td>Δ = d sin θ ≈ d tan θ = d y/D</td></tr>
+          <tr><td>With a film (n, t) over one slit</td><td>Δ = d y/D − (n − 1)t</td></tr>
+          <tr><td>Oblique incidence at angle α</td><td>Δ = d (sin θ ± sin α)</td></tr>
+          <tr class="grp"><td colspan="2">Phase and fringes</td></tr>
+          <tr><td>Phase difference</td><td>δ = 2πΔ/λ</td></tr>
+          <tr><td>Bright fringe (slits in phase)</td><td>Δ = mλ, i.e. δ = 2mπ; y<sub>m</sub> = mλD/d</td></tr>
+          <tr><td>Dark fringe (slits in phase)</td><td>Δ = (m + ½)λ, i.e. δ = (2m + 1)π; y = (m + ½)λD/d</td></tr>
+          <tr><td>Fringe width</td><td>β = λD/d</td></tr>
+          <tr><td>Angular fringe width</td><td>β/D = λ/d</td></tr>
+          <tr><td>Highest order (parallel rays)</td><td>|m| ≤ d/λ</td></tr>
+          <tr><td>In a medium of index n</td><td>λ′ = λ/n; β′ = β/n</td></tr>
+          <tr><td>Film shift of the pattern</td><td>y₀ = (n − 1)tD/d = (n − 1)t/λ fringes</td></tr>
+          <tr class="grp"><td colspan="2">Intensity</td></tr>
+          <tr><td>Equal slits</td><td>I = 4I₀ cos²(δ/2) = 4I₀ cos²(πdy/λD)</td></tr>
+          <tr><td>Unequal slits</td><td>I = I₁ + I₂ + 2√(I₁I₂) cos δ</td></tr>
+          <tr><td>Greatest and least intensity</td><td>(√I₁ + √I₂)², (√I₁ − √I₂)²</td></tr>
+          <tr><td>Visibility</td><td>V = (I<sub>max</sub> − I<sub>min</sub>)/(I<sub>max</sub> + I<sub>min</sub>) = 2√(I₁I₂)/(I₁ + I₂)</td></tr>
+          <tr><td>Slits with width a (envelope)</td><td>I = 4I₀ cos²(δ/2) · sinc²(πa sin θ/λ); missing order m = d/a</td></tr>
+          <tr class="grp"><td colspan="2">Conditions and visibility factors</td></tr>
+          <tr><td>Coherence length</td><td>l<sub>c</sub> ≈ λ²/Δλ (fringes fade when Δ ≳ l<sub>c</sub>; highest order ≈ λ/Δλ)</td></tr>
+          <tr><td>Source slit of width w at distance L</td><td>V = |sin(πwd/λL)/(πwd/λL)|; first zero at w = λL/d</td></tr>
+          <tr><td>Polarisations at angle ψ</td><td>interference term × cos ψ; V = 0 at 90°</td></tr>
+          <tr><td>Independent sources</td><td>⟨cos δ⟩ = 0, so I = I₁ + I₂</td></tr>
+          <tr><td>Several factors together</td><td>V ≈ product of the separate factors</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="practice" class="at-sec">
+  <div class="at-sec-h"><h2>Practice</h2><span>Work them out, click the answer, or set the simulation above</span></div>
+  <div class="panel"><div id="quiz"></div></div>
+</section>
+
+</div>
+
+<script src="atlas.js"></script>
+
+<script>
+(function () {
+  'use strict';
+  var A = window.Atlas, Y = window.Young, MINUS = '−', PI = Math.PI;
+  A.top('young', [['simulate', 'Simulate'], ['theory', 'Theory'], ['formulae', 'Formulae'], ['practice', 'Practice']]);
+  function g3(x) { return String(Number(x.toPrecision(3))).replace('-', MINUS); }
+  function near(a, b, rel, abs) { return Math.abs(a - b) <= Math.max(abs || 0, Math.abs(b) * rel); }
+  var RESET = { lam: 600, d: 0.30, D: 1.5, u: 1, real: false, a: 0.06, coh: 1, spec: 'mono', w: 0, pol: 0, r: 1, film: 0, m: 6, play: false };
+  function base(o) { var q = {}; Object.keys(RESET).forEach(function (k) { q[k] = RESET[k]; }); if (o) Object.keys(o).forEach(function (k) { q[k] = o[k]; }); return q; }
+
+  var problems = [
+    { id: 't1', group: 'Theory', kind: 'mcq',
+      q: 'Why does Young\'s experiment put one narrow source in front of the two slits, instead of using two separate lamps behind them?',
+      options: ['Both slits then receive light with the same phase history, so the phase difference at the screen stays constant', 'It makes the light brighter', 'It makes the light monochromatic', 'It removes diffraction from the slits'],
+      answer: 0,
+      explain: 'Two independent lamps have phases that jump at random every ~10⁻⁸ s, so cos δ averages to zero. Taking both beams from one wavefront gives a fixed phase relation.' },
+
+    { id: 't2', group: 'Theory', kind: 'mcq',
+      q: 'Two slits S₁ and S₂ are a distance d apart and the screen is very far away. A ray to a point at angle θ from the axis from S₂ travels farther than the one from S₁ by:',
+      options: ['d sin θ', 'd cos θ', 'd tan θ exactly, for any D', 'd/ sin θ'],
+      answer: 0,
+      explain: 'Drop a perpendicular from S₁ on the S₂ ray: the right-angled triangle with hypotenuse d and angle θ at S₂ gives the extra length d sin θ.' },
+
+    { id: 't3', group: 'Theory', random: true, make: function () {
+        var d = A.pick([0.2, 0.25, 0.3, 0.4, 0.5]), D = A.pick([1, 1.5, 2, 2.5]), y = A.pick([1, 2, 3, 4, 5]), r = d * y / D * 1e3;
+        return { kind: 'num', unit: 'nm', answer: r, rel: 0.02, abs: 1,
+          q: 'Slits ' + d + ' mm apart, screen ' + D + ' m away. What is the path difference to a point ' + y + ' mm from the central fringe?',
+          hint: 'Δ = d y / D. Put everything in metres.',
+          explain: 'Δ = (' + d + ' × 10⁻³ m)(' + y + ' × 10⁻³ m)/' + D + ' m = ' + g3(r) + ' × 10⁻⁹ m = <b>' + g3(r) + ' nm</b>.' };
+      } },
+
+    { id: 't4', group: 'Theory', random: true, make: function () {
+        var l = A.pick([450, 500, 550, 600, 650, 700]), D = A.pick([1, 1.5, 2, 3]), d = A.pick([0.2, 0.25, 0.4, 0.5]), b = l * 1e-9 * D / (d * 1e-3) * 1e3;
+        return { kind: 'num', unit: 'mm', answer: b, rel: 0.02, abs: 0.005,
+          q: 'Light of wavelength ' + l + ' nm falls on two slits ' + d + ' mm apart. The screen is ' + D + ' m away. What is the fringe width?',
+          hint: 'β = λD/d.',
+          explain: 'β = (' + l + ' × 10⁻⁹)(' + D + ')/(' + d + ' × 10⁻³) = ' + g3(b / 1e3) + ' × 10⁻³ m = <b>' + g3(b) + ' mm</b>.' };
+      } },
+
+    { id: 't5', group: 'Theory', random: true, make: function () {
+        var l = A.pick([480, 520, 580, 620, 650]), D = A.pick([1, 1.2, 1.5, 2]), d = A.pick([0.3, 0.5, 0.6]), n = 10, span = n * l * 1e-9 * D / (d * 1e-3) * 1e3;
+        return { kind: 'num', unit: 'nm', answer: l, rel: 0.02, abs: 1,
+          q: 'In a double-slit experiment with d = ' + d + ' mm and D = ' + D + ' m, ten fringes (from the first bright fringe to the eleventh) span ' + g3(span) + ' mm. Find the wavelength.',
+          hint: 'Ten fringe widths = ' + g3(span) + ' mm, so β = ' + g3(span / 10) + ' mm. Then λ = βd/D.',
+          explain: 'β = ' + g3(span) + '/10 = ' + g3(span / 10) + ' mm, λ = βd/D = ' + g3(span / 10 * 1e-3 * d * 1e-3 / D * 1e9) + ' nm. Counting ten <i>widths</i>, not eleven fringes, matters. Answer: <b>' + l + ' nm</b>.' };
+      } },
+
+    { id: 't6', group: 'Theory', random: true, make: function () {
+        var l = A.pick([500, 550, 600, 650]), D = A.pick([1, 1.5, 2]), d = A.pick([0.25, 0.3, 0.4, 0.5]), m = A.pick([2, 3, 4, 5]), y = m * l * 1e-9 * D / (d * 1e-3) * 1e3;
+        return { kind: 'num', unit: 'mm', answer: y, rel: 0.02, abs: 0.01,
+          q: 'With λ = ' + l + ' nm, d = ' + d + ' mm and D = ' + D + ' m, how far from the central maximum is the bright fringe of order m = ' + m + '?',
+          hint: 'y<sub>m</sub> = mλD/d.',
+          explain: 'y = ' + m + ' × ' + l + ' × 10⁻⁹ × ' + D + '/(' + d + ' × 10⁻³) = <b>' + g3(y) + ' mm</b>.' };
+      } },
+
+    { id: 't7', group: 'Theory', random: true, make: function () {
+        var l = A.pick([500, 600, 700]), D = A.pick([1, 2]), d = A.pick([0.25, 0.4, 0.5]), m = A.pick([0, 1, 2, 3]), y = (m + 0.5) * l * 1e-9 * D / (d * 1e-3) * 1e3;
+        return { kind: 'num', unit: 'mm', answer: y, rel: 0.02, abs: 0.01,
+          q: 'Using λ = ' + l + ' nm, d = ' + d + ' mm, D = ' + D + ' m: where is the dark fringe with path difference (' + m + ' + ½)λ, measured from the central maximum?',
+          hint: 'Dark fringes: y = (m + ½)λD/d.',
+          explain: 'y = (' + m + ' + ½) × ' + l + ' × 10⁻⁹ × ' + D + '/(' + d + ' × 10⁻³) = <b>' + g3(y) + ' mm</b>.' };
+      } },
+
+    { id: 't8', group: 'Theory', kind: 'mcq',
+      q: 'In a double-slit experiment the screen distance D is doubled and the slit separation d is also doubled. What happens to the fringe width?',
+      options: ['It is unchanged', 'It doubles', 'It halves', 'It becomes four times larger'],
+      answer: 0,
+      explain: 'β = λD/d: both D and d double, so the ratio D/d is unchanged.' },
+
+    { id: 't9', group: 'Theory', random: true, make: function () {
+        var n = A.pick([1.33, 1.5]), b0 = A.pick([2, 3, 4, 6]), b = b0 / n;
+        return { kind: 'num', unit: 'mm', answer: b, rel: 0.02, abs: 0.01,
+          q: 'A double-slit arrangement gives fringes ' + b0 + ' mm wide in air. The whole apparatus is immersed in a liquid of refractive index ' + n + '. What is the new fringe width?',
+          hint: 'The wavelength in the liquid is λ/n.',
+          explain: 'β′ = λD/(nd) = β/n = ' + b0 + '/' + n + ' = <b>' + g3(b) + ' mm</b>.' };
+      } },
+
+    { id: 't10', group: 'Theory', random: true, make: function () {
+        var d, l, ratio;
+        do { d = A.pick([1.5, 2.0, 2.5, 3.2, 4.0]); l = A.pick([500, 600, 650]); ratio = d * 1000 / l; } while (Math.abs(ratio - Math.round(ratio)) < 0.05);
+        var mm = Math.floor(ratio);
+        return { kind: 'num', unit: '', answer: mm, rel: 0.001, abs: 0.01,
+          q: 'Slits ' + d + ' µm apart are lit by ' + l + ' nm light (parallel rays, very distant screen). What is the highest order m of bright fringe that exists?',
+          hint: 'd sin θ = mλ, and sin θ cannot exceed 1.',
+          explain: 'm ≤ d/λ = ' + d + ' × 10⁻⁶/(' + l + ' × 10⁻⁹) = ' + g3(ratio) + ', so the highest whole order is <b>' + mm + '</b>.' };
+      } },
+
+    { id: 't11', group: 'Theory', random: true, make: function () {
+        var x = A.pick([2, 3, 4, 6, 8, 12]), I = 4 * Math.pow(Math.cos(PI / x), 2);
+        return { kind: 'num', unit: 'I₀', answer: I, rel: 0.02, abs: 0.01,
+          q: 'Two equal coherent beams, each of intensity I₀ when alone, reach a point with a path difference of λ/' + x + '. What is the total intensity there, in units of I₀?',
+          hint: 'δ = 2πΔ/λ, and I = 4I₀cos²(δ/2).',
+          explain: 'δ = 2π/' + x + ', so I = 4I₀cos²(π/' + x + ') = <b>' + g3(I) + ' I₀</b>.' };
+      } },
+
+    { id: 't12', group: 'Theory', random: true, make: function () {
+        var r = A.pick([0.04, 0.09, 0.16, 0.25, 0.36, 0.5]), V = 2 * Math.sqrt(r) / (1 + r);
+        return { kind: 'num', unit: '', answer: V, rel: 0.02, abs: 0.005,
+          q: 'One slit passes ' + r + ' times the intensity of the other. What is the fringe visibility V?',
+          hint: 'V = 2√(I₁I₂)/(I₁ + I₂) = 2√r/(1 + r).',
+          explain: 'V = 2√' + r + '/(1 + ' + r + ') = <b>' + g3(V) + '</b>.' };
+      } },
+
+    { id: 't13', group: 'Theory', kind: 'mcq',
+      q: 'Two sodium lamps of exactly the same colour are placed behind two slits, one lamp behind each. No fringes appear. Why?',
+      options: ['The phase difference between the two lamps changes at random, so the interference term averages to zero', 'Sodium light cannot diffract', 'The two lamps have different speeds of light', 'The slits are too wide'],
+      answer: 0,
+      explain: 'Same colour does not mean same phase. Without a constant phase relation ⟨cos δ⟩ = 0 and the intensity is just I₁ + I₂.' },
+
+    { id: 't14', group: 'Theory', random: true, make: function () {
+        var l = A.pick([500, 550, 589, 600]), dl = A.pick([0.6, 2, 10, 50, 100]), L = l * l / dl / 1000;
+        return { kind: 'num', unit: 'µm', answer: L, rel: 0.03, abs: 0.1,
+          q: 'Light of mean wavelength ' + l + ' nm has a spread of wavelengths Δλ = ' + dl + ' nm. Estimate its coherence length l<sub>c</sub> = λ²/Δλ.',
+          hint: 'λ²/Δλ with both in nm gives nm; divide by 1000 for µm.',
+          explain: 'l<sub>c</sub> = (' + l + ')²/' + dl + ' nm = ' + g3(L * 1000) + ' nm = <b>' + g3(L) + ' µm</b>.' };
+      } },
+
+    { id: 't15', group: 'Theory', random: true, make: function () {
+        var l = A.pick([500, 550, 600]), dl = A.pick([5, 10, 20, 50]), m = l / dl;
+        return { kind: 'num', unit: '', answer: m, rel: 0.05, abs: 0.2,
+          q: 'A double slit is lit by light of ' + l + ' nm with a spread Δλ = ' + dl + ' nm. Roughly how many fringes on each side of the centre can be seen before the colours wash the pattern out? (Take m ≈ λ/Δλ.)',
+          hint: 'The fringes fade when mβΔλ/λ is about one fringe width.',
+          explain: 'm ≈ λ/Δλ = ' + l + '/' + dl + ' = <b>' + g3(m) + '</b>.' };
+      } },
+
+    { id: 't16', group: 'Theory', random: true, make: function () {
+        var l = A.pick([500, 550, 600]), L = A.pick([0.25, 0.5, 1]), d = A.pick([0.2, 0.3, 0.5]), w = l * 1e-9 * L / (d * 1e-3) * 1e3;
+        return { kind: 'num', unit: 'mm', answer: w, rel: 0.02, abs: 0.002,
+          q: 'A slit source of width w stands ' + L + ' m from two slits ' + d + ' mm apart and emits ' + l + ' nm light. For what w do the fringes first vanish?',
+          hint: 'The sinc factor sin(πwd/λL)/(πwd/λL) first vanishes at πwd/λL = π.',
+          explain: 'w = λL/d = ' + l + ' × 10⁻⁹ × ' + L + '/(' + d + ' × 10⁻³) = <b>' + g3(w) + ' mm</b>.' };
+      } },
+
+    { id: 't17', group: 'Theory', kind: 'mcq',
+      q: 'Light with polarisation along x goes through slit 1 and light polarised along y goes through slit 2, both from the same laser. What does the screen show?',
+      options: ['Uniform intensity I₁ + I₂: orthogonal polarisations cannot interfere', 'Fringes of full contrast', 'Fringes of half contrast', 'Only a dark screen'],
+      answer: 0,
+      explain: 'Only parallel components of E can add or cancel. The interference term is proportional to cos ψ, which is zero at ψ = 90°, even though the beams are coherent.' },
+
+    { id: 't18', group: 'Theory', random: true, make: function () {
+        var t = A.pick([2, 3, 4, 5, 6]), l = A.pick([500, 600]), n = A.pick([1.5, 1.6]), s = (n - 1) * t * 1000 / l;
+        return { kind: 'num', unit: 'fringes', answer: s, rel: 0.02, abs: 0.02,
+          q: 'A thin glass film (n = ' + n + ', thickness ' + t + ' µm) covers one slit. Light of ' + l + ' nm is used. By how many fringe widths does the pattern shift?',
+          hint: 'Extra optical path (n − 1)t, then divide by λ.',
+          explain: '(' + n + ' − 1) × ' + t + ' µm = ' + g3((n - 1) * t) + ' µm = ' + g3((n - 1) * t * 1000) + ' nm; ÷ ' + l + ' nm = <b>' + g3(s) + '</b> fringes, towards the covered slit.' };
+      } },
+
+    { id: 't19', group: 'Theory', kind: 'mcq',
+      q: 'Two slits that are equidistant from a white-light source are used. What is seen at the centre of the screen?',
+      options: ['A white bright fringe, since Δ = 0 for every colour', 'A dark fringe', 'A red fringe', 'A violet fringe'],
+      answer: 0,
+      explain: 'At the centre the path difference is zero for every wavelength, so all colours interfere constructively together and add to white. Away from the centre the colours separate.' },
+
+    { id: 't20', group: 'Theory', kind: 'order',
+      q: 'Put the steps that give the path difference r₂ − r₁ in order.',
+      steps: [
+        'Write r₁² = D² + (y − d/2)² and r₂² = D² + (y + d/2)²',
+        'Subtract: r₂² − r₁² = 2yd',
+        'Factorise the left side: (r₂ − r₁)(r₂ + r₁) = 2yd',
+        'For D ≫ d and D ≫ y, put r₁ + r₂ ≈ 2D',
+        'Divide: r₂ − r₁ ≈ yd/D'
+      ],
+      explain: 'The same result follows from a picture: for a distant screen, Δ = d sin θ ≈ d tan θ = d y/D.' },
+
+    { id: 't21', group: 'Theory', kind: 'mcq',
+      q: 'Which of these is <b>not</b> a condition for interference to be seen?',
+      options: ['The screen is much farther away than the slit separation (D ≫ d)', 'A steady phase relation between the two beams', 'A narrow spread of wavelengths', 'Components of the field along the same direction'],
+      answer: 0,
+      explain: 'D ≫ d only makes the simple formulas accurate. Interference occurs for any geometry; the fringes are then hyperbolae.' },
+
+    { id: 't22', group: 'Theory', random: true, make: function () {
+        var psi = A.pick([30, 45, 60, 75]), V = Math.cos(psi * PI / 180);
+        return { kind: 'num', unit: '', answer: V, rel: 0.02, abs: 0.005,
+          q: 'Two equal beams are polarised at an angle of ' + psi + ' to each other. What is the visibility of their fringes?',
+          hint: 'The interference term is multiplied by cos ψ.',
+          explain: 'V = cos ' + psi + '° = <b>' + g3(V) + '</b>.' };
+      } },
+
+    { id: 't23', group: 'Theory', random: true, make: function () {
+        var d = A.pick([0.2, 0.3, 0.4, 0.5, 0.6]), k = A.pick([2, 3, 4, 5]), a = d / k;
+        return { kind: 'num', unit: '', answer: k, rel: 0.001, abs: 0.01,
+          q: 'Each slit is ' + g3(a) + ' mm wide and the slits are ' + d + ' mm apart. Which bright fringe is missing first (the one that falls on the first zero of the single-slit envelope)?',
+          hint: 'The envelope vanishes at a sin θ = λ; bright fringes are at d sin θ = mλ.',
+          explain: 'Dividing: m = d/a = ' + d + '/' + g3(a) + ' = <b>' + k + '</b>.' };
+      } },
+
+    { id: 't24', group: 'Theory', kind: 'mcq',
+      q: 'In Lloyd\'s mirror the direct and the reflected beams overlap. The reflected beam changes phase by π. What is seen where the mirror surface meets the screen (where the path difference is zero)?',
+      options: ['A dark fringe', 'A bright fringe', 'A white fringe', 'Nothing, since fringes need two slits'],
+      answer: 0,
+      explain: 'Zero path difference plus a phase shift of π gives destructive interference. The whole pattern is shifted by half a fringe compared with the double slit.' },
+
+    { id: 't25', group: 'Theory', random: true, make: function () {
+        var r1 = A.pick([0.25, 0.5, 1]), r2 = A.pick([0.04, 0.09, 0.25, 0.5]), s = A.pick([0.5, 0.8]), Vr = 2 * Math.sqrt(r2) / (1 + r2), V = Vr * s;
+        return { kind: 'num', unit: '', answer: V, rel: 0.03, abs: 0.005,
+          q: 'The slit intensity ratio is ' + r2 + ' and the source-size factor is ' + s + ' (all other conditions are perfect). Estimate the overall visibility by multiplying the factors.',
+          hint: 'V ≈ (2√r/(1 + r)) × (source-size factor).',
+          explain: 'Vr = 2√' + r2 + '/(1 + ' + r2 + ') = ' + g3(Vr) + '; V ≈ ' + g3(Vr) + ' × ' + s + ' = <b>' + g3(V) + '</b>.' };
+      } },
+
+    /* ---------- practical ---------- */
+    { id: 'p1', group: 'Practical', kind: 'task',
+      q: 'With λ = 600 nm and D = 1.5 m, choose the slit separation d that makes the fringes 4.0 mm wide.',
+      setupLabel: 'Load the default set-up',
+      setup: function () { Y.set(base()); },
+      hint: 'β = λD/d, so d = λD/β = 0.225 mm.',
+      check: function () {
+        var s = Y.snapshot();
+        if (!near(s.lam, 600, 0.001) || !near(s.D, 1.5, 0.001)) return { ok: false, msg: 'Keep λ = 600 nm and D = 1.5 m.' };
+        if (!near(s.beta, 4.0, 0.03)) return { ok: false, msg: 'The fringe width is ' + s.beta.toFixed(2) + ' mm. You need 4.0 mm: wider fringes need closer slits.' };
+        return { ok: true, msg: 'd = λD/β = ' + (s.d).toFixed(3) + ' mm gives β = ' + s.beta.toFixed(2) + ' mm.' };
+      },
+      explain: 'β = λD/d, so d = 600 × 10⁻⁹ × 1.5/(4.0 × 10⁻³) = 2.25 × 10⁻⁴ m = 0.225 mm.' },
+
+    { id: 'p2', group: 'Practical', kind: 'task',
+      q: 'Place the probe point P on the first dark fringe on the positive side of the centre.',
+      setupLabel: 'Load the default set-up',
+      setup: function () { Y.set(base({ u: 2 })); },
+      hint: 'A dark fringe needs Δ = (m + ½)λ. The first one is half a fringe width from the centre.',
+      check: function () {
+        var s = Y.snapshot();
+        if (s.coh !== 1 || s.film !== 0 || s.spec !== 'mono') return { ok: false, msg: 'Keep the default light source and no film.' };
+        if (s.u < 0.2 || s.u > 0.8 || s.I > 0.15) return { ok: false, msg: 'Now P is ' + s.u.toFixed(2) + ' fringe widths from the centre, with I = ' + s.I.toFixed(2) + ' I₁. Look for the intensity to drop to zero.' };
+        return { ok: true, msg: 'P at 0.5 β: Δ = λ/2, destructive, I = 0.' };
+      },
+      explain: 'y = (0 + ½)λD/d = ½β = 1.5 mm, i.e. u = 0.5.' },
+
+    { id: 'p3', group: 'Practical', kind: 'task',
+      q: 'Use 500 nm light with D = 1.0 m and set the slit separation so that the fringes are 2.5 mm wide.',
+      setupLabel: 'Load 600 nm, d = 0.30 mm, D = 1.5 m',
+      setup: function () { Y.set(base()); },
+      hint: 'd = λD/β = 500 × 10⁻⁹ × 1.0/(2.5 × 10⁻³) = 0.20 mm.',
+      check: function () {
+        var s = Y.snapshot();
+        if (!near(s.lam, 500, 0.001)) return { ok: false, msg: 'Set the wavelength to 500 nm first.' };
+        if (!near(s.D, 1.0, 0.001)) return { ok: false, msg: 'Set the screen distance D to 1.0 m.' };
+        if (!near(s.beta, 2.5, 0.03)) return { ok: false, msg: 'The fringe width is ' + s.beta.toFixed(2) + ' mm. It should be 2.5 mm.' };
+        return { ok: true, msg: 'd = 0.20 mm gives β = ' + s.beta.toFixed(2) + ' mm.' };
+      },
+      explain: 'd = λD/β = 0.20 mm.' },
+
+    { id: 'p4', group: 'Practical', kind: 'task',
+      q: 'The source slit is too wide and has washed out the fringes. Use the "Spoil it" controls to make the source slit width exactly the value at which the fringes first disappear (visibility below 0.05 at P).',
+      setupLabel: 'Load the default set-up',
+      setup: function () { Y.set(base({ w: 0 })); },
+      hint: 'The first zero is at w = λL/d with L = 0.50 m. The slider label tells you where it is.',
+      check: function () {
+        var s = Y.snapshot();
+        if (s.coh !== 1 || s.spec !== 'mono' || s.pol !== 0 || s.film !== 0) return { ok: false, msg: 'Change only the source slit width.' };
+        if (s.V > 0.05) return { ok: false, msg: 'The visibility at P is still ' + s.V.toFixed(2) + '. Make w = λL/d = ' + (s.lam * 0.5 / (s.d * 1e3)).toFixed(2) + ' mm.' };
+        return { ok: true, msg: 'w = ' + s.w.toFixed(2) + ' mm: the sinc factor is about zero.' };
+      },
+      explain: 'w = λL/d = 600 × 10⁻⁹ × 0.50/(0.30 × 10⁻³) = 1.0 mm.' },
+
+    { id: 'p5', group: 'Practical', kind: 'task',
+      q: 'Show that white light gives only a few fringes: choose white light and put P at the fringe of order 5. The visibility there should be below 0.15.',
+      setupLabel: 'Load the default set-up',
+      setup: function () { Y.set(base()); },
+      hint: 'Choose "White" under Light, then move the probe point to u = 5.',
+      check: function () {
+        var s = Y.snapshot();
+        if (s.spec !== 'white') return { ok: false, msg: 'Choose white light.' };
+        if (Math.abs(s.u) < 4.5) return { ok: false, msg: 'Move P to about order 5 (u = ±5).' };
+        if (s.V > 0.15) return { ok: false, msg: 'V = ' + s.V.toFixed(2) + ' is still above 0.15.' };
+        return { ok: true, msg: 'At order 5 the colours have drifted apart (V = ' + s.V.toFixed(2) + '): l<sub>c</sub> is only about 1 µm.' };
+      },
+      explain: 'With white light l<sub>c</sub> ≈ λ²/Δλ ≈ 1 µm, so beyond a couple of orders the colour patterns wash each other out.' },
+
+    { id: 'p6', group: 'Practical', kind: 'task',
+      q: 'P is two fringe widths above the centre. Add a glass film over the upper slit so that the <b>zero-order</b> (central) fringe lands exactly on P.',
+      setupLabel: 'Put P at 2 β, no film',
+      setup: function () { Y.set(base({ u: 2 })); },
+      hint: 'The shift is (n − 1)t/λ fringes. You need two: (0.5)t = 2 × 600 nm.',
+      check: function () {
+        var s = Y.snapshot();
+        if (s.film === 0) return { ok: false, msg: 'Add some film thickness first.' };
+        if (Math.abs(s.u - 2) > 0.1) return { ok: false, msg: 'Keep P at 2 β.' };
+        if (Math.abs(s.ratio) > 0.12) return { ok: false, msg: 'The path difference at P is ' + s.ratio.toFixed(2) + ' λ. The zero-order fringe needs Δ = 0.' };
+        return { ok: true, msg: 't = ' + s.film.toFixed(1) + ' µm gives (n − 1)t = 2λ: Δ = 0 at P.' };
+      },
+      explain: '(n − 1)t = 2λ gives t = 2 × 600 nm/0.5 = 2.4 µm.' },
+
+    { id: 'p7', group: 'Practical', kind: 'task',
+      q: 'Turn the polarisations so that the fringe visibility at P falls to 0.5.',
+      setupLabel: 'Load the default set-up',
+      setup: function () { Y.set(base()); },
+      hint: 'V = cos ψ, so ψ = 60°.',
+      check: function () {
+        var s = Y.snapshot();
+        if (s.coh !== 1 || s.spec !== 'mono' || s.w !== 0 || s.film !== 0 || s.r !== 1) return { ok: false, msg: 'Use only the polarisation slider.' };
+        if (Math.abs(s.V - 0.5) > 0.04) return { ok: false, msg: 'The visibility is ' + s.V.toFixed(2) + '. You need 0.5.' };
+        return { ok: true, msg: 'ψ = ' + s.pol + '°: cos ψ = ' + Math.cos(s.pol * PI / 180).toFixed(2) + '.' };
+      },
+      explain: 'cos ψ = 0.5 gives ψ = 60°.' },
+
+    { id: 'p8', group: 'Practical', kind: 'task',
+      q: 'Make the intensity from slit 2 equal to a quarter of the intensity from slit 1. What visibility results, and is it as the formula says?',
+      setupLabel: 'Load the default set-up',
+      setup: function () { Y.set(base()); },
+      hint: 'Set the ratio to 0.25. Then V = 2√0.25/(1.25) = 0.8.',
+      check: function () {
+        var s = Y.snapshot();
+        if (!near(s.r, 0.25, 0.03)) return { ok: false, msg: 'The intensity ratio is ' + s.r.toFixed(2) + '. Set it to 0.25.' };
+        if (Math.abs(s.V - 0.8) > 0.03) return { ok: false, msg: 'Reset the other controls to their default values.' };
+        return { ok: true, msg: 'V = 0.80: the fringes keep their positions, but the dark ones are no longer black.' };
+      },
+      explain: 'I<sub>max</sub> = (1 + 0.5)² = 2.25 I₁ and I<sub>min</sub> = (1 − 0.5)² = 0.25 I₁, so V = 2.0/2.5 = 0.8.' },
+
+    { id: 'p9', group: 'Practical', kind: 'task',
+      q: 'In the magnified model (section 3), set the slit separation so that exactly three orders of bright fringe exist on each side of the straight-ahead beam.',
+      setupLabel: 'Load d/λ = 6',
+      setup: function () { Y.set(base({ m: 6 })); },
+      hint: 'Orders exist up to |m| ≤ d/λ, so d/λ must be at least 3 but less than 4.',
+      check: function () {
+        var s = Y.snapshot();
+        if (s.orders !== 3) return { ok: false, msg: 'With d/λ = ' + s.m.toFixed(1) + ' there are ' + (2 * s.orders + 1) + ' beams (|m| ≤ ' + s.orders + '). You need |m| ≤ 3.' };
+        return { ok: true, msg: 'd/λ = ' + s.m.toFixed(1) + ': orders 0, ±1, ±2, ±3.' };
+      },
+      explain: 'sin θ = m/(d/λ) must not exceed 1: for 3 ≤ d/λ < 4 the orders |m| ≤ 3 exist and m = 4 does not.' },
+
+    { id: 'p10', group: 'Practical', kind: 'task',
+      q: 'Replace the single source by two separate lamps. What intensity does the screen show at P (in units of I₁)?',
+      setupLabel: 'Load the default set-up',
+      setup: function () { Y.set(base({ u: 1 })); },
+      hint: 'Choose "Two separate lamps".',
+      check: function () {
+        var s = Y.snapshot();
+        if (s.coh !== 0) return { ok: false, msg: 'Choose "Two separate lamps" under the conditions.' };
+        if (Math.abs(s.I - (1 + s.r)) > 0.05) return { ok: false, msg: 'Keep the other conditions at their defaults (I should be I₁ + I₂).' };
+        return { ok: true, msg: 'I = I₁ + I₂ = ' + s.I.toFixed(2) + ' I₁ everywhere: uniform.' };
+      },
+      explain: 'The interference term averages to zero, so only I₁ + I₂ = 2 I₁ is left.' },
+
+    { id: 'p11', group: 'Practical', kind: 'task',
+      q: 'Use real slits to make the <b>fifth</b> bright fringe go missing: choose the slit width so that a/d = 0.2, and put P at m = 5. The intensity there should be almost zero.',
+      setupLabel: 'Real slits, a = 0.10 mm, P at 5 β',
+      setup: function () { Y.set(base({ real: true, a: 0.1, u: 5 })); },
+      hint: 'The envelope vanishes where a sin θ = λ. For m = 5 you need a = d/5 = 0.06 mm.',
+      check: function () {
+        var s = Y.snapshot();
+        if (!s.real) return { ok: false, msg: 'Choose real slits.' };
+        if (Math.abs(s.u - 5) > 0.15) return { ok: false, msg: 'Keep P at 5 β.' };
+        if (s.I > 0.05) return { ok: false, msg: 'I = ' + s.I.toFixed(2) + ' I₁ at P. The envelope has not reached zero yet: try a = d/5.' };
+        return { ok: true, msg: 'a = ' + s.a.toFixed(2) + ' mm = d/5: the fifth order is missing.' };
+      },
+      explain: 'Missing orders occur at m = d/a, so a = d/5 = 0.06 mm.' },
+
+    { id: 'p12', group: 'Practical', random: false, kind: 'num', unit: 'mm', answer: 2.0, rel: 0.02, abs: 0.01,
+      q: 'Set λ = 500 nm, d = 0.50 mm and D = 2.0 m, and read off the fringe width.',
+      setupLabel: 'Load these values',
+      setup: function () { Y.set(base({ lam: 500, d: 0.5, D: 2.0 })); },
+      hint: 'The chip above the screen graph shows β.',
+      explain: 'β = λD/d = 500 × 10⁻⁹ × 2/(0.5 × 10⁻³) = <b>2.0 mm</b>.' },
+
+    { id: 'p13', group: 'Practical', kind: 'num', unit: 'fringes', answer: 3.33, rel: 0.03, abs: 0.05,
+      q: 'Set the film thickness to 4.0 µm with 600 nm light and count how many fringe widths the zero-order fringe has moved from the centre.',
+      setupLabel: 'Load t = 4.0 µm',
+      setup: function () { Y.set(base({ film: 4.0, u: 3 })); },
+      hint: 'Look at the order labels under the strip, or compute (n − 1)t/λ.',
+      explain: '(1.5 − 1) × 4.0 µm/0.600 µm = <b>3.33</b> fringes, towards the covered (upper) slit.' }
+  ];
+
+  A.quiz(document.getElementById('quiz'), { module: 'young', problems: problems });
+})();
+</script>
+</body></html>

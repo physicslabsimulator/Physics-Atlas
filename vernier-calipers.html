@@ -1,0 +1,782 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vernier Calipers</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="atlas.css">
+<style>
+.top { margin: 22px 0 18px; }
+.kicker { margin: 0 0 4px; font: 600 12px/1.4 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--disc); }
+h1 { margin: 0; font-family: var(--font-display); font-stretch: 85%; font-weight: 700; font-size: clamp(30px, 4.6vw, 46px); line-height: 1.05; letter-spacing: -0.01em; text-wrap: balance; }
+.lede { margin: 8px 0 0; max-width: 62ch; color: var(--ink-2); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 980px) {
+  .layout { grid-template-columns: 330px minmax(0, 1fr); align-items: start; }
+  .controls { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto; }
+}
+.stack { display: grid; gap: 16px; min-width: 0; }
+.field { display: grid; gap: 6px; margin-bottom: 16px; }
+.field > label, .field > .lab { font-weight: 500; font-size: 14px; }
+.field .seg { width: 100%; }
+.field .seg button { flex: 1 1 0; }
+select, .tin {
+  width: 100%; font: 500 14px/1.3 var(--font-body); padding: 9px 10px; min-height: 40px;
+  border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink);
+}
+.tin { font-family: var(--font-mono); }
+.jawrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; }
+.num { display: inline-flex; align-items: baseline; gap: 6px; }
+.num input { width: 88px; text-align: right; font: 500 14px/1.2 var(--font-mono); padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.num .unit { font: 400 13px var(--font-mono); color: var(--ink-2); }
+.slider { -webkit-appearance: none; appearance: none; grid-column: 1 / -1; width: 100%; height: 26px; background: transparent; margin: 0; cursor: pointer; display: block; }
+.slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--accent); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--accent); }
+.slider::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; background: var(--accent); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--accent); }
+.slider:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.slider:disabled { opacity: 0.4; cursor: not-allowed; }
+.nudges { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+.nudges .btn { flex: 1 1 0; min-width: 52px; font-family: var(--font-mono); }
+.hint { font-size: 12.5px; color: var(--ink-2); margin: 0; }
+
+.statusline { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin-bottom: 10px; }
+.chip { display: inline-flex; align-items: center; gap: 7px; padding: 2px 10px; border: 1px solid currentColor; border-radius: 999px; font: 600 12.5px/1.7 var(--font-body); white-space: nowrap; color: var(--ink-2); }
+.chip::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.chip.ok { color: var(--ok); }
+.chip.warn { color: var(--vr); }
+.view { width: 100%; min-width: 0; }
+.view svg { display: block; }
+#ov, #zoom { cursor: ew-resize; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.cap { font: 600 12px var(--font-body); letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); margin: 14px 0 4px; }
+svg text { font-family: var(--font-mono); font-size: 10px; fill: var(--ink-2); }
+svg text.big { font-size: 11px; fill: var(--ink); font-weight: 600; }
+svg text.halo { paint-order: stroke; stroke: var(--panel); stroke-width: 3px; stroke-linejoin: round; }
+svg .body { fill: var(--panel-2); stroke: var(--ink); stroke-width: 1.5; stroke-linejoin: round; }
+svg .plate { fill: var(--panel); stroke: var(--ink-2); stroke-width: 1.2; }
+svg .strip { fill: var(--panel-2); stroke: var(--ink-2); stroke-width: 1.2; }
+svg .tk { stroke: var(--ink); stroke-width: 1; }
+svg .tk.hv { stroke-width: 1.7; }
+svg .zero { stroke: var(--ink-2); stroke-width: 1; stroke-dasharray: 3 4; opacity: 0.7; }
+svg .objshape { fill: var(--accent-soft); stroke: var(--ink); stroke-width: 1.5; }
+svg .objline { stroke: var(--ink-2); stroke-width: 1; opacity: 0.6; fill: none; }
+svg .hit { fill: transparent; cursor: pointer; }
+svg .coin { stroke: var(--ok); stroke-width: 2.4; }
+svg .coinband { fill: var(--ok-soft); }
+svg .selmark { stroke: var(--vl); stroke-width: 2; stroke-dasharray: 4 3; }
+.statline { margin: 6px 0 0; min-height: 1.4em; font-size: 13.5px; color: var(--ink-2); }
+
+.rgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 12px; margin-bottom: 12px; }
+.rgrid .field { margin: 0; }
+.rfb { margin-top: 12px; }
+.kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 0 28px; margin: 0; }
+.kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.kv dt { color: var(--ink-2); }
+.kv dd { margin: 0; font: 500 14px var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.kv dd.hid { color: var(--ink-2); font-family: var(--font-body); font-weight: 400; font-style: italic; }
+.lcbox { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px 24px; margin-bottom: 12px; }
+.lcbox .l { font-size: 12.5px; color: var(--ink-2); }
+.lcbox .v { font: 600 24px/1.2 var(--font-mono); letter-spacing: -0.02em; }
+.lcbox .u { font-size: 0.55em; color: var(--ink-2); font-weight: 500; }
+td.empty { text-align: left; white-space: normal; color: var(--ink-2); font-family: var(--font-body); }
+.meanline { margin: 10px 0 0; font-size: 14px; }
+.exp { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.exp li { padding-top: 14px; border-top: 1px solid var(--line); }
+.exp li:first-child { padding-top: 0; border-top: 0; }
+.exp p { margin: 0 0 4px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="simulate" class="at-sec" style="margin-top:0">
+  <header class="top">
+    <p class="kicker">Practical · Measuring instruments</p>
+    <h1>Vernier Calipers</h1>
+    <p class="lede">Close the jaws, find the zero error, clamp an object and read its size to 0.1 mm. Every reading in the practical is here, including the mistakes.</p>
+  </header>
+
+  <div class="layout">
+    <aside class="panel controls" aria-label="Caliper controls">
+      <p class="eyebrow">Set up</p>
+
+      <div class="field">
+        <span class="lab" id="lab-mode">What is between the jaws?</span>
+        <div class="seg" role="group" aria-labelledby="lab-mode">
+          <button type="button" data-mode="closed" aria-pressed="false">Closed</button>
+          <button type="button" data-mode="free" aria-pressed="false">Open, empty</button>
+          <button type="button" data-mode="object" aria-pressed="true">Object</button>
+        </div>
+        <p class="hint" id="modehint"></p>
+      </div>
+
+      <div class="field" id="objfield">
+        <label for="objsel">Object</label>
+        <select id="objsel"></select>
+        <button id="newobj" class="btn" type="button">New object of a different size</button>
+      </div>
+
+      <div class="field">
+        <label for="in-d">Move the sliding jaw</label>
+        <div class="jawrow">
+          <span class="hint">Opening between the jaws</span>
+          <div class="num"><input id="in-d" type="text" inputmode="decimal" autocomplete="off"><span class="unit">mm</span></div>
+          <input id="sl-d" class="slider" type="range" min="0" max="80" step="0.02" aria-label="Jaw opening in millimetres">
+          <div class="nudges" role="group" aria-label="Fine adjustment">
+            <button class="btn" type="button" data-nudge="-1">−1</button>
+            <button class="btn" type="button" data-nudge="-0.1">−0.1</button>
+            <button class="btn" type="button" data-nudge="0.1">+0.1</button>
+            <button class="btn" type="button" data-nudge="1">+1</button>
+          </div>
+        </div>
+        <p class="hint">You can also drag across either picture. The jaw stops when it touches the object.</p>
+      </div>
+
+      <div class="field">
+        <label for="zesel">Zero error of this caliper</label>
+        <select id="zesel">
+          <option value="0">None</option>
+          <option value="0.1">+0.1 mm</option>
+          <option value="0.2">+0.2 mm</option>
+          <option value="0.3">+0.3 mm</option>
+          <option value="0.4">+0.4 mm</option>
+          <option value="-0.1">−0.1 mm</option>
+          <option value="-0.2">−0.2 mm</option>
+          <option value="-0.3">−0.3 mm</option>
+          <option value="-0.4">−0.4 mm</option>
+          <option value="rand">Hidden, find it yourself</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <button id="reveal" class="btn" type="button" aria-pressed="false">Show the answer on the scale</button>
+        <p class="hint">Highlights the coinciding line and fills in the readout. Try your own reading first.</p>
+      </div>
+    </aside>
+
+    <div class="stack">
+      <section class="panel" aria-labelledby="h-cal">
+        <div class="ph"><h2 id="h-cal" class="eyebrow">The caliper</h2></div>
+        <div class="statusline">
+          <span id="chip" class="chip">Ready</span>
+          <span class="hint" id="chiptext"></span>
+        </div>
+        <div id="ov" class="view" role="img" aria-label="Whole caliper with the object between its jaws"></div>
+        <p class="cap">Zoom on the scales, 20 mm wide</p>
+        <div id="zoom" class="view" role="img" aria-label="Magnified main scale and vernier scale"></div>
+        <p class="note">Numbers on the main scale are in millimetres. The dashed line marks the zero of the vernier. Click a vernier line to choose it as the one that coincides with a main-scale line.</p>
+      </section>
+
+      <section class="panel" aria-labelledby="h-lc">
+        <div class="ph"><h2 id="h-lc" class="eyebrow">This caliper's scales</h2></div>
+        <div class="lcbox">
+          <div><div class="l">One main-scale division (MSD)</div><div class="v">1<span class="u"> mm</span></div></div>
+          <div><div class="l">One vernier division (VSD) = 9/10 MSD</div><div class="v">0.9<span class="u"> mm</span></div></div>
+          <div><div class="l">Least count, 1 MSD − 1 VSD</div><div class="v">0.1<span class="u"> mm</span></div></div>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="h-read">
+        <div class="ph"><h2 id="h-read" class="eyebrow">Your reading</h2></div>
+        <div class="rgrid">
+          <div class="field"><label for="in-msr">Main-scale reading</label><div class="num"><input id="in-msr" class="tin" type="text" inputmode="decimal" autocomplete="off"><span class="unit">mm</span></div></div>
+          <div class="field"><label for="in-vsd">Coinciding vernier line</label><div class="num"><input id="in-vsd" class="tin" type="text" inputmode="numeric" autocomplete="off"><span class="unit">div</span></div></div>
+          <div class="field"><label for="in-ze">Zero error, with sign</label><div class="num"><input id="in-ze" class="tin" type="text" inputmode="decimal" autocomplete="off"><span class="unit">mm</span></div></div>
+        </div>
+        <div class="tools">
+          <button id="check" class="btn primary" type="button">Check my reading</button>
+          <button id="addrow" class="btn" type="button" disabled>Add to table</button>
+        </div>
+        <div id="rfb" class="qz-fb rfb" role="status" aria-live="polite" hidden></div>
+        <h3 class="eyebrow" style="margin:18px 0 4px">Readout</h3>
+        <dl class="kv" id="readout"></dl>
+      </section>
+
+      <section class="panel" aria-labelledby="h-tab">
+        <div class="ph">
+          <h2 id="h-tab" class="eyebrow">Observation table</h2>
+          <button id="clearrows" class="btn" type="button">Clear</button>
+        </div>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>#</th><th>MSR (mm)</th><th>VSD</th><th>Observed (mm)</th><th>Zero error (mm)</th><th>Corrected (mm)</th></tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <p class="meanline" id="mean"></p>
+      </section>
+
+      <section class="panel" aria-labelledby="h-exp">
+        <div class="ph"><h2 id="h-exp" class="eyebrow">Guided experiments</h2></div>
+        <ol class="exp">
+          <li>
+            <p><strong>Find the zero error.</strong> Choose Closed with a hidden zero error. Decide whether the vernier zero is to the right or the left of the main zero, and find the coinciding line.</p>
+            <details><summary>What you should see</summary><p>If the vernier zero is to the right, the error is positive: +n × 0.1 mm. If it is to the left, the error is negative: −(10 − n) × 0.1 mm. Use Show the answer to check.</p></details>
+          </li>
+          <li>
+            <p><strong>Measure a cylinder.</strong> Choose Object, close the jaws until they touch, read the scales and apply the correction.</p>
+            <details><summary>What you should see</summary><p>The corrected value is the observed reading minus the zero error, with its sign. A negative error therefore increases the reading.</p></details>
+          </li>
+          <li>
+            <p><strong>See why only one line coincides.</strong> Choose Open, empty and nudge the jaw by 0.1 mm at a time.</p>
+            <details><summary>What you should see</summary><p>Each nudge moves the coincidence to the next vernier line. Neighbouring lines miss by 0.1 mm, 0.2 mm and so on, which is why the match is easy to spot.</p></details>
+          </li>
+          <li>
+            <p><strong>Take three readings.</strong> Press New object, measure it and add the result to the table. Repeat, then read the mean.</p>
+            <details><summary>What you should see</summary><p>The result is quoted as the mean ± 0.1 mm. The least count is the smallest uncertainty the instrument can give.</p></details>
+          </li>
+        </ol>
+      </section>
+    </div>
+  </div>
+</section>
+
+<section id="theory" class="at-sec">
+  <div class="at-sec-h"><h2>Theory</h2><span>Least count, the reading rule and zero error</span></div>
+  <div class="panel theory"><div class="col">
+    <h3>1. What the instrument is for</h3>
+    <p>A metre rule with 1 mm divisions can be read to about 0.5 mm by eye. The vernier scale, invented by Pierre Vernier, lets us read the fraction of a division without guessing. A vernier caliper has a main scale fixed on a beam and a short vernier scale that slides along it. The jaws measure outside sizes (diameter of a cylinder or sphere, width of a block), the smaller upper jaws measure inside diameters, and the thin rod at the end measures depth.</p>
+
+    <h3>2. The construction</h3>
+    <p>The vernier scale has N divisions that together cover exactly (N − 1) divisions of the main scale:</p>
+    <div class="eq key">N VSD = (N − 1) MSD</div>
+    <p>For the usual school caliper, 1 MSD = 1 mm and N = 10, so 10 VSD = 9 MSD = 9 mm.</p>
+
+    <h3>3. Least count</h3>
+    <p>The least count is the smallest length the instrument can measure. It is the difference between one main-scale division and one vernier division.</p>
+    <div class="eq">1 VSD = <span class="fr"><span>N − 1</span><span>N</span></span> MSD</div>
+    <div class="eq key">LC = 1 MSD − 1 VSD = 1 MSD − <span class="fr"><span>N − 1</span><span>N</span></span> MSD = <span class="fr"><span>1 MSD</span><span>N</span></span></div>
+    <p>So the least count is the value of the smallest main-scale division divided by the number of vernier divisions. Here LC = 1 mm / 10 = 0.1 mm = 0.01 cm. A caliper with 20 divisions on the vernier (20 VSD = 19 MSD) has LC = 1/20 = 0.05 mm.</p>
+
+    <h3>4. Why the coinciding line gives the reading</h3>
+    <p>Let the zero of the vernier lie a distance x beyond the m-th main-scale mark, with 0 ≤ x &lt; 1 MSD. The k-th vernier line is k VSD from the vernier zero, so it is at</p>
+    <div class="eq">m + x + k(1 − LC)  [in MSD]</div>
+    <p>Suppose it coincides with the main-scale mark m + k. Then</p>
+    <div class="eq">m + x + k − k·LC = m + k ⟹ <span class="eq-inline">x = k × LC</span></div>
+    <p>The fraction of a division beyond the main mark is therefore k times the least count. Lines before and after the k-th one are off by one least count more or less, so exactly one line (or occasionally two neighbours) looks aligned.</p>
+    <div class="eq key">Reading = MSR + (VSR × LC)</div>
+    <p>MSR is the main-scale reading just before the vernier zero. VSR is the number of the vernier line that coincides.</p>
+    <div class="callout"><b>Example.</b> MSR = 12 mm and the 6th line coincides: reading = 12 + 6 × 0.1 = 12.6 mm.</div>
+
+    <h3>5. Zero error and zero correction</h3>
+    <p>When the jaws are closed the vernier zero should coincide with the main zero. If it does not, the instrument has a zero error.</p>
+    <ul>
+      <li><b>Positive zero error.</b> The vernier zero is to the right of the main zero. If the n-th line coincides, ZE = +n × LC. Every measurement reads too large.</li>
+      <li><b>Negative zero error.</b> The vernier zero is to the left of the main zero. If the n-th line coincides, the error is the distance back to the next main mark: ZE = −(N − n) × LC. Every measurement reads too small.</li>
+    </ul>
+    <p>In both cases the true length is</p>
+    <div class="eq key">Corrected reading = Observed reading − ZE  (ZE with its sign)</div>
+    <p>The zero correction is −ZE. For a negative error you add the magnitude of the error.</p>
+    <div class="callout"><b>Example.</b> Closed jaws: the vernier zero is left of the main zero and the 8th line coincides, so ZE = −(10 − 8) × 0.1 = −0.2 mm. An observed 21.6 mm becomes 21.6 − (−0.2) = 21.8 mm.</div>
+
+    <h3>6. Procedure for a cylinder</h3>
+    <ol>
+      <li>Find the least count from the scales.</li>
+      <li>Close the jaws and note the zero error with its sign. Do this a few times.</li>
+      <li>Open the jaws, place the cylinder between them and close them gently until it is held without being squeezed. Tighten the lock screw.</li>
+      <li>Note the main-scale reading before the vernier zero and the coinciding vernier line.</li>
+      <li>Calculate the observed reading and apply the zero correction.</li>
+      <li>Repeat at different places along the cylinder and in two perpendicular directions. Take the mean.</li>
+    </ol>
+    <p>The result is quoted as mean ± LC, for example d = (12.3 ± 0.1) mm. The fractional error is LC / d.</p>
+
+    <h3>7. Sources of error</h3>
+    <ul>
+      <li>Zero error, removed by the correction above.</li>
+      <li>Squeezing a soft object too hard, or measuring with the jaws tilted.</li>
+      <li>Parallax when looking at the coinciding line from an angle. View it straight on.</li>
+      <li>Backlash in the sliding mechanism. Approach the final position from one side.</li>
+      <li>Judging the coinciding line when two neighbours look equally good. Take the middle of the pair.</li>
+    </ul>
+  </div></div>
+</section>
+
+<section id="formulae" class="at-sec">
+  <div class="at-sec-h"><h2>Formula sheet</h2><span>All lengths in the same unit throughout</span></div>
+  <div class="panel" style="padding:0">
+    <div class="tablewrap" style="margin:0;border:0">
+      <table class="fsheet">
+        <thead><tr><th>Physical quantity</th><th>Formula</th></tr></thead>
+        <tbody>
+          <tr class="grp"><td colspan="2">Scales</td></tr>
+          <tr><td>Vernier construction</td><td>N VSD = (N − 1) MSD</td></tr>
+          <tr><td>One vernier division</td><td>1 VSD = ((N − 1)/N) MSD</td></tr>
+          <tr><td>Least count<small>LC</small></td><td>LC = 1 MSD − 1 VSD = 1 MSD / N</td></tr>
+          <tr><td>Least count, standard caliper</td><td>1 mm / 10 = 0.1 mm = 0.01 cm</td></tr>
+          <tr class="grp"><td colspan="2">Reading</td></tr>
+          <tr><td>Observed reading</td><td>Reading = MSR + VSR × LC</td></tr>
+          <tr><td>Position of the k-th vernier line</td><td>x<sub>k</sub> = x<sub>0</sub> + k(1 − LC) MSD</td></tr>
+          <tr><td>Coincidence condition</td><td>x<sub>0</sub> − m = k × LC</td></tr>
+          <tr class="grp"><td colspan="2">Zero error</td></tr>
+          <tr><td>Positive zero error<small>vernier zero right of main zero</small></td><td>ZE = + n × LC</td></tr>
+          <tr><td>Negative zero error<small>vernier zero left of main zero</small></td><td>ZE = − (N − n) × LC</td></tr>
+          <tr><td>Corrected reading</td><td>True length = Observed − ZE<br>Zero correction = − ZE</td></tr>
+          <tr class="grp"><td colspan="2">Results</td></tr>
+          <tr><td>Mean of n readings</td><td>d̄ = (d₁ + d₂ + … + d<sub>n</sub>) / n</td></tr>
+          <tr><td>Absolute error in one reading</td><td>Δd = LC</td></tr>
+          <tr><td>Fractional and percentage error</td><td>Δd / d = LC / d<br>% error = (LC / d) × 100</td></tr>
+          <tr><td>Volume of a cylinder<small>from d and length l</small></td><td>V = π d² l / 4</td></tr>
+          <tr><td>Volume of a sphere</td><td>V = π d³ / 6</td></tr>
+          <tr><td>Unit conversion</td><td>1 cm = 10 mm, so 0.1 mm = 0.01 cm</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="practice" class="at-sec">
+  <div class="at-sec-h"><h2>Practice</h2><span>Type a number, click the answer, or use the caliper above</span></div>
+  <div class="panel"><div id="quiz"></div></div>
+</section>
+
+</div>
+
+<script src="atlas.js"></script>
+<script>
+(function () {
+  'use strict';
+  var LC = 0.1, WIN = 20, MINUS = '−';
+  function $(sel, root) { return (root || document).querySelector(sel); }
+  function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+  function clamp(x, a, b) { return Math.min(b, Math.max(a, x)); }
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+  function r2(x) { return Math.round(x * 100) / 100; }
+  function sgn(x) { return (x > 0.0001 ? '+' : x < -0.0001 ? MINUS : '') + Math.abs(x).toFixed(1); }
+  function fm(x) { return (x < 0 ? MINUS : '') + Math.abs(x).toFixed(1); }
+  function num(t) { return parseFloat(String(t).replace(',', '.').replace(/−/g, '-')); }
+
+  var OBJS = [
+    { id: 'cyl',   name: 'Metal cylinder (diameter)', shape: 'cyl',   lo: 10, hi: 30 },
+    { id: 'ball',  name: 'Steel ball (diameter)',     shape: 'ball',  lo: 10, hi: 22 },
+    { id: 'block', name: 'Wooden block (width)',      shape: 'block', lo: 15, hi: 45 },
+    { id: 'rod',   name: 'Glass rod (diameter)',      shape: 'rod',   lo: 4,  hi: 12 }
+  ];
+  var ZES = [-0.4, -0.3, -0.2, -0.1, 0.1, 0.2, 0.3, 0.4];
+  var DIG = [1, 2, 3, 4, 6, 7, 8, 9];
+
+  var v = { mode: 'object', user: 30, obj: OBJS[0], w: 0, ze: 0, hidden: false, reveal: false, sel: null, rows: [], lastOk: null };
+
+  function randWidth(o) {
+    var base = Math.floor(rnd(o.lo, o.hi) * 10) / 10;
+    return r2(base + DIG[Math.floor(Math.random() * DIG.length)] / 100);
+  }
+  function newObject(keepKind) {
+    if (!keepKind) v.obj = OBJS[Math.floor(Math.random() * OBJS.length)];
+    var old = v.w;
+    do { v.w = randWidth(v.obj); } while (Math.abs(v.w - old) < 0.5);
+    if (v.mode === 'object') v.user = Math.max(v.user, v.w);
+  }
+  function randZe() { v.ze = ZES[Math.floor(Math.random() * ZES.length)]; v.hidden = true; }
+  v.w = randWidth(v.obj);
+  v.user = v.w + 12;
+
+  function dOpen() { return v.mode === 'closed' ? 0 : v.mode === 'free' ? v.user : Math.max(v.user, v.w); }
+  function xPos() { return dOpen() + v.ze; }
+  function rd() {
+    var x = xPos(), n = Math.round(x * 10 + 1e-9), k = ((n % 10) + 10) % 10;
+    return { n: n, k: k, msr: (n - k) / 10, reading: n / 10 };
+  }
+  function setUser(val) {
+    var u = clamp(val, 0, 80);
+    if (v.mode === 'object') u = Math.max(u, v.w);
+    v.user = r2(u);
+  }
+  function setMode(m) {
+    v.mode = m;
+    if (m === 'object') v.user = Math.max(v.user, v.w);
+    v.lastOk = null; $('#addrow').disabled = true;
+    hideFb();
+  }
+
+  /* ---------- controls ---------- */
+  var fb = $('#rfb');
+  function say(kind, html) { fb.hidden = false; fb.className = 'qz-fb rfb ' + kind; fb.innerHTML = html; }
+  function hideFb() { fb.hidden = true; fb.innerHTML = ''; }
+
+  $('#objsel').innerHTML = OBJS.map(function (o) { return '<option value="' + o.id + '">' + o.name + '</option>'; }).join('');
+  $('#objsel').addEventListener('change', function () {
+    v.obj = OBJS.filter(function (o) { return o.id === $('#objsel').value; })[0];
+    newObject(true); v.lastOk = null; $('#addrow').disabled = true; hideFb(); render();
+  });
+  $('#newobj').addEventListener('click', function () {
+    newObject(false); v.lastOk = null; $('#addrow').disabled = true; hideFb();
+    if (v.mode === 'object') v.user = Math.max(v.user, v.w) + 6;
+    render();
+  });
+  $$('[data-mode]').forEach(function (b) { b.addEventListener('click', function () { setMode(b.dataset.mode); render(); }); });
+  $('#sl-d').addEventListener('input', function () { setUser(Number($('#sl-d').value)); render(); });
+  $('#in-d').addEventListener('change', function () {
+    var x = num($('#in-d').value);
+    if (isFinite(x)) setUser(x);
+    render();
+  });
+  $('#in-d').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('#in-d').blur(); });
+  $$('[data-nudge]').forEach(function (b) {
+    b.addEventListener('click', function () { setUser(v.user + Number(b.dataset.nudge)); render(); });
+  });
+  $('#zesel').addEventListener('change', function () {
+    var val = $('#zesel').value;
+    if (val === 'rand') randZe(); else { v.ze = Number(val); v.hidden = false; }
+    v.lastOk = null; $('#addrow').disabled = true; hideFb(); render();
+  });
+  $('#reveal').addEventListener('click', function () { v.reveal = !v.reveal; render(); });
+
+  function syncControls() {
+    $$('[data-mode]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.mode === v.mode)); });
+    var closed = v.mode === 'closed';
+    $('#objfield').hidden = v.mode !== 'object';
+    $('#objsel').value = v.obj.id;
+    $('#sl-d').disabled = closed; $('#in-d').disabled = closed;
+    $$('[data-nudge]').forEach(function (b) { b.disabled = closed; });
+    $('#sl-d').value = String(dOpen());
+    if (document.activeElement !== $('#in-d')) $('#in-d').value = dOpen().toFixed(2);
+    $('#zesel').value = v.hidden ? 'rand' : String(v.ze);
+    $('#reveal').setAttribute('aria-pressed', String(v.reveal));
+    $('#reveal').textContent = v.reveal ? 'Hide the answer' : 'Show the answer on the scale';
+    $('#modehint').textContent = closed ? 'The jaws are shut. Read the zero error.'
+      : v.mode === 'free' ? 'Practise reading at any opening.' : 'Close the jaws gently on the object, then read.';
+    $('#in-msr').closest('.field').hidden = closed;
+    var chip = $('#chip'), ct = $('#chiptext');
+    if (closed) { chip.className = 'chip ok'; chip.textContent = 'Jaws closed'; ct.textContent = 'Compare the vernier zero with the main-scale zero.'; }
+    else if (v.mode === 'free') { chip.className = 'chip'; chip.textContent = 'Nothing in the jaws'; ct.textContent = 'Opening ' + dOpen().toFixed(2) + ' mm.'; }
+    else if (v.user - v.w > 0.005) { chip.className = 'chip warn'; chip.textContent = 'Not touching'; ct.textContent = 'There is a gap between the jaw and the object. Close the jaws.'; }
+    else { chip.className = 'chip ok'; chip.textContent = 'Jaws touching the object'; ct.textContent = 'Ready to read.'; }
+  }
+
+  /* ---------- overview ---------- */
+  var ovPpm = 3;
+  function drawOverview() {
+    var el = $('#ov'), w = Math.floor(el.clientWidth);
+    if (w < 200) return;
+    var H = 150, pad = 16, jw = 16, ppm = Math.min((w - 2 * pad - 2 * jw - 70) / 90, 4.2);
+    ovPpm = ppm;
+    var xA = pad + jw, d = dOpen(), xB = xA + d * ppm, o = '';
+    var beamY = 108, beamH = 22;
+    o += '<rect class="body" x="' + pad + '" y="' + beamY + '" width="' + (w - 2 * pad) + '" height="' + beamH + '" rx="2"/>';
+    for (var m = 0; xA + m * 10 * ppm < w - pad - 4; m++) {
+      var tx = xA + m * 10 * ppm;
+      o += '<line class="tk" x1="' + tx.toFixed(1) + '" x2="' + tx.toFixed(1) + '" y1="' + beamY + '" y2="' + (beamY + (m % 5 === 0 ? 9 : 5)) + '"/>';
+    }
+    o += '<rect class="body" x="' + (xA - jw) + '" y="12" width="' + jw + '" height="' + (beamY - 12 + beamH) + '" rx="2"/>';
+    var wp = v.w * ppm, ox = xA, oy = 60;
+    if (v.mode === 'object') {
+      if (v.obj.shape === 'ball') {
+        o += '<circle class="objshape" cx="' + (ox + wp / 2).toFixed(1) + '" cy="' + oy + '" r="' + (wp / 2).toFixed(1) + '"/><path class="objline" d="M' + (ox + wp * 0.25).toFixed(1) + ',' + (oy - wp * 0.2).toFixed(1) + ' a' + (wp * 0.3).toFixed(1) + ',' + (wp * 0.3).toFixed(1) + ' 0 0 1 ' + (wp * 0.2).toFixed(1) + ',' + (-wp * 0.1).toFixed(1) + '"/>';
+      } else {
+        var oh = v.obj.shape === 'block' ? 64 : v.obj.shape === 'rod' ? 80 : 70;
+        o += '<rect class="objshape" x="' + ox + '" y="' + (oy - oh / 2) + '" width="' + wp.toFixed(1) + '" height="' + oh + '" rx="' + (v.obj.shape === 'block' ? 1 : 3) + '"/>';
+        if (v.obj.shape === 'cyl') o += '<line class="objline" x1="' + ox + '" x2="' + (ox + wp).toFixed(1) + '" y1="' + (oy - oh * 0.25) + '" y2="' + (oy - oh * 0.25) + '"/><line class="objline" x1="' + ox + '" x2="' + (ox + wp).toFixed(1) + '" y1="' + (oy + oh * 0.25) + '" y2="' + (oy + oh * 0.25) + '"/>';
+        if (v.obj.shape === 'block') for (var g = 1; g < 4; g++) o += '<path class="objline" d="M' + ox + ',' + (oy - 32 + g * 16) + ' q' + (wp / 4).toFixed(1) + ',-4 ' + (wp / 2).toFixed(1) + ',0 t' + (wp / 2).toFixed(1) + ',0"/>';
+      }
+    }
+    o += '<rect class="body" x="' + xB.toFixed(1) + '" y="12" width="' + jw + '" height="' + (beamY - 12 + beamH) + '" rx="2"/>' +
+         '<rect class="body" x="' + xB.toFixed(1) + '" y="' + (beamY - 4) + '" width="' + (jw + 62) + '" height="' + (beamH + 12) + '" rx="3"/>' +
+         '<text x="' + (xB + jw + 6).toFixed(1) + '" y="' + (beamY + 14) + '">vernier</text>' +
+         '<circle class="plate" cx="' + (xB + jw + 52).toFixed(1) + '" cy="' + (beamY - 10) + '" r="5"/>';
+    o += '<text x="' + (pad) + '" y="' + (H - 4) + '">fixed jaw</text><text x="' + Math.max(pad + 70, xB).toFixed(1) + '" y="' + (H - 4) + '">sliding jaw</text>';
+    o += '<rect x="0" y="0" width="' + w + '" height="' + H + '" fill="transparent"/>';
+    el.innerHTML = '<svg width="' + w + '" height="' + H + '" viewBox="0 0 ' + w + ' ' + H + '" aria-hidden="true">' + o + '</svg>';
+  }
+
+  /* ---------- zoom ---------- */
+  var zoomPpm = 20;
+  function drawZoom() {
+    var el = $('#zoom'), W = Math.floor(el.clientWidth);
+    if (W < 200) return;
+    var ml = 12, mr = 12, pw = W - ml - mr, ppm = pw / WIN;
+    zoomPpm = ppm;
+    var x = xPos(), ws = Math.floor(x) - 6, r = rd();
+    var X = function (m) { return ml + (m - ws) * ppm; };
+    var yTop = 10, yI = 84, yBot = 152, H = yBot + 26, o = '';
+    var x0 = Math.max(ws, 0);
+    o += '<rect class="strip" x="' + X(x0).toFixed(1) + '" y="' + yTop + '" width="' + (ml + pw - X(x0)).toFixed(1) + '" height="' + (yI - yTop) + '"/>';
+    o += '<text x="' + (ml + 4) + '" y="' + (yTop + 12) + '" style="font-size:10px">main scale, mm</text>';
+    var all = ppm >= 22;
+    for (var m = Math.max(0, Math.ceil(ws)); m <= Math.floor(ws + WIN); m++) {
+      var mx = X(m), len = m % 10 === 0 ? 26 : m % 5 === 0 ? 20 : 14;
+      o += '<line class="tk' + (m % 10 === 0 ? ' hv' : '') + '" x1="' + mx.toFixed(1) + '" x2="' + mx.toFixed(1) + '" y1="' + yI + '" y2="' + (yI - len) + '"/>';
+      if ((m % 10 === 0 || all || m % 2 === 0) && mx > ml + 8 && mx < ml + pw - 8) o += '<text' + (m % 10 === 0 ? ' class="big"' : '') + ' x="' + mx.toFixed(1) + '" y="' + (yI - 33) + '" text-anchor="middle">' + m + '</text>';
+    }
+    o += '<rect class="plate" x="' + (X(x) - 14).toFixed(1) + '" y="' + yI + '" width="' + (9 * ppm + 28).toFixed(1) + '" height="' + (yBot - yI) + '"/>';
+    o += '<text x="' + (X(x) - 8).toFixed(1) + '" y="' + (yBot - 6) + '" style="font-size:10px">vernier scale</text>';
+    var labAll = 0.9 * ppm >= 22;
+    var spacing = 1 - LC;
+    if (v.reveal) {
+      var cx = X(r.msr + r.k);
+      o += '<rect class="coinband" x="' + (cx - 7).toFixed(1) + '" y="' + (yI - 40) + '" width="14" height="' + (yBot - yI + 40 - 22) + '" rx="3"/>' +
+           '<line class="coin" x1="' + cx.toFixed(1) + '" x2="' + cx.toFixed(1) + '" y1="' + (yI - 28) + '" y2="' + (yI + 24) + '"/>';
+    }
+    for (var k = 0; k <= 10; k++) {
+      var kx = X(x + k * spacing), kl = k % 5 === 0 ? 22 : 14;
+      o += '<line class="tk' + (k === 0 || k === 10 ? ' hv' : '') + '" x1="' + kx.toFixed(1) + '" x2="' + kx.toFixed(1) + '" y1="' + yI + '" y2="' + (yI + kl) + '"/>';
+      if (labAll || k % 5 === 0) o += '<text' + (k % 5 === 0 ? ' class="big"' : '') + ' x="' + kx.toFixed(1) + '" y="' + (yI + 36) + '" text-anchor="middle">' + k + '</text>';
+      var hw = Math.max(10, 0.9 * ppm);
+      o += '<rect class="hit" data-k="' + k + '" x="' + (kx - hw / 2).toFixed(1) + '" y="' + yI + '" width="' + hw.toFixed(1) + '" height="' + (yBot - yI - 18) + '"/>';
+    }
+    o += '<line class="zero" x1="' + X(x).toFixed(1) + '" x2="' + X(x).toFixed(1) + '" y1="' + (yTop) + '" y2="' + (yBot - 14) + '"/>';
+    if (v.sel !== null) {
+      var sx = X(x + v.sel * spacing);
+      o += '<line class="selmark" x1="' + sx.toFixed(1) + '" x2="' + sx.toFixed(1) + '" y1="' + (yI + 40) + '" y2="' + (yI + 62) + '"/>' +
+           '<text class="halo big" x="' + sx.toFixed(1) + '" y="' + (yI + 76) + '" text-anchor="middle" style="fill:var(--vl)">your choice: ' + v.sel + '</text>';
+    }
+    o += '<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="transparent" pointer-events="none"/>';
+    el.innerHTML = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true">' + o + '</svg>';
+  }
+
+  /* drag and click on both pictures */
+  function attach(el, mmPerPx) {
+    var down = false, lastX = 0, startX = 0, moved = false, kHit = null;
+    el.addEventListener('pointerdown', function (e) {
+      down = true; moved = false; lastX = startX = e.clientX;
+      kHit = e.target && e.target.getAttribute ? e.target.getAttribute('data-k') : null;
+      try { el.setPointerCapture(e.pointerId); } catch (err) { /* not essential */ }
+    });
+    el.addEventListener('pointermove', function (e) {
+      if (!down) return;
+      if (Math.abs(e.clientX - startX) > 4) moved = true;
+      if (moved && v.mode !== 'closed') {
+        setUser(v.user + (e.clientX - lastX) * mmPerPx());
+        render();
+      }
+      lastX = e.clientX;
+    });
+    function up() {
+      if (down && !moved && kHit !== null) {
+        v.sel = Number(kHit);
+        $('#in-vsd').value = String(v.sel);
+        render();
+      }
+      down = false;
+    }
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', function () { down = false; });
+  }
+  attach($('#zoom'), function () { return 1 / zoomPpm; });
+  attach($('#ov'), function () { return 1 / ovPpm; });
+
+  /* ---------- readout ---------- */
+  function drawReadout() {
+    var r = rd(), rows;
+    if (!v.reveal) {
+      rows = [['Observed reading', null], ['Main-scale reading', null], ['Coinciding vernier line', null], ['Zero error of this caliper', null]];
+      $('#readout').innerHTML = rows.map(function (a) { return '<div><dt>' + a[0] + '</dt><dd class="hid">hidden</dd></div>'; }).join('') +
+        '<div><dt>Least count</dt><dd>0.1 mm</dd></div>';
+      return;
+    }
+    var msrTxt = r.msr + ' mm', kTxt = String(r.k);
+    rows = [
+      ['Main-scale reading', msrTxt],
+      ['Coinciding vernier line', kTxt],
+      ['Observed reading', fm(r.reading) + ' mm'],
+      ['Zero error of this caliper', sgn(v.ze) + ' mm'],
+      ['Least count', '0.1 mm']
+    ];
+    if (v.mode === 'object') {
+      rows.push(['Corrected reading', fm(r.reading - v.ze) + ' mm']);
+      rows.push(['True size of the object', v.w.toFixed(2) + ' mm']);
+    } else if (v.mode === 'closed') {
+      rows[0][1] = 'not applicable'; rows[1][1] = String(r.k);
+    }
+    $('#readout').innerHTML = rows.map(function (a) { return '<div><dt>' + a[0] + '</dt><dd>' + a[1] + '</dd></div>'; }).join('');
+  }
+
+  /* ---------- checking the student's reading ---------- */
+  $('#check').addEventListener('click', function () {
+    var msr = num($('#in-msr').value), k = num($('#in-vsd').value), ze = num($('#in-ze').value), r = rd();
+    v.lastOk = null; $('#addrow').disabled = true;
+    if (v.mode === 'closed') {
+      if (!isFinite(ze)) { say('bad', 'Enter the zero error you find, with its sign, for example +0.2 or ' + MINUS + '0.3.'); return; }
+      if (Math.abs(ze - v.ze) < 0.049) {
+        say('ok', 'Correct. The zero error is <b>' + sgn(v.ze) + ' mm</b>. Subtract it from every observed reading.');
+        $('#in-ze').value = sgn(v.ze).replace(MINUS, '-');
+      } else if (Math.abs(Math.abs(ze) - Math.abs(v.ze)) < 0.049) {
+        say('bad', 'The size is right but the sign is wrong. If the vernier zero is to the right of the main zero the error is positive, and if it is to the left the error is negative.');
+      } else {
+        say('bad', 'Not quite. If the vernier zero is to the right of the main zero, ZE = +n × 0.1 mm. If it is to the left, ZE = ' + MINUS + '(10 ' + MINUS + ' n) × 0.1 mm, where n is the vernier line that coincides.');
+      }
+      return;
+    }
+    if (v.mode === 'object' && v.user - v.w > 0.005) { say('bad', 'The jaws are not touching the object yet. Close them, then read.'); return; }
+    if (!isFinite(msr) || !isFinite(k)) { say('bad', 'Enter the main-scale reading and the coinciding vernier line.'); return; }
+    var obs = msr + k * LC;
+    if (Math.abs(obs - r.reading) > 0.049) {
+      if (Math.abs(msr - r.msr) > 0.5 && Math.abs(k - r.k) < 0.5) say('bad', 'The coinciding line looks right, but check the main-scale reading. It is the last mark to the left of the vernier zero.');
+      else if (Math.abs(msr - r.msr) <= 0.5) say('bad', 'The main-scale reading is right. Look again for the vernier line that sits exactly on a main-scale line.');
+      else say('bad', 'Not quite. Read the last main-scale mark to the left of the vernier zero, then find the vernier line that lines up with a main-scale line.');
+      return;
+    }
+    if (v.mode === 'free') { say('ok', 'Correct. Observed reading = ' + msr + ' + ' + k + ' × 0.1 = <b>' + fm(obs) + ' mm</b>. With no zero error this is the opening.'); return; }
+    if (!isFinite(ze) || Math.abs(ze - v.ze) > 0.049) {
+      say('info', 'Your observed reading, <b>' + fm(obs) + ' mm</b>, is right. Now enter the zero error. Switch to Closed to find it, then come back.');
+      return;
+    }
+    var corr = obs - ze;
+    v.lastOk = { msr: msr, k: k, obs: obs, ze: ze, corr: corr };
+    $('#addrow').disabled = false;
+    say('ok', 'Correct. ' + fm(obs) + ' ' + MINUS + ' (' + sgn(ze) + ') = <b>' + fm(corr) + ' mm</b>. The object is really ' + v.w.toFixed(2) + ' mm, and the caliper resolves it to 0.1 mm.');
+  });
+  $('#addrow').addEventListener('click', function () {
+    if (!v.lastOk) return;
+    v.rows.push(v.lastOk); v.lastOk = null; $('#addrow').disabled = true;
+    say('info', 'Added to the table.'); drawTable();
+  });
+  $('#clearrows').addEventListener('click', function () { v.rows = []; drawTable(); });
+  function drawTable() {
+    var b = $('#rows');
+    if (!v.rows.length) {
+      b.innerHTML = '<tr><td class="empty" colspan="6">No readings yet. Check a correct reading, then press Add to table.</td></tr>';
+      $('#mean').textContent = ''; return;
+    }
+    b.innerHTML = v.rows.map(function (r, i) {
+      return '<tr><td>' + (i + 1) + '</td><td>' + r.msr + '</td><td>' + r.k + '</td><td>' + fm(r.obs) + '</td><td>' + sgn(r.ze) + '</td><td>' + fm(r.corr) + '</td></tr>';
+    }).join('');
+    var mean = v.rows.reduce(function (a, r) { return a + r.corr; }, 0) / v.rows.length;
+    $('#mean').innerHTML = 'Mean = <b>' + mean.toFixed(2) + ' mm</b> = ' + (mean / 10).toFixed(3) + ' cm, quoted as (' + mean.toFixed(1) + ' ± 0.1) mm. Percentage error = ' + (LC / mean * 100).toFixed(2) + '%.';
+  }
+
+  /* ---------- render ---------- */
+  function render() {
+    syncControls();
+    drawOverview();
+    drawZoom();
+    drawReadout();
+    drawTable();
+  }
+  var widths = {};
+  if (window.ResizeObserver) {
+    var ro = new ResizeObserver(function (es) {
+      var ch = false;
+      es.forEach(function (en) { var w = Math.floor(en.contentRect.width); if (widths[en.target.id] !== w) { widths[en.target.id] = w; ch = true; } });
+      if (ch) { drawOverview(); drawZoom(); }
+    });
+    ro.observe($('#ov')); ro.observe($('#zoom'));
+  } else window.addEventListener('resize', render);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(render);
+
+  window.Vernier = {
+    snapshot: function () {
+      var r = rd();
+      return { mode: v.mode, d: dOpen(), w: v.w, ze: v.ze, x: xPos(), reading: r.reading, k: r.k, msr: r.msr, lc: LC, reveal: v.reveal };
+    },
+    set: function (o) {
+      if (o.mode) v.mode = o.mode;
+      if (o.newObject) { v.obj = OBJS[Math.floor(Math.random() * OBJS.length)]; v.w = randWidth(v.obj); }
+      if (o.randomZe) randZe();
+      if (o.ze != null) { v.ze = o.ze; v.hidden = false; }
+      if (o.user != null) v.user = o.user;
+      if (o.newObject && v.mode === 'object') v.user = v.w + 15;
+      if (v.mode === 'object') v.user = Math.max(v.user, v.w);
+      v.reveal = false; v.lastOk = null; $('#addrow').disabled = true; hideFb();
+      ['#in-msr', '#in-vsd', '#in-ze'].forEach(function (s) { $(s).value = ''; }); v.sel = null;
+      render();
+    }
+  };
+  render();
+})();
+</script>
+
+<script>
+(function () {
+  'use strict';
+  var A = window.Atlas, VN = window.Vernier, MINUS = '−';
+  A.top('vernier', [['simulate', 'Simulate'], ['theory', 'Theory'], ['formulae', 'Formulae'], ['practice', 'Practice']]);
+  function s1(x) { return (x < 0 ? MINUS : '') + Math.abs(x).toFixed(1); }
+  function sg(x) { return (x > 0 ? '+' : x < 0 ? MINUS : '') + Math.abs(x).toFixed(1); }
+  function pk(a) { return A.pick(a); }
+
+  var problems = [
+    { id: 't1', group: 'Theory', kind: 'mcq',
+      q: 'On a vernier caliper, 10 vernier divisions coincide with 9 main-scale divisions, and 1 main-scale division is 1 mm. What is the least count?',
+      options: ['0.1 mm (0.01 cm)', '0.9 mm', '0.01 mm', '1.0 mm'], answer: 0,
+      explain: '1 VSD = 9/10 mm = 0.9 mm, so LC = 1 MSD ' + MINUS + ' 1 VSD = 1 ' + MINUS + ' 0.9 = <b>0.1 mm</b>, which is 0.01 cm.' },
+
+    { id: 't2', group: 'Theory', random: true, make: function () {
+        var c = pk([[1, 10], [1, 20], [0.5, 25], [1, 50], [0.5, 10]]), lc = c[0] / c[1];
+        return { kind: 'num', unit: 'mm', answer: lc, rel: 0.02,
+          q: 'One main-scale division of a caliper is ' + c[0] + ' mm, and ' + c[1] + ' vernier divisions coincide with ' + (c[1] - 1) + ' main-scale divisions. Find the least count.',
+          hint: 'LC = (value of one main-scale division) / (number of vernier divisions).',
+          explain: 'LC = ' + c[0] + ' mm / ' + c[1] + ' = <b>' + Number(lc.toPrecision(3)) + ' mm</b>.' };
+      } },
+
+    { id: 't3', group: 'Theory', random: true, make: function () {
+        var m = 10 + Math.floor(Math.random() * 31), k = 1 + Math.floor(Math.random() * 9), r = m + k / 10;
+        return { kind: 'num', unit: 'mm', answer: r, rel: 0.002,
+          q: 'A caliper with least count 0.1 mm has no zero error. The main-scale reading is ' + m + ' mm and the ' + k + 'th vernier line coincides with a main-scale line. What is the reading?',
+          hint: 'Reading = MSR + (coinciding line) × LC.',
+          explain: 'Reading = ' + m + ' + ' + k + ' × 0.1 = <b>' + r.toFixed(1) + ' mm</b>.' };
+      } },
+
+    { id: 't4', group: 'Theory', random: true, make: function () {
+        var pos = Math.random() < 0.5, n = 1 + Math.floor(Math.random() * 9), ze = pos ? n / 10 : -(10 - n) / 10;
+        return { kind: 'num', unit: 'mm', answer: ze, rel: 0.01,
+          q: 'The jaws of a caliper (LC = 0.1 mm) are closed. The vernier zero lies to the ' + (pos ? 'right' : 'left') + ' of the main-scale zero and the ' + n + 'th vernier line coincides with a main-scale line. Find the zero error, with its sign.',
+          hint: pos ? 'Vernier zero to the right means a positive error: ZE = +n × LC.' : 'Vernier zero to the left means a negative error: ZE = ' + MINUS + '(10 ' + MINUS + ' n) × LC.',
+          explain: pos ? 'ZE = +' + n + ' × 0.1 = <b>+' + ze.toFixed(1) + ' mm</b>.' : 'ZE = ' + MINUS + '(10 ' + MINUS + ' ' + n + ') × 0.1 = <b>' + MINUS + Math.abs(ze).toFixed(1) + ' mm</b>.' };
+      } },
+
+    { id: 't5', group: 'Theory', random: true, make: function () {
+        var obs = Math.round((10 + Math.random() * 30) * 10) / 10, ze = pk([0.2, 0.3, -0.1, -0.4]), c = obs - ze;
+        return { kind: 'num', unit: 'mm', answer: c, rel: 0.002,
+          q: 'A student measures the diameter of a wire and observes ' + obs.toFixed(1) + ' mm. The caliper has a zero error of ' + sg(ze) + ' mm. Find the corrected diameter.',
+          hint: 'Corrected reading = observed reading ' + MINUS + ' zero error, using the sign of the error.',
+          explain: 'Corrected = ' + obs.toFixed(1) + ' ' + MINUS + ' (' + sg(ze) + ') = <b>' + c.toFixed(1) + ' mm</b>.' };
+      } },
+
+    { id: 'p1', group: 'Practical', kind: 'num', unit: 'mm', rel: 0.01,
+      q: 'Load a caliper with a hidden zero error and closed jaws. Read the scales and enter the zero error, with its sign.',
+      setupLabel: 'Load a caliper with a hidden zero error',
+      setup: function () { VN.set({ mode: 'closed', randomZe: true }); },
+      answer: function () { return VN.snapshot().ze; },
+      hint: 'Right of the main zero: positive, ZE = +n × 0.1. Left of the main zero: negative, ZE = ' + MINUS + '(10 ' + MINUS + ' n) × 0.1. Use Show the answer on the scale to check.',
+      explain: function () {
+        var s = VN.snapshot();
+        return 'The coinciding line is number ' + s.k + ' and the vernier zero is on the ' + (s.ze > 0 ? 'right' : 'left') + ' of the main zero, so ZE = ' + (s.ze > 0 ? '+' + s.k + ' × 0.1' : MINUS + '(10 ' + MINUS + ' ' + s.k + ') × 0.1') + ' = <b>' + sg(s.ze) + ' mm</b>.';
+      } },
+
+    { id: 'p2', group: 'Practical', kind: 'num', unit: 'mm', abs: 0.06, rel: 0,
+      q: 'Load an object and a caliper with a hidden zero error. Find the zero error, close the jaws on the object, read it, and enter the <b>corrected</b> size.',
+      setupLabel: 'Load an object and a hidden zero error',
+      setup: function () { VN.set({ mode: 'object', newObject: true, randomZe: true }); },
+      answer: function () { return VN.snapshot().w; },
+      hint: 'Zero error first (switch to Closed), then the object. Corrected = observed ' + MINUS + ' zero error. The answer must be within about 0.06 mm.',
+      explain: function () {
+        var s = VN.snapshot();
+        return 'Observed = ' + s1(s.reading) + ' mm. With ZE = ' + sg(s.ze) + ' mm, corrected = ' + s1(s.reading) + ' ' + MINUS + ' (' + sg(s.ze) + ') = <b>' + s1(s.reading - s.ze) + ' mm</b>. The object is ' + s.w.toFixed(2) + ' mm.';
+      } },
+
+    { id: 'p3', group: 'Practical', random: true, make: function () {
+        var m = 8 + Math.floor(Math.random() * 40), k = 1 + Math.floor(Math.random() * 9), t = m + k / 10;
+        return { kind: 'task',
+          q: 'Set the caliper (no zero error, nothing between the jaws) so that it reads <b>' + t.toFixed(1) + ' mm</b>. That is a main-scale reading of ' + m + ' mm with the ' + k + 'th vernier line coinciding.',
+          setupLabel: 'Load an empty caliper with no zero error',
+          setup: function () { VN.set({ mode: 'free', ze: 0, user: 5 }); },
+          hint: 'Use the jaw slider for the millimetres, then the 0.1 mm buttons. Turn on Show the answer to see which line coincides.',
+          check: function () {
+            var s = VN.snapshot();
+            if (s.mode !== 'free' || Math.abs(s.ze) > 0.001) return { ok: false, msg: 'Use Open, empty with no zero error. Press the load button.' };
+            if (Math.abs(s.reading - t) > 0.051) return { ok: false, msg: 'The caliper reads ' + s1(s.reading) + ' mm now, not ' + t.toFixed(1) + ' mm.' };
+            return { ok: true, msg: 'The caliper reads ' + s1(s.reading) + ' mm.' };
+          },
+          explain: 'The vernier zero must lie ' + (k / 10).toFixed(1) + ' mm past the ' + m + ' mm mark, so the opening is ' + m + ' + ' + k + ' × 0.1 = <b>' + t.toFixed(1) + ' mm</b>.' };
+      } },
+
+    { id: 'p4', group: 'Practical', kind: 'order',
+      q: 'Arrange the steps for measuring the diameter of a cylinder with a vernier caliper.',
+      steps: [
+        'Find the least count from the main scale and the vernier scale.',
+        'Close the jaws and note the zero error with its sign.',
+        'Place the cylinder between the jaws, close them gently and tighten the lock screw.',
+        'Note the main-scale reading just before the vernier zero.',
+        'Note the vernier line that coincides with a main-scale line and calculate the observed reading.',
+        'Apply the zero correction, repeat at other places and take the mean.'
+      ],
+      explain: 'The instrument is understood and checked for zero error first. The measurement is then made without squeezing the object, read in two parts, corrected, and repeated to reduce random error.' }
+  ];
+
+  A.quiz(document.getElementById('quiz'), { module: 'vernier', problems: problems });
+})();
+</script>
+</body>
+</html>
