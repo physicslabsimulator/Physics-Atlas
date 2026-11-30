@@ -1,0 +1,799 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Radioactive decay law</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="atlas.css">
+<style>
+.top { margin: 22px 0 18px; }
+.kicker { margin: 0 0 4px; font: 600 12px/1.4 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--disc); }
+h1 { margin: 0; font-family: var(--font-display); font-stretch: 85%; font-weight: 700; font-size: clamp(30px, 4.6vw, 46px); line-height: 1.05; letter-spacing: -0.01em; text-wrap: balance; }
+.lede { margin: 8px 0 0; max-width: 66ch; color: var(--ink-2); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 980px) {
+  .layout { grid-template-columns: 330px minmax(0, 1fr); align-items: start; }
+  .controls { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto; }
+}
+.stack { display: grid; gap: 16px; min-width: 0; }
+.duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.duo > * { min-width: 0; }
+.field { display: grid; gap: 6px; margin-bottom: 18px; }
+.field > label, .field > .lab { font-weight: 500; font-size: 14px; }
+.field .seg { width: 100%; }
+.field .seg button { flex: 1 1 0; }
+.hint { font-size: 12.5px; color: var(--ink-2); margin: 0; }
+select { width: 100%; font: 500 14px/1.3 var(--font-body); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.vrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; }
+.num { display: inline-flex; align-items: baseline; gap: 6px; }
+.num input { width: 70px; text-align: right; font: 500 14px/1.2 var(--font-mono); padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.slider { -webkit-appearance: none; appearance: none; grid-column: 1 / -1; width: 100%; height: 26px; background: transparent; margin: 0; cursor: pointer; display: block; }
+.slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; border-radius: 4px; }
+.vpre { display: flex; flex-wrap: wrap; gap: 6px; }
+.pb { flex: 1 1 52px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 4px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px/1.2 var(--font-body); }
+.pb small { font: 500 11px var(--font-mono); color: var(--ink-2); }
+.pb[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pb:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.togs { display: flex; flex-wrap: wrap; gap: 6px; }
+.togs .btn { flex: 1 1 130px; }
+.playrow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; }
+
+.stage { background: radial-gradient(ellipse 70% 95% at 50% 42%, #1c2d38 0, #070C10 100%); border-radius: 10px; border: 1px solid #1c2a33; overflow: hidden; }
+.stage svg, .plot svg { display: block; }
+.stage text, .plot text { font-family: var(--font-mono); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0 0 10px; }
+.chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; font: 500 12.5px/1.6 var(--font-mono); background: var(--panel-2); white-space: nowrap; }
+.chip b { font-weight: 600; color: var(--disc); }
+.kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 0 24px; margin: 10px 0 0; }
+.kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.kv dt { color: var(--ink-2); }
+.kv dd { margin: 0; font: 500 14px var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.sub-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 10px; }
+.sub-tools .field { margin: 0; flex: 1 1 200px; }
+.sub-tools .field.sm { flex: 0 1 120px; }
+.exp { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.exp li { padding-top: 14px; border-top: 1px solid var(--line); }
+.exp li:first-child { padding-top: 0; border-top: 0; }
+.exp p { margin: 0 0 4px; }
+.tablewrap table { min-width: 520px; }
+.tablewrap table.fsheet { min-width: 0; }
+tr.pick td { cursor: default; }
+tr.hl td { background: var(--accent-soft); }
+.theory .eq { overflow-x: auto; }
+.theory h3 small { font: 400 13px var(--font-body); color: var(--ink-2); }
+.warn { color: var(--vr); }
+.trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; }
+.trio > * { min-width: 0; }
+.cv { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: pan-y; }
+.cvwrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.cvwrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; font-size: 13px; color: var(--ink-2); align-items: center; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.legend .wheel { width: 90px; height: 12px; border-radius: 6px; display: inline-block; vertical-align: -2px; margin: 0 6px; background: linear-gradient(90deg, hsl(0,80%,60%), hsl(60,80%,55%), hsl(120,70%,50%), hsl(180,75%,50%), hsl(240,80%,65%), hsl(300,75%,60%), hsl(360,80%,60%)); }
+.eqline { margin: 12px 0 0; padding: 10px 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; font: 500 14px/1.6 var(--font-mono); text-align: center; overflow-x: auto; }
+.eqline b { color: var(--disc); }
+.mini { font-size: 12.5px; color: var(--ink-2); margin: 6px 0 0; text-align: center; }
+.mseg { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; width: 100%; }
+.mseg button { flex: 1 1 34px; font: 500 12px/1.2 var(--font-body); padding: 8px 4px; min-height: 36px; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; margin: 0 -1px -1px 0; }
+.mseg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.mseg button:focus-visible { outline: 2px solid var(--disc); outline-offset: -2px; }
+.tabrow { margin-bottom: 12px; }
+.trans td, .trans th { white-space: nowrap; }
+@media (max-width: 640px) { .fsheet td:last-child { white-space: normal; overflow-wrap: anywhere; } .fsheet td:first-child { width: 38%; } }
+
+.scene { width: 100%; display: block; border-radius: 10px; touch-action: pan-y; cursor: grab; }
+.scenewrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.scenewrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.ebar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); margin: 10px 0 4px; font: 600 12px/26px var(--font-mono); color: #07121a; }
+.ebar > div { white-space: nowrap; overflow: hidden; text-align: center; transition: none; }
+.lisgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start; }
+.lisgrid > * { min-width: 0; }
+.pillrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.pillrow .btn { padding: 6px 10px; min-height: 34px; font-size: 12.5px; }
+.state { margin: 6px 0 0; padding: 6px 10px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--line); font-size: 13px; }
+.medgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.medgrid .pb { flex: none; min-height: 52px; }
+.medgrid .pb[disabled] { opacity: 0.4; cursor: not-allowed; }
+.seg button[disabled] { opacity: 0.4; cursor: not-allowed; }
+.explain { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid var(--disc); background: var(--panel-2); border-radius: 0 8px 8px 0; font-size: 14px; }
+.sptab tr.sel td { background: var(--accent-soft); font-weight: 600; }
+.sptab { min-width: 640px; }
+.sptab td, .sptab th { text-align: left; vertical-align: top; }
+.sptab td:nth-child(3) { font-family: var(--font-mono); white-space: nowrap; }
+.sptab td:nth-child(1) { white-space: nowrap; }
+.sptab td:nth-child(2), .sptab td:nth-child(4) { white-space: normal; }
+
+.chk { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); color: var(--ink); }
+.phbox { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; margin: 0 0 10px; font: 500 13px/1.3 var(--font-mono); }
+.phbox > div { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); }
+.phbox > span { align-self: center; color: var(--ink-2); font-weight: 600; }
+.phbox b { display: block; font-size: 15px; }
+.phbox small { display: block; font: 500 11px var(--font-body); color: var(--ink-2); }
+.pb1 { border-left: 4px solid #FFB347 !important; } .pb2 { border-left: 4px solid #4FD1E0 !important; } .pb3 { border-left: 4px solid #FF86B4 !important; } .pb4 { border-left: 4px solid var(--disc) !important; }
+.phgrid { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 700px) { .phgrid { grid-template-columns: minmax(0, 1fr); } }
+.d3 { touch-action: pan-y; cursor: grab; }
+.togs .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pre { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.pre .btn { padding: 5px 10px; min-height: 32px; font-size: 12.5px; }
+
+.wsel { display: flex; flex-wrap: wrap; gap: 6px; }
+.wsel button { flex: 1 1 60px; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px var(--font-body); }
+.wsel button i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.wsel button.off i { opacity: 0.25; }
+.wsel button.off { color: var(--ink-2); font-weight: 500; }
+.wsel button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.wsel button:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.swrow { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.swrow input { width: 18px; height: 18px; accent-color: var(--disc); }
+.wlist { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font: 500 13px/1.5 var(--font-mono); }
+.wlist li { display: flex; gap: 8px; align-items: baseline; }
+.wlist i { flex: none; width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.wlist li.off { opacity: 0.4; }
+.cohgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px 18px; margin: 12px 0 0; }
+.cohgrid .field { margin: 0; }
+.bar2 { display: grid; gap: 6px; margin: 12px 0 0; font: 500 12.5px var(--font-mono); }
+.bar2 > div { display: grid; grid-template-columns: 150px minmax(0, 1fr) 70px; gap: 8px; align-items: center; }
+.bar2 .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.bar2 .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.bar2 .tr u { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ink); }
+@media (max-width: 520px) { .bar2 > div { grid-template-columns: 110px minmax(0, 1fr) 56px; } }
+
+details.grp { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 10px; }
+details.grp > summary { cursor: pointer; font: 600 12px var(--font-display); font-stretch: 90%; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); list-style: none; display: flex; justify-content: space-between; padding: 4px 0 10px; }
+details.grp > summary::after { content: '+'; font-weight: 700; }
+details.grp[open] > summary::after { content: '−'; }
+details.grp > summary::-webkit-details-marker { display: none; }
+.swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1px solid #0003; }
+.vb { display: grid; gap: 8px; margin: 6px 0 0; font: 500 13px var(--font-mono); }
+.vb > div { display: grid; grid-template-columns: 190px minmax(0, 1fr) 62px; gap: 8px; align-items: center; }
+.vb .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.vb .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.vb > div.tot { padding-top: 8px; border-top: 1px solid var(--line); font-weight: 600; }
+@media (max-width: 560px) { .vb > div { grid-template-columns: 120px minmax(0, 1fr) 54px; font-size: 12px; } }
+.mdl { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 0 0 10px; }
+.mdl .field { margin: 0; flex: 1 1 220px; }
+.phgrid.pg2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 700px) { .phgrid.pg2 { grid-template-columns: minmax(0, 1fr); } }
+
+.stages { margin: 0 0 16px; }
+.dsteps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.dstep { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: start; }
+.dn { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--disc); color: #fff; font: 700 13px var(--font-body); margin-top: 2px; }
+.dstep p { margin: 0 0 4px; }
+.dstep .eqline { text-align: left; margin: 6px 0 0; font-size: 13.5px; }
+.live { color: var(--disc); font-weight: 600; }
+.ok { color: var(--ok); font-weight: 600; }
+.predict { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.predict input { width: 110px; font: 500 14px/1.2 var(--font-mono); padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.sgn { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 8px 0 0; font-size: 13px; color: var(--ink-2); }
+.sgn b { color: var(--ink); }
+
+.brow { display: grid; grid-template-columns: 22px 1fr; gap: 6px 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.brow:first-child { border-top: 0; }
+.dotb { width: 18px; height: 18px; border-radius: 50%; display: inline-block; box-shadow: 0 0 8px currentColor; }
+.brow .num { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.brow .num input[type=text] { width: 86px; }
+.brow .rm { margin-left: auto; min-width: 32px; padding: 2px 8px; }
+.brow .slider { grid-column: 1 / -1; }
+.cvwrap canvas { touch-action: none; cursor: grab; }
+table.mini { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.mini th, table.mini td { padding: 6px 8px; border-top: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.mini th:first-child, table.mini td:first-child { text-align: left; }
+table.mini th { font: 600 11.5px var(--font-body); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); border-top: 0; }
+table.mini.lc th { text-transform: none; letter-spacing: 0; font-size: 12px; }
+table.mini td.mono { font-family: var(--font-mono); }
+.tw { overflow-x: auto; }
+.subh { margin: 14px 0 6px; font: 600 12px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.subh:first-child { margin-top: 0; }
+.gtools { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 10px; }
+.gtools .mseg { width: auto; flex: 1 1 260px; }
+.gtools select { width: auto; min-width: 110px; }
+.tmrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin: 6px 0 0; font-size: 14px; }
+.tmrow input { width: 80px; font: 500 14px var(--font-mono); padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.pre { margin: 0 0 14px; }
+@media (max-width: 560px) { table.mini { font-size: 11.5px; } table.mini th, table.mini td { padding: 5px 4px; white-space: normal; } }
+
+.cs { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line); padding: 0; cursor: pointer; position: relative; box-shadow: inset 0 -4px 6px rgba(0,0,0,.28), inset 0 3px 4px rgba(255,255,255,.35); }
+.cs[aria-pressed="true"] { border-color: var(--ink); outline: 2px solid var(--disc); outline-offset: 1px; }
+.cs:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.cs.nonec { background: repeating-linear-gradient(45deg, transparent 0 4px, var(--line) 4px 5px); box-shadow: none; }
+.bandrow { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 6px 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.bandrow:first-child { border-top: 0; }
+.bandrow > b { font-size: 13px; font-weight: 600; }
+.bandrow > b small { display: block; font: 500 11.5px var(--font-mono); color: var(--ink-2); }
+.swlist { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 560px) { .bandrow { grid-template-columns: minmax(0, 1fr); } }
+.inrow { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; margin: 0 0 12px; }
+.inrow .field { margin: 0; flex: 1 1 150px; }
+.inrow input[type=text] { width: 100%; font: 500 15px/1.2 var(--font-mono); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.bigval { font: 700 clamp(26px, 5vw, 38px)/1.1 var(--font-display); font-stretch: 85%; letter-spacing: -0.01em; }
+.bigval small { font: 500 clamp(14px, 2.4vw, 18px) var(--font-mono); color: var(--ink-2); margin-left: 8px; }
+.resrow { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: baseline; margin: 12px 0 4px; }
+.good { color: var(--ok); font-weight: 600; } .bad { color: var(--vr); font-weight: 600; }
+.stage svg text { font-family: var(--font-mono); }
+.stage > svg { max-width: 900px; margin: 0 auto; }
+.stage .key { color: #c6d6dd; }
+.explain:empty { display: none; }
+.kv.txt { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+.kv.txt > div { flex-direction: column; align-items: flex-start; gap: 2px; }
+.kv.txt dd { text-align: left; font: 400 14px/1.4 var(--font-body); }
+#btab th:nth-child(2), #btab td:nth-child(2), #btab th:nth-child(3), #btab td:nth-child(3) { text-align: left; }
+.key { margin: 10px 14px 12px; padding-left: 22px; font-size: 13.5px; color: var(--ink-2); } .key li { margin: 2px 0; } .key li::marker { color: var(--disc); font-weight: 700; }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); }
+
+.ctls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 10px 22px; margin: 0 0 10px; }
+.three { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 10px; margin: 10px 0; }
+.three > div { padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }
+.three small { display: block; font: 600 11px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.three b { display: block; font: 600 17px var(--font-display); font-stretch: 90%; margin-top: 2px; }
+.three i { display: block; font-style: normal; font-size: 12.5px; color: var(--ink-2); margin-top: 2px; }
+.sky { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: manipulation; }
+.tgl { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.cvwrap.scrollx { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.stage + .stage { margin-top: 10px; }
+.scrollnote { display: none; margin: 6px 0 0; }
+.tw { overflow-x: auto; }
+@media (max-width: 760px) {
+  #cv1, #cv2, #cv3, #cv4, #cv5, #cv6 { width: 760px; max-width: none; }
+  .scrollnote { display: block; }
+}
+.insp { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
+.insp .irow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.insp .ilab { font: 600 13px var(--font-body); color: var(--ink); min-width: 160px; }
+.insp .ifld { display: inline-flex; align-items: center; gap: 6px; font: 500 12.5px var(--font-body); color: var(--ink-2); }
+.insp .ifld input[type=text] { font: 500 13px var(--font-mono, monospace); padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.insp input.slider { flex: 1 1 160px; max-width: 300px; }
+.insp .btn:disabled { opacity: 0.45; cursor: default; }
+.insp { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
+.insp .irow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.insp .ilab { font: 600 13px var(--font-body); color: var(--ink); min-width: 160px; }
+.insp .ifld { display: inline-flex; align-items: center; gap: 6px; font: 500 12.5px var(--font-body); color: var(--ink-2); }
+.insp .ifld input[type=text] { font: 500 13px var(--font-mono, monospace); padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.insp input.slider { flex: 1 1 160px; max-width: 300px; }
+.insp .btn:disabled { opacity: 0.45; cursor: default; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="simulate" class="at-sec" style="margin-top:0">
+  <header class="top">
+    <p class="kicker">Modern Physics · Nuclei</p>
+    <h1>Radioactive decay law</h1>
+    <p class="lede">An unstable nucleus decays at a random moment, but a large number of them decay in a very regular way: the same fraction in every equal time. Four panels show the halving of the nuclei, the activity of a sample, the link between half-life, decay constant and mean life, and two uses of the law: dating old material and deciding how long to wait.</p>
+  </header>
+
+  <div class="stack" style="margin-top:16px">
+
+    <section class="panel" aria-labelledby="h-0">
+      <div class="ph"><h2 id="h-0" class="eyebrow">Choose a radioactive nuclide (used in panels 1, 2 and 4)</h2></div>
+      <div class="gtools"><div class="mseg" id="knuc" style="flex:1 1 420px"></div></div>
+      <p class="hint">Panel 3 works for any half-life, so it has its own slider.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-1">
+      <div class="ph"><h2 id="h-1" class="eyebrow">1 · Halving: the decay of 400 nuclei</h2></div>
+      <div class="ctls" id="k1sl"></div>
+      <div class="three" id="k1big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv1" aria-label="A grid of 400 nuclei, pink for those not yet decayed, and the curve of the fraction left against time in half-lives"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv1"></dl>
+      <p class="explain" id="ex1"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-2">
+      <div class="ph"><h2 id="h-2" class="eyebrow">2 · Activity of a sample</h2></div>
+      <div class="ctls" id="k2sl"></div>
+      <div class="three" id="k2big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv2" aria-label="Activity of the sample against time on a logarithmic scale, a straight line"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv2"></dl>
+      <p class="explain" id="ex2"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-3">
+      <div class="ph"><h2 id="h-3" class="eyebrow">3 · Half-life, decay constant and mean life</h2></div>
+      <div class="ctls" id="k3sl"></div>
+      <div class="three" id="k3big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv3" aria-label="Fraction left against time with the half-life and the mean life marked"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv3"></dl>
+      <p class="explain" id="ex3"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-4">
+      <div class="ph"><h2 id="h-4" class="eyebrow">4 · Using the law: carbon dating and waiting for safety</h2></div>
+      <div class="gtools"><div class="mseg" id="k4m" style="flex:1 1 420px"></div></div>
+      <div class="ctls" id="k4sl"></div>
+      <div class="three" id="k4big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv4" aria-label="The decay curve with the chosen point marked"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <div id="tab4"></div>
+      <p class="explain" id="ex4"></p>
+    </section>
+
+  </div>
+</section>
+
+<section id="theory" class="at-sec">
+  <div class="at-sec-h"><h2>Theory</h2><span>Random decay, the exponential law, half-life, activity, carbon dating</span></div>
+  <div class="panel theory"><div class="col">
+    <div class="callout" style="margin-top:0"><b>How to read this section.</b> It goes with the four panels above. The half-lives and mass numbers used are listed in Credits, with the ones that are from memory.</div>
+
+    <h3>1. Decay is random, but large numbers are predictable (panel 1)</h3>
+    <p>An unstable nucleus decays by emitting an α particle, a β particle or a γ ray. <b>You cannot say when one particular nucleus will decay</b>; nothing that you do to it, such as heating or squeezing it or combining it chemically, changes the chance. But every nucleus of one kind has the <b>same chance per second</b> of decaying. So in a large sample the same <b>fraction</b> decays in every equal interval of time.</p>
+    <p>If half the nuclei decay in a time T½, then half of the rest decay in the next T½, and so on:</p>
+    <div class="eq key">N = N₀ (1/2)^(t ÷ T½)<span class="why">N₀ is the number at t = 0. After 1, 2, 3, 4 half-lives the fraction left is 1/2, 1/4, 1/8, 1/16. After 10 half-lives it is 1/1024, about a thousandth.</span></div>
+    <p>The <b>half-life</b> T½ is the time for the number of undecayed nuclei, and so the activity, to fall to half. It is a property of the nuclide: it runs from a fraction of a second to billions of years.</p>
+
+    <h3>2. The exponential law and the decay constant (panel 3)</h3>
+    <p>The <b>decay constant</b> λ is the chance per second that one nucleus decays. In a short time dt the number that decay is λ N dt, so</p>
+    <div class="eq">dN ÷ dt = −λ N<span class="why">The rate of decay is proportional to the number present. The minus sign: N decreases.</span></div>
+    <p>The solution is the exponential law</p>
+    <div class="eq key">N = N₀ e^(−λt)</div>
+    <p>Put N = N₀ ÷ 2 at t = T½: e^(−λ T½) = 1/2, so λ T½ = ln 2 and</p>
+    <div class="eq key">T½ = ln 2 ÷ λ = 0.693 ÷ λ</div>
+    <p>The <b>mean life</b> τ is the average time a nucleus lasts before decaying: τ = 1 ÷ λ = T½ ÷ 0.693 = 1.443 T½. After one mean life, 1/e = 36.8 % of the nuclei are left.</p>
+    <p>If you plot ln N against t you get a straight line with slope −λ.</p>
+
+    <h3>3. Activity (panel 2)</h3>
+    <p>The <b>activity</b> A is the number of decays per second:</p>
+    <div class="eq key">A = −dN ÷ dt = λ N = A₀ e^(−λt)<span class="why">The activity falls with the same half-life as the number of nuclei.</span></div>
+    <p>The SI unit is the <b>becquerel</b>: 1 Bq = 1 decay per second. An older unit is the <b>curie</b>: 1 Ci = 3.7 × 10¹⁰ Bq, about the activity of 1 g of radium-226.</p>
+    <p>To find N in a sample of mass m and mass number A, use N = (m ÷ A) × 6.022 × 10²³, taking the molar mass in g/mol as A. For the same mass, a nuclide with a <b>shorter half-life has a larger activity</b>: λ is larger, and fewer nuclei are enough for the same number of decays per second.</p>
+
+    <h3>4. Carbon dating and waiting times (panel 4)</h3>
+    <p>Cosmic rays make C-14 in the upper air. Living things take in carbon, including a fixed share of C-14, and this share stays constant while they live. When they die the share starts to fall with T½ = 5730 years. From the share left,</p>
+    <div class="eq">t = T½ log₂ (N₀ ÷ N) = (T½ ÷ ln 2) ln (N₀ ÷ N)</div>
+    <p>The method works for objects up to about ten half-lives old; beyond that too little C-14 is left to measure.</p>
+    <p>The same formula answers "how long must we wait?". To bring the activity down from A₀ to A, wait t = T½ log₂ (A₀ ÷ A).</p>
+  </div></div>
+</section>
+
+<section id="formulae" class="at-sec">
+  <div class="at-sec-h"><h2>Formulae</h2><span>Everything from the theory, ready for use</span></div>
+  <div class="panel"><div class="col">
+    <div class="tw">
+      <table class="fsheet">
+        <thead><tr><th>Quantity</th><th>Formula</th></tr></thead>
+        <tbody>
+          <tr class="grp"><td colspan="2">The decay law</td></tr>
+          <tr><td>Exponential law</td><td>N = N₀ e^(−λt)</td></tr>
+          <tr><td>In half-lives</td><td>N = N₀ (1/2)^(t ÷ T½)</td></tr>
+          <tr><td>Fraction left after n half-lives</td><td>N ÷ N₀ = (1/2)^n</td></tr>
+          <tr><td>Rate of decay</td><td>dN ÷ dt = −λ N</td></tr>
+          <tr class="grp"><td colspan="2">Constants</td></tr>
+          <tr><td>Half-life and decay constant</td><td>T½ = ln 2 ÷ λ = 0.693 ÷ λ</td></tr>
+          <tr><td>Mean life</td><td>τ = 1 ÷ λ = 1.443 T½</td></tr>
+          <tr><td>After one mean life</td><td>N = N₀ ÷ e = 0.368 N₀</td></tr>
+          <tr class="grp"><td colspan="2">Activity</td></tr>
+          <tr><td>Activity</td><td>A = λ N = A₀ e^(−λt) = A₀ (1/2)^(t ÷ T½)</td></tr>
+          <tr><td>Units</td><td>1 Bq = 1 decay per second; 1 Ci = 3.7 × 10¹⁰ Bq</td></tr>
+          <tr><td>Nuclei in a mass m (g) of mass number A</td><td>N = (m ÷ A) × 6.022 × 10²³</td></tr>
+          <tr class="grp"><td colspan="2">Times</td></tr>
+          <tr><td>Time to fall to a fraction N ÷ N₀</td><td>t = T½ log₂ (N₀ ÷ N) = τ ln (N₀ ÷ N)</td></tr>
+          <tr><td>Time to fall from A₀ to A</td><td>t = T½ log₂ (A₀ ÷ A)</td></tr>
+          <tr><td>Straight-line graph</td><td>ln N against t: slope −λ</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div></div>
+</section>
+
+<section id="practice" class="at-sec">
+  <div class="at-sec-h"><h2>Practice</h2><span>Work them out, click the answer, or set the simulation above</span></div>
+  <div class="panel"><div id="quiz"></div></div>
+</section>
+
+<section id="credits" class="at-sec">
+  <div class="at-sec-h"><h2>Credits and sources</h2><span>What is used, where it comes from, and what is mine</span></div>
+  <div class="panel"><div class="col">
+    <ul>
+      <li><b>Physics.</b> The exponential decay law, the relations T½ = ln 2 ÷ λ and τ = 1 ÷ λ, the definition of activity, the becquerel and the curie, and radiocarbon dating are standard results of nuclear physics.</li>
+      <li><b>From memory.</b> The half-lives of the nine nuclides (C-14 5730 years, Na-24 15.0 hours, Tc-99m 6.01 hours, I-131 8.02 days, Rn-222 3.82 days, Co-60 5.27 years, Cs-137 30.17 years, Ra-226 1600 years, U-238 4.468 × 10⁹ years) and their decay modes; Avogadro's constant 6.022 × 10²³ per mole; 1 Ci = 3.7 × 10¹⁰ Bq; the year as 365.25 days. Check any value you rely on against a data table.</li>
+      <li><b>Model values that I chose.</b> The molar mass in g/mol is taken to be the mass number A (the true values differ by a fraction of a percent). The 400 nuclei of panel 1 are drawn in a fixed order, not at random. The ranges of the sliders and the starting values are mine.</li>
+      <li><b>Limits of the model.</b> The law describes a sample of many nuclei of one kind: it gives averages, and a small sample shows fluctuations (the module on decay by random numbers will show this). Decay chains, where the products are also radioactive, are not included here. For carbon dating, the share of C-14 in the past is taken to be the same as in a living sample today, and no calibration is applied.</li>
+    </ul>
+  </div></div>
+</section>
+
+</div>
+<script src="atlas.js"></script>
+<script>
+/* model.js: the models of the Radioactive decay law page (kept apart from the drawing so that the tests can reach them) */
+(function (root) {
+  'use strict';
+  var RM = {};
+  RM.NA = 6.022e23; RM.YR = 3.15576e7; RM.DAY = 86400; RM.HR = 3600; RM.CI = 3.7e10;
+  var YR = RM.YR, DAY = RM.DAY, HR = RM.HR;
+  /* half-lives (from memory, see Credits); A is the mass number, used for the molar mass in g/mol */
+  RM.NUC = {
+    C14: { sym: 'C-14', name: 'Carbon-14', A: 14, T: 5730 * YR, mode: 'β⁻' },
+    Na24: { sym: 'Na-24', name: 'Sodium-24', A: 24, T: 15.0 * HR, mode: 'β⁻' },
+    Tc99m: { sym: 'Tc-99m', name: 'Technetium-99m', A: 99, T: 6.01 * HR, mode: 'γ (isomeric transition)' },
+    I131: { sym: 'I-131', name: 'Iodine-131', A: 131, T: 8.02 * DAY, mode: 'β⁻' },
+    Rn222: { sym: 'Rn-222', name: 'Radon-222', A: 222, T: 3.82 * DAY, mode: 'α' },
+    Co60: { sym: 'Co-60', name: 'Cobalt-60', A: 60, T: 5.27 * YR, mode: 'β⁻' },
+    Cs137: { sym: 'Cs-137', name: 'Caesium-137', A: 137, T: 30.17 * YR, mode: 'β⁻' },
+    Ra226: { sym: 'Ra-226', name: 'Radium-226', A: 226, T: 1600 * YR, mode: 'α' },
+    U238: { sym: 'U-238', name: 'Uranium-238', A: 238, T: 4.468e9 * YR, mode: 'α' }
+  };
+  RM.ORDER = ['C14', 'Na24', 'Tc99m', 'I131', 'Rn222', 'Co60', 'Cs137', 'Ra226', 'U238'];
+  RM.lam = function (T) { return Math.LN2 / T; };          /* decay constant */
+  RM.tau = function (T) { return T / Math.LN2; };          /* mean life */
+  RM.frac = function (t, T) { return Math.pow(2, -t / T); }; /* N / N0 */
+  RM.timeFor = function (f, T) { return T * Math.log(1 / f) / Math.LN2; };
+  RM.nOf = function (m, A) { return m / A * RM.NA; };      /* nuclei in a mass m (g) of mass number A */
+  RM.act = function (N, T) { return RM.lam(T) * N; };      /* activity in Bq */
+  RM.sup = function (n) { var m = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻' }; return String(n).split('').map(function (c) { return m[c]; }).join(''); };
+  RM.sig = function (v, d) { d = d || 3; if (v === 0) return '0'; var e = Math.floor(Math.log10(Math.abs(v))); if (e >= 6 || e <= -4) { return (v / Math.pow(10, e)).toFixed(d - 1) + ' × 10' + RM.sup(e); } return String(parseFloat(v.toPrecision(d))); };
+  /* a time in seconds written in a sensible unit */
+  RM.fmtT = function (s) {
+    var u = [['years', YR], ['days', DAY], ['hours', HR], ['minutes', 60], ['seconds', 1]], i;
+    for (i = 0; i < u.length; i++) if (s >= u[i][1] * 0.999) return RM.sig(s / u[i][1]) + ' ' + u[i][0];
+    return RM.sig(s) + ' seconds';
+  };
+  root.RM = RM;
+  if (typeof module !== 'undefined') module.exports = RM;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* ui.js: the four panels of the Radioactive decay law page */
+(function () {
+  'use strict';
+  var RM = window.RM, MINUS = '−', PI = Math.PI, sig = RM.sig, sup = RM.sup;
+  var $ = function (id) { return document.getElementById(id); };
+  var FONT = '"IBM Plex Mono", ui-monospace, monospace', GRID = 'rgba(160,190,205,0.16)', TXT = 'rgba(190,210,220,0.9)', BG = '#070C10';
+  var START = { nuc: 'C14', n1: 1, lm: 0, n2: 0, lT: 1, n3: 1, mode4: 'age', fr: 50, lA0: 9, lAl: 6 };
+  function copy(o) { return JSON.parse(JSON.stringify(o)); }
+  var s = copy(START), panels = [], sliders = [];
+  function nuc() { return RM.NUC[s.nuc]; }
+  function slider(host, o) {
+    var id = 'sl' + sliders.length, w = document.createElement('div'); w.className = 'field'; w.style.margin = '0';
+    var l = document.createElement('label'); l.setAttribute('for', id);
+    var i = document.createElement('input'); i.type = 'range'; i.className = 'slider'; i.id = id; i.style.gridColumn = 'auto';
+    i.min = o.min; i.max = o.max; i.step = o.step;
+    i.addEventListener('input', function () { o.set(+i.value); draw(); });
+    w.appendChild(l); w.appendChild(i); host.appendChild(w);
+    sliders.push({ sync: function () { var v = o.get(); i.value = v; l.innerHTML = o.label + ': <b>' + o.fmt(v) + '</b>'; w.hidden = o.show ? !o.show() : false; } });
+  }
+  function mseg(host, items, get, set, label) {
+    host.setAttribute('role', 'group'); host.setAttribute('aria-label', label);
+    var bs = items.map(function (it) {
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = it[1];
+      b.addEventListener('click', function () { set(it[0]); draw(); });
+      host.appendChild(b); return [it[0], b];
+    });
+    panels.push(function () { bs.forEach(function (x) { x[1].setAttribute('aria-pressed', String(get() === x[0])); }); });
+  }
+  function cv(id, w, h) {
+    var c = $(id), d = Math.min(2, window.devicePixelRatio || 1);
+    c.width = Math.round(w * d); c.height = Math.round(h * d);
+    var x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0);
+    return { c: c, x: x, w: w, h: h };
+  }
+  function txt(x, str, px, py, col, al, size, bold) { x.font = (bold ? '600 ' : '500 ') + (size || 11) + 'px ' + FONT; x.fillStyle = col || TXT; x.textAlign = al || 'left'; x.textBaseline = 'middle'; x.fillText(str, px, py); }
+  function boxes(host, arr) { host.innerHTML = arr.map(function (b) { return '<div><small>' + b[0] + '</small><b>' + b[1] + '</b><i>' + b[2] + '</i></div>'; }).join(''); }
+  function kv(host, rows) { host.innerHTML = rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join(''); }
+  function f2(v) { return (Math.round(v * 100) / 100).toString(); }
+  function pct(f) { return f >= 0.1 ? (f * 100).toFixed(1) + ' %' : f >= 0.001 ? (f * 100).toFixed(2) + ' %' : (f * 100).toPrecision(2) + ' %'; }
+  function axes(x, L, T, pw, ph, xmax, xlab, xfmt) {
+    for (var a = 0; a <= xmax; a += xmax > 8 ? 2 : 1) { var xx = L + pw * a / xmax; x.strokeStyle = GRID; x.lineWidth = 1; x.beginPath(); x.moveTo(xx + 0.5, T); x.lineTo(xx + 0.5, T + ph); x.stroke(); txt(x, xfmt ? xfmt(a) : String(a), xx, T + ph + 12, TXT, 'center', 10); }
+    txt(x, xlab, L + pw / 2, T + ph + 30, TXT, 'center', 11);
+  }
+
+  /* ---------- panel 1: nuclei halving ---------- */
+  function draw1() {
+    var W = 700, H = 470, C = cv('cv1', W, H), x = C.x, n = s.n1, f = Math.pow(2, -n), NT = 400, cols = 40, rows = 10, cell = 16, X0 = 30, Y0 = 14, i;
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    var left = Math.round(NT * f);
+    for (i = 0; i < NT; i++) {
+      var cx = X0 + (i % cols) * cell + cell / 2, cy = Y0 + Math.floor(i / cols) * cell + cell / 2;
+      if (i < left) { x.fillStyle = '#FF86B4'; x.beginPath(); x.arc(cx, cy, 5.2, 0, 2 * PI); x.fill(); }
+      else { x.strokeStyle = 'rgba(160,190,205,0.35)'; x.lineWidth = 1; x.beginPath(); x.arc(cx, cy, 4.5, 0, 2 * PI); x.stroke(); }
+    }
+    txt(x, 'pink: nuclei not yet decayed (' + left + ' of ' + NT + ');  grey rings: decayed', X0, Y0 + rows * cell + 14, TXT, 'left', 11);
+    var L = 56, T = 220, pw = 600, ph = 190;
+    for (i = 0; i <= 4; i++) { var yy = T + ph * (1 - i / 4); x.strokeStyle = GRID; x.beginPath(); x.moveTo(L, yy + 0.5); x.lineTo(L + pw, yy + 0.5); x.stroke(); txt(x, (i / 4).toFixed(2), L - 6, yy, TXT, 'right', 10); }
+    axes(x, L, T, pw, ph, 8, 'time in half-lives (t ÷ T½)');
+    txt(x, 'N ÷ N0', L, T - 12, '#fff', 'left', 12, true);
+    x.strokeStyle = '#FF86B4'; x.lineWidth = 2.5; x.beginPath();
+    for (i = 0; i <= 400; i++) { var t = i / 50, px = L + pw * t / 8, py = T + ph * (1 - Math.pow(2, -t)); if (i === 0) x.moveTo(px, py); else x.lineTo(px, py); } x.stroke();
+    x.setLineDash([4, 4]); x.strokeStyle = 'rgba(255,255,255,0.4)'; x.lineWidth = 1;
+    for (var k = 1; k <= 4; k++) { var px2 = L + pw * k / 8, py2 = T + ph * (1 - Math.pow(2, -k)); x.beginPath(); x.moveTo(px2, T + ph); x.lineTo(px2, py2); x.lineTo(L, py2); x.stroke(); txt(x, k === 1 ? '1/2' : '1/' + Math.pow(2, k), L + 4, py2 - 8, '#FFB347', 'left', 10); }
+    x.setLineDash([]);
+    x.fillStyle = '#fff'; x.beginPath(); x.arc(L + pw * n / 8, T + ph * (1 - f), 5.5, 0, 2 * PI); x.fill();
+  }
+  function text1() {
+    var n = s.n1, f = Math.pow(2, -n), U = nuc(), t = n * U.T;
+    boxes($('k1big'), [['Time elapsed', RM.fmtT(t), n.toFixed(2) + ' half-lives of ' + U.sym], ['Fraction left', pct(f), 'N ÷ N0 = (1/2)^n = ' + f.toPrecision(3)], ['Nuclei left', String(Math.round(400 * f)) + ' of 400', Math.round(400 * (1 - f)) + ' have decayed']]);
+    kv($('kv1'), [['Nuclide', U.name + ' (' + U.mode + ' decay)'], ['Half-life T½', RM.fmtT(U.T)], ['Decayed so far', pct(1 - f)], ['Rule', 'every half-life halves what is left']]);
+    $('ex1').innerHTML = 'Whatever the amount, <b>after one half-life half of the nuclei are left, after two a quarter, after three an eighth</b>, and so on: N = N0 × (1/2)^(t ÷ T½). The nuclei are not "used up" on a timetable. Each one has the same chance per second of decaying, so the amount falls by the same fraction in equal times.';
+  }
+
+  /* ---------- panel 2: activity ---------- */
+  function mass() { return Math.pow(10, s.lm); }
+  function fmtMass(m) { return m >= 1 ? sig(m) + ' g' : m >= 1e-3 ? sig(m * 1e3) + ' mg' : m >= 1e-6 ? sig(m * 1e6) + ' µg' : sig(m * 1e9) + ' ng'; }
+  function draw2() {
+    var W = 700, H = 320, C = cv('cv2', W, H), x = C.x, U = nuc(), N0 = RM.nOf(mass(), U.A), A0 = RM.act(N0, U.T), L = 62, T = 34, pw = 600, ph = 220, i;
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    var lo = Math.log10(A0) - 2.8, hi = Math.log10(A0) + 0.3;
+    for (var e = Math.ceil(lo); e <= Math.floor(hi); e++) { var yy = T + ph * (1 - (e - lo) / (hi - lo)); x.strokeStyle = GRID; x.lineWidth = 1; x.beginPath(); x.moveTo(L, yy + 0.5); x.lineTo(L + pw, yy + 0.5); x.stroke(); txt(x, '10' + sup(e), L - 6, yy, TXT, 'right', 10); }
+    axes(x, L, T, pw, ph, 8, 'time in half-lives');
+    txt(x, 'activity (Bq), log scale: a straight line means an exponential', L, T - 16, '#fff', 'left', 12, true);
+    x.strokeStyle = '#8CAEFF'; x.lineWidth = 2.5; x.beginPath();
+    for (i = 0; i <= 8; i++) { var px = L + pw * i / 8, py = T + ph * (1 - (Math.log10(A0) - i * Math.log10(2) - lo) / (hi - lo)); if (i === 0) x.moveTo(px, py); else x.lineTo(px, py); } x.stroke();
+    var An = A0 * Math.pow(2, -s.n2), py2 = T + ph * (1 - (Math.log10(An) - lo) / (hi - lo));
+    x.fillStyle = '#fff'; x.beginPath(); x.arc(L + pw * s.n2 / 8, py2, 5.5, 0, 2 * PI); x.fill();
+  }
+  function text2() {
+    var U = nuc(), m = mass(), N0 = RM.nOf(m, U.A), A0 = RM.act(N0, U.T), An = A0 * Math.pow(2, -s.n2);
+    boxes($('k2big'), [['Nuclei in the sample', sig(N0), 'N = (m ÷ A) × 6.022 × 10²³'], ['Activity now', sig(An) + ' Bq', sig(An / RM.CI) + ' curie'], ['Decay constant λ', sig(RM.lam(U.T)) + ' per s', 'λ = ln 2 ÷ T½; activity = λ N']]);
+    kv($('kv2'), [['Sample', fmtMass(m) + ' of ' + U.sym], ['Activity at the start', sig(A0) + ' Bq = ' + sig(A0 / RM.CI) + ' Ci'], ['Time elapsed', RM.fmtT(s.n2 * U.T) + ' (' + s.n2.toFixed(2) + ' half-lives)'], ['Activity halves every', RM.fmtT(U.T)]]);
+    $('ex2').innerHTML = 'The <b>activity</b> is the number of decays per second: A = λ N = −dN/dt. One decay per second is one <b>becquerel</b> (Bq). The old unit, the curie, is 3.7 × 10¹⁰ Bq, about the activity of one gram of radium. Activity falls with the same half-life as the nuclei, so on a log scale it is a straight line. A short half-life gives a large activity for the same mass.';
+  }
+
+  /* ---------- panel 3: half-life, mean life and decay constant ---------- */
+  function T3() { return Math.pow(10, s.lT) * RM.DAY; }
+  function draw3() {
+    var W = 700, H = 320, C = cv('cv3', W, H), x = C.x, T = T3(), L = 56, Tp = 34, pw = 600, ph = 220, i;
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    for (i = 0; i <= 4; i++) { var yy = Tp + ph * (1 - i / 4); x.strokeStyle = GRID; x.lineWidth = 1; x.beginPath(); x.moveTo(L, yy + 0.5); x.lineTo(L + pw, yy + 0.5); x.stroke(); txt(x, (i / 4).toFixed(2), L - 6, yy, TXT, 'right', 10); }
+    axes(x, L, Tp, pw, ph, 6, 'time t (in the unit shown, days)', function (a) { return sig(a * T / RM.DAY, 2); });
+    txt(x, 'N ÷ N0 against time', L, Tp - 16, '#fff', 'left', 12, true);
+    x.strokeStyle = '#FF86B4'; x.lineWidth = 2.5; x.beginPath();
+    for (i = 0; i <= 300; i++) { var t = i / 50, px = L + pw * t / 6, py = Tp + ph * (1 - Math.pow(2, -t)); if (i === 0) x.moveTo(px, py); else x.lineTo(px, py); } x.stroke();
+    var tauN = 1 / Math.LN2, marks = [[1, 0.5, 'T½', '#FFB347'], [tauN, Math.exp(-1), 'τ', '#6FD07E']];
+    marks.forEach(function (m) { var px = L + pw * m[0] / 6, py = Tp + ph * (1 - m[1]); x.setLineDash([4, 4]); x.strokeStyle = m[3]; x.lineWidth = 1.5; x.beginPath(); x.moveTo(px, Tp + ph); x.lineTo(px, py); x.lineTo(L, py); x.stroke(); x.setLineDash([]); txt(x, m[2] + (m[2] === 'T½' ? '  (N0 ÷ 2)' : '  (N0 ÷ e)'), px + 6, Tp + ph - 12 - (m[2] === 'τ' ? 16 : 0), m[3], 'left', 11, true); });
+    x.fillStyle = '#fff'; x.beginPath(); x.arc(L + pw * s.n3 / 6, Tp + ph * (1 - Math.pow(2, -s.n3)), 5.5, 0, 2 * PI); x.fill();
+  }
+  function text3() {
+    var T = T3(), lam = RM.lam(T), tau = RM.tau(T), f = Math.pow(2, -s.n3);
+    boxes($('k3big'), [['Half-life T½', RM.fmtT(T), 'the time for half the nuclei to decay'], ['Decay constant λ', sig(lam * RM.DAY) + ' per day', 'λ = ln 2 ÷ T½ = 0.693 ÷ T½'], ['Mean life τ', RM.fmtT(tau), 'τ = 1 ÷ λ = 1.443 T½']]);
+    kv($('kv3'), [['Time t', RM.fmtT(s.n3 * T) + ' (' + s.n3.toFixed(2) + ' half-lives)'], ['Fraction left, 2^(−t ÷ T½)', pct(f)], ['Fraction left, e^(−λ t)', pct(Math.exp(-lam * s.n3 * T)) + ' (the same number)'], ['Fraction left after one mean life', '36.8 % = 1 ÷ e']]);
+    $('ex3').innerHTML = 'The law can be written two ways: <b>N = N0 e^(−λt)</b> or N = N0 (1/2)^(t ÷ T½). They agree because λ T½ = ln 2. The decay constant λ is the chance per second that one nucleus decays. The <b>mean life</b> τ = 1 ÷ λ is the average lifetime of a nucleus; it is longer than the half-life (by 1 ÷ 0.693 = 1.44 times), and after one mean life 1/e = 36.8 % remain.';
+  }
+
+  /* ---------- panel 4: dating and waiting ---------- */
+  function draw4() {
+    var W = 700, H = 320, C = cv('cv4', W, H), x = C.x, i, L = 56, T = 34, pw = 600, ph = 220;
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    if (s.mode4 === 'age') {
+      var TC = RM.NUC.C14.T / RM.YR, f = s.fr / 100, age = TC * Math.log2(1 / f);
+      for (i = 0; i <= 4; i++) { var yy = T + ph * (1 - i / 4); x.strokeStyle = GRID; x.lineWidth = 1; x.beginPath(); x.moveTo(L, yy + 0.5); x.lineTo(L + pw, yy + 0.5); x.stroke(); txt(x, String(i * 25), L - 6, yy, TXT, 'right', 10); }
+      axes(x, L, T, pw, ph, 6, 'age in thousands of years', function (a) { return String(Math.round(a * TC / 1000 * 10) / 10); });
+      txt(x, 'C-14 left in the sample (% of a living one)', L, T - 16, '#fff', 'left', 12, true);
+      x.strokeStyle = '#FF86B4'; x.lineWidth = 2.5; x.beginPath();
+      for (i = 0; i <= 300; i++) { var t = i / 50, px = L + pw * t / 6, py = T + ph * (1 - Math.pow(2, -t)); if (i === 0) x.moveTo(px, py); else x.lineTo(px, py); } x.stroke();
+      var n = age / TC, pxm = L + pw * Math.min(n, 6) / 6;
+      x.setLineDash([4, 4]); x.strokeStyle = '#fff'; x.lineWidth = 1.2; x.beginPath(); x.moveTo(pxm, T + ph); x.lineTo(pxm, T + ph * (1 - f)); x.lineTo(L, T + ph * (1 - f)); x.stroke(); x.setLineDash([]);
+      x.fillStyle = '#fff'; x.beginPath(); x.arc(pxm, T + ph * (1 - f), 5.5, 0, 2 * PI); x.fill();
+    } else {
+      var U = nuc(), A0 = Math.pow(10, s.lA0), Al = Math.pow(10, s.lAl), nn = A0 > Al ? Math.log2(A0 / Al) : 0, nmax = Math.max(4, Math.ceil(nn + 0.5));
+      var lo = s.lAl - 1, hi = s.lA0 + 0.5;
+      for (var e = Math.ceil(lo); e <= Math.floor(hi); e++) { var y2 = T + ph * (1 - (e - lo) / (hi - lo)); x.strokeStyle = GRID; x.lineWidth = 1; x.beginPath(); x.moveTo(L, y2 + 0.5); x.lineTo(L + pw, y2 + 0.5); x.stroke(); txt(x, '10' + sup(e), L - 6, y2, TXT, 'right', 10); }
+      axes(x, L, T, pw, ph, nmax, 'time in half-lives of ' + U.sym);
+      txt(x, 'activity (Bq), log scale', L, T - 16, '#fff', 'left', 12, true);
+      x.strokeStyle = '#8CAEFF'; x.lineWidth = 2.5; x.beginPath();
+      for (i = 0; i <= nmax * 10; i++) { var tt = i / 10, px2 = L + pw * tt / nmax, la = s.lA0 - tt * Math.log10(2), py2 = T + ph * (1 - (la - lo) / (hi - lo)); if (py2 > T + ph) break; if (i === 0) x.moveTo(px2, py2); else x.lineTo(px2, py2); } x.stroke();
+      var yl = T + ph * (1 - (s.lAl - lo) / (hi - lo)); x.setLineDash([5, 4]); x.strokeStyle = '#FFB347'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(L, yl); x.lineTo(L + pw, yl); x.stroke(); x.setLineDash([]);
+      txt(x, 'limit', L + pw - 4, yl - 9, '#FFB347', 'right', 11, true);
+      if (nn > 0) { var pxn = L + pw * nn / nmax; x.fillStyle = '#fff'; x.beginPath(); x.arc(pxn, yl, 5.5, 0, 2 * PI); x.fill(); }
+    }
+  }
+  function text4() {
+    if (s.mode4 === 'age') {
+      var TC = RM.NUC.C14.T, f = s.fr / 100, age = TC * Math.log2(1 / f);
+      boxes($('k4big'), [['C-14 left', pct(f), 'compared with a living sample'], ['Half-lives elapsed', (age / TC).toFixed(2), 'n = log₂ (N0 ÷ N)'], ['Age of the sample', RM.fmtT(age), 't = T½ × log₂ (N0 ÷ N), T½ = 5730 years']]);
+      $('tab4').innerHTML = '';
+      $('ex4').innerHTML = 'A living plant or animal keeps the C-14 in its tissue topped up from the air, so the share of C-14 is nearly fixed. After death no more is taken in, and the C-14 decays with a half-life of 5730 years. <b>Measure what share is left and you can find the age.</b> The method assumes that the share in the air was the same in the past, and it fades out beyond about ten half-lives (roughly 50 000 years), when too little is left to measure.';
+    } else {
+      var U = nuc(), A0 = Math.pow(10, s.lA0), Al = Math.pow(10, s.lAl), ok = A0 > Al, nn = ok ? Math.log2(A0 / Al) : 0;
+      boxes($('k4big'), [['Starting activity', sig(A0) + ' Bq', sig(A0 / RM.CI) + ' curie'], ['Safe limit', sig(Al) + ' Bq', 'the activity we wait for'], ['Waiting time', ok ? RM.fmtT(nn * U.T) : 'none needed', ok ? nn.toFixed(2) + ' half-lives of ' + U.sym : 'the sample is already below the limit']]);
+      $('tab4').innerHTML = '';
+      $('ex4').innerHTML = 'To bring the activity from A0 down to a limit A, wait t = T½ × log₂ (A0 ÷ A). A ratio of 1000 needs about 10 half-lives (since 2¹⁰ = 1024), which is why short-lived medical tracers can be stored for a few days and long-lived waste needs centuries. Change the nuclide at the top of the page to compare.';
+    }
+  }
+
+  function draw() {
+    sliders.forEach(function (r) { r.sync(); });
+    panels.forEach(function (p) { p(); });
+    draw1(); text1(); draw2(); text2(); draw3(); text3(); draw4(); text4();
+  }
+  function build() {
+    mseg($('knuc'), RM.ORDER.map(function (k) { return [k, RM.NUC[k].sym]; }), function () { return s.nuc; }, function (v) { s.nuc = v; }, 'Nuclide');
+    slider($('k1sl'), { label: 'Time elapsed, in half-lives', min: 0, max: 8, step: 0.05, get: function () { return s.n1; }, set: function (v) { s.n1 = Math.round(v * 100) / 100; }, fmt: function (v) { return v.toFixed(2); } });
+    slider($('k2sl'), { label: 'Mass of the sample', min: -6, max: 3, step: 0.05, get: function () { return s.lm; }, set: function (v) { s.lm = Math.round(v * 100) / 100; }, fmt: function (v) { return fmtMass(Math.pow(10, v)); } });
+    slider($('k2sl'), { label: 'Time elapsed, in half-lives', min: 0, max: 8, step: 0.05, get: function () { return s.n2; }, set: function (v) { s.n2 = Math.round(v * 100) / 100; }, fmt: function (v) { return v.toFixed(2); } });
+    slider($('k3sl'), { label: 'Half-life (any radioactive substance)', min: -2, max: 4, step: 0.05, get: function () { return s.lT; }, set: function (v) { s.lT = Math.round(v * 100) / 100; }, fmt: function (v) { return RM.fmtT(Math.pow(10, v) * RM.DAY); } });
+    slider($('k3sl'), { label: 'Time elapsed, in half-lives', min: 0, max: 6, step: 0.05, get: function () { return s.n3; }, set: function (v) { s.n3 = Math.round(v * 100) / 100; }, fmt: function (v) { return v.toFixed(2); } });
+    mseg($('k4m'), [['age', 'Carbon-14 dating'], ['wait', 'How long must we wait?']], function () { return s.mode4; }, function (v) { s.mode4 = v; }, 'What to show');
+    slider($('k4sl'), { label: 'C-14 left in the sample', min: 0.25, max: 100, step: 0.25, get: function () { return s.fr; }, set: function (v) { s.fr = v; }, fmt: function (v) { return v + ' %'; }, show: function () { return s.mode4 === 'age'; } });
+    slider($('k4sl'), { label: 'Starting activity', min: 3, max: 13, step: 0.1, get: function () { return s.lA0; }, set: function (v) { s.lA0 = Math.round(v * 10) / 10; }, fmt: function (v) { return sig(Math.pow(10, v)) + ' Bq'; }, show: function () { return s.mode4 === 'wait'; } });
+    slider($('k4sl'), { label: 'Safe limit', min: 0, max: 12, step: 0.1, get: function () { return s.lAl; }, set: function (v) { s.lAl = Math.round(v * 10) / 10; }, fmt: function (v) { return sig(Math.pow(10, v)) + ' Bq'; }, show: function () { return s.mode4 === 'wait'; } });
+    draw();
+  }
+  window.RAD = {
+    set: function (o) { Object.keys(o).forEach(function (k) { s[k] = o[k]; }); draw(); },
+    reset: function () { s = copy(START); draw(); },
+    snap: function () { return copy(s); },
+    M: RM
+  };
+  build();
+})();
+
+</script>
+<script>
+/* problems.js: practice problems of the Radioactive decay law page (mcq, num, task) */
+(function () {
+  'use strict';
+  var RAD = window.RAD, RM = RAD.M, YR = RM.YR, DAY = RM.DAY, HR = RM.HR;
+  function Q(id, group, q, opts, explain, hint) { return { id: id, group: group, kind: 'mcq', q: q, options: opts, answer: 0, explain: explain, hint: hint }; }
+  function N(id, group, unit, answer, rel, q, hint, explain) { return { id: id, group: group, kind: 'num', unit: unit, answer: answer, rel: rel, abs: 0, q: q, hint: hint, explain: explain }; }
+  function T(id, group, q, setup, hint, check) { return { id: id, group: group, kind: 'task', q: q, setupLabel: 'Set up the panels', setup: setup, hint: hint, check: check }; }
+  function no(m) { return { ok: false, msg: m }; }
+  function yes(m) { return { ok: true, msg: m }; }
+  function ld(o) { return function () { RAD.reset(); if (o) RAD.set(o); }; }
+  function S() { return RAD.snap(); }
+  function f1(v) { return (Math.round(v * 10) / 10).toString(); }
+  function f2(v) { return (Math.round(v * 100) / 100).toString(); }
+  function f3(v) { return (Math.round(v * 1000) / 1000).toString(); }
+  function A0of(nuc, m) { var U = RM.NUC[nuc]; return RM.act(RM.nOf(m, U.A), U.T); }
+
+  var P = [
+    /* ---------- multiple choice ---------- */
+    Q('a1', 'Theory', 'The <b>half-life</b> of a radioactive nuclide is the time in which:', ['half of the undecayed nuclei in a sample decay', 'all the nuclei in a sample decay', 'one nucleus decays', 'the sample loses half of its mass to the air'],
+      'In one half-life the number of undecayed nuclei, and so the activity, falls to half. It does not mean that all the nuclei decay in two half-lives: half of the remainder decay in each next half-life.',
+      'Think of the number of undecayed nuclei, not of the time needed to decay completely.'),
+    Q('a2', 'Theory', 'After <b>three half-lives</b> the fraction of the original nuclei still undecayed is:', ['1/8', '1/6', '1/3', '1/9'],
+      'Each half-life halves what is left: 1/2, then 1/4, then 1/8. In general the fraction is (1/2)^n for n half-lives.',
+      'Halve three times.'),
+    Q('a3', 'Theory', 'Which of these changes the half-life of a radioactive nuclide?', ['None of them: heating, pressure and chemical combination do not change it', 'heating the sample to a high temperature', 'compressing it to a high pressure', 'combining it chemically with another element'],
+      'Decay comes from the nucleus. The usual changes of temperature, pressure and chemical state hardly touch it, so the half-life is a fixed property of the nuclide.',
+      'Which part of the atom decays, and which part takes part in chemistry?'),
+    Q('a4', 'Theory', 'Can you tell when one particular nucleus in a sample will decay?', ['No: decay is random, and only the chance of decay per second is fixed', 'Yes: it decays exactly one half-life after it is formed', 'Yes: it decays exactly one mean life after it is formed', 'Yes: the oldest nuclei always decay first'],
+      'Each nucleus has the same chance per second, λ, of decaying, and it does not age. For a large number of nuclei this gives the regular exponential law, but for one nucleus nothing can be predicted.',
+      'Is there a timetable for a single nucleus?'),
+    Q('a5', 'Theory', 'The <b>decay constant</b> λ is:', ['the chance per unit time that one nucleus decays', 'the number of nuclei that decay each second', 'the time for half the nuclei to decay', 'the time for all the nuclei to decay'],
+      'λ is the probability per unit time (per second) that one nucleus decays. The number that decay per second in a sample is λ N, the activity; the time for half to decay is T½ = ln 2 ÷ λ.',
+      'It is a probability per second, not a time.'),
+    Q('a6', 'Theory', 'The half-life and the decay constant are related by:', ['T½ = 0.693 ÷ λ', 'T½ = λ ÷ 0.693', 'T½ = λ × 0.693', 'T½ = 1 ÷ λ'],
+      'From N = N₀ e^(−λt) with N = N₀ ÷ 2 at t = T½: e^(−λ T½) = 1/2, so λ T½ = ln 2 = 0.693. A larger λ means a shorter half-life.',
+      'Put N = N₀ ÷ 2 into the exponential law.'),
+    Q('a7', 'Theory', 'Compared with the half-life, the <b>mean life</b> of a radioactive nuclide is:', ['longer, by the factor 1.44', 'shorter, by the factor 0.693', 'equal', 'twice as long'],
+      'τ = 1 ÷ λ and T½ = 0.693 ÷ λ, so τ = T½ ÷ 0.693 = 1.44 T½. A few nuclei last much longer than the average and pull the mean up.',
+      'τ = 1 ÷ λ, and T½ = 0.693 ÷ λ.'),
+    Q('a8', 'Theory', 'After one <b>mean life</b> the fraction of the nuclei left is:', ['1/e = 0.368', '1/2', '1/4', '0'],
+      'N = N₀ e^(−λt) with t = τ = 1 ÷ λ gives N = N₀ e^(−1) = 0.368 N₀. The number left after one half-life is 0.5.',
+      'Put t = 1 ÷ λ into e^(−λt).'),
+    Q('a9', 'Theory', 'One <b>becquerel</b> is:', ['one decay per second', 'one decay per minute', '3.7 × 10¹⁰ decays per second', 'one nucleus'],
+      'The becquerel is the SI unit of activity: 1 Bq = 1 decay per second. The curie is 3.7 × 10¹⁰ Bq.',
+      'It is a rate.'),
+    Q('a10', 'Theory', 'The curie (3.7 × 10¹⁰ Bq) was originally chosen as about the activity of:', ['one gram of radium-226', 'one gram of uranium-238', 'one kilogram of carbon-14', 'one litre of seawater'],
+      'One gram of radium-226 has an activity of about 3.7 × 10¹⁰ Bq (3.66 × 10¹⁰ Bq). Uranium-238, with a half-life of billions of years, has a very low activity per gram, about 1.2 × 10⁴ Bq.',
+      'Radium was the first strong source studied by the Curies.'),
+    Q('a11', 'Theory', 'Two samples of the same nuclide, A and B, have masses of 2 g and 1 g. Their activities are in the ratio A : B of:', ['2 : 1', '1 : 2', '1 : 1', '4 : 1'],
+      'The activity is A = λ N and N is proportional to the mass, so twice the mass gives twice the activity. The half-life is the same for both.',
+      'The activity is proportional to the number of nuclei.'),
+    Q('a12', 'Theory', 'Equal masses of two radioactive nuclides of similar mass number are compared. The one with the <b>shorter half-life</b> has:', ['the larger activity', 'the smaller activity', 'the same activity', 'no activity'],
+      'A = λ N. With the same N, the larger decay constant (the shorter half-life) gives the larger activity, but the sample is used up sooner.',
+      'A = λ N and λ = 0.693 ÷ T½.'),
+    Q('a13', 'Theory', 'A graph of <b>ln N</b> against time t for a radioactive sample is:', ['a straight line with slope −λ', 'a straight line with slope +λ', 'an exponential curve', 'a horizontal line'],
+      'Taking logarithms of N = N₀ e^(−λt) gives ln N = ln N₀ − λt, a straight line with slope −λ. This is a good way to find λ from measurements.',
+      'Take the natural logarithm of both sides of the law.'),
+    Q('a14', 'Theory', 'On a graph of activity against time with a <b>logarithmic</b> vertical scale, a radioactive source gives:', ['a straight line sloping downwards', 'a horizontal line', 'a curve that rises', 'a curve that levels off at the top'],
+      'log A = log A₀ − (λ log e) t, which is a straight line. This is what panel 2 shows.',
+      'On a log scale an exponential becomes linear.'),
+    Q('a15', 'Theory', 'After <b>ten half-lives</b> the fraction left is about:', ['one thousandth', 'one tenth', 'one hundredth', 'one millionth'],
+      '2¹⁰ = 1024, so the fraction is 1/1024, close to 1/1000.',
+      '2 to the power 10 is about 1000.'),
+    Q('a16', 'Theory', 'The activity of a radioactive sample falls with time because:', ['fewer undecayed nuclei are left, while λ stays the same', 'λ gets smaller as the nuclei get older', 'the nuclei lose energy', 'the half-life gets longer'],
+      'A = λ N. The decay constant of a nuclide does not change, and nuclei do not age, but N falls, so the activity falls in the same proportion.',
+      'A = λ N: which factor changes?'),
+    Q('a17', 'Theory', 'Carbon dating works because:', ['living things keep a fixed share of C-14, which falls by decay once they are dead', 'C-14 is made inside dead wood', 'C-14 has an infinite half-life', 'dead things take in more C-14'],
+      'While alive, a plant or animal takes in carbon from the air or from food, with a share of C-14 that stays constant. After death no more is taken in and the C-14 decays with T½ = 5730 years. The share left tells the time since death.',
+      'What stops at the moment of death?'),
+    Q('a18', 'Theory', 'Why is C-14 <b>not</b> suitable for dating a rock that is 100 million years old?', ['after so many half-lives almost no C-14 is left to measure', 'rocks contain no carbon at all', 'the half-life changes with age', 'C-14 only decays in living things'],
+      '100 million years is about 17 000 half-lives of C-14, so the fraction left, (1/2)^17000, is utterly negligible. Radiocarbon dating works up to about ten half-lives, around 50 000 years. For rocks, nuclides with half-lives of billions of years are used, such as U-238.',
+      'How many half-lives is that?'),
+    Q('a19', 'Theory', 'A large sample and a small sample of the same nuclide both start at t = 0. After exactly one half-life:', ['both have half of their nuclei left, but the activity of the large one is larger', 'the large one has lost all its nuclei', 'both have the same activity', 'the small one has lost a larger fraction'],
+      'The fraction left after one half-life is 1/2 for any size of sample. The activities after one half-life are half of the starting ones, which are in the ratio of the sizes.',
+      'The fraction is the same; the numbers are not.'),
+    Q('a20', 'Theory', 'The unit of the decay constant λ is:', ['per second (s⁻¹)', 'seconds', 'becquerel', 'dimensionless'],
+      'λ is a chance per unit time, so its unit is 1 ÷ time, for example s⁻¹ or per day. A becquerel is the unit of activity, A = λ N.',
+      'λ is a rate per nucleus.'),
+
+    /* ---------- numerical ---------- */
+    N('n1', 'Theory', 'per year', 0.1315, 0.005, 'Cobalt-60 has a half-life of 5.27 years. Find its decay constant in per year.', 'λ = 0.693 ÷ T½.', 'λ = 0.693 ÷ 5.27 = 0.1315 per year.'),
+    N('n2', 'Theory', 'per day', 0.0864, 0.005, 'Iodine-131 has a half-life of 8.02 days. Find its decay constant in per day.', 'λ = 0.693 ÷ T½.', 'λ = 0.693 ÷ 8.02 = 0.0864 per day.'),
+    N('n3', 'Theory', 'years', 8267, 0.005, 'Find the mean life of carbon-14, whose half-life is 5730 years.', 'τ = T½ ÷ 0.693.', 'τ = 5730 ÷ 0.693 = 8267 years.'),
+    N('n4', 'Theory', 'min', 30.0, 0.01, 'A nuclide has a decay constant of 0.0231 per minute. What is its half-life?', 'T½ = 0.693 ÷ λ.', 'T½ = 0.693 ÷ 0.0231 = 30.0 min.'),
+    N('n5', 'Theory', '%', 6.27, 0.01, 'Technetium-99m (T½ = 6.01 hours) is used as a tracer. What percentage of a dose is left after 24 hours?', 'n = 24 ÷ 6.01 half-lives, then (1/2)^n.', 'n = 24 ÷ 6.01 = 3.99, so N ÷ N₀ = (1/2)^3.99 = 0.0627 = 6.27 %.'),
+    N('n6', 'Theory', '%', 12.6, 0.01, 'What percentage of an iodine-131 sample (T½ = 8.02 days) is left after 24 days?', 'n = 24 ÷ 8.02.', 'n = 24 ÷ 8.02 = 2.99, so N ÷ N₀ = (1/2)^2.99 = 0.126 = 12.6 %.'),
+    N('n7', 'Theory', 'years', 90.5, 0.01, 'Caesium-137 has a half-life of 30.17 years. How long does it take for its activity to fall to 1/8 of the starting value?', '1/8 = (1/2)^3.', 'One eighth is three half-lives: t = 3 × 30.17 = 90.5 years.'),
+    N('n8', 'Theory', 'hours', 90, 0.01, 'Sodium-24 has a half-life of 15.0 hours. How long does it take for its activity to fall to 1/64?', '1/64 = (1/2)^6.', '1/64 = (1/2)^6, six half-lives: t = 6 × 15.0 = 90 hours.'),
+    N('n9', 'Theory', 'g', 10, 0.01, 'A sample has 80 g of a radioactive isotope with a half-life of 10 days. How much remains after 30 days?', '30 days is three half-lives.', 'n = 30 ÷ 10 = 3, so m = 80 × (1/2)^3 = 80 ÷ 8 = 10 g.'),
+    N('n10', 'Theory', 'hours', 3.0, 0.01, 'The count rate from a source falls from 1000 to 250 per second in 6.0 hours. Find its half-life.', '1000 → 250 is a fall by (1/2)^2.', 'The activity falls by 1000 ÷ 250 = 4 = 2², so there are 2 half-lives in 6.0 hours: T½ = 6.0 ÷ 2 = 3.0 hours.'),
+    N('n11', 'Theory', '× 10²¹', 2.67, 0.01, 'How many nuclei are there in 1.00 g of radium-226? Take the molar mass as 226 g/mol. Give the answer in units of 10²¹.', 'N = (m ÷ A) × 6.022 × 10²³.', 'N = (1.00 ÷ 226) × 6.022 × 10²³ = 2.665 × 10²¹.'),
+    N('n12', 'Theory', '× 10¹⁰ Bq', 3.66, 0.01, 'Radium-226 has a half-life of 1600 years (1 year = 3.156 × 10⁷ s). Find the activity of 1.00 g of it, in units of 10¹⁰ Bq.', 'A = λ N with λ in per second and N = 2.665 × 10²¹.',
+      'λ = 0.693 ÷ (1600 × 3.156 × 10⁷) = 1.373 × 10⁻¹¹ per s, so A = λ N = 1.373 × 10⁻¹¹ × 2.665 × 10²¹ = 3.66 × 10¹⁰ Bq.'),
+    N('n13', 'Theory', 'Ci', 0.989, 0.01, 'The activity of 1.00 g of radium-226 is 3.66 × 10¹⁰ Bq. Express it in curies (1 Ci = 3.7 × 10¹⁰ Bq).', 'Divide by 3.7 × 10¹⁰.', 'A = 3.66 × 10¹⁰ ÷ 3.7 × 10¹⁰ = 0.989 Ci, close to the one curie that gave the unit its definition.'),
+    N('n14', 'Theory', '× 10⁴ Bq', 1.24, 0.02, 'Uranium-238 has a half-life of 4.468 × 10⁹ years. Find the activity of 1.00 g of it (molar mass 238 g/mol), in units of 10⁴ Bq.', 'N = (1 ÷ 238) × 6.022 × 10²³, λ = 0.693 ÷ T½ in per second.',
+      'N = 2.53 × 10²¹; λ = 0.693 ÷ (4.468 × 10⁹ × 3.156 × 10⁷) = 4.92 × 10⁻¹⁸ per s; A = λ N = 1.24 × 10⁴ Bq. A gram of uranium is thousands of times less active than a gram of radium.'),
+    N('n15', 'Theory', 'years', 11460, 0.005, 'A piece of charcoal has 25 % of the C-14 share of a living sample. How old is it? (T½ = 5730 years)', '25 % = 1/4 = (1/2)^2.', '25 % is two half-lives: t = 2 × 5730 = 11 460 years.'),
+    N('n16', 'Theory', 'years', 4223, 0.01, 'A bone has 60 % of the C-14 share of a living one. How old is it? (T½ = 5730 years)', 't = T½ log₂ (N₀ ÷ N) with N₀ ÷ N = 1 ÷ 0.60.', 'n = log₂ (1 ÷ 0.60) = 0.737, so t = 0.737 × 5730 = 4223 years.'),
+    N('n17', 'Theory', 'days', 79.9, 0.01, 'How long must iodine-131 (T½ = 8.02 days) be stored for its activity to fall by a factor of 1000?', 'n = log₂ 1000 ≈ 9.97 half-lives.', 'n = log₂ 1000 = 9.966, so t = 9.966 × 8.02 = 79.9 days.'),
+    N('n18', 'Theory', '× 10⁻⁶ per s', 2.10, 0.01, 'Radon-222 has a half-life of 3.82 days. Find its decay constant in units of 10⁻⁶ per second.', 'Convert the half-life to seconds first: 1 day = 86 400 s.', 'T½ = 3.82 × 86 400 = 3.30 × 10⁵ s, so λ = 0.693 ÷ 3.30 × 10⁵ = 2.10 × 10⁻⁶ per s.'),
+    N('n19', 'Theory', 'Bq', 200, 0.01, 'The activity of a source is 3200 Bq. What is it after four half-lives?', '3200 × (1/2)^4.', 'A = 3200 × (1/2)^4 = 3200 ÷ 16 = 200 Bq.'),
+    N('n20', 'Practical', '× 10¹⁰ Bq', function () { return A0of('Co60', 1e-3) / 1e10; }, 0.02, 'In panel 2 choose Co-60 and set the mass to 1 mg. What is the starting activity, in units of 10¹⁰ Bq?', 'Read the box "Activity now" with the time elapsed at 0.',
+      function () { var A = A0of('Co60', 1e-3); return 'N = (1 × 10⁻³ ÷ 60) × 6.022 × 10²³ = ' + sig(RM.nOf(1e-3, 60)) + '; λ = ' + sig(RM.lam(RM.NUC.Co60.T)) + ' per s; A = λ N = ' + sig(A) + ' Bq = ' + f2(A / 1e10) + ' × 10¹⁰ Bq.'; }),
+
+    /* ---------- set the simulation ---------- */
+    T('t1', 'Practical', 'Choose <b>C-14</b> at the top and set the time in panel 1 to <b>3 half-lives</b>.', ld(),
+      'After three half-lives one eighth is left.',
+      function () { var s = S(); if (s.nuc !== 'C14') return no('Choose C-14.'); if (Math.abs(s.n1 - 3) > 0.03) return no('You have ' + s.n1.toFixed(2) + ' half-lives; set 3.'); return yes('3 half-lives of C-14 is 17 190 years, and 12.5 % of the nuclei are left.'); }),
+    T('t2', 'Practical', 'In panel 1 set the time so that <b>one sixteenth</b> of the nuclei are left.', ld(),
+      '1/16 = (1/2)^4.',
+      function () { var s = S(); if (Math.abs(s.n1 - 4) > 0.03) return no('You have ' + s.n1.toFixed(2) + ' half-lives; one sixteenth needs 4.'); return yes('1/16 = (1/2)^4: four half-lives.'); }),
+    T('t3', 'Practical', 'Choose <b>I-131</b> and set panel 1 to <b>16 days</b> (the half-life is 8.02 days). Use the time elapsed readout; within 0.4 days.', ld(),
+      '16 days is about two half-lives.',
+      function () { var s = S(); if (s.nuc !== 'I131') return no('Choose I-131.'); var d = s.n1 * RM.NUC.I131.T / DAY; if (Math.abs(d - 16) > 0.4) return no('You have ' + f1(d) + ' days; set 16 days.'); return yes('About 25 % of the iodine is left after 16 days.'); }),
+    T('t4', 'Practical', 'In panel 1 set the time so that <b>10 %</b> of the nuclei are left (between 9.5 % and 10.5 %).', ld(),
+      'Ten percent is a little more than three half-lives, since 12.5 % is exactly three.',
+      function () { var s = S(), f = Math.pow(2, -s.n1); if (f < 0.095 || f > 0.105) return no('You have ' + f1(f * 100) + ' % left; look for 10 %.'); return yes('10 % left is n = log₂ 10 = 3.32 half-lives.'); }),
+    T('t5', 'Practical', 'Choose <b>Ra-226</b> and set the mass in panel 2 to <b>1 gram</b> (time elapsed 0). The activity should be close to one curie.', ld(),
+      'The curie was defined from a gram of radium.',
+      function () { var s = S(); if (s.nuc !== 'Ra226') return no('Choose Ra-226.'); if (Math.abs(s.lm) > 0.03) return no('The mass is ' + f3(Math.pow(10, s.lm)) + ' g; set 1 g.'); if (s.n2 !== 0) return no('Set the time elapsed to 0.'); return yes('1 g of radium-226 has an activity of 3.66 × 10¹⁰ Bq = 0.989 Ci.'); }),
+    T('t6', 'Practical', 'Choose <b>Co-60</b> and set the mass in panel 2 so that the starting activity is about <b>10¹² Bq</b> (within 10 %). Time elapsed 0.', ld({ nuc: 'Co60' }),
+      'The activity is proportional to the mass; 1 mg gives about 4 × 10¹⁰ Bq, so you need tens of milligrams.',
+      function () { var s = S(); if (s.nuc !== 'Co60') return no('Choose Co-60.'); if (s.n2 !== 0) return no('Set the time elapsed to 0.'); var A = A0of('Co60', Math.pow(10, s.lm)); if (Math.abs(A / 1e12 - 1) > 0.1) return no('The activity is ' + sig(A) + ' Bq; look for 10¹² Bq.'); return yes('About 24 mg of Co-60 has an activity of 10¹² Bq, a strong therapy source.'); }),
+    T('t7', 'Practical', 'Choose <b>U-238</b> and set the mass in panel 2 so that the starting activity is about <b>10⁶ Bq</b> (within 10 %). Time elapsed 0.', ld({ nuc: 'U238' }),
+      'A gram of uranium has about 1.2 × 10⁴ Bq, so you need tens of grams.',
+      function () { var s = S(); if (s.nuc !== 'U238') return no('Choose U-238.'); if (s.n2 !== 0) return no('Set the time elapsed to 0.'); var A = A0of('U238', Math.pow(10, s.lm)); if (Math.abs(A / 1e6 - 1) > 0.1) return no('The activity is ' + sig(A) + ' Bq; look for 10⁶ Bq.'); return yes('About 80 g of uranium-238 has an activity of 10⁶ Bq.'); }),
+    T('t8', 'Practical', 'Choose <b>Tc-99m</b> and a mass of <b>1 µg</b> in panel 2. Set the time so that the activity is <b>one eighth</b> of the starting value.', ld({ nuc: 'Tc99m' }),
+      'One eighth is three half-lives; 1 µg is 10⁻⁶ g.',
+      function () { var s = S(); if (s.nuc !== 'Tc99m') return no('Choose Tc-99m.'); if (Math.abs(s.lm + 6) > 0.03) return no('Set the mass to 1 µg.'); if (Math.abs(s.n2 - 3) > 0.03) return no('You have ' + s.n2.toFixed(2) + ' half-lives; one eighth needs 3.'); return yes('3 half-lives of Tc-99m is 18 hours.'); }),
+    T('t9', 'Practical', 'In panel 3 set the half-life to <b>10 days</b> and the time to <b>2 half-lives</b>. Read the mean life.', ld(),
+      'The log slider reads 10 days at the position 1 on a scale of powers of ten.',
+      function () { var s = S(); if (Math.abs(s.lT - 1) > 0.03) return no('The half-life is ' + RM.fmtT(Math.pow(10, s.lT) * DAY) + '; set 10 days.'); if (Math.abs(s.n3 - 2) > 0.03) return no('Set the time to 2 half-lives.'); return yes('The mean life is 10 ÷ 0.693 = 14.4 days, and 25 % of the nuclei are left.'); }),
+    T('t10', 'Practical', 'In panel 3 choose the half-life so that the decay constant is <b>0.693 per day</b>.', ld({ lT: 2 }),
+      'λ = 0.693 ÷ T½, so T½ = 1 day.',
+      function () { var s = S(); if (Math.abs(s.lT) > 0.03) return no('The half-life is ' + RM.fmtT(Math.pow(10, s.lT) * DAY) + '; set 1 day.'); return yes('A half-life of 1 day gives λ = 0.693 per day.'); }),
+    T('t11', 'Practical', 'In panel 3 set the time to <b>one mean life</b> (about 1.44 half-lives). The fraction left should read 36.8 %.', ld(),
+      'The mean life is 1 ÷ 0.693 = 1.44 half-lives.',
+      function () { var s = S(); if (Math.abs(s.n3 - 1.4427) > 0.03) return no('You have ' + s.n3.toFixed(2) + ' half-lives; one mean life is 1.44.'); return yes('After one mean life, 1 ÷ e = 36.8 % of the nuclei remain.'); }),
+    T('t12', 'Practical', 'In panel 4 (carbon dating) set the C-14 share to <b>25 %</b>.', ld(),
+      '25 % is two half-lives.',
+      function () { var s = S(); if (s.mode4 !== 'age') return no('Choose Carbon-14 dating.'); if (Math.abs(s.fr - 25) > 0.13) return no('The share is ' + s.fr + ' %; set 25 %.'); return yes('Two half-lives: the sample is 11 460 years old.'); }),
+    T('t13', 'Practical', 'In panel 4 (carbon dating) find the C-14 share for a sample about <b>8000 years</b> old (within 200 years).', ld(),
+      'N ÷ N₀ = (1/2)^(8000 ÷ 5730), which is a bit under 40 %.',
+      function () { var s = S(); if (s.mode4 !== 'age') return no('Choose Carbon-14 dating.'); var age = RM.NUC.C14.T / YR * Math.log2(100 / s.fr); if (Math.abs(age - 8000) > 200) return no('That share gives an age of ' + Math.round(age) + ' years; look for 8000.'); return yes('A share of about 38 % gives 8000 years.'); }),
+    T('t14', 'Practical', 'In panel 4 choose <b>How long must we wait?</b> with <b>I-131</b>, a starting activity of <b>10⁹ Bq</b> and a limit of <b>10⁶ Bq</b>.', ld({ nuc: 'I131', mode4: 'wait', lA0: 8, lAl: 3 }),
+      'Set the starting activity to 10⁹ and the limit to 10⁶; the ratio is 1000, about ten half-lives.',
+      function () { var s = S(); if (s.nuc !== 'I131') return no('Choose I-131.'); if (s.mode4 !== 'wait') return no('Choose "How long must we wait?".'); if (Math.abs(s.lA0 - 9) > 0.05 || Math.abs(s.lAl - 6) > 0.05) return no('Set the starting activity to 10⁹ Bq and the limit to 10⁶ Bq.'); return yes('A factor of 1000 needs 9.97 half-lives, about 80 days of storage.'); }),
+    T('t15', 'Practical', 'In panel 4 choose <b>How long must we wait?</b> with <b>Cs-137</b>, a starting activity of <b>10¹² Bq</b> and a limit of <b>10⁹ Bq</b>.', ld({ nuc: 'Cs137', mode4: 'wait', lA0: 8, lAl: 3 }),
+      'The ratio is again 1000, about ten half-lives of 30 years.',
+      function () { var s = S(); if (s.nuc !== 'Cs137') return no('Choose Cs-137.'); if (s.mode4 !== 'wait') return no('Choose "How long must we wait?".'); if (Math.abs(s.lA0 - 12) > 0.05 || Math.abs(s.lAl - 9) > 0.05) return no('Set the starting activity to 10¹² Bq and the limit to 10⁹ Bq.'); return yes('About 300 years (9.97 half-lives of 30.17 years).'); })
+  ];
+  function sig(v) { return RM.sig(v); }
+  window.RADP = P;
+})();
+
+</script>
+<script>
+(function () {
+  var A = window.Atlas;
+  A.top('nuc1', [['simulate', 'Simulate'], ['theory', 'Theory'], ['formulae', 'Formulae'], ['practice', 'Practice']]);
+  A.quiz(document.getElementById('quiz'), { module: 'nuc1', problems: window.RADP });
+})();
+</script>
+</body></html>
