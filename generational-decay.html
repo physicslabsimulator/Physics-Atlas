@@ -1,0 +1,806 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Generational decay</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="atlas.css">
+<style>
+.top { margin: 22px 0 18px; }
+.kicker { margin: 0 0 4px; font: 600 12px/1.4 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--disc); }
+h1 { margin: 0; font-family: var(--font-display); font-stretch: 85%; font-weight: 700; font-size: clamp(30px, 4.6vw, 46px); line-height: 1.05; letter-spacing: -0.01em; text-wrap: balance; }
+.lede { margin: 8px 0 0; max-width: 66ch; color: var(--ink-2); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 980px) {
+  .layout { grid-template-columns: 330px minmax(0, 1fr); align-items: start; }
+  .controls { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto; }
+}
+.stack { display: grid; gap: 16px; min-width: 0; }
+.duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.duo > * { min-width: 0; }
+.field { display: grid; gap: 6px; margin-bottom: 18px; }
+.field > label, .field > .lab { font-weight: 500; font-size: 14px; }
+.field .seg { width: 100%; }
+.field .seg button { flex: 1 1 0; }
+.hint { font-size: 12.5px; color: var(--ink-2); margin: 0; }
+select { width: 100%; font: 500 14px/1.3 var(--font-body); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.vrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; }
+.num { display: inline-flex; align-items: baseline; gap: 6px; }
+.num input { width: 70px; text-align: right; font: 500 14px/1.2 var(--font-mono); padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.slider { -webkit-appearance: none; appearance: none; grid-column: 1 / -1; width: 100%; height: 26px; background: transparent; margin: 0; cursor: pointer; display: block; }
+.slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; border-radius: 4px; }
+.vpre { display: flex; flex-wrap: wrap; gap: 6px; }
+.pb { flex: 1 1 52px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 4px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px/1.2 var(--font-body); }
+.pb small { font: 500 11px var(--font-mono); color: var(--ink-2); }
+.pb[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pb:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.togs { display: flex; flex-wrap: wrap; gap: 6px; }
+.togs .btn { flex: 1 1 130px; }
+.playrow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; }
+
+.stage { background: radial-gradient(ellipse 70% 95% at 50% 42%, #1c2d38 0, #070C10 100%); border-radius: 10px; border: 1px solid #1c2a33; overflow: hidden; }
+.stage svg, .plot svg { display: block; }
+.stage text, .plot text { font-family: var(--font-mono); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0 0 10px; }
+.chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; font: 500 12.5px/1.6 var(--font-mono); background: var(--panel-2); white-space: nowrap; }
+.chip b { font-weight: 600; color: var(--disc); }
+.kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 0 24px; margin: 10px 0 0; }
+.kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.kv dt { color: var(--ink-2); }
+.kv dd { margin: 0; font: 500 14px var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.sub-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 10px; }
+.sub-tools .field { margin: 0; flex: 1 1 200px; }
+.sub-tools .field.sm { flex: 0 1 120px; }
+.exp { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.exp li { padding-top: 14px; border-top: 1px solid var(--line); }
+.exp li:first-child { padding-top: 0; border-top: 0; }
+.exp p { margin: 0 0 4px; }
+.tablewrap table { min-width: 520px; }
+.tablewrap table.fsheet { min-width: 0; }
+tr.pick td { cursor: default; }
+tr.hl td { background: var(--accent-soft); }
+.theory .eq { overflow-x: auto; }
+.theory h3 small { font: 400 13px var(--font-body); color: var(--ink-2); }
+.warn { color: var(--vr); }
+.trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; }
+.trio > * { min-width: 0; }
+.cv { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: pan-y; }
+.cvwrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.cvwrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; font-size: 13px; color: var(--ink-2); align-items: center; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.legend .wheel { width: 90px; height: 12px; border-radius: 6px; display: inline-block; vertical-align: -2px; margin: 0 6px; background: linear-gradient(90deg, hsl(0,80%,60%), hsl(60,80%,55%), hsl(120,70%,50%), hsl(180,75%,50%), hsl(240,80%,65%), hsl(300,75%,60%), hsl(360,80%,60%)); }
+.eqline { margin: 12px 0 0; padding: 10px 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; font: 500 14px/1.6 var(--font-mono); text-align: center; overflow-x: auto; }
+.eqline b { color: var(--disc); }
+.mini { font-size: 12.5px; color: var(--ink-2); margin: 6px 0 0; text-align: center; }
+.mseg { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; width: 100%; }
+.mseg button { flex: 1 1 34px; font: 500 12px/1.2 var(--font-body); padding: 8px 4px; min-height: 36px; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; margin: 0 -1px -1px 0; }
+.mseg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.mseg button:focus-visible { outline: 2px solid var(--disc); outline-offset: -2px; }
+.tabrow { margin-bottom: 12px; }
+.trans td, .trans th { white-space: nowrap; }
+@media (max-width: 640px) { .fsheet td:last-child { white-space: normal; overflow-wrap: anywhere; } .fsheet td:first-child { width: 38%; } }
+
+.scene { width: 100%; display: block; border-radius: 10px; touch-action: pan-y; cursor: grab; }
+.scenewrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.scenewrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.ebar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); margin: 10px 0 4px; font: 600 12px/26px var(--font-mono); color: #07121a; }
+.ebar > div { white-space: nowrap; overflow: hidden; text-align: center; transition: none; }
+.lisgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start; }
+.lisgrid > * { min-width: 0; }
+.pillrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.pillrow .btn { padding: 6px 10px; min-height: 34px; font-size: 12.5px; }
+.state { margin: 6px 0 0; padding: 6px 10px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--line); font-size: 13px; }
+.medgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.medgrid .pb { flex: none; min-height: 52px; }
+.medgrid .pb[disabled] { opacity: 0.4; cursor: not-allowed; }
+.seg button[disabled] { opacity: 0.4; cursor: not-allowed; }
+.explain { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid var(--disc); background: var(--panel-2); border-radius: 0 8px 8px 0; font-size: 14px; }
+.sptab tr.sel td { background: var(--accent-soft); font-weight: 600; }
+.sptab { min-width: 640px; }
+.sptab td, .sptab th { text-align: left; vertical-align: top; }
+.sptab td:nth-child(3) { font-family: var(--font-mono); white-space: nowrap; }
+.sptab td:nth-child(1) { white-space: nowrap; }
+.sptab td:nth-child(2), .sptab td:nth-child(4) { white-space: normal; }
+
+.chk { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); color: var(--ink); }
+.phbox { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; margin: 0 0 10px; font: 500 13px/1.3 var(--font-mono); }
+.phbox > div { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); }
+.phbox > span { align-self: center; color: var(--ink-2); font-weight: 600; }
+.phbox b { display: block; font-size: 15px; }
+.phbox small { display: block; font: 500 11px var(--font-body); color: var(--ink-2); }
+.pb1 { border-left: 4px solid #FFB347 !important; } .pb2 { border-left: 4px solid #4FD1E0 !important; } .pb3 { border-left: 4px solid #FF86B4 !important; } .pb4 { border-left: 4px solid var(--disc) !important; }
+.phgrid { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 700px) { .phgrid { grid-template-columns: minmax(0, 1fr); } }
+.d3 { touch-action: pan-y; cursor: grab; }
+.togs .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pre { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.pre .btn { padding: 5px 10px; min-height: 32px; font-size: 12.5px; }
+
+.wsel { display: flex; flex-wrap: wrap; gap: 6px; }
+.wsel button { flex: 1 1 60px; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px var(--font-body); }
+.wsel button i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.wsel button.off i { opacity: 0.25; }
+.wsel button.off { color: var(--ink-2); font-weight: 500; }
+.wsel button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.wsel button:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.swrow { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.swrow input { width: 18px; height: 18px; accent-color: var(--disc); }
+.wlist { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font: 500 13px/1.5 var(--font-mono); }
+.wlist li { display: flex; gap: 8px; align-items: baseline; }
+.wlist i { flex: none; width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.wlist li.off { opacity: 0.4; }
+.cohgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px 18px; margin: 12px 0 0; }
+.cohgrid .field { margin: 0; }
+.bar2 { display: grid; gap: 6px; margin: 12px 0 0; font: 500 12.5px var(--font-mono); }
+.bar2 > div { display: grid; grid-template-columns: 150px minmax(0, 1fr) 70px; gap: 8px; align-items: center; }
+.bar2 .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.bar2 .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.bar2 .tr u { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ink); }
+@media (max-width: 520px) { .bar2 > div { grid-template-columns: 110px minmax(0, 1fr) 56px; } }
+
+details.grp { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 10px; }
+details.grp > summary { cursor: pointer; font: 600 12px var(--font-display); font-stretch: 90%; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); list-style: none; display: flex; justify-content: space-between; padding: 4px 0 10px; }
+details.grp > summary::after { content: '+'; font-weight: 700; }
+details.grp[open] > summary::after { content: '−'; }
+details.grp > summary::-webkit-details-marker { display: none; }
+.swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1px solid #0003; }
+.vb { display: grid; gap: 8px; margin: 6px 0 0; font: 500 13px var(--font-mono); }
+.vb > div { display: grid; grid-template-columns: 190px minmax(0, 1fr) 62px; gap: 8px; align-items: center; }
+.vb .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.vb .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.vb > div.tot { padding-top: 8px; border-top: 1px solid var(--line); font-weight: 600; }
+@media (max-width: 560px) { .vb > div { grid-template-columns: 120px minmax(0, 1fr) 54px; font-size: 12px; } }
+.mdl { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 0 0 10px; }
+.mdl .field { margin: 0; flex: 1 1 220px; }
+.phgrid.pg2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 700px) { .phgrid.pg2 { grid-template-columns: minmax(0, 1fr); } }
+
+.stages { margin: 0 0 16px; }
+.dsteps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.dstep { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: start; }
+.dn { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--disc); color: #fff; font: 700 13px var(--font-body); margin-top: 2px; }
+.dstep p { margin: 0 0 4px; }
+.dstep .eqline { text-align: left; margin: 6px 0 0; font-size: 13.5px; }
+.live { color: var(--disc); font-weight: 600; }
+.ok { color: var(--ok); font-weight: 600; }
+.predict { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.predict input { width: 110px; font: 500 14px/1.2 var(--font-mono); padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.sgn { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 8px 0 0; font-size: 13px; color: var(--ink-2); }
+.sgn b { color: var(--ink); }
+
+.brow { display: grid; grid-template-columns: 22px 1fr; gap: 6px 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.brow:first-child { border-top: 0; }
+.dotb { width: 18px; height: 18px; border-radius: 50%; display: inline-block; box-shadow: 0 0 8px currentColor; }
+.brow .num { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.brow .num input[type=text] { width: 86px; }
+.brow .rm { margin-left: auto; min-width: 32px; padding: 2px 8px; }
+.brow .slider { grid-column: 1 / -1; }
+.cvwrap canvas { touch-action: none; cursor: grab; }
+table.mini { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.mini th, table.mini td { padding: 6px 8px; border-top: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.mini th:first-child, table.mini td:first-child { text-align: left; }
+table.mini th { font: 600 11.5px var(--font-body); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); border-top: 0; }
+table.mini.lc th { text-transform: none; letter-spacing: 0; font-size: 12px; }
+table.mini td.mono { font-family: var(--font-mono); }
+.tw { overflow-x: auto; }
+.subh { margin: 14px 0 6px; font: 600 12px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.subh:first-child { margin-top: 0; }
+.gtools { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 10px; }
+.gtools .mseg { width: auto; flex: 1 1 260px; }
+.gtools select { width: auto; min-width: 110px; }
+.tmrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin: 6px 0 0; font-size: 14px; }
+.tmrow input { width: 80px; font: 500 14px var(--font-mono); padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.pre { margin: 0 0 14px; }
+@media (max-width: 560px) { table.mini { font-size: 11.5px; } table.mini th, table.mini td { padding: 5px 4px; white-space: normal; } }
+
+.cs { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line); padding: 0; cursor: pointer; position: relative; box-shadow: inset 0 -4px 6px rgba(0,0,0,.28), inset 0 3px 4px rgba(255,255,255,.35); }
+.cs[aria-pressed="true"] { border-color: var(--ink); outline: 2px solid var(--disc); outline-offset: 1px; }
+.cs:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.cs.nonec { background: repeating-linear-gradient(45deg, transparent 0 4px, var(--line) 4px 5px); box-shadow: none; }
+.bandrow { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 6px 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.bandrow:first-child { border-top: 0; }
+.bandrow > b { font-size: 13px; font-weight: 600; }
+.bandrow > b small { display: block; font: 500 11.5px var(--font-mono); color: var(--ink-2); }
+.swlist { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 560px) { .bandrow { grid-template-columns: minmax(0, 1fr); } }
+.inrow { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; margin: 0 0 12px; }
+.inrow .field { margin: 0; flex: 1 1 150px; }
+.inrow input[type=text] { width: 100%; font: 500 15px/1.2 var(--font-mono); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.bigval { font: 700 clamp(26px, 5vw, 38px)/1.1 var(--font-display); font-stretch: 85%; letter-spacing: -0.01em; }
+.bigval small { font: 500 clamp(14px, 2.4vw, 18px) var(--font-mono); color: var(--ink-2); margin-left: 8px; }
+.resrow { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: baseline; margin: 12px 0 4px; }
+.good { color: var(--ok); font-weight: 600; } .bad { color: var(--vr); font-weight: 600; }
+.stage svg text { font-family: var(--font-mono); }
+.stage > svg { max-width: 900px; margin: 0 auto; }
+.stage .key { color: #c6d6dd; }
+.explain:empty { display: none; }
+.kv.txt { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+.kv.txt > div { flex-direction: column; align-items: flex-start; gap: 2px; }
+.kv.txt dd { text-align: left; font: 400 14px/1.4 var(--font-body); }
+#btab th:nth-child(2), #btab td:nth-child(2), #btab th:nth-child(3), #btab td:nth-child(3) { text-align: left; }
+.key { margin: 10px 14px 12px; padding-left: 22px; font-size: 13.5px; color: var(--ink-2); } .key li { margin: 2px 0; } .key li::marker { color: var(--disc); font-weight: 700; }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); }
+
+.ctls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 10px 22px; margin: 0 0 10px; }
+.three { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 10px; margin: 10px 0; }
+.three > div { padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }
+.three small { display: block; font: 600 11px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.three b { display: block; font: 600 17px var(--font-display); font-stretch: 90%; margin-top: 2px; }
+.three i { display: block; font-style: normal; font-size: 12.5px; color: var(--ink-2); margin-top: 2px; }
+.sky { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: manipulation; }
+.tgl { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.cvwrap.scrollx { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.stage + .stage { margin-top: 10px; }
+.scrollnote { display: none; margin: 6px 0 0; }
+.tw { overflow-x: auto; }
+@media (max-width: 760px) {
+  #cv1, #cv2, #cv3, #cv4, #cv5, #cv6 { width: 760px; max-width: none; }
+  .scrollnote { display: block; }
+}
+.insp { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
+.insp .irow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.insp .ilab { font: 600 13px var(--font-body); color: var(--ink); min-width: 160px; }
+.insp .ifld { display: inline-flex; align-items: center; gap: 6px; font: 500 12.5px var(--font-body); color: var(--ink-2); }
+.insp .ifld input[type=text] { font: 500 13px var(--font-mono, monospace); padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.insp input.slider { flex: 1 1 160px; max-width: 300px; }
+.insp .btn:disabled { opacity: 0.45; cursor: default; }
+.insp { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
+.insp .irow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.insp .ilab { font: 600 13px var(--font-body); color: var(--ink); min-width: 160px; }
+.insp .ifld { display: inline-flex; align-items: center; gap: 6px; font: 500 12.5px var(--font-body); color: var(--ink-2); }
+.insp .ifld input[type=text] { font: 500 13px var(--font-mono, monospace); padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.insp input.slider { flex: 1 1 160px; max-width: 300px; }
+.insp .btn:disabled { opacity: 0.45; cursor: default; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="simulate" class="at-sec" style="margin-top:0">
+  <header class="top">
+    <p class="kicker">Modern Physics · Nuclei</p>
+    <h1>Generational decay</h1>
+    <p class="lede">Often the product of a decay, the daughter, is radioactive too. Then the daughter is made by the parent and lost by its own decay, so its amount first rises and then falls, and the two activities can come into balance. Four panels show the amounts, the activities, the three kinds of balance, and a longer chain of three radioactive members.</p>
+  </header>
+
+  <div class="stack" style="margin-top:16px">
+
+    <section class="panel" aria-labelledby="h-0">
+      <div class="ph"><h2 id="h-0" class="eyebrow">Choose a parent and daughter (used in panels 1 and 2)</h2></div>
+      <div class="gtools"><div class="mseg" id="kpre" style="flex:1 1 420px"></div></div>
+      <p class="hint">Panels 3 and 4 work for any half-lives, so they have their own sliders. The grand-daughter in panels 1 to 3 is taken to be stable.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-1">
+      <div class="ph"><h2 id="h-1" class="eyebrow">1 · Parent and daughter: the amounts</h2></div>
+      <div class="ctls" id="k1sl"></div>
+      <div class="three" id="k1big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv1" aria-label="The amount of parent falling and the amount of daughter rising to a peak and then falling, against time in daughter half-lives"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv1"></dl>
+      <p class="explain" id="ex1"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-2">
+      <div class="ph"><h2 id="h-2" class="eyebrow">2 · The two activities</h2></div>
+      <div class="ctls" id="k2sl"></div>
+      <div class="three" id="k2big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv2" aria-label="Activity of the parent and of the daughter against time, crossing at the peak of the daughter"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv2"></dl>
+      <p class="explain" id="ex2"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-3">
+      <div class="ph"><h2 id="h-3" class="eyebrow">3 · Transient, secular, or no equilibrium</h2></div>
+      <div class="ctls" id="k3sl"></div>
+      <div class="three" id="k3big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv3" aria-label="The ratio of daughter to parent activity against time on a logarithmic scale, with its limit marked"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv3"></dl>
+      <p class="explain" id="ex3"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-4">
+      <div class="ph"><h2 id="h-4" class="eyebrow">4 · A chain of three radioactive members</h2></div>
+      <div class="ctls" id="k4sl"></div>
+      <div class="three" id="k4big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv4" aria-label="Activities of three members of a decay chain against time"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv4"></dl>
+      <p class="explain" id="ex4"></p>
+    </section>
+
+  </div>
+</section>
+
+<section id="theory" class="at-sec">
+  <div class="at-sec-h"><h2>Theory</h2><span>Parent, daughter, the peak, and the three kinds of balance</span></div>
+  <div class="panel theory"><div class="col">
+    <div class="callout" style="margin-top:0"><b>How to read this section.</b> It goes with the four panels above. It uses the decay law of the previous module: N = N₀ e^(−λt), with λ = 0.693 ÷ T½. The half-lives used are listed in Credits, with the ones that are from memory.</div>
+
+    <h3>1. The rate equation of the daughter (panel 1)</h3>
+    <p>Call the parent 1 and the daughter 2. Start with N₀ parent nuclei and no daughters. The parent follows the ordinary law,</p>
+    <div class="eq key">N₁ = N₀ e^(−λ₁t)</div>
+    <p>The daughter gains nuclei as the parent decays, at the rate λ₁N₁, and loses them as it decays itself, at the rate λ₂N₂:</p>
+    <div class="eq key">dN₂ ÷ dt = λ₁N₁ − λ₂N₂<span class="why">First term: nuclei made. Second term: nuclei lost. The activities are A₁ = λ₁N₁ and A₂ = λ₂N₂, so dN₂ ÷ dt = A₁ − A₂.</span></div>
+    <p>The solution with N₂ = 0 at t = 0 is</p>
+    <div class="eq key">N₂ = N₀ λ₁ ÷ (λ₂ − λ₁) × (e^(−λ₁t) − e^(−λ₂t))</div>
+    <p>If the grand-daughter is stable, its number is what is left over: N₃ = N₀ − N₁ − N₂. It only grows.</p>
+
+    <h3>2. The peak of the daughter (panels 1 and 2)</h3>
+    <p>N₂ starts at zero, where it is rising because the parent decays and nothing is lost yet. It stops rising when making equals losing, that is when dN₂ ÷ dt = 0, so <b>A₂ = A₁</b>. This happens at</p>
+    <div class="eq key">t_max = ln (λ₂ ÷ λ₁) ÷ (λ₂ − λ₁)<span class="why">At this time the daughter activity is equal to the parent activity: the two activity curves cross.</span></div>
+    <p>After t_max the daughter decays faster than it is made, so N₂ falls.</p>
+
+    <h3>3. Three kinds of balance (panel 3)</h3>
+    <p>Let T₁ and T₂ be the half-lives, and compare them.</p>
+    <p><b>No equilibrium: T₁ &lt; T₂.</b> The parent is gone soon, the daughter lasts longer. The ratio A₂ ÷ A₁ keeps growing.</p>
+    <p><b>Transient equilibrium: T₁ &gt; T₂, but not by much.</b> After a time of several daughter half-lives, e^(−λ₂t) is negligible, and</p>
+    <div class="eq key">N₂ ÷ N₁ = λ₁ ÷ (λ₂ − λ₁) = T₂ ÷ (T₁ − T₂),  A₂ ÷ A₁ = λ₂ ÷ (λ₂ − λ₁) = T₁ ÷ (T₁ − T₂)<span class="why">A₂ is a little larger than A₁, and both fall together with the half-life of the parent. Example: Mo-99 (66 h) and Tc-99m (6 h): A₂ ÷ A₁ = 1.10.</span></div>
+    <p><b>Secular equilibrium: T₁ ≫ T₂.</b> The parent hardly decays in the time of interest, so</p>
+    <div class="eq key">A₂ = A₁,  N₂ ÷ N₁ = T₂ ÷ T₁<span class="why">The daughter amount settles where it is made as fast as it decays. About 7 daughter half-lives bring it to 99 % of this value.</span></div>
+    <p>The approach to the balance is the build-up of the daughter: N₂ = N₂(eq) × (1 − 2^(−t ÷ T₂)) when the parent is nearly constant.</p>
+
+    <h3>4. Longer chains (panel 4)</h3>
+    <p>For a chain of members 1, 2, 3, … in which the first member has by far the longest half-life, every later member reaches secular equilibrium with it, and</p>
+    <div class="eq key">A₁ = A₂ = A₃ = …  and  N₁ : N₂ : N₃ = T₁ : T₂ : T₃</div>
+    <p>This is how the amount of a rare, short-lived member (radium, radon) in an old uranium ore can be found from the amount of uranium. If one member is removed, for example radon escaping as a gas, the balance is broken below it, and it builds up again with that member's half-life when the gas is trapped.</p>
+    <p>Uses: a <b>generator</b> holds a long-lived parent and a short-lived daughter (Mo-99 → Tc-99m). The daughter is washed out ("milked") and the parent starts to make more; the best time between washes is about t_max.</p>
+  </div></div>
+</section>
+
+<section id="formulae" class="at-sec">
+  <div class="at-sec-h"><h2>Formulae</h2><span>Everything from the theory, ready for use</span></div>
+  <div class="panel"><div class="col">
+    <div class="tw">
+      <table class="fsheet">
+        <thead><tr><th>Quantity</th><th>Formula</th></tr></thead>
+        <tbody>
+          <tr class="grp"><td colspan="2">Parent and daughter</td></tr>
+          <tr><td>Parent</td><td>N₁ = N₀ e^(−λ₁t)</td></tr>
+          <tr><td>Rate equation of the daughter</td><td>dN₂ ÷ dt = λ₁N₁ − λ₂N₂ = A₁ − A₂</td></tr>
+          <tr><td>Daughter (N₂ = 0 at t = 0)</td><td>N₂ = N₀ λ₁ ÷ (λ₂ − λ₁) × (e^(−λ₁t) − e^(−λ₂t))</td></tr>
+          <tr><td>Stable grand-daughter</td><td>N₃ = N₀ − N₁ − N₂</td></tr>
+          <tr><td>Time of the daughter peak</td><td>t_max = ln (λ₂ ÷ λ₁) ÷ (λ₂ − λ₁)</td></tr>
+          <tr><td>Activity at the peak</td><td>A₂ = A₁</td></tr>
+          <tr class="grp"><td colspan="2">Transient equilibrium (T₁ &gt; T₂)</td></tr>
+          <tr><td>Amounts</td><td>N₂ ÷ N₁ = λ₁ ÷ (λ₂ − λ₁) = T₂ ÷ (T₁ − T₂)</td></tr>
+          <tr><td>Activities</td><td>A₂ ÷ A₁ = λ₂ ÷ (λ₂ − λ₁) = T₁ ÷ (T₁ − T₂)</td></tr>
+          <tr class="grp"><td colspan="2">Secular equilibrium (T₁ ≫ T₂)</td></tr>
+          <tr><td>Activities</td><td>A₂ = A₁</td></tr>
+          <tr><td>Amounts</td><td>N₂ ÷ N₁ = T₂ ÷ T₁ = λ₁ ÷ λ₂</td></tr>
+          <tr><td>Build-up of the daughter</td><td>N₂ = N₂(eq) (1 − 2^(−t ÷ T₂))</td></tr>
+          <tr class="grp"><td colspan="2">Chains</td></tr>
+          <tr><td>Long-lived first member</td><td>A₁ = A₂ = A₃ = …;  N₁ : N₂ : N₃ = T₁ : T₂ : T₃</td></tr>
+          <tr><td>Decay constant</td><td>λ = ln 2 ÷ T½ = 0.693 ÷ T½</td></tr>
+          <tr><td>Nuclei in a mass m (g), mass number A</td><td>N = (m ÷ A) × 6.022 × 10²³</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div></div>
+</section>
+
+<section id="practice" class="at-sec">
+  <div class="at-sec-h"><h2>Practice</h2><span>Work them out, click the answer, or set the simulation above</span></div>
+  <div class="panel"><div id="quiz"></div></div>
+</section>
+
+<section id="credits" class="at-sec">
+  <div class="at-sec-h"><h2>Credits and sources</h2><span>What is used, where it comes from, and what is mine</span></div>
+  <div class="panel"><div class="col">
+    <ul>
+      <li><b>Physics.</b> The rate equation of the daughter, its solution (the Bateman solution for two members), the peak time, transient and secular equilibrium, and the equality of activities in a chain headed by a long-lived parent are standard results of nuclear physics.</li>
+      <li><b>From memory.</b> The half-lives: Mo-99 65.9 hours, Tc-99m 6.01 hours, Sr-90 28.8 years, Y-90 64.1 hours, Ra-226 1600 years, Rn-222 3.82 days, Te-132 3.20 days, I-132 2.30 hours; Avogadro's constant 6.022 × 10²³ per mole; the year as 365.25 days. Check any value you rely on against a data table.</li>
+      <li><b>Model values that I chose.</b> The molar mass in g/mol is taken to be the mass number A. The "Your own pair" daughter has a half-life of 2 hours so that the numbers are easy. In panels 1 to 3 the grand-daughter is taken to be stable (the real grand-daughters of these pairs are stable or so long-lived that this is a good approximation over the times shown). The ranges of the sliders and the starting values are mine.</li>
+      <li><b>Limits of the model.</b> Only the decay of the first two members is followed, with no branching (some real nuclides decay in two ways), no growth by other means, and no removal of members by chemistry or gas escape. The chain in panel 4 is drawn for three members followed by a stable one. Where two half-lives are set equal, the program shifts one by 0.1 % to avoid a division by zero.</li>
+    </ul>
+  </div></div>
+</section>
+
+</div>
+<script src="atlas.js"></script>
+<script>
+/* model.js: the models of the Generational decay page (kept apart from the drawing so that the tests can reach them) */
+(function (root) {
+  'use strict';
+  var GM = {};
+  GM.NA = 6.022e23; GM.YR = 3.15576e7; GM.DAY = 86400; GM.HR = 3600;
+  var HR = GM.HR, YR = GM.YR, DAY = GM.DAY;
+  /* parent and daughter half-lives, in hours (from memory, see Credits) */
+  GM.PRE = {
+    mo: { name: 'Mo-99 → Tc-99m', p: 'Mo-99', d: 'Tc-99m', T1: 65.9, T2: 6.01 },
+    sr: { name: 'Sr-90 → Y-90', p: 'Sr-90', d: 'Y-90', T1: 28.8 * YR / HR, T2: 64.1 },
+    ra: { name: 'Ra-226 → Rn-222', p: 'Ra-226', d: 'Rn-222', T1: 1600 * YR / HR, T2: 3.82 * DAY / HR },
+    te: { name: 'Te-132 → I-132', p: 'Te-132', d: 'I-132', T1: 3.20 * DAY / HR, T2: 2.30 },
+    cu: { name: 'Your own pair', p: 'parent', d: 'daughter', T1: 10, T2: 2 }
+  };
+  GM.ORDER = ['mo', 'sr', 'ra', 'te', 'cu'];
+  GM.lam = function (T) { return Math.LN2 / T; };
+  /* the two halves-lives (hours) of the pair chosen in state s: the custom pair has T2 = 2 h and T1 = ratio × T2 */
+  GM.pair = function (s) {
+    if (s.pre === 'cu') { var r = Math.pow(10, s.lr); return { T1: 2 * r, T2: 2, p: 'parent', d: 'daughter', name: 'Your own pair' }; }
+    var P = GM.PRE[s.pre]; return { T1: P.T1, T2: P.T2, p: P.p, d: P.d, name: P.name };
+  };
+  /* amounts, as fractions of the starting number N0 of parents */
+  GM.n1 = function (t, T1) { return Math.exp(-GM.lam(T1) * t); };
+  GM.n2 = function (t, T1, T2) {
+    var a = GM.lam(T1), b = GM.lam(T2); if (Math.abs(a - b) < 1e-9 * a) b = a * 1.000001;
+    return a / (b - a) * (Math.exp(-a * t) - Math.exp(-b * t));
+  };
+  GM.n3 = function (t, T1, T2) { return 1 - GM.n1(t, T1) - GM.n2(t, T1, T2); }; /* the stable granddaughters */
+  GM.a1 = function (t, T1) { return Math.exp(-GM.lam(T1) * t); };                  /* activity, as a fraction of A1(0) */
+  GM.a2 = function (t, T1, T2) { return GM.lam(T2) * GM.n2(t, T1, T2) / GM.lam(T1); };
+  GM.tmax = function (T1, T2) { var a = GM.lam(T1), b = GM.lam(T2); if (Math.abs(a - b) < 1e-9 * a) return 1 / a; return Math.log(b / a) / (b - a); };
+  GM.n2max = function (T1, T2) { return GM.n2(GM.tmax(T1, T2), T1, T2); };
+  GM.kind = function (r) { return r < 0.999 ? 'none' : r < 1.001 ? 'edge' : r < 30 ? 'transient' : 'secular'; };
+  /* three radioactive members then a stable one: activities as fractions of A1(0), half-lives in any one unit */
+  GM.chain = function (t, T1, T2, T3) {
+    var a = GM.lam(T1), b = GM.lam(T2), c = GM.lam(T3);
+    if (Math.abs(a - b) < 1e-3 * a) b = a * 1.001; if (Math.abs(b - c) < 1e-3 * b) c = b * 1.001; if (Math.abs(a - c) < 1e-3 * a) c = a * 1.002;
+    var N1 = Math.exp(-a * t);
+    var N2 = a / (b - a) * (Math.exp(-a * t) - Math.exp(-b * t));
+    var N3 = a * b * (Math.exp(-a * t) / ((b - a) * (c - a)) + Math.exp(-b * t) / ((a - b) * (c - b)) + Math.exp(-c * t) / ((a - c) * (b - c)));
+    return { N: [N1, N2, N3], A: [N1, b * N2 / a, c * N3 / a] };
+  };
+  GM.sup = function (n) { var m = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻' }; return String(n).split('').map(function (c) { return m[c]; }).join(''); };
+  GM.sig = function (v, d) { d = d || 3; if (v === 0) return '0'; var e = Math.floor(Math.log10(Math.abs(v))); if (e >= 6 || e <= -4) { return (v / Math.pow(10, e)).toFixed(d - 1) + ' × 10' + GM.sup(e); } return String(parseFloat(v.toPrecision(d))); };
+  /* a time in hours written in a sensible unit */
+  GM.fmtH = function (h) {
+    var u = [['years', YR / HR], ['days', 24], ['hours', 1], ['minutes', 1 / 60], ['seconds', 1 / 3600]], i;
+    for (i = 0; i < u.length; i++) if (h >= u[i][1] * 0.999) return GM.sig(h / u[i][1]) + ' ' + u[i][0];
+    return GM.sig(h * 3600) + ' seconds';
+  };
+  root.GM = GM;
+  if (typeof module !== 'undefined') module.exports = GM;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* ui.js: the four panels of the Generational decay page */
+(function () {
+  'use strict';
+  var GM = window.GM, MINUS = '−', PI = Math.PI, sig = GM.sig, sup = GM.sup;
+  var $ = function (id) { return document.getElementById(id); };
+  var FONT = '"IBM Plex Mono", ui-monospace, monospace', GRID = 'rgba(160,190,205,0.16)', TXT = 'rgba(190,210,220,0.9)', BG = '#070C10';
+  var C1 = '#FF86B4', C2 = '#8CAEFF', C3 = '#6FD07E', CM = '#FFB347';
+  var START = { pre: 'mo', lr: 0.7, t1: 6, t2: 0, lr3: 1, t3: 4, lT1: 2, lT2: 1, lT3: 0, p4: 50 };
+  function copy(o) { return JSON.parse(JSON.stringify(o)); }
+  var s = copy(START), panels = [], sliders = [];
+  function slider(host, o) {
+    var id = 'sl' + sliders.length, w = document.createElement('div'); w.className = 'field'; w.style.margin = '0';
+    var l = document.createElement('label'); l.setAttribute('for', id);
+    var i = document.createElement('input'); i.type = 'range'; i.className = 'slider'; i.id = id; i.style.gridColumn = 'auto';
+    i.min = o.min; i.max = o.max; i.step = o.step;
+    i.addEventListener('input', function () { o.set(+i.value); draw(); });
+    w.appendChild(l); w.appendChild(i); host.appendChild(w);
+    sliders.push({ sync: function () { var v = o.get(); i.value = v; l.innerHTML = o.label + ': <b>' + o.fmt(v) + '</b>'; w.hidden = o.show ? !o.show() : false; } });
+  }
+  function mseg(host, items, get, set, label) {
+    host.setAttribute('role', 'group'); host.setAttribute('aria-label', label);
+    var bs = items.map(function (it) {
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = it[1];
+      b.addEventListener('click', function () { set(it[0]); draw(); });
+      host.appendChild(b); return [it[0], b];
+    });
+    panels.push(function () { bs.forEach(function (x) { x[1].setAttribute('aria-pressed', String(get() === x[0])); }); });
+  }
+  function cv(id, w, h) {
+    var c = $(id), d = Math.min(2, window.devicePixelRatio || 1);
+    c.width = Math.round(w * d); c.height = Math.round(h * d);
+    var x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0);
+    return { c: c, x: x, w: w, h: h };
+  }
+  function txt(x, str, px, py, col, al, size, bold) { x.font = (bold ? '600 ' : '500 ') + (size || 11) + 'px ' + FONT; x.fillStyle = col || TXT; x.textAlign = al || 'left'; x.textBaseline = 'middle'; x.fillText(str, px, py); }
+  function boxes(host, arr) { host.innerHTML = arr.map(function (b) { return '<div><small>' + b[0] + '</small><b>' + b[1] + '</b><i>' + b[2] + '</i></div>'; }).join(''); }
+  function kv(host, rows) { host.innerHTML = rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join(''); }
+  function pct(f) { return f >= 0.1 ? (f * 100).toFixed(1) + ' %' : f >= 0.001 ? (f * 100).toFixed(2) + ' %' : (f * 100).toPrecision(2) + ' %'; }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function grid(x, L, T, pw, ph, ymax, ytxt) {
+    for (var i = 0; i <= 4; i++) { var yy = T + ph * (1 - i / 4); x.strokeStyle = GRID; x.lineWidth = 1; x.beginPath(); x.moveTo(L, yy + 0.5); x.lineTo(L + pw, yy + 0.5); x.stroke(); txt(x, ytxt(ymax * i / 4), L - 6, yy, TXT, 'right', 10); }
+  }
+  function xaxis(x, L, T, pw, ph, xmax, nice, xlab) {
+    for (var k = 0; k <= 5; k++) { var v = xmax * k / 5, xx = L + pw * k / 5; x.strokeStyle = GRID; x.lineWidth = 1; x.beginPath(); x.moveTo(xx + 0.5, T); x.lineTo(xx + 0.5, T + ph); x.stroke(); txt(x, nice(v), xx, T + ph + 12, TXT, 'center', 10); }
+    txt(x, xlab, L + pw / 2, T + ph + 30, TXT, 'center', 11);
+  }
+  function line(x, col, fn, n, L, T, pw, ph, xmax, ymax) {
+    x.strokeStyle = col; x.lineWidth = 2.5; x.beginPath(); var go = false;
+    for (var i = 0; i <= n; i++) { var t = xmax * i / n, y = fn(t); if (!isFinite(y)) continue; var px = L + pw * t / xmax, py = T + ph * (1 - clamp(y / ymax, 0, 1.02)); if (!go) { x.moveTo(px, py); go = true; } else x.lineTo(px, py); }
+    x.stroke();
+  }
+  function dot(x, px, py, col) { x.fillStyle = col || '#fff'; x.beginPath(); x.arc(px, py, 5.5, 0, 2 * PI); x.fill(); x.strokeStyle = '#070C10'; x.lineWidth = 1.5; x.stroke(); }
+  function vmark(x, px, T, ph, col, label, up) { x.setLineDash([4, 4]); x.strokeStyle = col; x.lineWidth = 1.4; x.beginPath(); x.moveTo(px, T + ph); x.lineTo(px, T); x.stroke(); x.setLineDash([]); txt(x, label, px + (up ? -4 : 4), T + 8, col, up ? 'right' : 'left', 11, true); }
+
+  /* time unit of panels 1 to 3 is the daughter half-life T2; r = T1 ÷ T2 */
+  function P() { return GM.pair(s); }
+  function ratio() { var p = P(); return p.T1 / p.T2; }
+  function span12() { return clamp(3 * ratio(), 6, 40); }
+  function tm12() { var p = P(); return GM.tmax(p.T1 / p.T2, 1); }
+  function kindText(r) { var k = GM.kind(r); return k === 'none' ? 'no equilibrium (parent is the shorter-lived)' : k === 'edge' ? 'borderline (equal half-lives)' : k === 'transient' ? 'transient equilibrium' : 'secular equilibrium'; }
+
+  /* ---------- panel 1: populations ---------- */
+  function draw1() {
+    var W = 700, H = 330, C = cv('cv1', W, H), x = C.x, p = P(), r = ratio(), sp = span12(), L = 56, T = 34, pw = 610, ph = 220;
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    grid(x, L, T, pw, ph, 1, function (v) { return v.toFixed(2); });
+    xaxis(x, L, T, pw, ph, sp, function (v) { return sig(v, 2); }, 'time, in half-lives of the daughter (' + p.d + ')');
+    var nmax = GM.n2max(r, 1);
+    line(x, C1, function (t) { return GM.n1(t, r); }, 300, L, T, pw, ph, sp, 1);
+    line(x, C2, function (t) { return GM.n2(t, r, 1) / nmax; }, 300, L, T, pw, ph, sp, 1);
+    txt(x, p.p + ' left ÷ start', L, T - 16, C1, 'left', 12, true);
+    txt(x, p.d + ' present ÷ its maximum', L + 230, T - 16, C2, 'left', 12, true);
+    var tm = tm12(); if (tm <= sp) vmark(x, L + pw * tm / sp, T, ph, CM, 'peak', tm / sp > 0.7);
+    var tt = Math.min(s.t1, sp);
+    dot(x, L + pw * tt / sp, T + ph * (1 - GM.n1(tt, r)), C1); dot(x, L + pw * tt / sp, T + ph * (1 - clamp(GM.n2(tt, r, 1) / nmax, 0, 1)), C2);
+    if (s.t1 > sp) txt(x, 'the time you set is beyond the right edge of this drawing', L + pw, T + ph - 12, TXT, 'right', 10);
+  }
+  function text1() {
+    var p = P(), r = ratio(), t = s.t1, n1 = GM.n1(t, r), n2 = GM.n2(t, r, 1), n3 = 1 - n1 - n2, th = t * p.T2;
+    boxes($('k1big'), [['Time elapsed', GM.fmtH(th), sig(t, 3) + ' half-lives of ' + p.d], [p.p + ' left (parent)', pct(n1), 'N1 ÷ N0 = e^(−λ1 t)'], [p.d + ' present (daughter)', pct(n2), 'N2 ÷ N0; the rest, ' + pct(Math.max(0, n3)) + ', has become stable']]);
+    kv($('kv1'), [['Pair', p.name], ['Half-lives', p.p + ' ' + GM.fmtH(p.T1) + ';  ' + p.d + ' ' + GM.fmtH(p.T2)], ['Ratio T1 ÷ T2', sig(r, 3)], ['Daughter is largest at', GM.fmtH(tm12() * p.T2) + ' (' + sig(tm12(), 3) + ' half-lives of the daughter)'], ['Largest daughter amount', pct(GM.n2max(r, 1)) + ' of the starting parents'], ['Kind of balance', kindText(r)]]);
+    $('ex1').innerHTML = 'Start with pure parent nuclei. The parent decays as before, N1 = N0 e^(−λ1 t). The <b>daughter</b> is made at the rate λ1 N1 and lost at the rate λ2 N2, so dN2/dt = λ1 N1 − λ2 N2. It <b>rises from zero, reaches a peak, then falls</b>. At the peak the rate of making equals the rate of loss, so λ2 N2 = λ1 N1: the daughter has the same <b>activity</b> as the parent. The grand-daughter here is stable, so it only collects. The blue curve is drawn relative to its own peak so that it can be seen even when the daughter amount is tiny.';
+  }
+
+  /* ---------- panel 2: activities ---------- */
+  function draw2() {
+    var W = 700, H = 330, C = cv('cv2', W, H), x = C.x, p = P(), r = ratio(), sp = span12(), L = 56, T = 34, pw = 610, ph = 220;
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    grid(x, L, T, pw, ph, 1, function (v) { return v.toFixed(2); });
+    xaxis(x, L, T, pw, ph, sp, function (v) { return sig(v, 2); }, 'time, in half-lives of the daughter (' + p.d + ')');
+    line(x, C1, function (t) { return GM.a1(t, r); }, 300, L, T, pw, ph, sp, 1);
+    line(x, C2, function (t) { return GM.a2(t, r, 1); }, 300, L, T, pw, ph, sp, 1);
+    txt(x, 'activity of the parent (A1), ÷ its starting value', L, T - 16, C1, 'left', 12, true);
+    txt(x, 'daughter (A2)', L + 470, T - 16, C2, 'left', 12, true);
+    var tm = tm12(); if (tm <= sp) { vmark(x, L + pw * tm / sp, T, ph, CM, 'A2 = A1', tm / sp > 0.7); }
+    var tt = Math.min(s.t2, sp);
+    dot(x, L + pw * tt / sp, T + ph * (1 - GM.a1(tt, r)), C1); dot(x, L + pw * tt / sp, T + ph * (1 - clamp(GM.a2(tt, r, 1), 0, 1)), C2);
+  }
+  function text2() {
+    var p = P(), r = ratio(), t = s.t2, a1 = GM.a1(t, r), a2 = GM.a2(t, r, 1), q = a1 > 1e-12 ? a2 / a1 : NaN;
+    boxes($('k2big'), [['Parent activity A1', pct(a1), 'of its starting value'], ['Daughter activity A2', pct(a2), 'of the starting parent activity'], ['A2 ÷ A1', isFinite(q) ? sig(q, 3) : '—', GM.kind(r) === 'secular' ? 'tends to 1: secular' : GM.kind(r) === 'transient' ? 'tends to ' + sig(r / (r - 1), 3) + ': transient' : GM.kind(r) === 'none' ? 'grows without limit' : 'no limit']]);
+    kv($('kv2'), [['Time', GM.fmtH(t * p.T2) + ' (' + sig(t, 3) + ' half-lives of ' + p.d + ')'], ['Pair', p.name], ['Daughter equals parent at', GM.fmtH(tm12() * p.T2)], ['Kind of balance', kindText(r)]]);
+    $('ex2').innerHTML = 'Activity is what a detector counts, A = λ N. The two curves <b>always cross at the time when the daughter is at its peak</b>, because the peak means "made as fast as lost". After that, if the parent is the longer-lived one (blue below pink), the daughter activity settles to a fixed multiple of the parent activity and then falls with the parent: <b>transient equilibrium</b>, A2 ÷ A1 = T1 ÷ (T1 − T2). If the parent is far longer-lived, the multiple is almost exactly 1: <b>secular equilibrium</b>, and the two activities stay equal for a very long time.';
+  }
+
+  /* ---------- panel 3: kinds of equilibrium ---------- */
+  function R3() { var r = Math.pow(10, s.lr3); return Math.abs(r - 1) < 0.0005 ? 1 : r; }
+  function draw3() {
+    var W = 700, H = 330, C = cv('cv3', W, H), x = C.x, r = R3(), r2 = Math.abs(r - 1) < 1e-9 ? 1.001 : r, L = 56, T = 34, pw = 610, ph = 220, xm = 12, lo = -1, hi = 3, i;
+    var lin = r2 > 1.001, lim = lin ? r2 / (r2 - 1) : 1, ymax = Math.max(1.5, lim * 1.3);
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    if (lin) { for (i = 0; i <= 4; i++) { var y0 = T + ph * (1 - i / 4); x.strokeStyle = GRID; x.lineWidth = 1; x.beginPath(); x.moveTo(L, y0 + 0.5); x.lineTo(L + pw, y0 + 0.5); x.stroke(); txt(x, sig(ymax * i / 4, 2), L - 6, y0, TXT, 'right', 10); } }
+    else { for (var e = lo; e <= hi; e++) { var yy = T + ph * (1 - (e - lo) / (hi - lo)); x.strokeStyle = GRID; x.lineWidth = 1; x.beginPath(); x.moveTo(L, yy + 0.5); x.lineTo(L + pw, yy + 0.5); x.stroke(); txt(x, '10' + sup(e), L - 6, yy, TXT, 'right', 10); } }
+    xaxis(x, L, T, pw, ph, xm, function (v) { return String(Math.round(v * 10) / 10); }, 'time, in half-lives of the daughter');
+    txt(x, lin ? 'A2 ÷ A1 (linear scale)' : 'A2 ÷ A1 (log scale)', L, T - 16, '#fff', 'left', 12, true);
+    function Y(v) { return lin ? T + ph * (1 - clamp(v / ymax, 0, 1.02)) : T + ph * (1 - (clamp(Math.log10(v), lo, hi + 0.05) - lo) / (hi - lo)); }
+    x.strokeStyle = C2; x.lineWidth = 2.5; x.beginPath(); var go = false;
+    for (i = 1; i <= 300; i++) { var t = xm * i / 300, q = GM.a2(t, r2, 1) / GM.a1(t, r2); if (!isFinite(q) || q <= 0) continue; var px = L + pw * t / xm; if (!go) { x.moveTo(px, Y(q)); go = true; } else x.lineTo(px, Y(q)); } x.stroke();
+    x.setLineDash([5, 4]); x.strokeStyle = C3; x.lineWidth = 1.4; x.beginPath(); x.moveTo(L, Y(1)); x.lineTo(L + pw, Y(1)); x.stroke();
+    if (lin) { x.strokeStyle = CM; x.beginPath(); x.moveTo(L, Y(lim)); x.lineTo(L + pw, Y(lim)); x.stroke(); txt(x, 'limit T1 ÷ (T1 − T2) = ' + sig(lim, 3), L + pw - 4, Y(lim) - 10, CM, 'right', 11, true); }
+    x.setLineDash([]); txt(x, 'equal activities (1)', L + 4, Y(1) + 11, C3, 'left', 10);
+    var tt = Math.min(s.t3, xm), qq = GM.a2(tt, r2, 1) / GM.a1(tt, r2); if (isFinite(qq) && qq > 0) dot(x, L + pw * tt / xm, Y(qq), '#fff');
+  }
+  function text3() {
+    var r = R3(), r2 = r === 1 ? 1.001 : r, k = GM.kind(r), t = s.t3, q = GM.a2(t, r2, 1) / GM.a1(t, r2);
+    boxes($('k3big'), [['Ratio T1 ÷ T2', sig(r, 3), 'parent half-life ÷ daughter half-life'], ['Kind of balance', k === 'none' ? 'None' : k === 'edge' ? 'Borderline' : k === 'transient' ? 'Transient' : 'Secular', kindText(r)], ['Daughter peak at', sig(GM.tmax(r2, 1), 3) + ' T2', 'largest daughter amount ' + pct(GM.n2max(r2, 1)) + ' of N0']]);
+    kv($('kv3'), [['Time t', sig(t, 3) + ' half-lives of the daughter'], ['A2 ÷ A1 now', isFinite(q) ? sig(q, 3) : '—'], ['A2 ÷ A1 in the long run', k === 'secular' || k === 'transient' ? sig(r / (r - 1), 4) + '  (T1 ÷ (T1 − T2))' : k === 'none' ? 'grows without limit' : 'no limit'], ['N2 ÷ N1 in the long run', k === 'secular' || k === 'transient' ? sig(1 / (r - 1), 4) + '  (T2 ÷ (T1 − T2))' : '—']]);
+    $('ex3').innerHTML = 'Three cases. <b>Parent shorter-lived than the daughter</b> (T1 < T2, ratio below 1): the daughter piles up and outlasts the parent, so A2 ÷ A1 grows without limit; no equilibrium. <b>Parent longer-lived</b> (ratio above 1): after a few daughter half-lives the ratio of the activities settles at T1 ÷ (T1 − T2). With a ratio of 10 it is 1.11: a <b>transient</b> equilibrium. With a ratio of 1000 or more it is 1.001 or less: <b>secular</b>, which is why 1 g of radium in a sealed tube is in balance with its radon.';
+  }
+
+  /* ---------- panel 4: a chain of three radioactive members ---------- */
+  function T4() { return [Math.pow(10, s.lT1), Math.pow(10, s.lT2), Math.pow(10, s.lT3)]; }   /* days */
+  function span4() { var t = T4(), m = Math.max(t[1], t[2]); return t[0] > 5 * m ? 8 * m : 6 * Math.max(t[0], t[1], t[2]); }
+  function draw4() {
+    var W = 700, H = 330, C = cv('cv4', W, H), x = C.x, t = T4(), sp = span4(), L = 56, T = 34, pw = 610, ph = 220, cols = [C1, C2, C3];
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    var ymax = 1.4;
+    for (var i = 0; i <= 4; i++) { var yy = T + ph * (1 - i / 4); x.strokeStyle = GRID; x.lineWidth = 1; x.beginPath(); x.moveTo(L, yy + 0.5); x.lineTo(L + pw, yy + 0.5); x.stroke(); txt(x, (ymax * i / 4).toFixed(2), L - 6, yy, TXT, 'right', 10); }
+    xaxis(x, L, T, pw, ph, sp, function (v) { return sig(v, 2); }, 'time in days');
+    for (var k = 0; k < 3; k++) (function (k) { line(x, cols[k], function (tm) { return GM.chain(tm, t[0], t[1], t[2]).A[k]; }, 300, L, T, pw, ph, sp, ymax); })(k);
+    txt(x, 'activities ÷ the starting activity of member 1', L, T - 16, '#fff', 'left', 12, true);
+    var tt = s.p4 / 100 * sp, c = GM.chain(tt, t[0], t[1], t[2]);
+    for (k = 0; k < 3; k++) dot(x, L + pw * tt / sp, T + ph * (1 - clamp(c.A[k] / ymax, 0, 1)), cols[k]);
+    txt(x, 'member 1', L + pw - 4, T + 12, C1, 'right', 11, true); txt(x, 'member 2', L + pw - 4, T + 26, C2, 'right', 11, true); txt(x, 'member 3', L + pw - 4, T + 40, C3, 'right', 11, true);
+  }
+  function text4() {
+    var t = T4(), sp = span4(), tt = s.p4 / 100 * sp, c = GM.chain(tt, t[0], t[1], t[2]), long1 = t[0] > 5 * Math.max(t[1], t[2]);
+    boxes($('k4big'), [['Time', sig(tt, 3) + ' days', s.p4 + ' % of the time shown'], ['Activities now', pct(c.A[0]) + ' · ' + pct(c.A[1]) + ' · ' + pct(c.A[2]), 'members 1 · 2 · 3, of A1 at the start'], ['Amounts N2 ÷ N1, N3 ÷ N1', sig(c.N[1] / c.N[0], 3) + ',  ' + sig(c.N[2] / c.N[0], 3), long1 ? 'in balance these tend to T2 ÷ T1 and T3 ÷ T1: ' + sig(t[1] / t[0], 3) + ', ' + sig(t[2] / t[0], 3) : 'no member is much longer-lived than the rest, so there is no balance']]);
+    kv($('kv4'), [['Half-lives', sig(t[0], 3) + ' · ' + sig(t[1], 3) + ' · ' + sig(t[2], 3) + ' days'], ['Longest-lived member', t[0] >= t[1] && t[0] >= t[2] ? 'member 1 (the parent)' : t[1] >= t[2] ? 'member 2' : 'member 3'], ['Balance', long1 ? 'the parent is long-lived, so all three activities tend to be equal' : 'not reached'], ['Time shown', sig(sp, 3) + ' days']]);
+    $('ex4').innerHTML = 'A long chain works the same way. Where the first member is <b>much longer-lived</b> than all the others, each later member soon reaches the same activity as the first: <b>A1 = A2 = A3 = …</b> This is the rule for the natural decay series (uranium-238, thorium-232) in an old, sealed rock. Equal activities mean the amounts are in the ratio of the half-lives, N ∝ T½, so the member with a short life is present in a tiny amount. Try making the parent shorter than the others and the balance disappears.';
+  }
+
+  function draw() {
+    sliders.forEach(function (r) { r.sync(); });
+    panels.forEach(function (p) { p(); });
+    draw1(); text1(); draw2(); text2(); draw3(); text3(); draw4(); text4();
+  }
+  function dd(v) { return sig(v, 3) + (Math.abs(v - 1) < 1e-9 ? ' day' : ' days'); }
+  function rnd(v, d) { var m = Math.pow(10, d || 2); return Math.round(v * m) / m; }
+  function build() {
+    mseg($('kpre'), GM.ORDER.map(function (k) { return [k, GM.PRE[k].name]; }), function () { return s.pre; }, function (v) { s.pre = v; }, 'Parent and daughter');
+    slider($('k1sl'), { label: 'Ratio T1 ÷ T2 for your own pair', min: -1, max: 4, step: 0.1, get: function () { return s.lr; }, set: function (v) { s.lr = rnd(v, 1); }, fmt: function (v) { return sig(Math.pow(10, v), 3); }, show: function () { return s.pre === 'cu'; } });
+    slider($('k1sl'), { label: 'Time elapsed, in half-lives of the daughter', min: 0, max: 40, step: 0.1, get: function () { return s.t1; }, set: function (v) { s.t1 = rnd(v, 1); }, fmt: function (v) { return v.toFixed(1); } });
+    slider($('k2sl'), { label: 'Time elapsed, in half-lives of the daughter', min: 0, max: 40, step: 0.1, get: function () { return s.t2; }, set: function (v) { s.t2 = rnd(v, 1); }, fmt: function (v) { return v.toFixed(1); } });
+    slider($('k3sl'), { label: 'Ratio of half-lives T1 ÷ T2 (parent ÷ daughter)', min: -1, max: 4, step: 0.1, get: function () { return s.lr3; }, set: function (v) { s.lr3 = rnd(v, 1); }, fmt: function (v) { return sig(Math.pow(10, v), 3); } });
+    slider($('k3sl'), { label: 'Time elapsed, in half-lives of the daughter', min: 0, max: 12, step: 0.1, get: function () { return s.t3; }, set: function (v) { s.t3 = rnd(v, 1); }, fmt: function (v) { return v.toFixed(1); } });
+    slider($('k4sl'), { label: 'Half-life of member 1 (parent)', min: -1, max: 3, step: 0.1, get: function () { return s.lT1; }, set: function (v) { s.lT1 = rnd(v, 1); }, fmt: function (v) { return dd(Math.pow(10, v)); } });
+    slider($('k4sl'), { label: 'Half-life of member 2', min: -1, max: 3, step: 0.1, get: function () { return s.lT2; }, set: function (v) { s.lT2 = rnd(v, 1); }, fmt: function (v) { return dd(Math.pow(10, v)); } });
+    slider($('k4sl'), { label: 'Half-life of member 3', min: -1, max: 3, step: 0.1, get: function () { return s.lT3; }, set: function (v) { s.lT3 = rnd(v, 1); }, fmt: function (v) { return dd(Math.pow(10, v)); } });
+    slider($('k4sl'), { label: 'Time, as a share of the time shown', min: 0, max: 100, step: 1, get: function () { return s.p4; }, set: function (v) { s.p4 = v; }, fmt: function (v) { return v + ' %'; } });
+    draw();
+  }
+  window.GEN = {
+    set: function (o) { Object.keys(o).forEach(function (k) { s[k] = o[k]; }); draw(); },
+    reset: function () { s = copy(START); draw(); },
+    snap: function () { return copy(s); },
+    M: GM
+  };
+  build();
+})();
+
+</script>
+<script>
+/* problems.js: practice problems of the Generational decay page (mcq, num, task) */
+(function () {
+  'use strict';
+  var GEN = window.GEN, GM = GEN.M;
+  function Q(id, group, q, opts, explain, hint) { return { id: id, group: group, kind: 'mcq', q: q, options: opts, answer: 0, explain: explain, hint: hint }; }
+  function N(id, group, unit, answer, rel, q, hint, explain) { return { id: id, group: group, kind: 'num', unit: unit, answer: answer, rel: rel, abs: 0, q: q, hint: hint, explain: explain }; }
+  function T(id, group, q, setup, hint, check) { return { id: id, group: group, kind: 'task', q: q, setupLabel: 'Set up the panels', setup: setup, hint: hint, check: check }; }
+  function no(m) { return { ok: false, msg: m }; }
+  function yes(m) { return { ok: true, msg: m }; }
+  function ld(o) { return function () { GEN.reset(); if (o) GEN.set(o); }; }
+  function S() { return GEN.snap(); }
+
+  var P = [
+    /* ---------- multiple choice ---------- */
+    Q('a1', 'Theory', 'In the chain A → B → C, nucleus B is called the:', ['daughter of A and the parent of C', 'parent of A', 'isotope of A', 'stable end product'],
+      'The nucleus that decays is the parent and what it turns into is the daughter. B is the daughter of A, and if B is radioactive, it is the parent of C.',
+      'Parent decays into daughter. B is both.'),
+    Q('a2', 'Theory', 'Which equation gives the rate of change of the number N₂ of daughter nuclei?', ['dN₂/dt = λ₁N₁ − λ₂N₂', 'dN₂/dt = −λ₂N₂', 'dN₂/dt = λ₁N₁', 'dN₂/dt = λ₁N₁ + λ₂N₂'],
+      'The daughter is made at the rate λ₁N₁, the activity of the parent, and is lost at the rate λ₂N₂, its own activity. The net rate is the difference.',
+      'Gains minus losses.'),
+    Q('a3', 'Theory', 'Starting with only parent nuclei, the number of radioactive daughter nuclei:', ['rises from zero to a maximum and then falls', 'falls steadily from the start', 'rises for ever', 'stays at zero'],
+      'At first there are no daughters to lose, so the number rises. As it grows, the loss grows too, until loss equals gain at the maximum. After that the loss is larger and the number falls.',
+      'Think of a bath filling while the plug is slightly open.'),
+    Q('a4', 'Theory', 'At the moment when the number of daughter nuclei is at its <b>maximum</b>:', ['the activity of the daughter equals the activity of the parent', 'all the parent nuclei have decayed', 'the daughter has stopped decaying', 'the numbers N₁ and N₂ are equal'],
+      'At the maximum dN₂/dt = 0, so λ₁N₁ = λ₂N₂, which says A₁ = A₂. The numbers N₁ and N₂ are generally not equal, because the decay constants are different.',
+      'Put dN₂/dt = 0 in the rate equation.'),
+    Q('a5', 'Theory', 'Secular equilibrium happens when the parent has:', ['a much longer half-life than the daughter', 'a much shorter half-life than the daughter', 'the same half-life as the daughter', 'no decay at all'],
+      'Only when the parent is much longer-lived does its activity stay almost constant for many daughter half-lives, so the daughter has time to settle to a fixed activity.',
+      'The parent must hardly change while the daughter settles.'),
+    Q('a6', 'Theory', 'In secular equilibrium the numbers of nuclei are in the ratio N₂ : N₁ equal to:', ['T₂ : T₁ (the ratio of the half-lives)', '1 : 1', 'T₁ : T₂', '2 : 1'],
+      'The activities are equal, λ₁N₁ = λ₂N₂, so N₂ ÷ N₁ = λ₁ ÷ λ₂ = T₂ ÷ T₁. The short-lived member is present in a small amount.',
+      'Put λ₁N₁ = λ₂N₂ and write the λ as ln 2 ÷ T½.'),
+    Q('a7', 'Theory', 'In <b>transient</b> equilibrium the ratio A₂ ÷ A₁ of the activities is:', ['a constant a little larger than 1', 'exactly 1', 'less than 1', 'zero'],
+      'The ratio settles at T₁ ÷ (T₁ − T₂), which is more than 1. The daughter activity is a little higher than the parent activity, and both fall with the half-life of the parent.',
+      'T₁ ÷ (T₁ − T₂) with T₁ greater than T₂.'),
+    Q('a8', 'Theory', 'When the parent has a <b>shorter</b> half-life than the daughter:', ['there is no equilibrium: A₂ ÷ A₁ grows without limit', 'secular equilibrium is reached', 'transient equilibrium is reached', 'the daughter is never formed'],
+      'The parent disappears and the daughter decays on at its own slower rate, so the ratio of the activities keeps growing.',
+      'Which one is left after a long time?'),
+    Q('a9', 'Theory', 'Molybdenum-99 (66 hours) decays to technetium-99m (6 hours). This pair reaches:', ['transient equilibrium', 'secular equilibrium', 'no equilibrium', 'equilibrium only in a closed vessel'],
+      'The parent is longer-lived, but only about 11 times. A ratio that low gives transient equilibrium, with A₂ ÷ A₁ about 1.10.',
+      'Compare 66 with 6: how many times longer?'),
+    Q('a10', 'Theory', 'Radium-226 (1600 years) decays to radon-222 (3.8 days). Sealed radium and its radon reach:', ['secular equilibrium', 'transient equilibrium', 'no equilibrium', 'a state where radon is more active than radium'],
+      'The parent is about 150 000 times longer-lived, so the parent activity is constant over the time radon takes to settle. The activities become equal.',
+      'The ratio of the half-lives is very large.'),
+    Q('a11', 'Theory', 'Why does radon build up in a sealed tube containing radium?', ['it is made all the time, and it settles where its decay equals its making', 'radon does not decay', 'radium stops decaying when radon forms', 'radon is made only once'],
+      'The radium keeps making radon at a steady rate. The more radon there is, the more decays each second, until decays equal the making: a steady amount.',
+      'Making against losing.'),
+    Q('a12', 'Theory', 'About how many daughter half-lives bring a daughter in secular equilibrium to within 1 % of its final amount?', ['7', '2', '15', '70'],
+      'The amount is N(eq)(1 − 2^(−n)). For 1 % short, 2^(−n) = 0.01, so n = log₂ 100 = 6.6, about 7 half-lives.',
+      'Solve 2^(−n) = 0.01.'),
+    Q('a13', 'Theory', 'A technetium generator is "milked" by washing out the Tc-99m. What happens next?', ['the Tc-99m builds up again from the Mo-99 that is left', 'no more Tc-99m is ever formed', 'the Mo-99 stops decaying', 'the Tc-99m returns to Mo-99'],
+      'Washing out the daughter leaves the parent behind. The parent goes on decaying and making new daughter, which builds up again over a day or so.',
+      'The parent is still in the column.'),
+    Q('a14', 'Theory', 'In an old sealed uranium ore, the ratio (number of Ra-226 nuclei) ÷ (number of U-238 nuclei) is equal to:', ['T½(Ra) ÷ T½(U)', 'T½(U) ÷ T½(Ra)', '1', '1/2'],
+      'In secular equilibrium the activities are equal, so the numbers are in the ratio of the half-lives: N(Ra) ÷ N(U) = T½(Ra) ÷ T½(U), a very small number.',
+      'Equal activities mean N ∝ T½.'),
+    Q('a15', 'Theory', 'Radon gas escapes from a rock that was in secular equilibrium. Below the escape, the activity of the radon then:', ['drops, and builds up again if the gas is kept in', 'rises without limit', 'stays exactly the same', 'is always zero afterwards'],
+      'The radon is lost faster than it is made, so its amount falls. If the gas is trapped again, it builds up with its own half-life to equilibrium.',
+      'Removing the daughter breaks the balance.'),
+    Q('a16', 'Theory', 'The <b>activity</b> of the stable end product of a chain is:', ['zero, since stable nuclei do not decay', 'equal to that of its parent', 'always the largest in the chain', 'equal to the total of the others'],
+      'A stable nucleus never decays, so its activity is zero, though its number only grows.',
+      'Activity counts decays.'),
+    Q('a17', 'Theory', 'Which quantity is the same for the parent and the daughter in secular equilibrium?', ['the activity', 'the number of nuclei', 'the mass', 'the half-life'],
+      'Equal activities, A₁ = A₂, define secular equilibrium. The numbers and the half-lives are different.',
+      'Which quantity counts the decays per second?'),
+    Q('a18', 'Theory', 'Does the time t_max of the daughter peak depend on the starting number N₀ of parent nuclei?', ['No, it depends only on λ₁ and λ₂', 'Yes, more nuclei take longer', 'Yes, more nuclei take less time', 'It depends on N₀ and the temperature'],
+      't_max = ln (λ₂ ÷ λ₁) ÷ (λ₂ − λ₁) has no N₀ in it. A larger sample makes a taller curve but the peak is at the same time.',
+      'Look at the formula for t_max.'),
+    Q('a19', 'Theory', 'A sealed ore has a uranium activity of 1.0 MBq. The first three radioactive daughters are in secular equilibrium with it. The total activity of uranium and these three is:', ['4.0 MBq', '1.0 MBq', '3.0 MBq', '0.25 MBq'],
+      'In secular equilibrium each member has the same activity as the parent, 1.0 MBq. Four members make 4.0 MBq.',
+      'Each member has the same activity.'),
+    Q('a20', 'Theory', 'The daughter has a larger decay constant than the parent when:', ['the daughter has the shorter half-life', 'the daughter has the longer half-life', 'it has more nuclei', 'the parent is stable'],
+      'λ = ln 2 ÷ T½: the shorter the half-life, the larger the decay constant.',
+      'λ and T½ are inversely related.'),
+
+    /* ---------- numerical ---------- */
+    N('n1', 'Theory', '× 10⁻³ per hour', 10.52, 0.01, 'The half-life of molybdenum-99 is 65.9 hours. Find its decay constant, in units of 10⁻³ per hour.', 'λ = 0.693 ÷ T½.', 'λ = 0.693 ÷ 65.9 h = 0.01052 per hour = 10.52 × 10⁻³ per hour.'),
+    N('n2', 'Theory', 'per hour', 0.1153, 0.01, 'The half-life of technetium-99m is 6.01 hours. Find its decay constant.', 'λ = 0.693 ÷ T½.', 'λ = 0.693 ÷ 6.01 h = 0.1153 per hour.'),
+    N('n3', 'Theory', 'hours', 22.85, 0.01, 'Mo-99 (T½ = 65.9 h) decays to Tc-99m (T½ = 6.01 h). After how long, starting from pure Mo-99, is the amount of Tc-99m greatest? Use t = ln (λ₂ ÷ λ₁) ÷ (λ₂ − λ₁).', 'λ₁ = 0.01052 and λ₂ = 0.1153 per hour; find λ₂ ÷ λ₁ first (it is 65.9 ÷ 6.01).', 'λ₂ ÷ λ₁ = 10.97, ln = 2.395. λ₂ − λ₁ = 0.1153 − 0.01052 = 0.1048 per hour. t = 2.395 ÷ 0.1048 = 22.85 hours.'),
+    N('n4', 'Theory', '%', 110.0, 0.01, 'For the Mo-99 / Tc-99m pair, in the long run the activity of the Tc-99m is what percentage of the activity of the Mo-99? Use A₂ ÷ A₁ = T₁ ÷ (T₁ − T₂).', 'T₁ = 65.9 h and T₂ = 6.01 h.', 'A₂ ÷ A₁ = 65.9 ÷ (65.9 − 6.01) = 65.9 ÷ 59.89 = 1.100, which is 110.0 %.'),
+    N('n5', 'Theory', '× 10⁻⁴', 2.54, 0.01, 'Strontium-90 (T½ = 28.8 years) decays to yttrium-90 (T½ = 64.1 hours). In equilibrium, how many Y-90 nuclei are there for each Sr-90 nucleus? Give the answer in units of 10⁻⁴. (1 year = 8766 hours.)', 'In secular equilibrium N₂ ÷ N₁ = T₂ ÷ T₁. Change 28.8 years to hours first.', 'T₁ = 28.8 × 8766 = 252 461 hours. N₂ ÷ N₁ = 64.1 ÷ 252 461 = 2.54 × 10⁻⁴.'),
+    N('n6', 'Theory', '× 10⁻⁶', 6.54, 0.01, 'Radium-226 (T½ = 1600 years) decays to radon-222 (T½ = 3.82 days). In secular equilibrium, how many Rn-222 nuclei are there for each Ra-226 nucleus? Give the answer in units of 10⁻⁶. (1 year = 365.25 days.)', 'N₂ ÷ N₁ = T₂ ÷ T₁, with both half-lives in days.', 'T₁ = 1600 × 365.25 = 584 400 days. N₂ ÷ N₁ = 3.82 ÷ 584 400 = 6.54 × 10⁻⁶.'),
+    N('n7', 'Theory', 'µg', 6.42, 0.01, 'What mass of radon-222 is in secular equilibrium with 1.00 g of radium-226? Use the ratio of nuclei from the previous question and the mass numbers 226 and 222.', 'Mass of Rn = (N of Rn) × 222 ÷ 6.022 × 10²³. The ratio of the numbers is 6.54 × 10⁻⁶.', 'N(Ra) = (1.00 ÷ 226) × 6.022 × 10²³ = 2.665 × 10²¹. N(Rn) = 6.537 × 10⁻⁶ × N(Ra) = 1.742 × 10¹⁶. Mass = 1.742 × 10¹⁶ × 222 ÷ 6.022 × 10²³ = 6.42 × 10⁻⁶ g = 6.42 µg.'),
+    N('n8', 'Theory', 'half-lives', 6.64, 0.01, 'A daughter in secular equilibrium is built up from nothing as N = N(eq)(1 − 2^(−n)), where n is the time in daughter half-lives. For what n is it 99 % of N(eq)?', 'Solve 2^(−n) = 0.01.', '2^(−n) = 0.01, so n = log₂ 100 = ln 100 ÷ ln 2 = 6.64 half-lives.'),
+    N('n9', 'Theory', 'days', 12.7, 0.01, 'A fresh sealed sample of pure radium begins to make radon-222 (T½ = 3.82 days). After how many days does the radon reach 90 % of its equilibrium amount? Use N = N(eq)(1 − 2^(−n)).', '2^(−n) = 0.1. Then multiply the n by 3.82 days.', '2^(−n) = 0.1, n = log₂ 10 = 3.32. Time = 3.32 × 3.82 = 12.7 days.'),
+    N('n10', 'Theory', 'MBq', 10.0, 0.01, 'A sealed radium source has an activity of 5.0 MBq. When its radon-222 is in secular equilibrium, what is the total activity of the radium and the radon together?', 'In secular equilibrium the radon activity is equal to the radium activity.', 'The radon activity is also 5.0 MBq, so the total is 10.0 MBq.'),
+    N('n11', 'Theory', 'hours', 12.0, 0.01, 'Tellurium-132 (T½ = 3.20 days = 76.8 hours) decays to iodine-132 (T½ = 2.30 hours). After how long is the amount of I-132 greatest? Use t = ln (λ₂ ÷ λ₁) ÷ (λ₂ − λ₁).', 'λ₂ ÷ λ₁ = 76.8 ÷ 2.30; λ₁ = 0.693 ÷ 76.8 and λ₂ = 0.693 ÷ 2.30.', 'λ₂ ÷ λ₁ = 33.39, ln = 3.509. λ₁ = 0.009025 and λ₂ = 0.3014 per hour, so λ₂ − λ₁ = 0.2923. t = 3.509 ÷ 0.2923 = 12.0 hours.'),
+    N('n12', 'Theory', 'hours', 2.67, 0.01, 'A parent has a half-life of 1.00 hour and its daughter 4.00 hours. After how many hours from pure parent is the amount of daughter greatest?', 'Use t = ln (λ₂ ÷ λ₁) ÷ (λ₂ − λ₁); both the logarithm and the denominator are negative, so t is positive.', 'λ₁ = 0.6931 and λ₂ = 0.1733 per hour. ln (λ₂ ÷ λ₁) = ln 0.25 = −1.386. λ₂ − λ₁ = −0.5199. t = −1.386 ÷ −0.5199 = 2.67 hours.'),
+    N('n13', 'Theory', '%', 25.0, 0.01, 'A parent of half-life 10 hours has a daughter of half-life 2 hours. In transient equilibrium, the number of daughter nuclei is what percentage of the number of parent nuclei? Use N₂ ÷ N₁ = T₂ ÷ (T₁ − T₂).', 'T₂ ÷ (T₁ − T₂) with T₁ = 10 and T₂ = 2.', 'N₂ ÷ N₁ = 2 ÷ (10 − 2) = 0.25 = 25 %.'),
+    N('n14', 'Theory', '%', 125, 0.01, 'For the same pair (T₁ = 10 hours, T₂ = 2 hours), in transient equilibrium the daughter activity is what percentage of the parent activity?', 'A₂ ÷ A₁ = T₁ ÷ (T₁ − T₂).', 'A₂ ÷ A₁ = 10 ÷ 8 = 1.25 = 125 %.'),
+    N('n15', 'Theory', 'hours', 5.80, 0.01, 'For the same pair (T₁ = 10 hours, T₂ = 2 hours), find the time at which the daughter amount is greatest, starting from pure parent.', 'λ₂ ÷ λ₁ = 5; λ₁ = 0.0693 and λ₂ = 0.3466 per hour.', 'ln 5 = 1.609. λ₂ − λ₁ = 0.3466 − 0.0693 = 0.2773 per hour. t = 1.609 ÷ 0.2773 = 5.80 hours.'),
+    N('n16', 'Theory', '× 10⁸', 1.17, 0.01, 'Again T₁ = 10 hours, T₂ = 2 hours, and the sample begins as 1.00 × 10⁹ pure parent nuclei. How many daughter nuclei are there after 10 hours? Give the answer in units of 10⁸. Use N₂ = N₀ λ₁ ÷ (λ₂ − λ₁) (e^(−λ₁t) − e^(−λ₂t)).', 'After 10 hours: e^(−λ₁t) = 1/2 (one parent half-life) and e^(−λ₂t) = (1/2)⁵. λ₁ ÷ (λ₂ − λ₁) = 1/4.', 'λ₁ ÷ (λ₂ − λ₁) = 0.0693 ÷ 0.2773 = 0.25. e^(−λ₁t) = 0.5, e^(−λ₂t) = 1/32 = 0.03125. N₂ = 10⁹ × 0.25 × 0.46875 = 1.17 × 10⁸.'),
+    N('n17', 'Theory', '× 10⁸', 3.83, 0.01, 'In the same sample, the stable granddaughter nuclei are made too. How many are there after 10 hours? Give the answer in units of 10⁸.', 'The nuclei are conserved: N₁ + N₂ + N₃ = N₀. N₁ after one half-life is half of N₀.', 'N₁ = 5.00 × 10⁸, N₂ = 1.17 × 10⁸, so N₃ = 10⁹ − 5.00 × 10⁸ − 1.17 × 10⁸ = 3.83 × 10⁸.'),
+    N('n18', 'Theory', '× 10⁴ Bq', 1.13, 0.01, 'In the same sample after 10 hours the number of daughter nuclei is 1.17 × 10⁸ and T₂ = 2 hours. What is the activity of the daughter in units of 10⁴ Bq?', 'A = λ N, with λ in per second: λ = 0.693 ÷ (2 × 3600 s).', 'λ₂ = 0.6931 ÷ 7200 = 9.627 × 10⁻⁵ per second. A₂ = 9.627 × 10⁻⁵ × 1.172 × 10⁸ = 1.13 × 10⁴ Bq.'),
+    N('n19', 'Theory', 'days', 3.82, 0.01, 'A fresh radium source is sealed. How long does the radon (T½ = 3.82 days) take to reach <b>half</b> of its equilibrium amount?', 'N = N(eq)(1 − 2^(−n)). What n gives one half?', '1 − 2^(−n) = 1/2, so n = 1: one half-life of radon, 3.82 days.'),
+    N('n20', 'Theory', 'GBq', 0.500, 0.01, 'A freshly purified source of strontium-90 has an activity of 1.00 GBq and no yttrium-90. After 64.1 hours (one half-life of Y-90, which is much shorter than 28.8 years), what is the activity of the Y-90 that has grown in?', 'In secular equilibrium the daughter reaches A₁ (1 − 2^(−n)), with n the number of daughter half-lives.', 'n = 1, so A₂ = 1.00 × (1 − 1/2) = 0.500 GBq. The Sr-90 hardly decays in 64 hours.'),
+
+    /* ---------- practical tasks ---------- */
+    T('t1', 'Practical', 'In panel 1 choose <b>Mo-99 → Tc-99m</b> and set the time to the <b>peak</b> of the Tc-99m (within 0.3 half-lives of Tc-99m).', ld(),
+      'The peak is at about 22.8 hours, or 3.8 half-lives of Tc-99m. The dotted line shows it.',
+      function () { var s = S(); if (s.pre !== 'mo') return no('Choose Mo-99 → Tc-99m.'); if (Math.abs(s.t1 - 3.8) > 0.3) return no('You have ' + s.t1.toFixed(1) + ' half-lives; the peak is at about 3.8.'); return yes('At the peak the Tc-99m amount is largest, 7.2 % of the starting Mo-99 nuclei, about 22.8 hours from the start.'); }),
+    T('t2', 'Practical', 'In panel 2 choose <b>Ra-226 → Rn-222</b> and set the time to <b>4 half-lives</b> of radon. Read the ratio A2 ÷ A1.', ld(),
+      'After 4 half-lives, 1 − 2⁻⁴ = 0.94 of the equilibrium value.',
+      function () { var s = S(); if (s.pre !== 'ra') return no('Choose Ra-226 → Rn-222.'); if (Math.abs(s.t2 - 4) > 0.15) return no('You have ' + s.t2.toFixed(1) + ' half-lives; set 4.'); return yes('The radon activity is 94 % of the radium activity, and is still rising to 100 %.'); }),
+    T('t3', 'Practical', 'In panel 1 choose <b>Your own pair</b> and set the ratio T1 ÷ T2 to <b>1000</b>.', ld(),
+      'The ratio slider is logarithmic; 1000 is the position 3.',
+      function () { var s = S(); if (s.pre !== 'cu') return no('Choose Your own pair.'); if (Math.abs(s.lr - 3) > 0.06) return no('The ratio is ' + GM.sig(Math.pow(10, s.lr), 3) + '; set 1000.'); return yes('With a ratio of 1000 the daughter is in secular equilibrium: the peak is a tiny fraction of the parents, and the parent barely falls.'); }),
+    T('t4', 'Practical', 'In panel 3 set the ratio to <b>10</b> and the time to <b>12 half-lives</b>. Read the value that A2 ÷ A1 settles to.', ld(),
+      'The ratio slider is logarithmic; 10 is the position 1.',
+      function () { var s = S(); if (Math.abs(s.lr3 - 1) > 0.06) return no('The ratio is ' + GM.sig(Math.pow(10, s.lr3), 3) + '; set 10.'); if (Math.abs(s.t3 - 12) > 0.15) return no('Set the time to 12 half-lives.'); return yes('A2 ÷ A1 settles to 10 ÷ 9 = 1.11: transient equilibrium.'); }),
+    T('t5', 'Practical', 'In panel 3 choose a ratio of <b>0.1</b>: a parent ten times shorter-lived than the daughter. See what A2 ÷ A1 does.', ld({ lr3: 1 }),
+      '0.1 is the position −1 of the logarithmic slider.',
+      function () { var s = S(); if (Math.abs(s.lr3 + 1) > 0.06) return no('The ratio is ' + GM.sig(Math.pow(10, s.lr3), 3) + '; set 0.1.'); return yes('A2 ÷ A1 rises without limit: there is no equilibrium when the parent is the shorter-lived.'); }),
+    T('t6', 'Practical', 'In panel 3 set the ratio to <b>100</b>. Read the limit of A2 ÷ A1.', ld(),
+      '100 is the position 2 of the logarithmic slider.',
+      function () { var s = S(); if (Math.abs(s.lr3 - 2) > 0.06) return no('The ratio is ' + GM.sig(Math.pow(10, s.lr3), 3) + '; set 100.'); return yes('The limit is 100 ÷ 99 = 1.010, very nearly 1: secular equilibrium.'); }),
+    T('t7', 'Practical', 'In panel 3 set the ratio so that the long-run value of A2 ÷ A1 is about <b>1.5</b> (T1 ÷ (T1 − T2) = 1.5, so the ratio is about 3).', ld(),
+      'Solve r ÷ (r − 1) = 1.5. The slider reads the ratio, in steps of the powers of ten: 3 is about 0.5.',
+      function () { var s = S(); var r = Math.pow(10, s.lr3); if (s.lr3 < 0.4 || s.lr3 > 0.55) return no('The ratio is ' + GM.sig(r, 3) + ' and the limit is ' + (r > 1 ? GM.sig(r / (r - 1), 3) : 'not reached') + '; look for a ratio near 3.'); return yes('A ratio of ' + GM.sig(r, 3) + ' gives a limit of ' + GM.sig(r / (r - 1), 3) + '.'); }),
+    T('t8', 'Practical', 'In panel 4 set the half-lives to <b>100, 10 and 1 days</b> and the time to <b>100 %</b>. Compare the three activities.', ld({ p4: 20 }),
+      'Set the sliders in order. The time slider is a share of the time shown.',
+      function () { var s = S(); if (Math.abs(s.lT1 - 2) > 0.06 || Math.abs(s.lT2 - 1) > 0.06 || Math.abs(s.lT3) > 0.06) return no('Set the half-lives to 100, 10 and 1 days.'); if (s.p4 < 99) return no('Move the time to 100 %.'); return yes('The three activities are almost equal (the parent is long-lived), though the earlier ones are a little higher.'); }),
+    T('t9', 'Practical', 'In panel 4 make the <b>parent the shortest-lived</b>: set member 1 to 0.1 day, leave the others at 10 and 1 day.', ld({ lT1: 2 }),
+      'The half-life of member 1 is the first slider; 0.1 day is the lowest position.',
+      function () { var s = S(); if (s.lT1 > -0.95) return no('Member 1 has ' + GM.sig(Math.pow(10, s.lT1), 3) + ' days; set 0.1.'); if (Math.abs(s.lT2 - 1) > 0.06 || Math.abs(s.lT3) > 0.06) return no('Leave members 2 and 3 at 10 and 1 day.'); return yes('Without a long-lived parent there is no balance: the last member outlasts the others.'); }),
+    T('t10', 'Practical', 'In panel 4 set member 1 to <b>1000 days</b> and the time to <b>100 %</b>. The activities are almost equal.', ld(),
+      'The half-life of member 1 is the first slider; 1000 days is the highest position.',
+      function () { var s = S(); if (s.lT1 < 2.95) return no('Member 1 has ' + GM.sig(Math.pow(10, s.lT1), 3) + ' days; set 1000.'); if (s.p4 < 99) return no('Move the time to 100 %.'); return yes('Secular equilibrium: all three activities are equal and nearly constant for a long time.'); }),
+    T('t11', 'Practical', 'In panel 1 choose <b>Sr-90 → Y-90</b> and set the time to <b>7 half-lives</b> of Y-90.', ld(),
+      'After 7 half-lives the daughter is at 1 − 2⁻⁷ = 99.2 % of its equilibrium amount.',
+      function () { var s = S(); if (s.pre !== 'sr') return no('Choose Sr-90 → Y-90.'); if (Math.abs(s.t1 - 7) > 0.15) return no('You have ' + s.t1.toFixed(1) + ' half-lives; set 7.'); return yes('7 half-lives of Y-90 is 449 hours, about 19 days. The Y-90 is then in equilibrium with its parent.'); }),
+    T('t12', 'Practical', 'In panel 2 choose <b>Te-132 → I-132</b> and set the time to where the two curves <b>cross</b> (within 0.3 half-lives of I-132).', ld(),
+      'The crossing is at about 12 hours, which is 5.2 half-lives of I-132.',
+      function () { var s = S(); if (s.pre !== 'te') return no('Choose Te-132 → I-132.'); if (Math.abs(s.t2 - 5.2) > 0.3) return no('You have ' + s.t2.toFixed(1) + ' half-lives; the crossing is at about 5.2.'); return yes('At the crossing the activities are equal and the I-132 amount is at its peak, about 12 hours from the start.'); }),
+    T('t13', 'Practical', 'In panel 1 choose <b>Your own pair</b> with a ratio of <b>0.1</b> (a short-lived parent) and set the time to the peak of the daughter.', ld(),
+      'The ratio 0.1 is the lowest position. The peak comes early, at about 0.4 half-lives of the daughter.',
+      function () { var s = S(); if (s.pre !== 'cu') return no('Choose Your own pair.'); if (Math.abs(s.lr + 1) > 0.06) return no('The ratio is ' + GM.sig(Math.pow(10, s.lr), 3) + '; set 0.1.'); if (Math.abs(s.t1 - 0.37) > 0.15) return no('You have ' + s.t1.toFixed(1) + ' half-lives; the peak is at about 0.4.'); return yes('The parent decays fast, so the daughter peaks early (0.37 of its half-life) and then simply decays on.'); }),
+    T('t14', 'Practical', 'In panel 2 choose <b>Mo-99 → Tc-99m</b> and set the time to the <b>end</b> (40 half-lives of Tc-99m) to see the transient equilibrium.', ld(),
+      'The time slider goes up to 40.',
+      function () { var s = S(); if (s.pre !== 'mo') return no('Choose Mo-99 → Tc-99m.'); if (s.t2 < 39) return no('Move the time to 40.'); return yes('After a long time A2 ÷ A1 has settled at 1.10, and both activities fall with the half-life of Mo-99.'); }),
+    T('t15', 'Practical', 'In panel 3 set the ratio to <b>1</b> (equal half-lives) and describe what you see.', ld({ lr3: 1 }),
+      'The ratio 1 is the position 0 of the logarithmic slider.',
+      function () { var s = S(); if (Math.abs(s.lr3) > 0.06) return no('The ratio is ' + GM.sig(Math.pow(10, s.lr3), 3) + '; set 1.'); return yes('With equal half-lives the ratio A2 ÷ A1 grows in proportion to the time: neither parent nor daughter is the longer-lived, and there is no balance.'); })
+  ];
+  window.GENP = P;
+})();
+
+</script>
+<script>
+(function () {
+  var A = window.Atlas;
+  A.top('gen1', [['simulate', 'Simulate'], ['theory', 'Theory'], ['formulae', 'Formulae'], ['practice', 'Practice']]);
+  A.quiz(document.getElementById('quiz'), { module: 'gen1', problems: window.GENP });
+})();
+</script>
+</body></html>
