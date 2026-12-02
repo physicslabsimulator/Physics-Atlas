@@ -1,0 +1,744 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Photoelectric effect</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="atlas.css">
+<style>
+.top { margin: 22px 0 18px; }
+.kicker { margin: 0 0 4px; font: 600 12px/1.4 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--disc); }
+h1 { margin: 0; font-family: var(--font-display); font-stretch: 85%; font-weight: 700; font-size: clamp(30px, 4.6vw, 46px); line-height: 1.05; letter-spacing: -0.01em; text-wrap: balance; }
+.lede { margin: 8px 0 0; max-width: 66ch; color: var(--ink-2); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 980px) {
+  .layout { grid-template-columns: 330px minmax(0, 1fr); align-items: start; }
+  .controls { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto; }
+}
+.stack { display: grid; gap: 16px; min-width: 0; }
+.duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.duo > * { min-width: 0; }
+.field { display: grid; gap: 6px; margin-bottom: 18px; }
+.field > label, .field > .lab { font-weight: 500; font-size: 14px; }
+.field .seg { width: 100%; }
+.field .seg button { flex: 1 1 0; }
+.hint { font-size: 12.5px; color: var(--ink-2); margin: 0; }
+select { width: 100%; font: 500 14px/1.3 var(--font-body); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.vrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; }
+.num { display: inline-flex; align-items: baseline; gap: 6px; }
+.num input { width: 70px; text-align: right; font: 500 14px/1.2 var(--font-mono); padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.slider { -webkit-appearance: none; appearance: none; grid-column: 1 / -1; width: 100%; height: 26px; background: transparent; margin: 0; cursor: pointer; display: block; }
+.slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; border-radius: 4px; }
+.vpre { display: flex; flex-wrap: wrap; gap: 6px; }
+.pb { flex: 1 1 52px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 4px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px/1.2 var(--font-body); }
+.pb small { font: 500 11px var(--font-mono); color: var(--ink-2); }
+.pb[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pb:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.togs { display: flex; flex-wrap: wrap; gap: 6px; }
+.togs .btn { flex: 1 1 130px; }
+.playrow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; }
+
+.stage { background: radial-gradient(ellipse 70% 95% at 50% 42%, #1c2d38 0, #070C10 100%); border-radius: 10px; border: 1px solid #1c2a33; overflow: hidden; }
+.stage svg, .plot svg { display: block; }
+.stage text, .plot text { font-family: var(--font-mono); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0 0 10px; }
+.chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; font: 500 12.5px/1.6 var(--font-mono); background: var(--panel-2); white-space: nowrap; }
+.chip b { font-weight: 600; color: var(--disc); }
+.kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 0 24px; margin: 10px 0 0; }
+.kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.kv dt { color: var(--ink-2); }
+.kv dd { margin: 0; font: 500 14px var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.sub-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 10px; }
+.sub-tools .field { margin: 0; flex: 1 1 200px; }
+.sub-tools .field.sm { flex: 0 1 120px; }
+.exp { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.exp li { padding-top: 14px; border-top: 1px solid var(--line); }
+.exp li:first-child { padding-top: 0; border-top: 0; }
+.exp p { margin: 0 0 4px; }
+.tablewrap table { min-width: 520px; }
+.tablewrap table.fsheet { min-width: 0; }
+tr.pick td { cursor: default; }
+tr.hl td { background: var(--accent-soft); }
+.theory .eq { overflow-x: auto; }
+.theory h3 small { font: 400 13px var(--font-body); color: var(--ink-2); }
+.warn { color: var(--vr); }
+.trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; }
+.trio > * { min-width: 0; }
+.cv { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: pan-y; }
+.cvwrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.cvwrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; font-size: 13px; color: var(--ink-2); align-items: center; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.legend .wheel { width: 90px; height: 12px; border-radius: 6px; display: inline-block; vertical-align: -2px; margin: 0 6px; background: linear-gradient(90deg, hsl(0,80%,60%), hsl(60,80%,55%), hsl(120,70%,50%), hsl(180,75%,50%), hsl(240,80%,65%), hsl(300,75%,60%), hsl(360,80%,60%)); }
+.eqline { margin: 12px 0 0; padding: 10px 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; font: 500 14px/1.6 var(--font-mono); text-align: center; overflow-x: auto; }
+.eqline b { color: var(--disc); }
+.mini { font-size: 12.5px; color: var(--ink-2); margin: 6px 0 0; text-align: center; }
+.mseg { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; width: 100%; }
+.mseg button { flex: 1 1 34px; font: 500 12px/1.2 var(--font-body); padding: 8px 4px; min-height: 36px; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; margin: 0 -1px -1px 0; }
+.mseg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.mseg button:focus-visible { outline: 2px solid var(--disc); outline-offset: -2px; }
+.tabrow { margin-bottom: 12px; }
+.trans td, .trans th { white-space: nowrap; }
+@media (max-width: 640px) { .fsheet td:last-child { white-space: normal; overflow-wrap: anywhere; } .fsheet td:first-child { width: 38%; } }
+
+.scene { width: 100%; display: block; border-radius: 10px; touch-action: pan-y; cursor: grab; }
+.scenewrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.scenewrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.ebar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); margin: 10px 0 4px; font: 600 12px/26px var(--font-mono); color: #07121a; }
+.ebar > div { white-space: nowrap; overflow: hidden; text-align: center; transition: none; }
+.lisgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start; }
+.lisgrid > * { min-width: 0; }
+.pillrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.pillrow .btn { padding: 6px 10px; min-height: 34px; font-size: 12.5px; }
+.state { margin: 6px 0 0; padding: 6px 10px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--line); font-size: 13px; }
+.medgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.medgrid .pb { flex: none; min-height: 52px; }
+.medgrid .pb[disabled] { opacity: 0.4; cursor: not-allowed; }
+.seg button[disabled] { opacity: 0.4; cursor: not-allowed; }
+.explain { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid var(--disc); background: var(--panel-2); border-radius: 0 8px 8px 0; font-size: 14px; }
+.sptab tr.sel td { background: var(--accent-soft); font-weight: 600; }
+.sptab { min-width: 640px; }
+.sptab td, .sptab th { text-align: left; vertical-align: top; }
+.sptab td:nth-child(3) { font-family: var(--font-mono); white-space: nowrap; }
+.sptab td:nth-child(1) { white-space: nowrap; }
+.sptab td:nth-child(2), .sptab td:nth-child(4) { white-space: normal; }
+
+.chk { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); color: var(--ink); }
+.phbox { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; margin: 0 0 10px; font: 500 13px/1.3 var(--font-mono); }
+.phbox > div { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); }
+.phbox > span { align-self: center; color: var(--ink-2); font-weight: 600; }
+.phbox b { display: block; font-size: 15px; }
+.phbox small { display: block; font: 500 11px var(--font-body); color: var(--ink-2); }
+.pb1 { border-left: 4px solid #FFB347 !important; } .pb2 { border-left: 4px solid #4FD1E0 !important; } .pb3 { border-left: 4px solid #FF86B4 !important; } .pb4 { border-left: 4px solid var(--disc) !important; }
+.phgrid { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 700px) { .phgrid { grid-template-columns: minmax(0, 1fr); } }
+.d3 { touch-action: pan-y; cursor: grab; }
+.togs .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pre { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.pre .btn { padding: 5px 10px; min-height: 32px; font-size: 12.5px; }
+
+.wsel { display: flex; flex-wrap: wrap; gap: 6px; }
+.wsel button { flex: 1 1 60px; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px var(--font-body); }
+.wsel button i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.wsel button.off i { opacity: 0.25; }
+.wsel button.off { color: var(--ink-2); font-weight: 500; }
+.wsel button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.wsel button:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.swrow { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.swrow input { width: 18px; height: 18px; accent-color: var(--disc); }
+.wlist { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font: 500 13px/1.5 var(--font-mono); }
+.wlist li { display: flex; gap: 8px; align-items: baseline; }
+.wlist i { flex: none; width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.wlist li.off { opacity: 0.4; }
+.cohgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px 18px; margin: 12px 0 0; }
+.cohgrid .field { margin: 0; }
+.bar2 { display: grid; gap: 6px; margin: 12px 0 0; font: 500 12.5px var(--font-mono); }
+.bar2 > div { display: grid; grid-template-columns: 150px minmax(0, 1fr) 70px; gap: 8px; align-items: center; }
+.bar2 .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.bar2 .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.bar2 .tr u { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ink); }
+@media (max-width: 520px) { .bar2 > div { grid-template-columns: 110px minmax(0, 1fr) 56px; } }
+
+details.grp { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 10px; }
+details.grp > summary { cursor: pointer; font: 600 12px var(--font-display); font-stretch: 90%; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); list-style: none; display: flex; justify-content: space-between; padding: 4px 0 10px; }
+details.grp > summary::after { content: '+'; font-weight: 700; }
+details.grp[open] > summary::after { content: '−'; }
+details.grp > summary::-webkit-details-marker { display: none; }
+.swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1px solid #0003; }
+.vb { display: grid; gap: 8px; margin: 6px 0 0; font: 500 13px var(--font-mono); }
+.vb > div { display: grid; grid-template-columns: 190px minmax(0, 1fr) 62px; gap: 8px; align-items: center; }
+.vb .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.vb .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.vb > div.tot { padding-top: 8px; border-top: 1px solid var(--line); font-weight: 600; }
+@media (max-width: 560px) { .vb > div { grid-template-columns: 120px minmax(0, 1fr) 54px; font-size: 12px; } }
+.mdl { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 0 0 10px; }
+.mdl .field { margin: 0; flex: 1 1 220px; }
+.phgrid.pg2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 700px) { .phgrid.pg2 { grid-template-columns: minmax(0, 1fr); } }
+
+.stages { margin: 0 0 16px; }
+.dsteps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.dstep { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: start; }
+.dn { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--disc); color: #fff; font: 700 13px var(--font-body); margin-top: 2px; }
+.dstep p { margin: 0 0 4px; }
+.dstep .eqline { text-align: left; margin: 6px 0 0; font-size: 13.5px; }
+.live { color: var(--disc); font-weight: 600; }
+.ok { color: var(--ok); font-weight: 600; }
+.predict { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.predict input { width: 110px; font: 500 14px/1.2 var(--font-mono); padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.sgn { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 8px 0 0; font-size: 13px; color: var(--ink-2); }
+.sgn b { color: var(--ink); }
+
+.brow { display: grid; grid-template-columns: 22px 1fr; gap: 6px 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.brow:first-child { border-top: 0; }
+.dotb { width: 18px; height: 18px; border-radius: 50%; display: inline-block; box-shadow: 0 0 8px currentColor; }
+.brow .num { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.brow .num input[type=text] { width: 86px; }
+.brow .rm { margin-left: auto; min-width: 32px; padding: 2px 8px; }
+.brow .slider { grid-column: 1 / -1; }
+.cvwrap canvas { touch-action: none; cursor: grab; }
+table.mini { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.mini th, table.mini td { padding: 6px 8px; border-top: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.mini th:first-child, table.mini td:first-child { text-align: left; }
+table.mini th { font: 600 11.5px var(--font-body); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); border-top: 0; }
+table.mini.lc th { text-transform: none; letter-spacing: 0; font-size: 12px; }
+table.mini td.mono { font-family: var(--font-mono); }
+.tw { overflow-x: auto; }
+.subh { margin: 14px 0 6px; font: 600 12px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.subh:first-child { margin-top: 0; }
+.gtools { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 10px; }
+.gtools .mseg { width: auto; flex: 1 1 260px; }
+.gtools select { width: auto; min-width: 110px; }
+.tmrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin: 6px 0 0; font-size: 14px; }
+.tmrow input { width: 80px; font: 500 14px var(--font-mono); padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.pre { margin: 0 0 14px; }
+@media (max-width: 560px) { table.mini { font-size: 11.5px; } table.mini th, table.mini td { padding: 5px 4px; white-space: normal; } }
+
+.cs { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line); padding: 0; cursor: pointer; position: relative; box-shadow: inset 0 -4px 6px rgba(0,0,0,.28), inset 0 3px 4px rgba(255,255,255,.35); }
+.cs[aria-pressed="true"] { border-color: var(--ink); outline: 2px solid var(--disc); outline-offset: 1px; }
+.cs:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.cs.nonec { background: repeating-linear-gradient(45deg, transparent 0 4px, var(--line) 4px 5px); box-shadow: none; }
+.bandrow { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 6px 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.bandrow:first-child { border-top: 0; }
+.bandrow > b { font-size: 13px; font-weight: 600; }
+.bandrow > b small { display: block; font: 500 11.5px var(--font-mono); color: var(--ink-2); }
+.swlist { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 560px) { .bandrow { grid-template-columns: minmax(0, 1fr); } }
+.inrow { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; margin: 0 0 12px; }
+.inrow .field { margin: 0; flex: 1 1 150px; }
+.inrow input[type=text] { width: 100%; font: 500 15px/1.2 var(--font-mono); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.bigval { font: 700 clamp(26px, 5vw, 38px)/1.1 var(--font-display); font-stretch: 85%; letter-spacing: -0.01em; }
+.bigval small { font: 500 clamp(14px, 2.4vw, 18px) var(--font-mono); color: var(--ink-2); margin-left: 8px; }
+.resrow { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: baseline; margin: 12px 0 4px; }
+.good { color: var(--ok); font-weight: 600; } .bad { color: var(--vr); font-weight: 600; }
+.stage svg text { font-family: var(--font-mono); }
+.stage > svg { max-width: 900px; margin: 0 auto; }
+.stage .key { color: #c6d6dd; }
+.explain:empty { display: none; }
+.kv.txt { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+.kv.txt > div { flex-direction: column; align-items: flex-start; gap: 2px; }
+.kv.txt dd { text-align: left; font: 400 14px/1.4 var(--font-body); }
+#btab th:nth-child(2), #btab td:nth-child(2), #btab th:nth-child(3), #btab td:nth-child(3) { text-align: left; }
+.key { margin: 10px 14px 12px; padding-left: 22px; font-size: 13.5px; color: var(--ink-2); } .key li { margin: 2px 0; } .key li::marker { color: var(--disc); font-weight: 700; }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); }
+
+.ctls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 10px 22px; margin: 0 0 10px; }
+.three { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 10px; margin: 10px 0; }
+.three > div { padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }
+.three small { display: block; font: 600 11px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.three b { display: block; font: 600 17px var(--font-display); font-stretch: 90%; margin-top: 2px; }
+.three i { display: block; font-style: normal; font-size: 12.5px; color: var(--ink-2); margin-top: 2px; }
+.sky { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: manipulation; }
+.tgl { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.cvwrap.scrollx { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.stage + .stage { margin-top: 10px; }
+.scrollnote { display: none; margin: 6px 0 0; }
+.tw { overflow-x: auto; }
+@media (max-width: 760px) {
+  #cv1, #cv2, #cv3, #cv4, #cv5, #cv6 { width: 760px; max-width: none; }
+  .scrollnote { display: block; }
+}
+.insp { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
+.insp .irow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.insp .ilab { font: 600 13px var(--font-body); color: var(--ink); min-width: 160px; }
+.insp .ifld { display: inline-flex; align-items: center; gap: 6px; font: 500 12.5px var(--font-body); color: var(--ink-2); }
+.insp .ifld input[type=text] { font: 500 13px var(--font-mono, monospace); padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.insp input.slider { flex: 1 1 160px; max-width: 300px; }
+.insp .btn:disabled { opacity: 0.45; cursor: default; }
+.insp { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
+.insp .irow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.insp .ilab { font: 600 13px var(--font-body); color: var(--ink); min-width: 160px; }
+.insp .ifld { display: inline-flex; align-items: center; gap: 6px; font: 500 12.5px var(--font-body); color: var(--ink-2); }
+.insp .ifld input[type=text] { font: 500 13px var(--font-mono, monospace); padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.insp input.slider { flex: 1 1 160px; max-width: 300px; }
+.insp .btn:disabled { opacity: 0.45; cursor: default; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="simulate" class="at-sec" style="margin-top:0">
+  <header class="top">
+    <p class="kicker">Modern Physics · Dual nature of radiation and matter</p>
+    <h1>Photoelectric effect</h1>
+    <p class="lede">Shine light on a metal and electrons can come out, but only if the light has a high enough frequency, however bright it is. This puzzled physicists until Einstein said that light comes in packets of energy, photons. Four panels show the photon against the work function, the current against voltage, Einstein's straight-line graph, and the photons and electrons per second.</p>
+  </header>
+
+  <div class="stack" style="margin-top:16px">
+
+    <section class="panel" aria-labelledby="h-0">
+      <div class="ph"><h2 id="h-0" class="eyebrow">Choose a metal (used in all four panels)</h2></div>
+      <div class="gtools"><div class="mseg" id="kmet" style="flex:1 1 420px"></div></div>
+      <p class="hint">The number in brackets is the work function φ, the least energy needed to pull an electron out of the metal.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-1">
+      <div class="ph"><h2 id="h-1" class="eyebrow">1 · One photon, one electron</h2></div>
+      <div class="ctls" id="k1sl"></div>
+      <div class="three" id="k1big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv1" aria-label="A strip of wavelengths with the threshold marked, and bars for the photon energy, the work function and the kinetic energy of the electron"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv1"></dl>
+      <p class="explain" id="ex1"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-2">
+      <div class="ph"><h2 id="h-2" class="eyebrow">2 · Photocurrent against voltage: intensity and the stopping potential</h2></div>
+      <div class="ctls" id="k2sl"></div>
+      <div class="three" id="k2big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv2" aria-label="Photocurrent against the voltage of the collecting plate, with the stopping potential marked"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv2"></dl>
+      <p class="explain" id="ex2"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-3">
+      <div class="ph"><h2 id="h-3" class="eyebrow">3 · Einstein's graph: kinetic energy against frequency</h2></div>
+      <div class="ctls" id="k3sl"></div>
+      <div class="three" id="k3big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv3" aria-label="The largest kinetic energy against frequency for six metals: parallel straight lines"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv3"></dl>
+      <p class="explain" id="ex3"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-4">
+      <div class="ph"><h2 id="h-4" class="eyebrow">4 · Photons per second and the photocurrent</h2></div>
+      <div class="ctls" id="k4sl"></div>
+      <div class="three" id="k4big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv4" aria-label="Photocurrent in microamperes against wavelength for a beam of fixed power, falling to zero beyond the threshold"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv4"></dl>
+      <p class="explain" id="ex4"></p>
+    </section>
+
+  </div>
+</section>
+
+<section id="theory" class="at-sec">
+  <div class="at-sec-h"><h2>Theory</h2><span>What the wave theory could not explain, and Einstein's answer</span></div>
+  <div class="panel theory"><div class="col">
+    <div class="callout" style="margin-top:0"><b>How to read this section.</b> It goes with the four panels above. Energies are in electron-volts (1 eV = 1.602 × 10⁻¹⁹ J). The work functions used are listed in Credits, with the ones that are from memory.</div>
+
+    <h3>1. What is seen, and what the wave theory expected (panels 1 and 2)</h3>
+    <p>When light falls on a clean metal surface, electrons may be ejected (Hertz 1887, Lenard, Millikan). Four things are seen:</p>
+    <p><b>1.</b> Below a <b>threshold frequency</b> ν₀, which depends on the metal, no electrons come out, however intense the light and however long it shines.</p>
+    <p><b>2.</b> Above ν₀ electrons come out at once, with no measurable delay (less than about 10⁻⁹ s).</p>
+    <p><b>3.</b> The largest kinetic energy of the electrons depends on the frequency, and <b>not on the intensity</b>.</p>
+    <p><b>4.</b> The number of electrons per second (the photocurrent) is <b>proportional to the intensity</b>.</p>
+    <p>The wave theory expected that a brighter wave would give the electrons more energy, that any frequency would do if the light were bright enough, and that a weak wave would need time to build up the energy in an atom. None of that happens.</p>
+
+    <h3>2. Einstein's photon explanation (panel 1)</h3>
+    <p>Light of frequency f is made of photons, each with the energy</p>
+    <div class="eq key">E = h f = h c ÷ λ<span class="why">h = 6.626 × 10⁻³⁴ J s = 4.136 × 10⁻¹⁵ eV s. A handy form: E (eV) = 1240 ÷ λ (nm).</span></div>
+    <p>One photon is absorbed by one electron, which gives up all its energy at once. The electron needs the <b>work function φ</b> to leave the metal; what is left is the kinetic energy. The most energetic electrons are those near the surface that lose nothing else on the way:</p>
+    <div class="eq key">K max = h f − φ<span class="why">If h f &lt; φ, no electron is emitted. The threshold is h ν₀ = φ, so ν₀ = φ ÷ h and λ₀ = h c ÷ φ.</span></div>
+    <p>This explains the four facts. A brighter beam has more photons, not stronger ones. A single photon either has enough energy or not. And the energy is delivered at once.</p>
+
+    <h3>3. The stopping potential (panel 2)</h3>
+    <p>A negative voltage on the collecting plate repels the electrons. The current falls to zero at the <b>stopping potential V₀</b>, when even the fastest electron is stopped:</p>
+    <div class="eq key">e V₀ = K max = h f − φ  so  V₀ = (h ÷ e) f − φ ÷ e</div>
+    <p>With a positive voltage all the electrons are collected and the current is at its <b>saturation</b> value, proportional to the intensity. Raising the intensity raises the saturation current, but leaves V₀ unchanged. Raising the frequency moves V₀ to a larger value.</p>
+
+    <h3>4. Einstein's graph and finding h (panel 3)</h3>
+    <p>A graph of K max (or V₀) against f is a straight line. Its <b>slope is h</b> (or h ÷ e for V₀), the same for every metal, and it meets the frequency axis at ν₀ and the K axis at −φ. Millikan measured the slope in 1916 and found a value of h that agreed with Planck's from black-body radiation. The photoelectric effect and the black body were the first two proofs that energy comes in quanta.</p>
+
+    <h3>5. How many photons? (panel 4)</h3>
+    <p>For a beam of power P and photon energy E the number of photons per second is n = P ÷ E. Only a small fraction η of the photons frees an electron (most are reflected, or absorbed without ejecting an electron), so the current is I = η n e. For the same power, the longer the wavelength, the more photons there are per second, until the wavelength passes the threshold and the current drops to zero.</p>
+  </div></div>
+</section>
+
+<section id="formulae" class="at-sec">
+  <div class="at-sec-h"><h2>Formulae</h2><span>Everything from the theory, ready for use</span></div>
+  <div class="panel"><div class="col">
+    <div class="tw">
+      <table class="fsheet">
+        <thead><tr><th>Quantity</th><th>Formula</th></tr></thead>
+        <tbody>
+          <tr class="grp"><td colspan="2">Photons</td></tr>
+          <tr><td>Energy of a photon</td><td>E = h f = h c ÷ λ</td></tr>
+          <tr><td>In electron-volts and nanometres</td><td>E (eV) = 1240 ÷ λ (nm)</td></tr>
+          <tr><td>Constants</td><td>h = 6.626 × 10⁻³⁴ J s = 4.136 × 10⁻¹⁵ eV s;  1 eV = 1.602 × 10⁻¹⁹ J</td></tr>
+          <tr class="grp"><td colspan="2">Einstein's equation</td></tr>
+          <tr><td>Largest kinetic energy</td><td>K max = h f − φ = ½ m v²max</td></tr>
+          <tr><td>Threshold frequency and wavelength</td><td>ν₀ = φ ÷ h;  λ₀ = h c ÷ φ = 1240 ÷ φ (nm, φ in eV)</td></tr>
+          <tr><td>Speed of the fastest electron</td><td>v = √(2 K max ÷ m)</td></tr>
+          <tr class="grp"><td colspan="2">Stopping potential</td></tr>
+          <tr><td>Stopping potential</td><td>e V₀ = K max;  V₀ = (h ÷ e) f − φ ÷ e</td></tr>
+          <tr><td>Planck constant from a graph</td><td>h = e × (slope of V₀ against f)</td></tr>
+          <tr class="grp"><td colspan="2">Intensity and current</td></tr>
+          <tr><td>Photons per second</td><td>n = P ÷ (h f) = P λ ÷ (h c)</td></tr>
+          <tr><td>Photocurrent</td><td>I = η n e  (η: electrons per photon)</td></tr>
+          <tr><td>Saturation current</td><td>proportional to the intensity; V₀ does not depend on it</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div></div>
+</section>
+
+<section id="practice" class="at-sec">
+  <div class="at-sec-h"><h2>Practice</h2><span>Work them out, click the answer, or set the simulation above</span></div>
+  <div class="panel"><div id="quiz"></div></div>
+</section>
+
+<section id="credits" class="at-sec">
+  <div class="at-sec-h"><h2>Credits and sources</h2><span>What is used, where it comes from, and what is mine</span></div>
+  <div class="panel"><div class="col">
+    <ul>
+      <li><b>Physics.</b> Einstein's photoelectric equation (1905), the stopping potential, the threshold frequency, and Millikan's measurement of h are standard results of modern physics.</li>
+      <li><b>From memory.</b> The work functions: caesium 2.14 eV, potassium 2.30 eV, sodium 2.36 eV, zinc 4.33 eV, copper 4.65 eV, platinum 5.65 eV (tables differ by a tenth of an eV or so, by the state of the surface); h = 6.626 × 10⁻³⁴ J s; h c = 1239.84 eV nm; e = 1.602 × 10⁻¹⁹ C; the electron mass 9.109 × 10⁻³¹ kg. Check any value you rely on against a data table.</li>
+      <li><b>Model values that I chose.</b> The shape of the current between 0 and −V₀ is drawn as I = I(sat) (1 − |V| ÷ V₀)², a simple choice that has the right ends and the right general look; a real tube has a shape that depends on its geometry. The yield of 0.5 % in panel 4 is a typical-size value chosen by me, not a measurement for any metal. The ranges of the sliders and the starting values are mine.</li>
+      <li><b>Limits of the model.</b> The metals are taken to be clean; real surfaces, oxide layers and temperature change φ. The work function is also taken not to depend on the wavelength. Contact potentials between the plate and the metal are ignored. Photons of very high energy (X-rays and above) are not meant for this model, since other processes then matter (see Compton effect).</li>
+    </ul>
+  </div></div>
+</section>
+
+</div>
+<script src="atlas.js"></script>
+<script>
+/* model.js: the models of the Photoelectric effect page */
+(function (root) {
+  'use strict';
+  var PM = {};
+  PM.HC = 1239.84;        /* h c in eV nm */
+  PM.H = 4.1357e-15;      /* Planck constant in eV s */
+  PM.E = 1.602e-19;       /* elementary charge, C */
+  PM.ME = 9.109e-31;      /* electron mass, kg */
+  PM.ETA = 0.005;         /* chance that a photon above the threshold frees an electron (my model value) */
+  /* work functions in eV (from memory, see Credits) */
+  PM.METALS = { Cs: { n: 'Caesium', w: 2.14 }, K: { n: 'Potassium', w: 2.30 }, Na: { n: 'Sodium', w: 2.36 }, Zn: { n: 'Zinc', w: 4.33 }, Cu: { n: 'Copper', w: 4.65 }, Pt: { n: 'Platinum', w: 5.65 } };
+  PM.ORDER = ['Cs', 'K', 'Na', 'Zn', 'Cu', 'Pt'];
+  PM.phi = function (m) { return PM.METALS[m].w; };
+  PM.photon = function (lam) { return PM.HC / lam; };                      /* eV */
+  PM.kmax = function (m, lam) { return Math.max(0, PM.photon(lam) - PM.phi(m)); };
+  PM.lam0 = function (m) { return PM.HC / PM.phi(m); };                    /* threshold wavelength, nm */
+  PM.nu0 = function (m) { return PM.phi(m) / PM.H; };                      /* threshold frequency, Hz */
+  PM.kOfNu = function (m, nu14) { return Math.max(0, PM.H * nu14 * 1e14 - PM.phi(m)); };
+  PM.speed = function (k) { return Math.sqrt(2 * k * PM.E / PM.ME); };    /* m/s for k in eV */
+  /* photocurrent, in units of the saturation current for intensity 1; V is the anode potential in volts (negative = retarding) */
+  PM.cur = function (m, lam, I, V) {
+    var k = PM.kmax(m, lam); if (k <= 0) return 0;
+    if (V >= 0) return I;
+    var f = 1 - (-V) / k; return f > 0 ? I * f * f : 0;
+  };
+  PM.rate = function (P_W, lam) { return P_W / (PM.photon(lam) * PM.E); };   /* photons per second */
+  PM.sup = function (n) { var m = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻' }; return String(n).split('').map(function (c) { return m[c]; }).join(''); };
+  PM.sig = function (v, d) { d = d || 3; if (v === 0) return '0'; var e = Math.floor(Math.log10(Math.abs(v))); if (e >= 5 || e <= -3) { return (v / Math.pow(10, e)).toFixed(d - 1) + ' × 10' + PM.sup(e); } return String(parseFloat(v.toPrecision(d))); };
+  root.PM = PM;
+  if (typeof module !== 'undefined') module.exports = PM;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* ui.js: the four panels of the Photoelectric effect page */
+(function () {
+  'use strict';
+  var PM = window.PM, PI = Math.PI, sig = PM.sig, sup = PM.sup;
+  var $ = function (id) { return document.getElementById(id); };
+  var FONT = '"IBM Plex Mono", ui-monospace, monospace', GRID = 'rgba(160,190,205,0.16)', TXT = 'rgba(190,210,220,0.9)', BG = '#070C10';
+  var C1 = '#FF86B4', C2 = '#8CAEFF', C3 = '#6FD07E', CM = '#FFB347';
+  var START = { m: 'Na', lam1: 400, lam2: 400, I2: 1, V2: 0, nu3: 8, lP4: 0, lam4: 500 };
+  function copy(o) { return JSON.parse(JSON.stringify(o)); }
+  var s = copy(START), panels = [], sliders = [];
+  function slider(host, o) {
+    var id = 'sl' + sliders.length, w = document.createElement('div'); w.className = 'field'; w.style.margin = '0';
+    var l = document.createElement('label'); l.setAttribute('for', id);
+    var i = document.createElement('input'); i.type = 'range'; i.className = 'slider'; i.id = id; i.style.gridColumn = 'auto';
+    i.min = o.min; i.max = o.max; i.step = o.step;
+    i.addEventListener('input', function () { o.set(+i.value); draw(); });
+    w.appendChild(l); w.appendChild(i); host.appendChild(w);
+    sliders.push({ sync: function () { var v = o.get(); i.value = v; l.innerHTML = o.label + ': <b>' + o.fmt(v) + '</b>'; } });
+  }
+  function mseg(host, items, get, set, label) {
+    host.setAttribute('role', 'group'); host.setAttribute('aria-label', label);
+    var bs = items.map(function (it) { var b = document.createElement('button'); b.type = 'button'; b.textContent = it[1]; b.addEventListener('click', function () { set(it[0]); draw(); }); host.appendChild(b); return [it[0], b]; });
+    panels.push(function () { bs.forEach(function (x) { x[1].setAttribute('aria-pressed', String(get() === x[0])); }); });
+  }
+  function cv(id, w, h) { var c = $(id), d = Math.min(2, window.devicePixelRatio || 1); c.width = Math.round(w * d); c.height = Math.round(h * d); var x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); return { c: c, x: x, w: w, h: h }; }
+  function txt(x, str, px, py, col, al, size, bold) { x.font = (bold ? '600 ' : '500 ') + (size || 11) + 'px ' + FONT; x.fillStyle = col || TXT; x.textAlign = al || 'left'; x.textBaseline = 'middle'; x.fillText(str, px, py); }
+  function boxes(host, arr) { host.innerHTML = arr.map(function (b) { return '<div><small>' + b[0] + '</small><b>' + b[1] + '</b><i>' + b[2] + '</i></div>'; }).join(''); }
+  function kv(host, rows) { host.innerHTML = rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join(''); }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function rnd(v, d) { var m = Math.pow(10, d || 2); return Math.round(v * m) / m; }
+  function dot(x, px, py, col, r) { x.fillStyle = col || '#fff'; x.beginPath(); x.arc(px, py, r || 5.5, 0, 2 * PI); x.fill(); x.strokeStyle = '#070C10'; x.lineWidth = 1.5; x.stroke(); }
+  function hgrid(x, L, T, pw, ph, n, lab) { for (var i = 0; i <= n; i++) { var yy = T + ph * (1 - i / n); x.strokeStyle = GRID; x.lineWidth = 1; x.beginPath(); x.moveTo(L, yy + 0.5); x.lineTo(L + pw, yy + 0.5); x.stroke(); txt(x, lab(i / n), L - 6, yy, TXT, 'right', 10); } }
+  function vgrid(x, L, T, pw, ph, n, lab, xlab) { for (var k = 0; k <= n; k++) { var xx = L + pw * k / n; x.strokeStyle = GRID; x.lineWidth = 1; x.beginPath(); x.moveTo(xx + 0.5, T); x.lineTo(xx + 0.5, T + ph); x.stroke(); txt(x, lab(k / n), xx, T + ph + 12, TXT, 'center', 10); } txt(x, xlab, L + pw / 2, T + ph + 30, TXT, 'center', 11); }
+  function rgb(l) { var r = 0, g = 0, b = 0; if (l < 380) { r = 0.45; b = 0.45; } else if (l < 440) { r = -(l - 440) / 60; b = 1; } else if (l < 490) { g = (l - 440) / 50; b = 1; } else if (l < 510) { g = 1; b = -(l - 510) / 20; } else if (l < 580) { r = (l - 510) / 70; g = 1; } else if (l < 645) { r = 1; g = -(l - 645) / 65; } else if (l <= 780) { r = 1; } else { r = 0.55; }
+    return 'rgb(' + Math.round(255 * r) + ',' + Math.round(255 * g) + ',' + Math.round(255 * b) + ')'; }
+  function mt() { return PM.METALS[s.m]; }
+  function fmtP(mw) { return mw >= 1 ? sig(mw, 3) + ' mW' : sig(mw * 1000, 3) + ' µW'; }
+
+  /* ---------- panel 1: photon energy against the work function ---------- */
+  function draw1() {
+    var W = 700, H = 360, C = cv('cv1', W, H), x = C.x, lam = s.lam1, E = PM.photon(lam), phi = PM.phi(s.m), K = PM.kmax(s.m, lam), l0 = PM.lam0(s.m), i;
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    var L = 50, pw = 610, T = 40, sh = 34;
+    for (i = 0; i <= 700; i += 2) { var l = 100 + i; x.fillStyle = (l >= 380 && l <= 780) ? rgb(l) : 'rgba(150,160,190,0.35)'; x.fillRect(L + pw * i / 700, T, pw * 2 / 700 + 1, sh); }
+    for (i = 0; i <= 7; i++) { var lv = 100 + i * 100, xx = L + pw * (lv - 100) / 700; txt(x, String(lv), xx, T + sh + 12, TXT, 'center', 10); }
+    txt(x, 'wavelength of the light, in nm (left: ultraviolet; right: infrared)', L, T - 16, '#fff', 'left', 11, true);
+    var x0 = L + pw * (l0 - 100) / 700; if (l0 >= 100 && l0 <= 800) { x.setLineDash([4, 4]); x.strokeStyle = CM; x.lineWidth = 1.6; x.beginPath(); x.moveTo(x0, T - 6); x.lineTo(x0, T + sh + 22); x.stroke(); x.setLineDash([]); txt(x, 'threshold ' + sig(l0, 3) + ' nm', x0 + (x0 > 560 ? -6 : 6), T + sh + 30, CM, x0 > 560 ? 'right' : 'left', 11, true); }
+    var xl = L + pw * (lam - 100) / 700; dot(x, xl, T + sh / 2, '#fff', 6);
+    /* energy bars */
+    var eT = 130, eH = 200, emax = 13, bx = [90, 260, 430];
+    function yE(v) { return eT + eH * (1 - v / emax); }
+    for (i = 0; i <= 13; i += 2) { x.strokeStyle = GRID; x.lineWidth = 1; x.beginPath(); x.moveTo(60, yE(i) + 0.5); x.lineTo(650, yE(i) + 0.5); x.stroke(); txt(x, String(i), 52, yE(i), TXT, 'right', 10); }
+    txt(x, 'energy in eV', 60, eT - 12, '#fff', 'left', 11, true);
+    x.fillStyle = C2; x.fillRect(bx[0], yE(E), 90, yE(0) - yE(E)); txt(x, 'photon ' + sig(E, 3) + ' eV', bx[0] + 45, yE(E) - 10, C2, 'center', 11, true);
+    x.fillStyle = C1; x.fillRect(bx[1], yE(phi), 90, yE(0) - yE(phi)); txt(x, 'work function ' + sig(phi, 3) + ' eV', bx[1] + 45, yE(phi) - 10, C1, 'center', 11, true);
+    if (K > 0) { x.fillStyle = C1; x.fillRect(bx[2], yE(phi), 90, yE(0) - yE(phi)); x.fillStyle = C3; x.fillRect(bx[2], yE(E), 90, yE(phi) - yE(E)); txt(x, 'K max ' + sig(K, 3) + ' eV', bx[2] + 45, yE(E) - 10, C3, 'center', 11, true); txt(x, 'used to leave', bx[2] + 45, yE(phi / 2), '#070C10', 'center', 10, true); }
+    else { txt(x, 'photon energy is less than φ:', bx[2] + 45, yE(6), '#fff', 'center', 11, true); txt(x, 'no electron comes out', bx[2] + 45, yE(6) + 16, '#fff', 'center', 11, true); }
+    txt(x, E >= phi ? 'photon = φ + K max' : 'photon < φ', 560, yE(11.2), E >= phi ? C3 : CM, 'center', 12, true);
+  }
+  function text1() {
+    var lam = s.lam1, E = PM.photon(lam), phi = PM.phi(s.m), K = PM.kmax(s.m, lam);
+    boxes($('k1big'), [['Photon energy', sig(E, 3) + ' eV', 'E = h c ÷ λ = 1240 eV nm ÷ ' + lam + ' nm'], ['Electrons emitted?', K > 0 ? 'Yes' : 'No', K > 0 ? 'the photon energy is above φ' : 'the photon energy is below φ = ' + sig(phi, 3) + ' eV'], ['Largest kinetic energy', K > 0 ? sig(K, 3) + ' eV' : '—', K > 0 ? 'K max = E − φ;  speed ' + sig(PM.speed(K), 3) + ' m/s' : 'it makes no difference how bright the light is']]);
+    kv($('kv1'), [['Metal', mt().n + ', work function ' + sig(phi, 3) + ' eV'], ['Threshold wavelength', sig(PM.lam0(s.m), 4) + ' nm (λ₀ = h c ÷ φ)'], ['Threshold frequency', sig(PM.nu0(s.m) / 1e14, 4) + ' × 10¹⁴ Hz'], ['Stopping potential', K > 0 ? sig(K, 3) + ' V' : '—']]);
+    $('ex1').innerHTML = 'Light comes as <b>photons</b>, each carrying the energy E = h f = h c ÷ λ. One photon gives all its energy to one electron. The electron needs at least the work function φ to leave the metal, and the rest, E − φ, is its largest kinetic energy: <b>K max = h f − φ</b> (Einstein, 1905). If the photon energy is less than φ, <b>no electron comes out, however bright the light</b>: the wave theory could not explain this. Move the wavelength across the dashed threshold line.';
+  }
+
+  /* ---------- panel 2: current against the voltage ---------- */
+  function draw2() {
+    var W = 700, H = 340, C = cv('cv2', W, H), x = C.x, L = 56, T = 34, pw = 610, ph = 230, vmin = -6, vmax = 3, imax = 3.2, i, K = PM.kmax(s.m, s.lam2);
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    hgrid(x, L, T, pw, ph, 4, function (f) { return sig(imax * f, 2); });
+    vgrid(x, L, T, pw, ph, 9, function (f) { return String(Math.round(vmin + (vmax - vmin) * f)); }, 'voltage V of the collecting plate, in volts (negative: it pushes the electrons back)');
+    txt(x, 'photocurrent, in units of the saturation current at intensity 1', L, T - 16, '#fff', 'left', 12, true);
+    function X(v) { return L + pw * (v - vmin) / (vmax - vmin); } function Y(c) { return T + ph * (1 - clamp(c / imax, 0, 1)); }
+    var xz = X(0); x.strokeStyle = 'rgba(255,255,255,0.3)'; x.beginPath(); x.moveTo(xz + 0.5, T); x.lineTo(xz + 0.5, T + ph); x.stroke();
+    [[1, 'rgba(140,174,255,0.4)']].forEach(function (a) { x.strokeStyle = a[1]; x.lineWidth = 1.6; x.setLineDash([5, 4]); x.beginPath(); for (i = 0; i <= 300; i++) { var v = vmin + (vmax - vmin) * i / 300, py = Y(PM.cur(s.m, s.lam2, 1, v)); if (i === 0) x.moveTo(X(v), py); else x.lineTo(X(v), py); } x.stroke(); x.setLineDash([]); });
+    x.strokeStyle = C2; x.lineWidth = 2.6; x.beginPath(); for (i = 0; i <= 300; i++) { var v2 = vmin + (vmax - vmin) * i / 300, py2 = Y(PM.cur(s.m, s.lam2, s.I2, v2)); if (i === 0) x.moveTo(X(v2), py2); else x.lineTo(X(v2), py2); } x.stroke();
+    if (K > 0) { x.setLineDash([4, 4]); x.strokeStyle = CM; x.lineWidth = 1.4; x.beginPath(); x.moveTo(X(-K), T); x.lineTo(X(-K), T + ph); x.stroke(); x.setLineDash([]); txt(x, 'stopping potential −' + sig(K, 3) + ' V', X(-K) + 6, T + 10, CM, 'left', 11, true); }
+    else txt(x, 'no emission at this wavelength: the current is zero', L + pw / 2, T + ph / 2, '#fff', 'center', 12, true);
+    txt(x, 'dashed: intensity 1', L + pw - 4, T + ph - 14, 'rgba(140,174,255,0.8)', 'right', 11);
+    dot(x, X(s.V2), Y(PM.cur(s.m, s.lam2, s.I2, s.V2)), '#fff');
+  }
+  function text2() {
+    var K = PM.kmax(s.m, s.lam2), c = PM.cur(s.m, s.lam2, s.I2, s.V2);
+    boxes($('k2big'), [['Saturation current', K > 0 ? sig(s.I2, 3) + ' (relative)' : '0', 'proportional to the intensity, the number of photons per second'], ['Current at this voltage', sig(c, 3), s.V2 >= 0 ? 'every emitted electron is collected' : (c > 0 ? 'only the faster electrons reach the plate' : 'no electron reaches the plate')], ['Stopping potential V₀', K > 0 ? sig(K, 3) + ' V' : '—', 'e V₀ = K max = h f − φ; it does not depend on the intensity']]);
+    kv($('kv2'), [['Metal and light', mt().n + ', ' + s.lam2 + ' nm (' + sig(PM.photon(s.lam2), 3) + ' eV)'], ['Intensity', sig(s.I2, 3) + ' times the first curve'], ['Voltage set', sig(s.V2, 3) + ' V'], ['Largest electron energy', K > 0 ? sig(K, 3) + ' eV' : '—']]);
+    $('ex2').innerHTML = 'With the plate positive every emitted electron is collected, so the current is at its <b>saturation</b> value, which is <b>proportional to the intensity</b>: twice the photons, twice the electrons. Make the plate negative and the electrons are slowed; the current falls to zero at the <b>stopping potential V₀</b>, where even the fastest electron is stopped: <b>e V₀ = K max</b>. Raise the intensity and the curve gets taller, but <b>V₀ stays where it was</b>. Change the wavelength to move V₀.';
+  }
+
+  /* ---------- panel 3: Einstein\'s graph ---------- */
+  function draw3() {
+    var W = 700, H = 340, C = cv('cv3', W, H), x = C.x, L = 56, T = 34, pw = 610, ph = 230, fmax = 15, kmax = 9, i;
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    hgrid(x, L, T, pw, ph, 3, function (f) { return String(Math.round(kmax * f)); });
+    vgrid(x, L, T, pw, ph, 5, function (f) { return String(Math.round(fmax * f)); }, 'frequency of the light, in units of 10¹⁴ Hz');
+    txt(x, 'largest kinetic energy of the electrons, in eV', L, T - 16, '#fff', 'left', 12, true);
+    function X(f) { return L + pw * f / fmax; } function Y(k) { return T + ph * (1 - clamp(k / kmax, 0, 1.02)); }
+    PM.ORDER.forEach(function (m) { var p = PM.phi(m), f0 = p / PM.H / 1e14, sel = m === s.m; x.strokeStyle = sel ? C2 : 'rgba(160,190,205,0.35)'; x.lineWidth = sel ? 3 : 1.4; x.beginPath(); x.moveTo(X(f0), Y(0)); x.lineTo(X(fmax), Y(PM.H * fmax * 1e14 - p)); x.stroke(); txt(x, m, X(fmax) - 4, Y(PM.H * fmax * 1e14 - p) - (sel ? 0 : 0) + (sel ? -9 : 0), sel ? C2 : 'rgba(160,190,205,0.7)', 'right', 11, sel); });
+    var f0s = PM.nu0(s.m) / 1e14; x.setLineDash([4, 4]); x.strokeStyle = CM; x.lineWidth = 1.4; x.beginPath(); x.moveTo(X(f0s), T + ph); x.lineTo(X(f0s), T + ph - 40); x.stroke(); x.setLineDash([]); txt(x, 'ν₀ = ' + sig(f0s, 3), X(f0s) + 4, T + ph - 30, CM, 'left', 11, true);
+    dot(x, X(s.nu3), Y(PM.kOfNu(s.m, s.nu3)), '#fff');
+    txt(x, 'all the lines have the same slope, h', L + 6, T + 12, 'rgba(255,255,255,0.8)', 'left', 11);
+  }
+  function text3() {
+    var phi = PM.phi(s.m), K = PM.kOfNu(s.m, s.nu3), E = PM.H * s.nu3 * 1e14;
+    boxes($('k3big'), [['Frequency', sig(s.nu3, 3) + ' × 10¹⁴ Hz', 'photon energy h f = ' + sig(E, 3) + ' eV'], ['K max', K > 0 ? sig(K, 3) + ' eV' : '0', K > 0 ? 'h f − φ = ' + sig(E, 3) + ' − ' + sig(phi, 3) : 'below the threshold frequency'], ['Threshold frequency ν₀', sig(PM.nu0(s.m) / 1e14, 3) + ' × 10¹⁴ Hz', 'ν₀ = φ ÷ h, wavelength ' + sig(PM.lam0(s.m), 3) + ' nm']]);
+    kv($('kv3'), [['Metal', mt().n + ', φ = ' + sig(phi, 3) + ' eV'], ['Slope of every line', sig(PM.H * 1e14, 4) + ' eV per 10¹⁴ Hz = h = 4.136 × 10⁻¹⁵ eV s'], ['Intercept on the K axis', '−φ = −' + sig(phi, 3) + ' eV'], ['Metals with emission at this frequency', PM.ORDER.filter(function (m) { return PM.kOfNu(m, s.nu3) > 0; }).join(', ') || 'none']]);
+    $('ex3').innerHTML = 'Einstein\'s equation K max = h f − φ is a straight line: <b>slope h, intercept −φ</b>, and it crosses zero at the threshold frequency ν₀ = φ ÷ h. Every metal gives a line of the <b>same slope</b>, shifted sideways by its work function. This is how Millikan measured h in 1916: the slope of the stopping potential against the frequency is h ÷ e. Change the metal and watch only the position of the line move.';
+  }
+
+  /* ---------- panel 4: photons and electrons per second ---------- */
+  function draw4() {
+    var W = 700, H = 340, C = cv('cv4', W, H), x = C.x, L = 56, T = 34, pw = 610, ph = 230, i, P = Math.pow(10, s.lP4) * 1e-3, l0 = PM.lam0(s.m), ymax = 0;
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    var curAt = function (lam) { return lam < l0 ? PM.ETA * PM.rate(P, lam) * PM.E * 1e6 : 0; };
+    for (i = 100; i <= 800; i += 5) ymax = Math.max(ymax, curAt(i)); ymax = Math.max(ymax * 1.15, 1e-9);
+    hgrid(x, L, T, pw, ph, 4, function (f) { return sig(ymax * f, 2); });
+    vgrid(x, L, T, pw, ph, 7, function (f) { return String(Math.round(100 + 700 * f)); }, 'wavelength of the light in nm');
+    txt(x, 'photocurrent in µA, for a beam of ' + fmtP(Math.pow(10, s.lP4)) + ' (' + (PM.ETA * 100).toFixed(1) + ' % of the photons free an electron)', L, T - 16, '#fff', 'left', 12, true);
+    function X(l) { return L + pw * (l - 100) / 700; } function Y(c) { return T + ph * (1 - clamp(c / ymax, 0, 1.02)); }
+    x.strokeStyle = C2; x.lineWidth = 2.6; x.beginPath();
+    for (i = 100; i <= 800; i += 2) { var py = Y(curAt(i)); if (i === 100) x.moveTo(X(i), py); else x.lineTo(X(i), py); } x.stroke();
+    if (l0 >= 100 && l0 <= 800) { x.setLineDash([4, 4]); x.strokeStyle = CM; x.lineWidth = 1.4; x.beginPath(); x.moveTo(X(l0), T); x.lineTo(X(l0), T + ph); x.stroke(); x.setLineDash([]); txt(x, 'threshold', X(l0) + 5, T + 10, CM, 'left', 11, true); }
+    dot(x, X(s.lam4), Y(curAt(s.lam4)), '#fff');
+  }
+  function text4() {
+    var P = Math.pow(10, s.lP4) * 1e-3, lam = s.lam4, E = PM.photon(lam), r = PM.rate(P, lam), em = lam < PM.lam0(s.m), cur = em ? PM.ETA * r * PM.E * 1e6 : 0;
+    boxes($('k4big'), [['Photons per second', sig(r, 3), 'power ÷ photon energy = ' + fmtP(Math.pow(10, s.lP4)) + ' ÷ ' + sig(E, 3) + ' eV'], ['Electrons per second', em ? sig(PM.ETA * r, 3) : '0', em ? 'one electron for every ' + Math.round(1 / PM.ETA) + ' photons' : 'the photons are too weak: none'], ['Photocurrent', em ? sig(cur, 3) + ' µA' : '0', em ? 'electrons per second × 1.602 × 10⁻¹⁹ C' : 'below the threshold, any power gives zero']]);
+    kv($('kv4'), [['Metal and light', mt().n + ', ' + lam + ' nm (' + sig(E, 3) + ' eV)'], ['Beam power', fmtP(Math.pow(10, s.lP4))], ['Same power, half the wavelength', 'twice the energy per photon, so half the photons per second'], ['Delay before the first electron', 'none: about 10⁻⁹ s or less']]);
+    $('ex4').innerHTML = 'Intensity means the <b>number of photons per second</b>, not the energy of each. Doubling the power doubles the photons and so doubles the current, but not the energy of any electron. For the same power, red light (long wavelength) carries <b>more photons per second</b> than blue, so just below the threshold the current is at its highest; beyond the threshold it drops to zero. The yield of 0.5 % is a typical size I chose for the model. Classically, a weak wave should need seconds to give an atom the energy; in fact electrons come out at once, because one photon gives all its energy in one go.';
+  }
+
+  function draw() { sliders.forEach(function (r) { r.sync(); }); panels.forEach(function (p) { p(); }); draw1(); text1(); draw2(); text2(); draw3(); text3(); draw4(); text4(); }
+  function build() {
+    mseg($('kmet'), PM.ORDER.map(function (k) { return [k, PM.METALS[k].n + ' (' + PM.METALS[k].w + ' eV)']; }), function () { return s.m; }, function (v) { s.m = v; }, 'Metal');
+    slider($('k1sl'), { label: 'Wavelength of the light', min: 100, max: 800, step: 5, get: function () { return s.lam1; }, set: function (v) { s.lam1 = v; }, fmt: function (v) { return v + ' nm'; } });
+    slider($('k2sl'), { label: 'Wavelength of the light', min: 100, max: 800, step: 5, get: function () { return s.lam2; }, set: function (v) { s.lam2 = v; }, fmt: function (v) { return v + ' nm'; } });
+    slider($('k2sl'), { label: 'Intensity (relative)', min: 0.2, max: 3, step: 0.1, get: function () { return s.I2; }, set: function (v) { s.I2 = rnd(v, 1); }, fmt: function (v) { return v.toFixed(1); } });
+    slider($('k2sl'), { label: 'Voltage V of the collecting plate', min: -6, max: 3, step: 0.05, get: function () { return s.V2; }, set: function (v) { s.V2 = rnd(v, 2); }, fmt: function (v) { return v.toFixed(2) + ' V'; } });
+    slider($('k3sl'), { label: 'Frequency of the light', min: 2, max: 15, step: 0.1, get: function () { return s.nu3; }, set: function (v) { s.nu3 = rnd(v, 1); }, fmt: function (v) { return v.toFixed(1) + ' × 10¹⁴ Hz'; } });
+    slider($('k4sl'), { label: 'Power of the beam', min: -3, max: 1, step: 0.1, get: function () { return s.lP4; }, set: function (v) { s.lP4 = rnd(v, 1); }, fmt: function (v) { return fmtP(Math.pow(10, v)); } });
+    slider($('k4sl'), { label: 'Wavelength of the light', min: 100, max: 800, step: 5, get: function () { return s.lam4; }, set: function (v) { s.lam4 = v; }, fmt: function (v) { return v + ' nm'; } });
+    draw();
+  }
+  window.PE = { set: function (o) { Object.keys(o).forEach(function (k) { s[k] = o[k]; }); draw(); }, reset: function () { s = copy(START); draw(); }, snap: function () { return copy(s); }, M: PM };
+  build();
+})();
+
+</script>
+<script>
+/* problems.js: practice problems of the Photoelectric effect page (mcq, num, task) */
+(function () {
+  'use strict';
+  var PE = window.PE, PM = PE.M;
+  function Q(id, group, q, opts, explain, hint) { return { id: id, group: group, kind: 'mcq', q: q, options: opts, answer: 0, explain: explain, hint: hint }; }
+  function N(id, group, unit, answer, rel, q, hint, explain) { return { id: id, group: group, kind: 'num', unit: unit, answer: answer, rel: rel, abs: 0, q: q, hint: hint, explain: explain }; }
+  function T(id, group, q, setup, hint, check) { return { id: id, group: group, kind: 'task', q: q, setupLabel: 'Set up the panels', setup: setup, hint: hint, check: check }; }
+  function no(m) { return { ok: false, msg: m }; }
+  function yes(m) { return { ok: true, msg: m }; }
+  function ld(o) { return function () { PE.reset(); if (o) PE.set(o); }; }
+  function S() { return PE.snap(); }
+
+  var P = [
+    /* ---------- multiple choice ---------- */
+    Q('a1', 'Theory', 'Light of a frequency below the threshold frequency falls on a metal. The electrons are:', ['not emitted, however intense the light is', 'emitted if the light is made intense enough', 'emitted after a delay', 'emitted with a smaller energy'],
+      'Each photon has too little energy to free an electron, and an electron absorbs one photon at a time. More photons do not help.',
+      'Think of one photon, one electron.'),
+    Q('a2', 'Theory', 'Increasing the <b>intensity</b> of light of a fixed frequency above the threshold:', ['increases the number of electrons per second but not their largest kinetic energy', 'increases the largest kinetic energy of the electrons', 'increases both', 'changes the threshold frequency'],
+      'Intensity is the number of photons per second. More photons free more electrons; the energy of each photon, and so K max, is the same.',
+      'What does intensity count?'),
+    Q('a3', 'Theory', 'Increasing the <b>frequency</b> of the light above the threshold:', ['increases the largest kinetic energy of the electrons', 'increases the work function', 'decreases the stopping potential', 'has no effect on the electrons'],
+      'K max = h f − φ rises with the frequency. The work function is a property of the metal and does not change.',
+      'K max = h f − φ.'),
+    Q('a4', 'Theory', 'The <b>work function</b> of a metal is:', ['the least energy needed to free an electron from the surface', 'the largest kinetic energy of the emitted electrons', 'the energy of the photons used', 'the energy needed to heat the metal'],
+      'φ is the energy an electron must receive just to leave the metal. The kinetic energy comes from what is left over.',
+      'A property of the metal alone.'),
+    Q('a5', 'Theory', 'Einstein\'s photoelectric equation is:', ['h f = φ + K max', 'h f = φ − K max', 'h f = K max ÷ φ', 'f = φ + K max'],
+      'The photon energy is shared between the work done to leave the metal, φ, and the kinetic energy of the electron.',
+      'Energy conservation for one photon and one electron.'),
+    Q('a6', 'Theory', 'The wave theory of light failed to explain the photoelectric effect because it predicted that:', ['a bright enough light of any frequency would free electrons', 'electrons would never be freed', 'the electrons would be freed after exactly one second', 'the current would be independent of intensity'],
+      'The wave theory said that the energy of a wave depends on its amplitude, so a bright enough wave of low frequency should work. The threshold frequency showed that it does not.',
+      'There is a threshold frequency.'),
+    Q('a7', 'Theory', 'The time lag between the light reaching the metal and the first electron being emitted is:', ['practically zero, less than about 10⁻⁹ s', 'a few seconds for weak light', 'longer for lower frequency above the threshold', 'equal to the period of the light'],
+      'A photon gives its whole energy to one electron at once, so there is no build-up time even for very weak light.',
+      'How does a photon give its energy?'),
+    Q('a8', 'Theory', 'The <b>stopping potential</b> is the retarding voltage at which:', ['the photocurrent just falls to zero', 'the photocurrent is at its saturation value', 'the metal stops emitting for good', 'the photons stop arriving'],
+      'At the stopping potential even the fastest electron cannot reach the plate: e V₀ = K max.',
+      'The voltage that stops the fastest electrons.'),
+    Q('a9', 'Theory', 'The stopping potential depends on:', ['the frequency of the light and the metal, not the intensity', 'the intensity of the light only', 'the intensity and the frequency', 'the area of the metal'],
+      'e V₀ = h f − φ: the frequency and the work function. The intensity changes the number of electrons, not their largest energy.',
+      'Which quantities appear in h f − φ?'),
+    Q('a10', 'Theory', 'The graph of K max against the frequency f of the light is:', ['a straight line of slope h that cuts the f axis at the threshold frequency', 'a straight line of slope φ', 'a curve that starts at the origin', 'a horizontal line'],
+      'K max = h f − φ has the form y = m x + c with m = h and c = −φ. It reaches zero at f = φ ÷ h.',
+      'Compare with y = m x + c.'),
+    Q('a11', 'Theory', 'Two different metals are used in the same experiment. Their K max against f lines have:', ['the same slope but different intercepts', 'different slopes and the same intercept', 'the same slope and the same intercept', 'different slopes and different intercepts'],
+      'The slope is the Planck constant, the same for all metals. The intercept −φ differs, so the lines are parallel and shifted.',
+      'Which one is a constant of nature?'),
+    Q('a12', 'Theory', 'The <b>saturation</b> current of a photocell is proportional to:', ['the intensity of the light', 'the frequency of the light', 'the stopping potential', 'the work function'],
+      'At saturation all the emitted electrons are collected, and the number emitted per second is proportional to the number of photons per second.',
+      'All emitted electrons are collected.'),
+    Q('a13', 'Theory', 'Why do the emitted electrons have a range of energies, up to K max?', ['some lose energy on the way to the surface, so K max is for those that lose none', 'photons in a beam have different energies', 'the work function changes from electron to electron by choice', 'the electrons gain energy from the heating'],
+      'Electrons deeper in the metal lose energy by collisions before they reach the surface. K max = h f − φ is the largest, for those at the surface.',
+      'Where do the electrons start?'),
+    Q('a14', 'Theory', 'Light of wavelength 400 nm falls on a metal and emits electrons. If the wavelength is shortened to 300 nm, K max:', ['increases', 'decreases', 'stays the same', 'becomes zero'],
+      'A shorter wavelength is a higher frequency and a larger photon energy, so K max = h f − φ increases.',
+      'λ and f are inversely related.'),
+    Q('a15', 'Theory', 'A metal has the threshold wavelength 500 nm. Light of wavelength 600 nm falls on it. Electrons are:', ['not emitted', 'emitted with a small energy', 'emitted with a large energy', 'emitted only if the beam is intense'],
+      '600 nm is longer than the threshold wavelength, so the photons have less energy than φ.',
+      'Is 600 nm above or below the threshold frequency?'),
+    Q('a16', 'Theory', 'The energy of a photon is proportional to:', ['its frequency', 'its wavelength', 'the intensity of the beam', 'the square of its frequency'],
+      'E = h f. Since f = c ÷ λ, the energy is inversely proportional to the wavelength.',
+      'E = h f.'),
+    Q('a17', 'Theory', 'A beam of red light and a beam of blue light have the same power. The beam with more photons per second is the:', ['red beam', 'blue beam', 'they have the same number', 'it depends on the metal'],
+      'Red photons have less energy, so the same power needs more of them: n = P ÷ (h f).',
+      'n = P ÷ E.'),
+    Q('a18', 'Theory', 'From a graph of V₀ against f, Planck\'s constant is found as:', ['e times the slope', 'the slope divided by e', 'the intercept on the f axis', 'the intercept on the V₀ axis'],
+      'V₀ = (h ÷ e) f − φ ÷ e, so the slope is h ÷ e, and h = e × slope.',
+      'The slope is h ÷ e.'),
+    Q('a19', 'Theory', 'The photoelectric effect is evidence that light:', ['carries its energy in quanta (photons)', 'is purely a wave', 'travels faster than the electrons', 'is made of charged particles'],
+      'The threshold, the independence of K max from the intensity and the lack of delay all point to energy delivered in packets, hf.',
+      'Which model of light does it support?'),
+    Q('a20', 'Theory', 'A metal is replaced by one with a larger work function, with the same light. The stopping potential:', ['decreases', 'increases', 'stays the same', 'becomes infinite'],
+      'e V₀ = h f − φ: a larger φ leaves less for the kinetic energy.',
+      'e V₀ = h f − φ.'),
+
+    /* ---------- numerical ---------- */
+    N('n1', 'Theory', 'eV', 3.10, 0.01, 'Find the energy of a photon of wavelength 400 nm, in eV. Use E = 1240 ÷ λ (nm).', 'E (eV) = 1240 ÷ 400.', 'E = 1239.84 ÷ 400 = 3.10 eV.'),
+    N('n2', 'Theory', 'nm', 525, 0.01, 'Sodium has a work function of 2.36 eV. Find its threshold wavelength.', 'λ₀ = 1240 ÷ φ (nm, with φ in eV).', 'λ₀ = 1239.84 ÷ 2.36 = 525 nm.'),
+    N('n3', 'Theory', 'eV', 0.739, 0.01, 'Light of wavelength 400 nm falls on sodium (φ = 2.36 eV). Find the largest kinetic energy of the electrons.', 'E = 3.10 eV; K max = E − φ.', 'K max = 3.0996 − 2.36 = 0.739 eV.'),
+    N('n4', 'Theory', 'V', 0.615, 0.01, 'Light of wavelength 450 nm falls on caesium (φ = 2.14 eV). Find the stopping potential.', 'e V₀ = K max, so V₀ in volts equals K max in eV.', 'E = 1239.84 ÷ 450 = 2.755 eV. K max = 2.755 − 2.14 = 0.615 eV, so V₀ = 0.615 V.'),
+    N('n5', 'Theory', '× 10¹⁴ Hz', 10.47, 0.01, 'The work function of zinc is 4.33 eV. Find its threshold frequency in units of 10¹⁴ Hz. Use h = 4.136 × 10⁻¹⁵ eV s.', 'ν₀ = φ ÷ h.', 'ν₀ = 4.33 ÷ 4.1357 × 10⁻¹⁵ = 1.047 × 10¹⁵ Hz = 10.47 × 10¹⁴ Hz.'),
+    N('n6', 'Theory', '× 10⁵ m/s', 5.93, 0.01, 'An electron has a kinetic energy of 1.0 eV. Find its speed, in units of 10⁵ m/s. (m = 9.109 × 10⁻³¹ kg, 1 eV = 1.602 × 10⁻¹⁹ J.)', 'v = √(2K ÷ m), with K in joules.', 'v = √(2 × 1.602 × 10⁻¹⁹ ÷ 9.109 × 10⁻³¹) = √(3.517 × 10¹¹) = 5.93 × 10⁵ m/s.'),
+    N('n7', 'Theory', '× 10¹⁵ per s', 2.52, 0.01, 'A beam of power 1.0 mW has wavelength 500 nm. How many photons per second does it carry? Give the answer in units of 10¹⁵.', 'Photon energy 1239.84 ÷ 500 = 2.480 eV = 3.97 × 10⁻¹⁹ J. n = P ÷ E.', 'E = 2.480 × 1.602 × 10⁻¹⁹ = 3.972 × 10⁻¹⁹ J. n = 1.0 × 10⁻³ ÷ 3.972 × 10⁻¹⁹ = 2.52 × 10¹⁵ per second.'),
+    N('n8', 'Theory', 'eV', 2.50, 0.01, 'The stopping potential is 0.60 V for light of wavelength 400 nm. Find the work function of the metal, in eV.', 'φ = E − e V₀, with E = 3.10 eV.', 'φ = 3.0996 − 0.60 = 2.50 eV.'),
+    N('n9', 'Theory', '× 10⁻¹⁵ eV s', 4.13, 0.01, 'A student measures the stopping potential as 0.74 V at 6.0 × 10¹⁴ Hz and 1.98 V at 9.0 × 10¹⁴ Hz. Find h in units of 10⁻¹⁵ eV s.', 'h = e × slope = (V₂ − V₁) ÷ (f₂ − f₁) in eV s.', 'Slope = (1.98 − 0.74) ÷ (3.0 × 10¹⁴) = 4.13 × 10⁻¹⁵ V s, so h = 4.13 × 10⁻¹⁵ eV s.'),
+    N('n10', 'Theory', '× 10⁻¹⁹ J', 9.05, 0.01, 'Platinum has a work function of 5.65 eV. Express it in joules, in units of 10⁻¹⁹ J.', '1 eV = 1.602 × 10⁻¹⁹ J.', '5.65 × 1.602 × 10⁻¹⁹ = 9.05 × 10⁻¹⁹ J.'),
+    N('n11', 'Theory', '× 10¹³ per s', 1.25, 0.01, 'A photocurrent is 2.0 µA. If each electron has a charge of 1.602 × 10⁻¹⁹ C, how many electrons are emitted per second? Give the answer in units of 10¹³.', 'n = I ÷ e.', 'n = 2.0 × 10⁻⁶ ÷ 1.602 × 10⁻¹⁹ = 1.25 × 10¹³ per second.'),
+    N('n12', 'Theory', 'eV', 0.309, 0.01, 'Light of wavelength 250 nm falls on copper (φ = 4.65 eV). Find the largest kinetic energy of the electrons.', 'E = 1239.84 ÷ 250.', 'E = 4.959 eV, K max = 4.959 − 4.65 = 0.309 eV.'),
+    N('n13', 'Theory', 'eV', 1.77, 0.01, 'Light of wavelength 300 nm falls on sodium (φ = 2.36 eV). Find the largest kinetic energy.', 'E = 1239.84 ÷ 300 = 4.133 eV.', 'K max = 4.133 − 2.36 = 1.77 eV.'),
+    N('n14', 'Theory', '× 10⁵ m/s', 7.90, 0.01, 'Find the speed of the fastest electrons in the previous question, in units of 10⁵ m/s.', 'v = √(2 K ÷ m), with K = 1.773 eV = 2.84 × 10⁻¹⁹ J.', 'K = 1.773 × 1.602 × 10⁻¹⁹ = 2.840 × 10⁻¹⁹ J; v = √(2 × 2.840 × 10⁻¹⁹ ÷ 9.109 × 10⁻³¹) = 7.90 × 10⁵ m/s.'),
+    N('n15', 'Theory', 'nm', 620, 0.01, 'What is the wavelength of a photon of energy 2.0 eV?', 'λ = 1240 ÷ E.', 'λ = 1239.84 ÷ 2.0 = 620 nm.'),
+    N('n16', 'Theory', '× 10¹⁵ per s', 6.04, 0.01, 'A beam of power 2.0 mW has wavelength 600 nm. How many photons per second does it carry? Give the answer in units of 10¹⁵.', 'E = 1239.84 ÷ 600 = 2.066 eV.', 'E = 2.066 × 1.602 × 10⁻¹⁹ = 3.311 × 10⁻¹⁹ J; n = 2.0 × 10⁻³ ÷ 3.311 × 10⁻¹⁹ = 6.04 × 10¹⁵ per second.'),
+    N('n17', 'Theory', 'µA', 4.84, 0.01, 'If 0.5 % of the photons of the last question (6.04 × 10¹⁵ per second) free an electron, what is the photocurrent, in µA?', 'Electrons per second = 0.005 n; I = n e.', 'Electrons per second = 3.02 × 10¹³; I = 3.02 × 10¹³ × 1.602 × 10⁻¹⁹ = 4.84 × 10⁻⁶ A = 4.84 µA.'),
+    N('n18', 'Theory', 'nm', 539, 0.01, 'Find the threshold wavelength of potassium (φ = 2.30 eV).', 'λ₀ = 1240 ÷ φ.', 'λ₀ = 1239.84 ÷ 2.30 = 539 nm.'),
+    N('n19', 'Theory', '× 10⁻¹⁹ J', 4.81, 0.01, 'Express a photon energy of 3.0 eV in joules, in units of 10⁻¹⁹ J.', '1 eV = 1.602 × 10⁻¹⁹ J.', '3.0 × 1.602 × 10⁻¹⁹ = 4.81 × 10⁻¹⁹ J.'),
+    N('n20', 'Theory', 's', 36.9, 0.01, 'On the wave theory, a weak beam of intensity 1.0 W m⁻² delivers energy to an atom of area 1.0 × 10⁻²⁰ m² at a rate of 1.0 × 10⁻²⁰ W. How long would it take, by this estimate, to collect the 2.30 eV work function of potassium? (1 eV = 1.602 × 10⁻¹⁹ J.)', 'Time = energy ÷ power. First change 2.30 eV into joules.', '2.30 eV = 3.685 × 10⁻¹⁹ J. Time = 3.685 × 10⁻¹⁹ ÷ 1.0 × 10⁻²⁰ = 36.9 s. In fact no delay is found, which the wave theory cannot explain.'),
+
+    /* ---------- practical tasks ---------- */
+    T('t1', 'Practical', 'In panel 1 choose <b>sodium</b> and set the wavelength to <b>500 nm</b>. Are electrons emitted?', ld({ m: 'Na' }),
+      'The threshold of sodium is 525 nm; 500 nm is shorter.',
+      function () { var s = S(); if (s.m !== 'Na') return no('Choose sodium.'); if (Math.abs(s.lam1 - 500) > 6) return no('The wavelength is ' + s.lam1 + ' nm; set 500.'); return yes('Yes: the photon energy 2.48 eV is above φ = 2.36 eV, so K max = 0.12 eV.'); }),
+    T('t2', 'Practical', 'In panel 1 choose <b>zinc</b> and set the wavelength to <b>250 nm</b>.', ld(),
+      'Zinc has φ = 4.33 eV, a threshold at 286 nm.',
+      function () { var s = S(); if (s.m !== 'Zn') return no('Choose zinc.'); if (Math.abs(s.lam1 - 250) > 6) return no('The wavelength is ' + s.lam1 + ' nm; set 250.'); return yes('The photon energy is 4.96 eV, so K max = 0.63 eV.'); }),
+    T('t3', 'Practical', 'In panel 1 choose <b>potassium</b> and find its threshold wavelength by moving the slider to the dashed line (within 8 nm).', ld(),
+      'The threshold wavelength of potassium is 1240 ÷ 2.30 nm.',
+      function () { var s = S(); if (s.m !== 'K') return no('Choose potassium.'); if (Math.abs(s.lam1 - 539) > 8) return no('The wavelength is ' + s.lam1 + ' nm; the threshold is at about 539.'); return yes('At 539 nm the photon energy is just 2.30 eV: K max is about zero.'); }),
+    T('t4', 'Practical', 'In panel 1 choose <b>caesium</b> and <b>700 nm</b> (red light). Are electrons emitted?', ld(),
+      'Compare the photon energy of 700 nm with 2.14 eV.',
+      function () { var s = S(); if (s.m !== 'Cs') return no('Choose caesium.'); if (Math.abs(s.lam1 - 700) > 6) return no('The wavelength is ' + s.lam1 + ' nm; set 700.'); return yes('No: 1.77 eV is below φ = 2.14 eV. Caesium would give electrons for light shorter than 579 nm.'); }),
+    T('t5', 'Practical', 'In panel 1 choose <b>platinum</b> and the shortest wavelength, <b>100 nm</b>.', ld(),
+      '100 nm is the left-hand end of the slider.',
+      function () { var s = S(); if (s.m !== 'Pt') return no('Choose platinum.'); if (s.lam1 > 105) return no('The wavelength is ' + s.lam1 + ' nm; set 100.'); return yes('The photon energy is 12.4 eV, so K max = 6.75 eV.'); }),
+    T('t6', 'Practical', 'In panel 2, with <b>sodium</b> and <b>300 nm</b>, set the voltage to the <b>stopping potential</b> (within 0.15 V).', ld({ m: 'Na' }),
+      'The stopping potential is K max in volts: 4.13 − 2.36 = 1.77 V, set the plate negative.',
+      function () { var s = S(); if (s.m !== 'Na') return no('Choose sodium.'); if (Math.abs(s.lam2 - 300) > 6) return no('Set the wavelength to 300 nm.'); if (Math.abs(s.V2 + 1.77) > 0.15) return no('The voltage is ' + s.V2.toFixed(2) + ' V; look for −1.77 V.'); return yes('At −1.77 V the current falls to zero: e V₀ = 1.77 eV.'); }),
+    T('t7', 'Practical', 'In panel 2, with <b>sodium</b> and <b>400 nm</b>, set the intensity to <b>2.0</b> and the voltage to 0. How does the current compare with intensity 1?', ld({ m: 'Na' }),
+      'The current at zero voltage is the saturation current.',
+      function () { var s = S(); if (s.m !== 'Na') return no('Choose sodium.'); if (Math.abs(s.lam2 - 400) > 6) return no('Set the wavelength to 400 nm.'); if (Math.abs(s.I2 - 2) > 0.06) return no('The intensity is ' + s.I2.toFixed(1) + '; set 2.0.'); if (Math.abs(s.V2) > 0.1) return no('Set the voltage to 0.'); return yes('The saturation current is twice as large, but the stopping potential is unchanged.'); }),
+    T('t8', 'Practical', 'In panel 2, with <b>sodium</b> and <b>400 nm</b>, set the intensity to <b>3.0</b> and show that the stopping potential is still about <b>−0.74 V</b> (set the voltage to it, within 0.1 V).', ld({ m: 'Na' }),
+      'K max for 400 nm light on sodium is 0.739 eV, whatever the intensity.',
+      function () { var s = S(); if (s.m !== 'Na') return no('Choose sodium.'); if (Math.abs(s.lam2 - 400) > 6) return no('Set the wavelength to 400 nm.'); if (Math.abs(s.I2 - 3) > 0.06) return no('The intensity is ' + s.I2.toFixed(1) + '; set 3.0.'); if (Math.abs(s.V2 + 0.74) > 0.1) return no('The voltage is ' + s.V2.toFixed(2) + ' V; look for −0.74 V.'); return yes('The current is zero at −0.74 V for intensity 3, just as for intensity 1.'); }),
+    T('t9', 'Practical', 'In panel 2 choose <b>caesium</b> and <b>450 nm</b> and set the voltage to its stopping potential (within 0.1 V).', ld({ m: 'Cs' }),
+      'E = 2.755 eV and φ = 2.14 eV.',
+      function () { var s = S(); if (s.m !== 'Cs') return no('Choose caesium.'); if (Math.abs(s.lam2 - 450) > 6) return no('Set the wavelength to 450 nm.'); if (Math.abs(s.V2 + 0.615) > 0.1) return no('The voltage is ' + s.V2.toFixed(2) + ' V; look for −0.62 V.'); return yes('V₀ = 0.615 V.'); }),
+    T('t10', 'Practical', 'In panel 3 choose <b>copper</b> and a frequency of <b>12 × 10¹⁴ Hz</b>.', ld(),
+      'Copper has φ = 4.65 eV, and h f at 12 × 10¹⁴ Hz is 4.96 eV.',
+      function () { var s = S(); if (s.m !== 'Cu') return no('Choose copper.'); if (Math.abs(s.nu3 - 12) > 0.15) return no('The frequency is ' + s.nu3.toFixed(1) + '; set 12.'); return yes('K max = 4.96 − 4.65 = 0.31 eV.'); }),
+    T('t11', 'Practical', 'In panel 3 choose <b>sodium</b> and set the frequency to its threshold (within 0.3 × 10¹⁴ Hz).', ld(),
+      'ν₀ = 2.36 ÷ 4.136 × 10⁻¹⁵ = 5.7 × 10¹⁴ Hz.',
+      function () { var s = S(); if (s.m !== 'Na') return no('Choose sodium.'); if (Math.abs(s.nu3 - 5.71) > 0.3) return no('The frequency is ' + s.nu3.toFixed(1) + '; the threshold is 5.7.'); return yes('At 5.7 × 10¹⁴ Hz (525 nm) the line meets the frequency axis: K max = 0.'); }),
+    T('t12', 'Practical', 'In panel 3 choose <b>platinum</b> and move the frequency to where its line meets the axis (within 0.3 × 10¹⁴ Hz).', ld(),
+      'ν₀ = 5.65 ÷ 4.136 × 10⁻¹⁵.',
+      function () { var s = S(); if (s.m !== 'Pt') return no('Choose platinum.'); if (Math.abs(s.nu3 - 13.66) > 0.3) return no('The frequency is ' + s.nu3.toFixed(1) + '; the threshold is 13.7.'); return yes('The threshold frequency of platinum is 13.7 × 10¹⁴ Hz, in the ultraviolet.'); }),
+    T('t13', 'Practical', 'In panel 3 choose <b>caesium</b> and set the frequency to <b>7.0 × 10¹⁴ Hz</b>.', ld(),
+      'h f = 2.895 eV.',
+      function () { var s = S(); if (s.m !== 'Cs') return no('Choose caesium.'); if (Math.abs(s.nu3 - 7) > 0.06) return no('The frequency is ' + s.nu3.toFixed(1) + '; set 7.0.'); return yes('K max = 2.895 − 2.14 = 0.755 eV.'); }),
+    T('t14', 'Practical', 'In panel 4 set the beam power to <b>10 mW</b> with <b>500 nm</b> light on sodium.', ld(),
+      'The power slider is logarithmic; 10 mW is the highest position.',
+      function () { var s = S(); if (s.m !== 'Na') return no('Choose sodium.'); if (Math.abs(s.lP4 - 1) > 0.06) return no('The power is ' + PM.sig(Math.pow(10, s.lP4), 3) + ' mW; set 10.'); if (Math.abs(s.lam4 - 500) > 6) return no('Set the wavelength to 500 nm.'); return yes('About 2.5 × 10¹⁶ photons per second, and a photocurrent of about 20 µA.'); }),
+    T('t15', 'Practical', 'In panel 4 choose <b>potassium</b> and a wavelength of <b>600 nm</b> (longer than its threshold). What is the photocurrent, however high the power?', ld({ m: 'K' }),
+      'The threshold wavelength of potassium is 539 nm.',
+      function () { var s = S(); if (s.m !== 'K') return no('Choose potassium.'); if (Math.abs(s.lam4 - 600) > 6) return no('The wavelength is ' + s.lam4 + ' nm; set 600.'); return yes('Zero: below the threshold frequency the photocurrent is zero at any power.'); })
+  ];
+  window.PEP = P;
+})();
+
+</script>
+<script>
+(function () {
+  var A = window.Atlas;
+  A.top('pe1', [['simulate', 'Simulate'], ['theory', 'Theory'], ['formulae', 'Formulae'], ['practice', 'Practice']]);
+  A.quiz(document.getElementById('quiz'), { module: 'pe1', problems: window.PEP });
+})();
+</script>
+</body></html>
