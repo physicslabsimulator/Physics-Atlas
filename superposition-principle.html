@@ -1,0 +1,732 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Superposition principle</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="atlas.css">
+<style>
+.top { margin: 22px 0 18px; }
+.kicker { margin: 0 0 4px; font: 600 12px/1.4 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--disc); }
+h1 { margin: 0; font-family: var(--font-display); font-stretch: 85%; font-weight: 700; font-size: clamp(30px, 4.6vw, 46px); line-height: 1.05; letter-spacing: -0.01em; text-wrap: balance; }
+.lede { margin: 8px 0 0; max-width: 66ch; color: var(--ink-2); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 980px) {
+  .layout { grid-template-columns: 330px minmax(0, 1fr); align-items: start; }
+  .controls { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto; }
+}
+.stack { display: grid; gap: 16px; min-width: 0; }
+.duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.duo > * { min-width: 0; }
+.field { display: grid; gap: 6px; margin-bottom: 18px; }
+.field > label, .field > .lab { font-weight: 500; font-size: 14px; }
+.field .seg { width: 100%; }
+.field .seg button { flex: 1 1 0; }
+.hint { font-size: 12.5px; color: var(--ink-2); margin: 0; }
+select { width: 100%; font: 500 14px/1.3 var(--font-body); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.vrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; }
+.num { display: inline-flex; align-items: baseline; gap: 6px; }
+.num input { width: 70px; text-align: right; font: 500 14px/1.2 var(--font-mono); padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.slider { -webkit-appearance: none; appearance: none; grid-column: 1 / -1; width: 100%; height: 26px; background: transparent; margin: 0; cursor: pointer; display: block; }
+.slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; border-radius: 4px; }
+.vpre { display: flex; flex-wrap: wrap; gap: 6px; }
+.pb { flex: 1 1 52px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 4px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px/1.2 var(--font-body); }
+.pb small { font: 500 11px var(--font-mono); color: var(--ink-2); }
+.pb[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pb:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.togs { display: flex; flex-wrap: wrap; gap: 6px; }
+.togs .btn { flex: 1 1 130px; }
+.playrow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; }
+
+.stage { background: radial-gradient(ellipse 70% 95% at 50% 42%, #1c2d38 0, #070C10 100%); border-radius: 10px; border: 1px solid #1c2a33; overflow: hidden; }
+.stage svg, .plot svg { display: block; }
+.stage text, .plot text { font-family: var(--font-mono); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0 0 10px; }
+.chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; font: 500 12.5px/1.6 var(--font-mono); background: var(--panel-2); white-space: nowrap; }
+.chip b { font-weight: 600; color: var(--disc); }
+.kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 0 24px; margin: 10px 0 0; }
+.kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.kv dt { color: var(--ink-2); }
+.kv dd { margin: 0; font: 500 14px var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.sub-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 10px; }
+.sub-tools .field { margin: 0; flex: 1 1 200px; }
+.sub-tools .field.sm { flex: 0 1 120px; }
+.exp { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.exp li { padding-top: 14px; border-top: 1px solid var(--line); }
+.exp li:first-child { padding-top: 0; border-top: 0; }
+.exp p { margin: 0 0 4px; }
+.tablewrap table { min-width: 520px; }
+.tablewrap table.fsheet { min-width: 0; }
+tr.pick td { cursor: default; }
+tr.hl td { background: var(--accent-soft); }
+.theory .eq { overflow-x: auto; }
+.theory h3 small { font: 400 13px var(--font-body); color: var(--ink-2); }
+.warn { color: var(--vr); }
+.trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; }
+.trio > * { min-width: 0; }
+.cv { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: pan-y; }
+.cvwrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.cvwrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; font-size: 13px; color: var(--ink-2); align-items: center; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.legend .wheel { width: 90px; height: 12px; border-radius: 6px; display: inline-block; vertical-align: -2px; margin: 0 6px; background: linear-gradient(90deg, hsl(0,80%,60%), hsl(60,80%,55%), hsl(120,70%,50%), hsl(180,75%,50%), hsl(240,80%,65%), hsl(300,75%,60%), hsl(360,80%,60%)); }
+.eqline { margin: 12px 0 0; padding: 10px 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; font: 500 14px/1.6 var(--font-mono); text-align: center; overflow-x: auto; }
+.eqline b { color: var(--disc); }
+.mini { font-size: 12.5px; color: var(--ink-2); margin: 6px 0 0; text-align: center; }
+.mseg { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; width: 100%; }
+.mseg button { flex: 1 1 34px; font: 500 12px/1.2 var(--font-body); padding: 8px 4px; min-height: 36px; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; margin: 0 -1px -1px 0; }
+.mseg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.mseg button:focus-visible { outline: 2px solid var(--disc); outline-offset: -2px; }
+.tabrow { margin-bottom: 12px; }
+.trans td, .trans th { white-space: nowrap; }
+@media (max-width: 640px) { .fsheet td:last-child { white-space: normal; overflow-wrap: anywhere; } .fsheet td:first-child { width: 38%; } }
+
+.scene { width: 100%; display: block; border-radius: 10px; touch-action: pan-y; cursor: grab; }
+.scenewrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.scenewrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.ebar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); margin: 10px 0 4px; font: 600 12px/26px var(--font-mono); color: #07121a; }
+.ebar > div { white-space: nowrap; overflow: hidden; text-align: center; transition: none; }
+.lisgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start; }
+.lisgrid > * { min-width: 0; }
+.pillrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.pillrow .btn { padding: 6px 10px; min-height: 34px; font-size: 12.5px; }
+.state { margin: 6px 0 0; padding: 6px 10px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--line); font-size: 13px; }
+.medgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.medgrid .pb { flex: none; min-height: 52px; }
+.medgrid .pb[disabled] { opacity: 0.4; cursor: not-allowed; }
+.seg button[disabled] { opacity: 0.4; cursor: not-allowed; }
+.explain { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid var(--disc); background: var(--panel-2); border-radius: 0 8px 8px 0; font-size: 14px; }
+.sptab tr.sel td { background: var(--accent-soft); font-weight: 600; }
+.sptab { min-width: 640px; }
+.sptab td, .sptab th { text-align: left; vertical-align: top; }
+.sptab td:nth-child(3) { font-family: var(--font-mono); white-space: nowrap; }
+.sptab td:nth-child(1) { white-space: nowrap; }
+.sptab td:nth-child(2), .sptab td:nth-child(4) { white-space: normal; }
+
+.chk { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); color: var(--ink); }
+.phbox { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; margin: 0 0 10px; font: 500 13px/1.3 var(--font-mono); }
+.phbox > div { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); }
+.phbox > span { align-self: center; color: var(--ink-2); font-weight: 600; }
+.phbox b { display: block; font-size: 15px; }
+.phbox small { display: block; font: 500 11px var(--font-body); color: var(--ink-2); }
+.pb1 { border-left: 4px solid #FFB347 !important; } .pb2 { border-left: 4px solid #4FD1E0 !important; } .pb3 { border-left: 4px solid #FF86B4 !important; } .pb4 { border-left: 4px solid var(--disc) !important; }
+.phgrid { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 700px) { .phgrid { grid-template-columns: minmax(0, 1fr); } }
+.d3 { touch-action: pan-y; cursor: grab; }
+.togs .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pre { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.pre .btn { padding: 5px 10px; min-height: 32px; font-size: 12.5px; }
+
+.wsel { display: flex; flex-wrap: wrap; gap: 6px; }
+.wsel button { flex: 1 1 60px; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px var(--font-body); }
+.wsel button i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.wsel button.off i { opacity: 0.25; }
+.wsel button.off { color: var(--ink-2); font-weight: 500; }
+.wsel button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.wsel button:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.swrow { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.swrow input { width: 18px; height: 18px; accent-color: var(--disc); }
+.wlist { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font: 500 13px/1.5 var(--font-mono); }
+.wlist li { display: flex; gap: 8px; align-items: baseline; }
+.wlist i { flex: none; width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.wlist li.off { opacity: 0.4; }
+.cohgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px 18px; margin: 12px 0 0; }
+.cohgrid .field { margin: 0; }
+.bar2 { display: grid; gap: 6px; margin: 12px 0 0; font: 500 12.5px var(--font-mono); }
+.bar2 > div { display: grid; grid-template-columns: 150px minmax(0, 1fr) 70px; gap: 8px; align-items: center; }
+.bar2 .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.bar2 .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.bar2 .tr u { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ink); }
+@media (max-width: 520px) { .bar2 > div { grid-template-columns: 110px minmax(0, 1fr) 56px; } }
+
+details.grp { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 10px; }
+details.grp > summary { cursor: pointer; font: 600 12px var(--font-display); font-stretch: 90%; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); list-style: none; display: flex; justify-content: space-between; padding: 4px 0 10px; }
+details.grp > summary::after { content: '+'; font-weight: 700; }
+details.grp[open] > summary::after { content: '−'; }
+details.grp > summary::-webkit-details-marker { display: none; }
+.swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1px solid #0003; }
+.vb { display: grid; gap: 8px; margin: 6px 0 0; font: 500 13px var(--font-mono); }
+.vb > div { display: grid; grid-template-columns: 190px minmax(0, 1fr) 62px; gap: 8px; align-items: center; }
+.vb .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.vb .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.vb > div.tot { padding-top: 8px; border-top: 1px solid var(--line); font-weight: 600; }
+@media (max-width: 560px) { .vb > div { grid-template-columns: 120px minmax(0, 1fr) 54px; font-size: 12px; } }
+.mdl { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 0 0 10px; }
+.mdl .field { margin: 0; flex: 1 1 220px; }
+.phgrid.pg2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 700px) { .phgrid.pg2 { grid-template-columns: minmax(0, 1fr); } }
+
+.stages { margin: 0 0 16px; }
+.dsteps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.dstep { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: start; }
+.dn { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--disc); color: #fff; font: 700 13px var(--font-body); margin-top: 2px; }
+.dstep p { margin: 0 0 4px; }
+.dstep .eqline { text-align: left; margin: 6px 0 0; font-size: 13.5px; }
+.live { color: var(--disc); font-weight: 600; }
+.ok { color: var(--ok); font-weight: 600; }
+.predict { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.predict input { width: 110px; font: 500 14px/1.2 var(--font-mono); padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.sgn { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 8px 0 0; font-size: 13px; color: var(--ink-2); }
+.sgn b { color: var(--ink); }
+
+.brow { display: grid; grid-template-columns: 22px 1fr; gap: 6px 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.brow:first-child { border-top: 0; }
+.dotb { width: 18px; height: 18px; border-radius: 50%; display: inline-block; box-shadow: 0 0 8px currentColor; }
+.brow .num { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.brow .num input[type=text] { width: 86px; }
+.brow .rm { margin-left: auto; min-width: 32px; padding: 2px 8px; }
+.brow .slider { grid-column: 1 / -1; }
+.cvwrap canvas { touch-action: none; cursor: grab; }
+table.mini { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.mini th, table.mini td { padding: 6px 8px; border-top: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.mini th:first-child, table.mini td:first-child { text-align: left; }
+table.mini th { font: 600 11.5px var(--font-body); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); border-top: 0; }
+table.mini.lc th { text-transform: none; letter-spacing: 0; font-size: 12px; }
+table.mini td.mono { font-family: var(--font-mono); }
+.tw { overflow-x: auto; }
+.subh { margin: 14px 0 6px; font: 600 12px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.subh:first-child { margin-top: 0; }
+.gtools { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 10px; }
+.gtools .mseg { width: auto; flex: 1 1 260px; }
+.gtools select { width: auto; min-width: 110px; }
+.tmrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin: 6px 0 0; font-size: 14px; }
+.tmrow input { width: 80px; font: 500 14px var(--font-mono); padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.pre { margin: 0 0 14px; }
+@media (max-width: 560px) { table.mini { font-size: 11.5px; } table.mini th, table.mini td { padding: 5px 4px; white-space: normal; } }
+
+.cs { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line); padding: 0; cursor: pointer; position: relative; box-shadow: inset 0 -4px 6px rgba(0,0,0,.28), inset 0 3px 4px rgba(255,255,255,.35); }
+.cs[aria-pressed="true"] { border-color: var(--ink); outline: 2px solid var(--disc); outline-offset: 1px; }
+.cs:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.cs.nonec { background: repeating-linear-gradient(45deg, transparent 0 4px, var(--line) 4px 5px); box-shadow: none; }
+.bandrow { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 6px 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.bandrow:first-child { border-top: 0; }
+.bandrow > b { font-size: 13px; font-weight: 600; }
+.bandrow > b small { display: block; font: 500 11.5px var(--font-mono); color: var(--ink-2); }
+.swlist { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 560px) { .bandrow { grid-template-columns: minmax(0, 1fr); } }
+.inrow { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; margin: 0 0 12px; }
+.inrow .field { margin: 0; flex: 1 1 150px; }
+.inrow input[type=text] { width: 100%; font: 500 15px/1.2 var(--font-mono); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.bigval { font: 700 clamp(26px, 5vw, 38px)/1.1 var(--font-display); font-stretch: 85%; letter-spacing: -0.01em; }
+.bigval small { font: 500 clamp(14px, 2.4vw, 18px) var(--font-mono); color: var(--ink-2); margin-left: 8px; }
+.resrow { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: baseline; margin: 12px 0 4px; }
+.good { color: var(--ok); font-weight: 600; } .bad { color: var(--vr); font-weight: 600; }
+.stage svg text { font-family: var(--font-mono); }
+.stage > svg { max-width: 900px; margin: 0 auto; }
+.stage .key { color: #c6d6dd; }
+.explain:empty { display: none; }
+.kv.txt { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+.kv.txt > div { flex-direction: column; align-items: flex-start; gap: 2px; }
+.kv.txt dd { text-align: left; font: 400 14px/1.4 var(--font-body); }
+#btab th:nth-child(2), #btab td:nth-child(2), #btab th:nth-child(3), #btab td:nth-child(3) { text-align: left; }
+.key { margin: 10px 14px 12px; padding-left: 22px; font-size: 13.5px; color: var(--ink-2); } .key li { margin: 2px 0; } .key li::marker { color: var(--disc); font-weight: 700; }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); }
+
+.ctls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 10px 22px; margin: 0 0 10px; }
+.three { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 10px; margin: 10px 0; }
+.three > div { padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }
+.three small { display: block; font: 600 11px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.three b { display: block; font: 600 17px var(--font-display); font-stretch: 90%; margin-top: 2px; }
+.three i { display: block; font-style: normal; font-size: 12.5px; color: var(--ink-2); margin-top: 2px; }
+.sky { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: manipulation; }
+.tgl { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.cvwrap.scrollx { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.stage + .stage { margin-top: 10px; }
+.scrollnote { display: none; margin: 6px 0 0; }
+.tw { overflow-x: auto; }
+@media (max-width: 760px) {
+  #cv1, #cv2, #cv3, #cv4, #cv5, #cv6 { width: 760px; max-width: none; }
+  .scrollnote { display: block; }
+}
+.insp { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
+.insp .irow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.insp .ilab { font: 600 13px var(--font-body); color: var(--ink); min-width: 160px; }
+.insp .ifld { display: inline-flex; align-items: center; gap: 6px; font: 500 12.5px var(--font-body); color: var(--ink-2); }
+.insp .ifld input[type=text] { font: 500 13px var(--font-mono, monospace); padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.insp input.slider { flex: 1 1 160px; max-width: 300px; }
+.insp .btn:disabled { opacity: 0.45; cursor: default; }
+.insp { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
+.insp .irow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.insp .ilab { font: 600 13px var(--font-body); color: var(--ink); min-width: 160px; }
+.insp .ifld { display: inline-flex; align-items: center; gap: 6px; font: 500 12.5px var(--font-body); color: var(--ink-2); }
+.insp .ifld input[type=text] { font: 500 13px var(--font-mono, monospace); padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.insp input.slider { flex: 1 1 160px; max-width: 300px; }
+.insp .btn:disabled { opacity: 0.45; cursor: default; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="simulate" class="at-sec" style="margin-top:0">
+  <header class="top">
+    <p class="kicker">Modern Physics · Dual nature of radiation and matter</p>
+    <h1>Superposition principle</h1>
+    <p class="lede">Waves add. Add two waves and you get beats; add many and you get a packet, which is how a wave can describe a particle with a position. In quantum mechanics the amplitudes of different routes add before they are squared, which is the source of interference, and states of different energy can be added too. Four panels show each of these.</p>
+  </header>
+
+  <div class="stack" style="margin-top:16px">
+
+    <section class="panel" aria-labelledby="h-1">
+      <div class="ph"><h2 id="h-1" class="eyebrow">1 · Two waves added: beats</h2></div>
+      <div class="ctls" id="k1sl"></div>
+      <div class="three" id="k1big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv1" aria-label="Two waves of slightly different wavelengths and their sum, which shows beats inside an envelope"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv1"></dl>
+      <p class="explain" id="ex1"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-2">
+      <div class="ph"><h2 id="h-2" class="eyebrow">2 · Many waves: a wave packet and the uncertainty principle</h2></div>
+      <div class="ctls" id="k2sl"></div>
+      <div class="three" id="k2big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv2" aria-label="A wave packet: an oscillation inside a bell-shaped envelope, with its probability density below"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv2"></dl>
+      <p class="explain" id="ex2"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-3">
+      <div class="ph"><h2 id="h-3" class="eyebrow">3 · Two routes: adding amplitudes, not probabilities</h2></div>
+      <div class="gtools"><div class="mseg" id="k3m" style="flex:1 1 420px"></div></div>
+      <div class="ctls" id="k3sl"></div>
+      <div class="three" id="k3big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv3" aria-label="The probability against the phase difference of two routes: fringes between zero and a maximum, or a flat line when the path is known"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv3"></dl>
+      <p class="explain" id="ex3"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-4">
+      <div class="ph"><h2 id="h-4" class="eyebrow">4 · A superposition of two energy states in a box</h2></div>
+      <div class="ctls" id="k4sl"></div>
+      <div class="three" id="k4big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv4" aria-label="The probability density of an electron in a box in a mixture of two energy states, which moves from side to side with time"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv4"></dl>
+      <p class="explain" id="ex4"></p>
+    </section>
+
+  </div>
+</section>
+
+<section id="theory" class="at-sec">
+  <div class="at-sec-h"><h2>Theory</h2><span>Adding waves, packets, amplitudes and states</span></div>
+  <div class="panel theory"><div class="col">
+    <div class="callout" style="margin-top:0"><b>How to read this section.</b> It goes with the four panels above and follows on from the photoelectric effect, the Compton effect and the de Broglie waves. The constants used are listed in Credits.</div>
+
+    <h3>1. The principle (panel 1)</h3>
+    <p>If ψ₁ and ψ₂ are possible waves, then ψ₁ + ψ₂ is also possible. This holds for water, sound and light, and for the wave of a particle in quantum mechanics, because the equations are <b>linear</b>. Two waves cos k₁x and cos k₂x give</p>
+    <div class="eq key">cos k₁x + cos k₂x = 2 cos [(k₁ − k₂)x ÷ 2] cos [(k₁ + k₂)x ÷ 2]<span class="why">A fast wave of the mean wave number inside a slow envelope. The envelope repeats over the beat wavelength Λ = 2π ÷ |k₁ − k₂| = λ₁ λ₂ ÷ |λ₁ − λ₂|.</span></div>
+    <p>With amplitudes a₁ and a₂ the largest amplitude is a₁ + a₂ and the smallest |a₁ − a₂|, and the intensity goes as the square of the amplitude.</p>
+
+    <h3>2. Wave packets and the uncertainty principle (panel 2)</h3>
+    <p>A wave of one wavelength, ψ = cos kx, has the sharp momentum p = ħk = h ÷ λ but is spread over all space. A localised particle is a <b>packet</b>: waves with wave numbers around k₀ added with weights that fall off on both sides. For weights in the form of a bell with spread Δk, the sum is again a bell-shaped envelope in space:</p>
+    <div class="eq key">Δx = 1 ÷ (2 Δk),  Δp = ħ Δk,  so  Δx Δp = ħ ÷ 2<span class="why">The narrower the packet in space, the wider it must be in wave number. For any other shape the product is larger than ħ ÷ 2: Δx Δp ≥ ħ ÷ 2.</span></div>
+    <p>The probability density is |ψ|², and the particle is likely to be found where the packet is large. The central wavelength gives the energy: for an electron E = h² ÷ (2 m λ²) = 1.504 eV nm² ÷ λ².</p>
+
+    <h3>3. Adding amplitudes (panel 3)</h3>
+    <p>In the double-slit experiment with single electrons, each electron arrives at one point, but many electrons build up fringes. Each route (slit) has a <b>probability amplitude</b>, a wave with a phase. When both routes are open the amplitudes add:</p>
+    <div class="eq key">P = |a₁ + a₂ e^(iδ)|² = P₁ + P₂ + 2 √(P₁ P₂) cos δ<span class="why">The last term is the interference term. It is +2√(P₁P₂) at δ = 0 (a maximum), −2√(P₁P₂) at δ = 180° (a minimum). With equal routes the maximum is 4P₁ and the minimum zero.</span></div>
+    <p>δ = 2π × (path difference) ÷ λ. If a detector can tell which route the particle took, even in principle, the amplitudes are not added: the probabilities are, P = P₁ + P₂, and no fringes appear. The visibility of fringes is V = (P_max − P_min) ÷ (P_max + P_min) = 2 a₁a₂ ÷ (a₁² + a₂²).</p>
+
+    <h3>4. Superposition of energy states (panel 4)</h3>
+    <p>For a particle of mass m in a box of width L, the allowed standing waves φₙ = √(2÷L) sin (nπx÷L) have the energies Eₙ = n² h² ÷ (8 m L²). A state with a single energy has a density |φₙ|² that does not change with time. Any sum of such states is also a possible state:</p>
+    <div class="eq key">ψ = c₁ φ₁ e^(−iE₁t÷ħ) + c₂ φ₂ e^(−iE₂t÷ħ),  |c₁|² + |c₂|² = 1<span class="why">|ψ|² = c₁²φ₁² + c₂²φ₂² + 2c₁c₂φ₁φ₂ cos [(E₂ − E₁)t ÷ ħ]. The density oscillates with the frequency f = (E₂ − E₁) ÷ h and period T = h ÷ (E₂ − E₁).</span></div>
+    <p>If the energy is measured, the result is E₁ with the chance |c₁|² or E₂ with the chance |c₂|². Before the measurement the particle has no definite energy. An atom in such a mixture of two levels radiates at the frequency (E₂ − E₁) ÷ h, the same as the frequency of the oscillation of its charge, which links the picture to the spectra of atoms.</p>
+  </div></div>
+</section>
+
+<section id="formulae" class="at-sec">
+  <div class="at-sec-h"><h2>Formulae</h2><span>Everything from the theory, ready for use</span></div>
+  <div class="panel"><div class="col">
+    <div class="tw">
+      <table class="fsheet">
+        <thead><tr><th>Quantity</th><th>Formula</th></tr></thead>
+        <tbody>
+          <tr class="grp"><td colspan="2">Adding waves</td></tr>
+          <tr><td>Principle</td><td>ψ = ψ₁ + ψ₂ (linear equations)</td></tr>
+          <tr><td>Beat wavelength</td><td>Λ = 2π ÷ |k₁ − k₂| = λ₁ λ₂ ÷ |λ₁ − λ₂|</td></tr>
+          <tr><td>Largest and smallest amplitude</td><td>a₁ + a₂ and |a₁ − a₂|</td></tr>
+          <tr class="grp"><td colspan="2">Wave packet</td></tr>
+          <tr><td>de Broglie wave</td><td>λ = h ÷ p,  p = ħ k;  E = h² ÷ (2 m λ²) = 1.504 eV nm² ÷ λ² (electron)</td></tr>
+          <tr><td>Bell-shaped packet</td><td>Δx = 1 ÷ (2 Δk);  Δp = ħ Δk;  Δx Δp = ħ ÷ 2</td></tr>
+          <tr><td>In general</td><td>Δx Δp ≥ ħ ÷ 2</td></tr>
+          <tr class="grp"><td colspan="2">Two routes</td></tr>
+          <tr><td>Probability</td><td>P = |a₁ + a₂ e^(iδ)|² = P₁ + P₂ + 2 √(P₁P₂) cos δ</td></tr>
+          <tr><td>Phase difference</td><td>δ = 2π × (path difference) ÷ λ</td></tr>
+          <tr><td>Visibility</td><td>V = (P_max − P_min) ÷ (P_max + P_min) = 2 a₁ a₂ ÷ (a₁² + a₂²)</td></tr>
+          <tr><td>With a which-path detector</td><td>P = P₁ + P₂ (no fringes)</td></tr>
+          <tr class="grp"><td colspan="2">Two energy states in a box</td></tr>
+          <tr><td>Energy levels</td><td>Eₙ = n² h² ÷ (8 m L²) = 0.376 eV × n² ÷ (L in nm)² (electron)</td></tr>
+          <tr><td>Mixed state</td><td>ψ = c₁ φ₁ e^(−iE₁t÷ħ) + c₂ φ₂ e^(−iE₂t÷ħ)</td></tr>
+          <tr><td>Oscillation of |ψ|²</td><td>f = (E₂ − E₁) ÷ h;  T = h ÷ (E₂ − E₁)</td></tr>
+          <tr><td>Chances of an energy measurement</td><td>E₁ with |c₁|²;  E₂ with |c₂|²;  average c₁²E₁ + c₂²E₂</td></tr>
+          <tr><td>Constants</td><td>h = 4.136 × 10⁻¹⁵ eV s;  ħ = 1.055 × 10⁻³⁴ J s</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div></div>
+</section>
+
+<section id="practice" class="at-sec">
+  <div class="at-sec-h"><h2>Practice</h2><span>Work them out, click the answer, or set the simulation above</span></div>
+  <div class="panel"><div id="quiz"></div></div>
+</section>
+
+<section id="credits" class="at-sec">
+  <div class="at-sec-h"><h2>Credits and sources</h2><span>What is used, where it comes from, and what is mine</span></div>
+  <div class="panel"><div class="col">
+    <ul>
+      <li><b>Physics.</b> The superposition principle, beats, the Gaussian wave packet with Δx Δp = ħ ÷ 2, the addition of probability amplitudes for two routes, and the time dependence of a superposition of two box states are standard results of physics.</li>
+      <li><b>From memory.</b> h = 6.626 × 10⁻³⁴ J s = 4.1357 × 10⁻¹⁵ eV s; ħ = 1.0546 × 10⁻³⁴ J s = 6.582 × 10⁻¹⁶ eV s; the electron mass 9.109 × 10⁻³¹ kg; 1 eV = 1.602 × 10⁻¹⁹ J; h² ÷ 2m = 1.5043 eV nm² for an electron. Check any value you rely on against a data table.</li>
+      <li><b>Model values that I chose.</b> In panel 2 the weights of the waves are a bell shape in wave number (a Gaussian), with Δk as the spread of the weight; the packet is drawn at one instant (it does not spread with time here). The amplitudes of the routes in panel 3 and the sizes of the boxes in panel 4 are chosen for the display; the electron in a box is a standard model with infinitely high walls. The ranges of the sliders and the starting values are mine.</li>
+      <li><b>Limits of the model.</b> The waves in panel 1 are drawn at one instant. The packet in panel 2 does not change with time, and the phase of each route in panel 3 is simply set by you. In panel 4 only two states are mixed, and the box has infinite walls. The measurement process (which gives one result at random) is described in words and not simulated.</li>
+    </ul>
+  </div></div>
+</section>
+
+</div>
+<script src="atlas.js"></script>
+<script>
+/* model.js: the models of the Superposition principle page */
+(function (root) {
+  'use strict';
+  var SM = {};
+  SM.HBAR = 1.0546e-34; SM.H = 6.626e-34; SM.EV = 1.602e-19; SM.ME = 9.109e-31;
+  SM.HBAR_EV = 6.582e-16;      /* ħ in eV s */
+  SM.H_EV = 4.1357e-15;        /* h in eV s */
+  SM.K0 = 1.5043;              /* h² ÷ 2m in eV nm² */
+  SM.beat = function (l1, l2) { return l1 * l2 / Math.abs(l1 - l2); };            /* beat wavelength, same unit */
+  SM.env = function (a1, a2, k1, k2, x) { return Math.sqrt(a1 * a1 + a2 * a2 + 2 * a1 * a2 * Math.cos((k1 - k2) * x)); };
+  SM.dx = function (sk) { return 1 / (2 * sk); };                                  /* nm, for σk in 1/nm */
+  SM.dp = function (sk) { return SM.HBAR * sk * 1e9; };                            /* kg m/s */
+  SM.Eelec = function (lam) { return SM.K0 / (lam * lam); };                       /* kinetic energy in eV of an electron of wavelength lam (nm) */
+  SM.P = function (a1, a2, d, det) { return det ? a1 * a1 + a2 * a2 : a1 * a1 + a2 * a2 + 2 * a1 * a2 * Math.cos(d * Math.PI / 180); };
+  SM.vis = function (a1, a2) { return 2 * a1 * a2 / (a1 * a1 + a2 * a2); };
+  SM.En = function (n, L) { return SM.K0 * n * n / (4 * L * L); };                 /* eV, L in nm: h²n² ÷ (8 m L²) */
+  SM.dE = function (n1, n2, L) { return Math.abs(SM.En(n2, L) - SM.En(n1, L)); };
+  SM.T = function (n1, n2, L) { var d = SM.dE(n1, n2, L); return d > 0 ? SM.H_EV / d * 1e15 : Infinity; };   /* fs */
+  SM.phi = function (n, L, x) { return Math.sqrt(2 / L) * Math.sin(n * Math.PI * x / L); };
+  SM.dens = function (n1, n2, w, L, t, x) {   /* |ψ|² at x (nm) at time t (fs) for the mix cos·φ1 + sin·φ2, with weight w in state 2 */
+    var c1 = Math.sqrt(1 - w), c2 = Math.sqrt(w), ph = (SM.En(n2, L) - SM.En(n1, L)) * t * 1e-15 / SM.HBAR_EV;
+    var f1 = SM.phi(n1, L, x), f2 = SM.phi(n2, L, x);
+    return c1 * c1 * f1 * f1 + c2 * c2 * f2 * f2 + 2 * c1 * c2 * f1 * f2 * Math.cos(ph);
+  };
+  SM.xmean = function (n1, n2, w, L, t) {
+    var N = 400, s = 0, i; for (i = 0; i < N; i++) { var x = (i + 0.5) * L / N; s += x * SM.dens(n1, n2, w, L, t, x) * L / N; } return s;
+  };
+  SM.sup = function (n) { var m = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻' }; return String(n).split('').map(function (c) { return m[c]; }).join(''); };
+  SM.sig = function (v, d) { d = d || 3; if (v === 0) return '0'; var e = Math.floor(Math.log10(Math.abs(v))); if (e >= 5 || e <= -3) { return (v / Math.pow(10, e)).toFixed(d - 1) + ' × 10' + SM.sup(e); } return String(parseFloat(v.toPrecision(d))); };
+  root.SM = SM;
+  if (typeof module !== 'undefined') module.exports = SM;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* ui.js: the four panels of the Superposition principle page */
+(function () {
+  'use strict';
+  var SM = window.SM, PI = Math.PI, sig = SM.sig, sup = SM.sup;
+  var $ = function (id) { return document.getElementById(id); };
+  var FONT = '"IBM Plex Mono", ui-monospace, monospace', GRID = 'rgba(160,190,205,0.16)', TXT = 'rgba(190,210,220,0.9)', BG = '#070C10';
+  var C1 = '#FF86B4', C2 = '#8CAEFF', C3 = '#6FD07E', CM = '#FFB347';
+  var START = { l1: 1.0, l2: 1.1, r1: 1.0, lam0: 0.5, sk: 2.0, r3: 1.0, dl: 0, det: 'off', L4: 1.0, n1: 1, n2: 2, w4: 0.5, t4: 0 };
+  function copy(o) { return JSON.parse(JSON.stringify(o)); }
+  var s = copy(START), panels = [], sliders = [];
+  function slider(host, o) {
+    var id = 'sl' + sliders.length, w = document.createElement('div'); w.className = 'field'; w.style.margin = '0';
+    var l = document.createElement('label'); l.setAttribute('for', id);
+    var i = document.createElement('input'); i.type = 'range'; i.className = 'slider'; i.id = id; i.style.gridColumn = 'auto';
+    i.min = o.min; i.max = o.max; i.step = o.step;
+    i.addEventListener('input', function () { o.set(+i.value); draw(); });
+    w.appendChild(l); w.appendChild(i); host.appendChild(w);
+    sliders.push({ sync: function () { var v = o.get(); i.value = v; l.innerHTML = o.label + ': <b>' + o.fmt(v) + '</b>'; } });
+  }
+  function mseg(host, items, get, set, label) {
+    host.setAttribute('role', 'group'); host.setAttribute('aria-label', label);
+    var bs = items.map(function (it) { var b = document.createElement('button'); b.type = 'button'; b.textContent = it[1]; b.addEventListener('click', function () { set(it[0]); draw(); }); host.appendChild(b); return [it[0], b]; });
+    panels.push(function () { bs.forEach(function (x) { x[1].setAttribute('aria-pressed', String(get() === x[0])); }); });
+  }
+  function cv(id, w, h) { var c = $(id), d = Math.min(2, window.devicePixelRatio || 1); c.width = Math.round(w * d); c.height = Math.round(h * d); var x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); return { c: c, x: x, w: w, h: h }; }
+  function txt(x, str, px, py, col, al, size, bold) { x.font = (bold ? '600 ' : '500 ') + (size || 11) + 'px ' + FONT; x.fillStyle = col || TXT; x.textAlign = al || 'left'; x.textBaseline = 'middle'; x.fillText(str, px, py); }
+  function boxes(host, arr) { host.innerHTML = arr.map(function (b) { return '<div><small>' + b[0] + '</small><b>' + b[1] + '</b><i>' + b[2] + '</i></div>'; }).join(''); }
+  function kv(host, rows) { host.innerHTML = rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join(''); }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function rnd(v, d) { var m = Math.pow(10, d || 2); return Math.round(v * m) / m; }
+  function dot(x, px, py, col, r) { x.fillStyle = col || '#fff'; x.beginPath(); x.arc(px, py, r || 5.5, 0, 2 * PI); x.fill(); x.strokeStyle = '#070C10'; x.lineWidth = 1.5; x.stroke(); }
+  function hline(x, L, pw, y) { x.strokeStyle = GRID; x.lineWidth = 1; x.beginPath(); x.moveTo(L, y + 0.5); x.lineTo(L + pw, y + 0.5); x.stroke(); }
+  function xticks(x, L, T, pw, ph, x0, x1, n, xlab, fmt) { for (var k = 0; k <= n; k++) { var xx = L + pw * k / n; x.strokeStyle = GRID; x.lineWidth = 1; x.beginPath(); x.moveTo(xx + 0.5, T); x.lineTo(xx + 0.5, T + ph); x.stroke(); txt(x, fmt ? fmt(x0 + (x1 - x0) * k / n) : String(rnd(x0 + (x1 - x0) * k / n, 2)), xx, T + ph + 12, TXT, 'center', 10); } txt(x, xlab, L + pw / 2, T + ph + 30, TXT, 'center', 11); }
+  function curve(x, col, w, n, fx, fy) { x.strokeStyle = col; x.lineWidth = w; x.beginPath(); for (var i = 0; i <= n; i++) { var px = fx(i), py = fy(i); if (i === 0) x.moveTo(px, py); else x.lineTo(px, py); } x.stroke(); }
+
+  /* ---------- panel 1: two waves added ---------- */
+  function draw1() {
+    var W = 700, H = 420, C = cv('cv1', W, H), x = C.x, L = 56, pw = 610, X1 = 30, k1 = 2 * PI / s.l1, k2 = 2 * PI / s.l2, a1 = 1, a2 = s.r1, i, N = 1200;
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    var rows = [[34, 90, 'wave 1: wavelength ' + sig(s.l1, 3) + ' nm', C1, function (xx) { return a1 * Math.cos(k1 * xx); }], [140, 90, 'wave 2: wavelength ' + sig(s.l2, 3) + ' nm', C2, function (xx) { return a2 * Math.cos(k2 * xx); }], [246, 130, 'sum: ψ = ψ₁ + ψ₂ (blue and pink added point by point)', C3, function (xx) { return a1 * Math.cos(k1 * xx) + a2 * Math.cos(k2 * xx); }]];
+    var amax = Math.max(1.05, a1 + a2) * 1.05;
+    rows.forEach(function (r, j) {
+      var T = r[0], ph = r[1], mid = T + ph / 2, sc = (ph / 2) / (j < 2 ? Math.max(a1, a2) * 1.1 : amax);
+      hline(x, L, pw, mid); txt(x, r[2], L, T - 8, r[3], 'left', 11, true);
+      curve(x, r[3], 1.6, N, function (q) { return L + pw * q / N; }, function (q) { return mid - sc * r[4](X1 * q / N); });
+      if (j === 2) { x.setLineDash([4, 4]); curve(x, CM, 1.6, N, function (q) { return L + pw * q / N; }, function (q) { return mid - sc * SM.env(a1, a2, k1, k2, X1 * q / N); }); curve(x, CM, 1.6, N, function (q) { return L + pw * q / N; }, function (q) { return mid + sc * SM.env(a1, a2, k1, k2, X1 * q / N); }); x.setLineDash([]); }
+    });
+    for (var k = 0; k <= 6; k++) { var xx = L + pw * k / 6; txt(x, String(rnd(X1 * k / 6, 1)), xx, 392, TXT, 'center', 10); }
+    txt(x, 'position x in nm;  dashed orange: the envelope, which gives the beats', L + pw / 2, 410, TXT, 'center', 11);
+  }
+  function text1() {
+    var k1 = 2 * PI / s.l1, k2 = 2 * PI / s.l2, bl = Math.abs(s.l1 - s.l2) < 1e-6 ? Infinity : SM.beat(s.l1, s.l2), a2 = s.r1;
+    boxes($('k1big'), [['Beat wavelength', isFinite(bl) ? sig(bl, 3) + ' nm' : 'none (equal waves)', 'Λ = λ₁ λ₂ ÷ |λ₁ − λ₂|'], ['Largest amplitude', sig(1 + a2, 3), 'where the waves are in step: 1 + ' + sig(a2, 3)], ['Smallest amplitude', sig(Math.abs(1 - a2), 3), 'where they are out of step: |1 − ' + sig(a2, 3) + '|']]);
+    kv($('kv1'), [['Wave numbers', 'k₁ = ' + sig(k1, 3) + ' and k₂ = ' + sig(k2, 3) + ' per nm'], ['Difference of wave numbers', sig(Math.abs(k1 - k2), 3) + ' per nm;  beat wavelength = 2π ÷ Δk'], ['Intensity at a maximum', sig((1 + a2) * (1 + a2), 3) + ' (single wave 1 has intensity 1)'], ['Intensity at a minimum', sig((1 - a2) * (1 - a2), 3)]]);
+    $('ex1').innerHTML = 'The <b>superposition principle</b>: when two waves meet, the resulting disturbance is the <b>sum</b> of the two, point by point, and each wave goes on as if the other were not there. Where the crests coincide, the sum is largest; where a crest meets a trough, it is smallest. Two waves of slightly different wavelengths give <b>beats</b>: a quick oscillation inside a slow envelope. In quantum mechanics ψ is a wave (the probability amplitude), and the same addition holds: <b>the probability of finding the particle is the square of the sum</b>, not the sum of the squares.';
+  }
+
+  /* ---------- panel 2: a wave packet ---------- */
+  function draw2() {
+    var W = 700, H = 330, C = cv('cv2', W, H), x = C.x, L = 56, T = 34, pw = 610, ph = 230, xm = 3, k0 = 2 * PI / s.lam0, sk = s.sk, N = 1200, mid = T + ph / 2;
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    hline(x, L, pw, mid); xticks(x, L, T, pw, ph, -xm, xm, 6, 'position x in nm');
+    txt(x, 'ψ(x) (blue), envelope (dashed) and the probability |ψ|² (green, scaled)', L, T - 16, '#fff', 'left', 12, true);
+    var X = function (q) { return -xm + 2 * xm * q / N; };
+    curve(x, C2, 1.6, N, function (q) { return L + pw * q / N; }, function (q) { var xx = X(q); return mid - (ph / 2 - 8) * Math.exp(-sk * sk * xx * xx) * Math.cos(k0 * xx); });
+    x.setLineDash([4, 4]); curve(x, CM, 1.4, N, function (q) { return L + pw * q / N; }, function (q) { var xx = X(q); return mid - (ph / 2 - 8) * Math.exp(-sk * sk * xx * xx); }); x.setLineDash([]);
+    x.fillStyle = 'rgba(111,208,126,0.25)'; x.beginPath(); x.moveTo(L, T + ph); for (var q = 0; q <= N; q += 4) { var xx2 = X(q); x.lineTo(L + pw * q / N, T + ph - (ph - 10) * Math.exp(-2 * sk * sk * xx2 * xx2)); } x.lineTo(L + pw, T + ph); x.closePath(); x.fill();
+    var dxp = SM.dx(sk); x.strokeStyle = C3; x.lineWidth = 2; x.beginPath(); x.moveTo(L + pw * (xm - dxp) / (2 * xm), T + ph - 14); x.lineTo(L + pw * (xm + dxp) / (2 * xm), T + ph - 14); x.stroke(); txt(x, 'Δx = ' + sig(dxp, 3) + ' nm', L + pw / 2, T + ph - 26, C3, 'center', 11, true);
+  }
+  function text2() {
+    var sk = s.sk, dx = SM.dx(sk), dp = SM.dp(sk), k0 = 2 * PI / s.lam0;
+    boxes($('k2big'), [['Spread of positions Δx', sig(dx, 3) + ' nm', 'Δx = 1 ÷ (2 Δk): narrow in space means broad in k'], ['Spread of momenta Δp', sig(dp, 3) + ' kg m/s', 'Δp = ħ Δk,  Δk = ' + sig(sk, 3) + ' per nm'], ['Product Δx Δp', sig(dx * 1e-9 * dp, 3) + ' J s', 'ħ ÷ 2 = 5.27 × 10⁻³⁵ J s: the smallest possible']]);
+    kv($('kv2'), [['Central wavelength', sig(s.lam0, 3) + ' nm (k₀ = ' + sig(k0, 3) + ' per nm)'], ['Central energy (electron)', sig(SM.Eelec(s.lam0), 3) + ' eV'], ['Waves in the packet', 'wave numbers from about k₀ − Δk to k₀ + Δk'], ['Number of oscillations in the packet', 'about ' + sig(2 * dx / s.lam0, 3)]]);
+    $('ex2').innerHTML = 'A single wave of one wavelength fills all space: it has a sharp momentum but no position. A <b>particle</b> is a <b>packet</b> made by adding many waves of nearby wavelengths, each with its own weight; the waves are in step only near the centre and cancel elsewhere. The more waves (the larger Δk), the narrower the packet: <b>Δx = 1 ÷ (2 Δk)</b>. Since p = ħ k, this is the uncertainty principle <b>Δx Δp = ħ ÷ 2</b> (the smallest value, for this bell-shaped packet). It follows from the addition of waves alone.';
+  }
+
+  /* ---------- panel 3: two paths ---------- */
+  function draw3() {
+    var W = 700, H = 330, C = cv('cv3', W, H), x = C.x, L = 56, T = 34, pw = 610, ph = 230, a2 = s.r3, det = s.det === 'on', i, ymax = (1 + 1.5) * (1 + 1.5) * 1.05;
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    for (i = 0; i <= 4; i++) { var yy = T + ph * (1 - i / 4); hline(x, L, pw, yy); txt(x, sig(ymax * i / 4, 2), L - 6, yy, TXT, 'right', 10); }
+    xticks(x, L, T, pw, ph, 0, 720, 8, 'phase difference δ between the two paths, in degrees', function (v) { return String(Math.round(v)); });
+    txt(x, 'probability of finding the particle (arbitrary units)', L, T - 16, '#fff', 'left', 12, true);
+    var Y = function (v) { return T + ph * (1 - clamp(v / ymax, 0, 1.02)); }, X = function (d) { return L + pw * d / 720; };
+    x.setLineDash([5, 4]); x.strokeStyle = 'rgba(255,255,255,0.55)'; x.lineWidth = 1.6; x.beginPath(); x.moveTo(L, Y(1 + a2 * a2)); x.lineTo(L + pw, Y(1 + a2 * a2)); x.stroke(); x.setLineDash([]);
+    txt(x, 'dashed: P₁ + P₂, the sum of the separate probabilities', L + pw - 4, Y(1 + a2 * a2) - 10, 'rgba(255,255,255,0.8)', 'right', 11);
+    curve(x, C3, 2.6, 360, function (q) { return X(q * 2); }, function (q) { return Y(SM.P(1, a2, q * 2, det)); });
+    dot(x, X(s.dl), Y(SM.P(1, a2, s.dl, det)), '#fff');
+  }
+  function text3() {
+    var a2 = s.r3, det = s.det === 'on', P = SM.P(1, a2, s.dl, det);
+    boxes($('k3big'), [['Probability now', sig(P, 3), det ? 'which-path detector on: P₁ + P₂' : '|a₁ + a₂ e^(iδ)|² = P₁ + P₂ + 2 √(P₁P₂) cos δ'], ['Largest and smallest', det ? sig(1 + a2 * a2, 3) + ' (no variation)' : sig((1 + a2) * (1 + a2), 3) + ' and ' + sig((1 - a2) * (1 - a2), 3), det ? 'the interference is gone' : 'at δ = 0°, 360° … and at 180°, 540° …'], ['Visibility of the fringes', det ? '0' : sig(SM.vis(1, a2), 3), 'V = 2 a₁ a₂ ÷ (a₁² + a₂²)']]);
+    kv($('kv3'), [['Amplitudes', 'a₁ = 1,  a₂ = ' + sig(a2, 3)], ['Separate probabilities', 'P₁ = 1,  P₂ = ' + sig(a2 * a2, 3)], ['Phase difference', sig(s.dl, 3) + '° = ' + sig(s.dl / 360, 3) + ' wavelengths of path difference'], ['Which-path detector', det ? 'ON: we could tell the path, so the amplitudes are not added' : 'off: the path is not known']]);
+    $('ex3').innerHTML = 'A particle can go from the source to the screen by two routes (the two slits of the double-slit experiment). Each route has a <b>probability amplitude</b> a, a number with a size and a phase. <b>The amplitudes add, and the probability is the square of the sum</b>: P = |a₁ + a₂|². This is different from adding probabilities: where the phase difference is 180°, the probability can be zero although each route alone allows the particle. If anything records <b>which path</b> was taken, the amplitudes can no longer be added, and the probabilities add instead: the fringes vanish. Try the detector.';
+  }
+
+  /* ---------- panel 4: two energy states in a box ---------- */
+  function draw4() {
+    var W = 700, H = 340, C = cv('cv4', W, H), x = C.x, L = 56, T = 34, pw = 610, ph = 230, Lb = s.L4, i, N = 400, dmax = 0;
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    for (i = 0; i <= N; i++) { var xx = (i + 0.5) * Lb / N; dmax = Math.max(dmax, SM.dens(s.n1, s.n2, s.w4, Lb, 0, xx), SM.dens(s.n1, s.n2, s.w4, Lb, SM.T(s.n1, s.n2, Lb) / 2 || 0, xx)); }
+    dmax = Math.max(dmax, 2 / Lb * 0.5) * 1.12;
+    for (i = 0; i <= 4; i++) { var yy = T + ph * (1 - i / 4); hline(x, L, pw, yy); txt(x, sig(dmax * i / 4, 2), L - 6, yy, TXT, 'right', 10); }
+    xticks(x, L, T, pw, ph, 0, Lb, 5, 'position in the box, in nm', function (v) { return String(rnd(v, 2)); });
+    txt(x, 'probability density |ψ|² (per nm)', L, T - 16, '#fff', 'left', 12, true);
+    var t = s.t4;
+    x.fillStyle = 'rgba(111,208,126,0.22)'; x.beginPath(); x.moveTo(L, T + ph); for (i = 0; i <= N; i++) { x.lineTo(L + pw * i / N, T + ph * (1 - SM.dens(s.n1, s.n2, s.w4, Lb, t, (i + 0.0) * Lb / N) / dmax)); } x.lineTo(L + pw, T + ph); x.closePath(); x.fill();
+    curve(x, C3, 2.6, N, function (q) { return L + pw * q / N; }, function (q) { return T + ph * (1 - SM.dens(s.n1, s.n2, s.w4, Lb, t, q * Lb / N) / dmax); });
+    curve(x, C1, 1.2, N, function (q) { return L + pw * q / N; }, function (q) { return T + ph * (1 - (1 - s.w4) * SM.phi(s.n1, Lb, q * Lb / N) * SM.phi(s.n1, Lb, q * Lb / N) / dmax); });
+    curve(x, C2, 1.2, N, function (q) { return L + pw * q / N; }, function (q) { return T + ph * (1 - s.w4 * SM.phi(s.n2, Lb, q * Lb / N) * SM.phi(s.n2, Lb, q * Lb / N) / dmax); });
+    var xm = SM.xmean(s.n1, s.n2, s.w4, Lb, t); dot(x, L + pw * xm / Lb, T + ph + 0, '#fff', 4); txt(x, '⟨x⟩ = ' + sig(xm, 3) + ' nm', L + pw * xm / Lb, T + ph - 12, '#fff', 'center', 11, true);
+    txt(x, 'pink: state ' + s.n1 + ' alone (× its weight);  blue: state ' + s.n2 + ' alone', L + pw - 4, T + 10, 'rgba(255,255,255,0.75)', 'right', 11);
+  }
+  function text4() {
+    var Lb = s.L4, E1 = SM.En(s.n1, Lb), E2 = SM.En(s.n2, Lb), dE = SM.dE(s.n1, s.n2, Lb), T = SM.T(s.n1, s.n2, Lb), avg = (1 - s.w4) * E1 + s.w4 * E2;
+    boxes($('k4big'), [['Energy levels', sig(E1, 3) + ' eV and ' + sig(E2, 3) + ' eV', 'E = n² h² ÷ (8 m L²) for states ' + s.n1 + ' and ' + s.n2], ['Density sloshes with period', isFinite(T) ? sig(T, 3) + ' fs' : 'never (one energy)', 'T = h ÷ ΔE;  ΔE = ' + sig(dE, 3) + ' eV'], ['Average energy', sig(avg, 3) + ' eV', 'weights ' + sig(100 * (1 - s.w4), 3) + ' % and ' + sig(100 * s.w4, 3) + ' % of the two energies']]);
+    kv($('kv4'), [['Box width', sig(Lb, 3) + ' nm (an electron)'], ['Time now', sig(s.t4, 3) + ' fs' + (isFinite(T) ? ' = ' + sig(s.t4 / T, 3) + ' periods' : '')], ['Frequency of the sloshing', isFinite(T) ? sig(1e15 / T / 1e14, 3) + ' × 10¹⁴ Hz  (ΔE ÷ h)' : '—'], ['Energy measured', 'would be ' + sig(E1, 3) + ' eV with chance ' + sig(100 * (1 - s.w4), 3) + ' %, or ' + sig(E2, 3) + ' eV with ' + sig(100 * s.w4, 3) + ' %']]);
+    $('ex4').innerHTML = 'An electron in a box has allowed standing waves (energies E₁, E₂, …). In a state of one energy the density |ψ|² does not change. But the equation is linear, so <b>a sum of two such states is also a possible state</b>: ψ = c₁ψ₁ e^(−iE₁t ÷ ħ) + c₂ψ₂ e^(−iE₂t ÷ ħ). The two parts turn at different rates, so their cross-term in |ψ|² oscillates at the frequency <b>(E₂ − E₁) ÷ h</b>, and the electron seems to slosh from side to side. A measurement of the energy gives <b>one</b> of the two values, with the chances c₁² and c₂²: the average over many trials is c₁²E₁ + c₂²E₂.';
+  }
+
+  function draw() { sliders.forEach(function (r) { r.sync(); }); panels.forEach(function (p) { p(); }); draw1(); text1(); draw2(); text2(); draw3(); text3(); draw4(); text4(); }
+  function build() {
+    slider($('k1sl'), { label: 'Wavelength of wave 1', min: 0.5, max: 2, step: 0.01, get: function () { return s.l1; }, set: function (v) { s.l1 = rnd(v, 2); }, fmt: function (v) { return v.toFixed(2) + ' nm'; } });
+    slider($('k1sl'), { label: 'Wavelength of wave 2', min: 0.5, max: 2, step: 0.01, get: function () { return s.l2; }, set: function (v) { s.l2 = rnd(v, 2); }, fmt: function (v) { return v.toFixed(2) + ' nm'; } });
+    slider($('k1sl'), { label: 'Amplitude of wave 2 (wave 1 has 1)', min: 0.1, max: 1.5, step: 0.05, get: function () { return s.r1; }, set: function (v) { s.r1 = rnd(v, 2); }, fmt: function (v) { return v.toFixed(2); } });
+    slider($('k2sl'), { label: 'Central wavelength of the packet', min: 0.1, max: 1, step: 0.05, get: function () { return s.lam0; }, set: function (v) { s.lam0 = rnd(v, 2); }, fmt: function (v) { return v.toFixed(2) + ' nm'; } });
+    slider($('k2sl'), { label: 'Spread of wave numbers Δk', min: 0.3, max: 6, step: 0.1, get: function () { return s.sk; }, set: function (v) { s.sk = rnd(v, 1); }, fmt: function (v) { return v.toFixed(1) + ' per nm'; } });
+    mseg($('k3m'), [['off', 'Which-path detector OFF'], ['on', 'Which-path detector ON']], function () { return s.det; }, function (v) { s.det = v; }, 'Detector');
+    slider($('k3sl'), { label: 'Amplitude of route 2 (route 1 has 1)', min: 0.1, max: 1.5, step: 0.05, get: function () { return s.r3; }, set: function (v) { s.r3 = rnd(v, 2); }, fmt: function (v) { return v.toFixed(2); } });
+    slider($('k3sl'), { label: 'Phase difference δ', min: 0, max: 720, step: 5, get: function () { return s.dl; }, set: function (v) { s.dl = v; }, fmt: function (v) { return v + '°'; } });
+    slider($('k4sl'), { label: 'Width of the box', min: 0.5, max: 3, step: 0.1, get: function () { return s.L4; }, set: function (v) { s.L4 = rnd(v, 1); }, fmt: function (v) { return v.toFixed(1) + ' nm'; } });
+    slider($('k4sl'), { label: 'First state, n', min: 1, max: 4, step: 1, get: function () { return s.n1; }, set: function (v) { s.n1 = v; }, fmt: function (v) { return String(v); } });
+    slider($('k4sl'), { label: 'Second state, n', min: 1, max: 4, step: 1, get: function () { return s.n2; }, set: function (v) { s.n2 = v; }, fmt: function (v) { return String(v); } });
+    slider($('k4sl'), { label: 'Weight of the second state', min: 0, max: 1, step: 0.05, get: function () { return s.w4; }, set: function (v) { s.w4 = rnd(v, 2); }, fmt: function (v) { return Math.round(v * 100) + ' %'; } });
+    slider($('k4sl'), { label: 'Time', min: 0, max: 40, step: 0.1, get: function () { return s.t4; }, set: function (v) { s.t4 = rnd(v, 1); }, fmt: function (v) { return v.toFixed(1) + ' fs'; } });
+    draw();
+  }
+  window.SUP = { set: function (o) { Object.keys(o).forEach(function (k) { s[k] = o[k]; }); draw(); }, reset: function () { s = copy(START); draw(); }, snap: function () { return copy(s); }, M: SM };
+  build();
+})();
+
+</script>
+<script>
+/* problems.js: practice problems of the Superposition principle page (mcq, num, task) */
+(function () {
+  'use strict';
+  var SUP = window.SUP, SM = SUP.M;
+  function Q(id, group, q, opts, explain, hint) { return { id: id, group: group, kind: 'mcq', q: q, options: opts, answer: 0, explain: explain, hint: hint }; }
+  function N(id, group, unit, answer, rel, q, hint, explain) { return { id: id, group: group, kind: 'num', unit: unit, answer: answer, rel: rel, abs: 0, q: q, hint: hint, explain: explain }; }
+  function T(id, group, q, setup, hint, check) { return { id: id, group: group, kind: 'task', q: q, setupLabel: 'Set up the panels', setup: setup, hint: hint, check: check }; }
+  function no(m) { return { ok: false, msg: m }; }
+  function yes(m) { return { ok: true, msg: m }; }
+  function ld(o) { return function () { SUP.reset(); if (o) SUP.set(o); }; }
+  function S() { return SUP.snap(); }
+
+  var P = [
+    /* ---------- multiple choice ---------- */
+    Q('a1', 'Theory', 'The principle of <b>superposition</b> says that when two waves meet, the resulting disturbance is:', ['the sum of the two disturbances at each point', 'the larger of the two', 'the product of the two', 'the difference of the two squares'],
+      'The displacements (or the amplitudes of the waves) are added point by point. Each wave goes on afterwards as if the other were not there.',
+      'Think of two ripples crossing on a pond.'),
+    Q('a2', 'Theory', 'Two waves of nearly equal wavelength are added. The result is:', ['beats: a fast oscillation inside a slow envelope', 'a wave with exactly half the wavelength', 'no wave at all', 'a wave with the sum of the wavelengths'],
+      'Where the waves are in step they add up; where they are out of step they cancel, and this repeats over the beat wavelength.',
+      'Think of two musical notes nearly the same.'),
+    Q('a3', 'Theory', 'Two waves of equal amplitude <i>a</i> are added where they are exactly in step. The amplitude of the sum is:', ['2a', 'a', 'a ÷ 2', '4a'],
+      'The amplitudes add: a + a = 2a. The intensity (proportional to the square) is four times that of one wave.',
+      'Add the amplitudes first.'),
+    Q('a4', 'Theory', 'Two waves of equal amplitude are added where they are exactly out of step (a crest meets a trough). The sum is:', ['zero', '2a', 'a', '−a ÷ 2'],
+      'a + (−a) = 0: complete destructive interference.',
+      'Crest plus trough.'),
+    Q('a5', 'Theory', 'The beat wavelength of two waves of wavelengths λ₁ and λ₂ is:', ['λ₁ λ₂ ÷ |λ₁ − λ₂|', '|λ₁ − λ₂|', '(λ₁ + λ₂) ÷ 2', 'λ₁ + λ₂'],
+      'The envelope repeats when the phase difference (k₁ − k₂)x changes by 2π, so Λ = 2π ÷ |k₁ − k₂| = λ₁λ₂ ÷ |λ₁ − λ₂|.',
+      'Λ = 2π ÷ |k₁ − k₂|.'),
+    Q('a6', 'Theory', 'To describe a particle that is found in a small region of space we add waves of:', ['many different wavelengths', 'a single wavelength', 'exactly two wavelengths of equal amplitude', 'wavelengths all equal to zero'],
+      'One wave fills all space. Many waves of different wavelengths, in step only near one place, make a packet.',
+      'A single wave has no definite position.'),
+    Q('a7', 'Theory', 'A wave packet that is made narrower in space needs a:', ['wider spread of wave numbers (and so of momentum)', 'narrower spread of wave numbers', 'single wave number', 'smaller central wavelength'],
+      'Δx = 1 ÷ (2 Δk): the smaller the Δx, the larger the Δk. This is the uncertainty principle.',
+      'Δx and Δk are inversely related.'),
+    Q('a8', 'Theory', 'The smallest value of the product Δx Δp (for a bell-shaped packet) is:', ['ħ ÷ 2', 'h', 'zero', '2 h'],
+      'A bell-shaped packet has Δx Δp = ħ ÷ 2; every other shape has more, so Δx Δp ≥ ħ ÷ 2.',
+      'It is a small number with ħ in it.'),
+    Q('a9', 'Theory', 'In quantum mechanics the probability of finding a particle is given by:', ['the square of the magnitude of the wave (|ψ|²)', 'the wave ψ itself', 'the wavelength', 'the frequency of ψ'],
+      'ψ is the probability amplitude. The probability density at a point is |ψ|².',
+      'ψ can be positive or negative, but a probability cannot.'),
+    Q('a10', 'Theory', 'A particle can go from a source to a screen by two routes. When both are open and the path is not recorded, the probability is:', ['the square of the sum of the amplitudes', 'the sum of the separate probabilities', 'the product of the probabilities', 'the difference of the probabilities'],
+      'P = |a₁ + a₂|², which contains the interference term. Adding the probabilities P₁ + P₂ is for the case where we know the route.',
+      'Add amplitudes, then square.'),
+    Q('a11', 'Theory', 'A detector records through which slit each electron passes. The fringes on the screen:', ['disappear', 'become brighter', 'move closer together', 'are unchanged'],
+      'If the route is known, even in principle, the amplitudes cannot be added: the probabilities add and the pattern is flat.',
+      'Which-path information destroys interference.'),
+    Q('a12', 'Theory', 'Two equal routes, with a phase difference of 180°, have the probability:', ['zero at that point', 'twice that of one route', 'four times that of one route', 'the same as one route'],
+      'a₁ + a₂ e^(iπ) = a − a = 0. Each route alone would allow the particle, but together they forbid it.',
+      'cos 180° = −1.'),
+    Q('a13', 'Theory', 'Two equal routes, in step (phase difference 0), give a probability that is:', ['four times that of one route', 'twice that of one route', 'equal to that of one route', 'zero'],
+      '|a + a|² = 4a². The average over all the phases is 2a², the sum of the two separate probabilities.',
+      'Amplitude 2a, then square.'),
+    Q('a14', 'Theory', 'The phase difference between two routes is δ = 2π × (path difference) ÷ λ. A path difference of half a wavelength gives:', ['δ = 180°, so destructive interference', 'δ = 0°', 'δ = 90°, so no interference', 'δ = 360°, so constructive interference'],
+      'Half a wavelength is half a cycle: 180°, so a crest meets a trough.',
+      'Half a cycle is half of 360°.'),
+    Q('a15', 'Theory', 'An electron in a box is in a state made of two energy states. The probability density:', ['changes with time at a frequency (E₂ − E₁) ÷ h', 'is constant in time', 'changes at frequency E₁ ÷ h only', 'is always zero in the middle of the box'],
+      'The two parts of ψ have different time factors e^(−iEt÷ħ), and their cross-term oscillates at the difference of the energies.',
+      'The cross-term has the phase difference of the two energies.'),
+    Q('a16', 'Theory', 'In a state with only <b>one</b> energy, the probability density |ψ|² in the box is:', ['constant in time (a stationary state)', 'oscillating in time', 'zero', 'growing with time'],
+      'The time factor e^(−iEt÷ħ) has magnitude 1 and drops out of |ψ|². Such states are called stationary.',
+      'The time factor has size 1.'),
+    Q('a17', 'Theory', 'The energy of an electron in the state ψ = c₁φ₁ + c₂φ₂ is measured. The result is:', ['E₁ with the chance |c₁|², or E₂ with the chance |c₂|²', 'always E₁ + E₂', 'always the average of E₁ and E₂', 'always E₂'],
+      'A measurement finds one of the energies of the states in the mixture, with the chance given by the square of the coefficient.',
+      'The result of a single measurement is one of the allowed values.'),
+    Q('a18', 'Theory', 'The coefficients of a normalised state c₁φ₁ + c₂φ₂ satisfy:', ['|c₁|² + |c₂|² = 1', 'c₁ + c₂ = 1', 'c₁ c₂ = 1', 'c₁ = c₂'],
+      'The total probability of the particle being somewhere must be 1, and the chances of finding E₁ or E₂ must add to 1.',
+      'Probabilities add to 1.'),
+    Q('a19', 'Theory', 'The visibility of interference fringes is greatest (equal to 1) when:', ['the two routes have equal amplitudes', 'one route is blocked', 'the amplitudes differ a lot', 'the phase difference is 90°'],
+      'V = 2a₁a₂ ÷ (a₁² + a₂²) is 1 for a₁ = a₂ and falls to 0 when one route is blocked.',
+      'The minimum must reach zero.'),
+    Q('a20', 'Theory', 'The superposition principle applies to the Schrödinger equation because the equation is:', ['linear in ψ', 'quadratic in ψ', 'independent of ψ', 'always zero'],
+      'If ψ₁ and ψ₂ are solutions of a linear equation, so is any combination c₁ψ₁ + c₂ψ₂.',
+      'The sum of two solutions is a solution.'),
+
+    /* ---------- numerical ---------- */
+    N('n1', 'Theory', 'nm', 11.0, 0.01, 'Two waves have wavelengths 1.00 nm and 1.10 nm. Find the beat wavelength.', 'Λ = λ₁ λ₂ ÷ |λ₁ − λ₂|.', 'Λ = 1.00 × 1.10 ÷ 0.10 = 11.0 nm.'),
+    N('n2', 'Theory', 'nm', 13.0, 0.01, 'Two waves have wavelengths 0.50 nm and 0.52 nm. Find the beat wavelength.', 'Λ = λ₁ λ₂ ÷ |λ₁ − λ₂|.', 'Λ = 0.50 × 0.52 ÷ 0.02 = 13.0 nm.'),
+    N('n3', 'Theory', 'nm', 0.25, 0.01, 'A bell-shaped wave packet has a spread of wave numbers Δk = 2.0 per nm. Find the spread of positions Δx = 1 ÷ (2 Δk).', 'Δx = 1 ÷ (2 × 2.0).', 'Δx = 1 ÷ 4.0 = 0.25 nm.'),
+    N('n4', 'Theory', '× 10⁻²⁵ kg m/s', 2.11, 0.01, 'For that packet find the spread of momentum Δp = ħ Δk, in units of 10⁻²⁵ kg m/s. (ħ = 1.0546 × 10⁻³⁴ J s; Δk = 2.0 × 10⁹ per m.)', 'Change Δk to per metre first.', 'Δp = 1.0546 × 10⁻³⁴ × 2.0 × 10⁹ = 2.11 × 10⁻²⁵ kg m/s.'),
+    N('n5', 'Theory', '× 10⁻³⁵ J s', 5.27, 0.01, 'For the same packet, find Δx Δp, in units of 10⁻³⁵ J s. (Δx = 0.25 nm, Δp = 2.11 × 10⁻²⁵ kg m/s.)', 'Δx = 0.25 × 10⁻⁹ m.', 'Δx Δp = 0.25 × 10⁻⁹ × 2.109 × 10⁻²⁵ = 5.27 × 10⁻³⁵ J s, which is ħ ÷ 2.'),
+    N('n6', 'Theory', 'eV', 6.02, 0.01, 'Find the kinetic energy of an electron of de Broglie wavelength 0.50 nm. Use E = 1.504 eV nm² ÷ λ².', 'λ² = 0.25 nm².', 'E = 1.504 ÷ 0.25 = 6.02 eV.'),
+    N('n7', 'Theory', 'times', 4, 0.01, 'Two routes have equal amplitudes and are in step. By what factor is the probability greater than that of one route alone?', '|a + a|² ÷ a².', '(2a)² ÷ a² = 4.'),
+    N('n8', 'Theory', '', 0.25, 0.01, 'Two routes have amplitudes 1 and 0.5. Find the smallest probability (when they are out of step), in units of the probability of the first route alone.', '(1 − 0.5)².', 'P_min = (1 − 0.5)² = 0.25.'),
+    N('n9', 'Theory', '', 9.0, 0.01, 'For the same two routes find the ratio P_max ÷ P_min of the largest to the smallest probability.', 'P_max = (1 + 0.5)² = 2.25.', 'P_max = 2.25, P_min = 0.25, ratio 9.'),
+    N('n10', 'Theory', 'degrees', 54, 0.01, 'Two routes differ in length by 0.15 wavelengths. Find the phase difference δ in degrees.', 'δ = 360° × (path difference ÷ λ).', 'δ = 360° × 0.15 = 54°.'),
+    N('n11', 'Theory', '%', 36, 0.01, 'A state is ψ = 0.6 φ₁ + 0.8 φ₂. What is the chance, in percent, of finding the energy E₁?', 'The chance is the square of the coefficient.', '|c₁|² = 0.6² = 0.36 = 36 %. (The chance of E₂ is 0.8² = 64 %.)'),
+    N('n12', 'Theory', 'eV', 0.376, 0.01, 'An electron is in a box of width 1.0 nm. Find the energy of the lowest state E₁ = h² ÷ (8 m L²). (Use h² ÷ 2m = 1.504 eV nm².)', 'E₁ = 1.504 ÷ (4 L²).', 'E₁ = 1.504 ÷ (4 × 1.0²) = 0.376 eV.'),
+    N('n13', 'Theory', 'eV', 1.13, 0.01, 'For the same box, find the energy difference E₂ − E₁ between the two lowest states.', 'E₂ = 4E₁.', 'E₂ = 4 × 0.376 = 1.504 eV; E₂ − E₁ = 3 × 0.376 = 1.13 eV.'),
+    N('n14', 'Theory', 'fs', 3.67, 0.01, 'An electron in that box is in a mixture of the two lowest states. Find the period T = h ÷ (E₂ − E₁) of the oscillation of its density, in femtoseconds (h = 4.136 × 10⁻¹⁵ eV s).', 'T = 4.136 × 10⁻¹⁵ ÷ 1.128 seconds.', 'T = 4.1357 × 10⁻¹⁵ eV s ÷ 1.128 eV = 3.67 × 10⁻¹⁵ s = 3.67 fs.'),
+    N('n15', 'Theory', 'fs', 14.7, 0.01, 'The box is made twice as wide (2.0 nm). Find the new period of the oscillation of the two lowest states, in fs.', 'E ∝ 1 ÷ L², so E₂ − E₁ falls to a quarter.', 'ΔE = 1.128 ÷ 4 = 0.282 eV; T = 4.1357 × 10⁻¹⁵ ÷ 0.282 = 1.47 × 10⁻¹⁴ s = 14.7 fs.'),
+    N('n16', 'Theory', 'nm', 1099, 0.01, 'An electron in the 1.0 nm box falls from state 2 to state 1 and emits one photon. Find its wavelength, using λ = 1240 eV nm ÷ ΔE with ΔE = 1.128 eV.', 'λ = 1239.84 ÷ 1.128.', 'λ = 1239.84 ÷ 1.128 = 1099 nm (infrared).'),
+    N('n17', 'Theory', '× 10¹⁴ Hz', 2.73, 0.01, 'Find the frequency f = ΔE ÷ h of the oscillation in the same state mixture, in units of 10¹⁴ Hz.', 'f = 1 ÷ T.', 'f = 1.128 ÷ 4.1357 × 10⁻¹⁵ = 2.73 × 10¹⁴ Hz.'),
+    N('n18', 'Theory', 'eV', 0.940, 0.01, 'An electron in the 1.0 nm box is in the state with equal chances (50 % each) of states 1 and 2. What is the average energy found over many measurements?', 'Average = 0.5 E₁ + 0.5 E₂.', '0.5 × 0.376 + 0.5 × 1.504 = 0.940 eV.'),
+    N('n19', 'Theory', '%', 64, 0.01, 'A state is (3 φ₁ + 4 φ₂) ÷ 5. What is the chance of finding the energy E₂, in percent?', 'The coefficients are 3/5 and 4/5.', '(4/5)² = 16/25 = 0.64 = 64 %.'),
+    N('n20', 'Theory', 'per nm', 5.0, 0.01, 'A bell-shaped packet has Δx = 0.10 nm. Find the spread of wave numbers Δk, in per nm.', 'Δx = 1 ÷ (2Δk), so Δk = 1 ÷ (2Δx).', 'Δk = 1 ÷ (2 × 0.10) = 5.0 per nm.'),
+
+    /* ---------- practical tasks ---------- */
+    T('t1', 'Practical', 'In panel 1 set the wavelengths to <b>1.00 nm</b> and <b>1.05 nm</b>. Read the beat wavelength.', ld(),
+      'Λ = λ₁ λ₂ ÷ |λ₁ − λ₂|.',
+      function () { var s = S(); if (Math.abs(s.l1 - 1) > 0.012 || Math.abs(s.l2 - 1.05) > 0.012) return no('The wavelengths are ' + s.l1.toFixed(2) + ' and ' + s.l2.toFixed(2) + ' nm; set 1.00 and 1.05.'); return yes('The beat wavelength is 21 nm: closer wavelengths give longer beats.'); }),
+    T('t2', 'Practical', 'In panel 1 set the wavelengths to <b>0.80 nm</b> and <b>1.00 nm</b>.', ld(),
+      'Λ = 0.8 × 1.0 ÷ 0.2.',
+      function () { var s = S(); if (Math.abs(s.l1 - 0.8) > 0.012 || Math.abs(s.l2 - 1) > 0.012) return no('The wavelengths are ' + s.l1.toFixed(2) + ' and ' + s.l2.toFixed(2) + ' nm; set 0.80 and 1.00.'); return yes('The beat wavelength is 4.0 nm.'); }),
+    T('t3', 'Practical', 'In panel 1 set the amplitude of wave 2 to <b>0.5</b>. What are the largest and smallest amplitudes of the sum?', ld(),
+      'The largest is 1 + 0.5 and the smallest is 1 − 0.5.',
+      function () { var s = S(); if (Math.abs(s.r1 - 0.5) > 0.03) return no('The amplitude is ' + s.r1.toFixed(2) + '; set 0.5.'); return yes('The sum swings between 1.5 and 0.5: the beats no longer reach zero.'); }),
+    T('t4', 'Practical', 'In panel 2 set the spread of wave numbers to <b>1.0 per nm</b>.', ld(),
+      'Δx = 1 ÷ (2 × 1.0).',
+      function () { var s = S(); if (Math.abs(s.sk - 1) > 0.06) return no('The spread is ' + s.sk.toFixed(1) + '; set 1.0.'); return yes('Δx = 0.50 nm: fewer waves in the mix, a wider packet.'); }),
+    T('t5', 'Practical', 'In panel 2 set the spread of wave numbers to <b>5.0 per nm</b> (a very narrow packet).', ld(),
+      'Δx = 1 ÷ (2 × 5.0).',
+      function () { var s = S(); if (Math.abs(s.sk - 5) > 0.06) return no('The spread is ' + s.sk.toFixed(1) + '; set 5.0.'); return yes('Δx = 0.10 nm, and Δp is five times as large as at Δk = 1: Δx Δp is still ħ ÷ 2.'); }),
+    T('t6', 'Practical', 'In panel 2 set the central wavelength to <b>0.25 nm</b>. Read the energy of the electron.', ld(),
+      'E = 1.504 ÷ λ².',
+      function () { var s = S(); if (Math.abs(s.lam0 - 0.25) > 0.03) return no('The wavelength is ' + s.lam0.toFixed(2) + ' nm; set 0.25.'); return yes('E = 1.504 ÷ 0.0625 = 24.1 eV.'); }),
+    T('t7', 'Practical', 'In panel 3 turn the <b>which-path detector ON</b>.', ld(),
+      'Use the button at the top of panel 3.',
+      function () { var s = S(); if (s.det !== 'on') return no('The detector is off.'); return yes('The curve is flat: the probabilities add and there are no fringes.'); }),
+    T('t8', 'Practical', 'In panel 3 (detector off, equal routes, amplitude 1) set the phase difference to <b>180°</b>.', ld({ dl: 90 }),
+      'cos 180° = −1.',
+      function () { var s = S(); if (s.det !== 'off') return no('Turn the detector off.'); if (Math.abs(s.r3 - 1) > 0.03) return no('Set the amplitude of route 2 to 1.'); if (Math.abs(s.dl - 180) > 3) return no('The phase is ' + s.dl + '°; set 180.'); return yes('The probability is zero: two routes that each allow the particle forbid it together.'); }),
+    T('t9', 'Practical', 'In panel 3 (equal routes) set the phase difference to <b>0°</b>. Compare the probability with that of one route.', ld({ dl: 90 }),
+      'The probability at δ = 0 is (1 + 1)².',
+      function () { var s = S(); if (s.det !== 'off') return no('Turn the detector off.'); if (Math.abs(s.r3 - 1) > 0.03) return no('Set the amplitude of route 2 to 1.'); if (s.dl > 3) return no('The phase is ' + s.dl + '°; set 0.'); return yes('The probability is 4: twice what the sum of the two separate probabilities gives.'); }),
+    T('t10', 'Practical', 'In panel 3 set the amplitude of route 2 to <b>0.5</b> and the phase difference to <b>180°</b>.', ld(),
+      'P = (1 − 0.5)².',
+      function () { var s = S(); if (s.det !== 'off') return no('Turn the detector off.'); if (Math.abs(s.r3 - 0.5) > 0.03) return no('The amplitude is ' + s.r3.toFixed(2) + '; set 0.5.'); if (Math.abs(s.dl - 180) > 3) return no('The phase is ' + s.dl + '°; set 180.'); return yes('P = 0.25, not zero: the routes are unequal, so the cancellation is not complete (the visibility is 0.8).'); }),
+    T('t11', 'Practical', 'In panel 3 set the phase difference to <b>360°</b> (one whole wavelength of path difference) with equal routes.', ld(),
+      'A whole cycle brings the phase back to 0.',
+      function () { var s = S(); if (s.det !== 'off') return no('Turn the detector off.'); if (Math.abs(s.r3 - 1) > 0.03) return no('Set the amplitude of route 2 to 1.'); if (Math.abs(s.dl - 360) > 3) return no('The phase is ' + s.dl + '°; set 360.'); return yes('Back to a maximum: 4 times one route. The pattern repeats every 360°.'); }),
+    T('t12', 'Practical', 'In panel 4 choose the states <b>1 and 3</b> with a box of width 1.0 nm.', ld(),
+      'Set the first state to 1 and the second to 3.',
+      function () { var s = S(); if (s.n1 !== 1 || s.n2 !== 3) return no('The states are ' + s.n1 + ' and ' + s.n2 + '; set 1 and 3.'); if (Math.abs(s.L4 - 1) > 0.06) return no('Set the box width to 1.0 nm.'); return yes('E₃ − E₁ = 8 × 0.376 = 3.01 eV and the period is 1.37 fs. For states 1 and 3 the mean position does not move: both are symmetric about the middle.'); }),
+    T('t13', 'Practical', 'In panel 4 (states 1 and 2) set the box width to <b>2.0 nm</b>.', ld(),
+      'Energy goes as 1 ÷ L², so the period goes as L².',
+      function () { var s = S(); if (s.n1 !== 1 || s.n2 !== 2) return no('Use states 1 and 2.'); if (Math.abs(s.L4 - 2) > 0.06) return no('The width is ' + s.L4.toFixed(1) + ' nm; set 2.0.'); return yes('The period is 14.7 fs, four times longer than for 1.0 nm.'); }),
+    T('t14', 'Practical', 'In panel 4 set the weight of the second state to <b>0 %</b> (a single energy state). Move the time slider: what happens to the density?', ld({ t4: 2 }),
+      'With one state only there is no cross-term.',
+      function () { var s = S(); if (s.w4 > 0.03) return no('The weight is ' + Math.round(s.w4 * 100) + ' %; set 0.'); return yes('Nothing changes with time: a stationary state.'); }),
+    T('t15', 'Practical', 'In panel 4 (states 1 and 2, box 1.0 nm, weights 50 %) set the time to <b>half a period</b> (about 1.8 fs). Where is the mean position now?', ld(),
+      'The period is 3.67 fs.',
+      function () { var s = S(); if (s.n1 !== 1 || s.n2 !== 2 || Math.abs(s.L4 - 1) > 0.06 || Math.abs(s.w4 - 0.5) > 0.03) return no('Use states 1 and 2, a 1.0 nm box and weights 50 %.'); if (Math.abs(s.t4 - 1.83) > 0.25) return no('The time is ' + s.t4.toFixed(1) + ' fs; set about 1.8.'); return yes('⟨x⟩ has moved from 0.32 nm (at t = 0) to 0.68 nm: the electron has sloshed to the other side of the box.'); })
+  ];
+  window.SUPP = P;
+})();
+
+</script>
+<script>
+(function () {
+  var A = window.Atlas;
+  A.top('sup1', [['simulate', 'Simulate'], ['theory', 'Theory'], ['formulae', 'Formulae'], ['practice', 'Practice']]);
+  A.quiz(document.getElementById('quiz'), { module: 'sup1', problems: window.SUPP });
+})();
+</script>
+</body></html>
