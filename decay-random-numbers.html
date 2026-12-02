@@ -1,0 +1,762 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Decay by random number generator</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="atlas.css">
+<style>
+.top { margin: 22px 0 18px; }
+.kicker { margin: 0 0 4px; font: 600 12px/1.4 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--disc); }
+h1 { margin: 0; font-family: var(--font-display); font-stretch: 85%; font-weight: 700; font-size: clamp(30px, 4.6vw, 46px); line-height: 1.05; letter-spacing: -0.01em; text-wrap: balance; }
+.lede { margin: 8px 0 0; max-width: 66ch; color: var(--ink-2); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 980px) {
+  .layout { grid-template-columns: 330px minmax(0, 1fr); align-items: start; }
+  .controls { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto; }
+}
+.stack { display: grid; gap: 16px; min-width: 0; }
+.duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.duo > * { min-width: 0; }
+.field { display: grid; gap: 6px; margin-bottom: 18px; }
+.field > label, .field > .lab { font-weight: 500; font-size: 14px; }
+.field .seg { width: 100%; }
+.field .seg button { flex: 1 1 0; }
+.hint { font-size: 12.5px; color: var(--ink-2); margin: 0; }
+select { width: 100%; font: 500 14px/1.3 var(--font-body); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.vrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; }
+.num { display: inline-flex; align-items: baseline; gap: 6px; }
+.num input { width: 70px; text-align: right; font: 500 14px/1.2 var(--font-mono); padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.slider { -webkit-appearance: none; appearance: none; grid-column: 1 / -1; width: 100%; height: 26px; background: transparent; margin: 0; cursor: pointer; display: block; }
+.slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; border-radius: 4px; }
+.vpre { display: flex; flex-wrap: wrap; gap: 6px; }
+.pb { flex: 1 1 52px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 4px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px/1.2 var(--font-body); }
+.pb small { font: 500 11px var(--font-mono); color: var(--ink-2); }
+.pb[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pb:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.togs { display: flex; flex-wrap: wrap; gap: 6px; }
+.togs .btn { flex: 1 1 130px; }
+.playrow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; }
+
+.stage { background: radial-gradient(ellipse 70% 95% at 50% 42%, #1c2d38 0, #070C10 100%); border-radius: 10px; border: 1px solid #1c2a33; overflow: hidden; }
+.stage svg, .plot svg { display: block; }
+.stage text, .plot text { font-family: var(--font-mono); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0 0 10px; }
+.chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; font: 500 12.5px/1.6 var(--font-mono); background: var(--panel-2); white-space: nowrap; }
+.chip b { font-weight: 600; color: var(--disc); }
+.kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 0 24px; margin: 10px 0 0; }
+.kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.kv dt { color: var(--ink-2); }
+.kv dd { margin: 0; font: 500 14px var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.sub-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 10px; }
+.sub-tools .field { margin: 0; flex: 1 1 200px; }
+.sub-tools .field.sm { flex: 0 1 120px; }
+.exp { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.exp li { padding-top: 14px; border-top: 1px solid var(--line); }
+.exp li:first-child { padding-top: 0; border-top: 0; }
+.exp p { margin: 0 0 4px; }
+.tablewrap table { min-width: 520px; }
+.tablewrap table.fsheet { min-width: 0; }
+tr.pick td { cursor: default; }
+tr.hl td { background: var(--accent-soft); }
+.theory .eq { overflow-x: auto; }
+.theory h3 small { font: 400 13px var(--font-body); color: var(--ink-2); }
+.warn { color: var(--vr); }
+.trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; }
+.trio > * { min-width: 0; }
+.cv { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: pan-y; }
+.cvwrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.cvwrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; font-size: 13px; color: var(--ink-2); align-items: center; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.legend .wheel { width: 90px; height: 12px; border-radius: 6px; display: inline-block; vertical-align: -2px; margin: 0 6px; background: linear-gradient(90deg, hsl(0,80%,60%), hsl(60,80%,55%), hsl(120,70%,50%), hsl(180,75%,50%), hsl(240,80%,65%), hsl(300,75%,60%), hsl(360,80%,60%)); }
+.eqline { margin: 12px 0 0; padding: 10px 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; font: 500 14px/1.6 var(--font-mono); text-align: center; overflow-x: auto; }
+.eqline b { color: var(--disc); }
+.mini { font-size: 12.5px; color: var(--ink-2); margin: 6px 0 0; text-align: center; }
+.mseg { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; width: 100%; }
+.mseg button { flex: 1 1 34px; font: 500 12px/1.2 var(--font-body); padding: 8px 4px; min-height: 36px; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; margin: 0 -1px -1px 0; }
+.mseg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.mseg button:focus-visible { outline: 2px solid var(--disc); outline-offset: -2px; }
+.tabrow { margin-bottom: 12px; }
+.trans td, .trans th { white-space: nowrap; }
+@media (max-width: 640px) { .fsheet td:last-child { white-space: normal; overflow-wrap: anywhere; } .fsheet td:first-child { width: 38%; } }
+
+.scene { width: 100%; display: block; border-radius: 10px; touch-action: pan-y; cursor: grab; }
+.scenewrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.scenewrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.ebar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); margin: 10px 0 4px; font: 600 12px/26px var(--font-mono); color: #07121a; }
+.ebar > div { white-space: nowrap; overflow: hidden; text-align: center; transition: none; }
+.lisgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start; }
+.lisgrid > * { min-width: 0; }
+.pillrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.pillrow .btn { padding: 6px 10px; min-height: 34px; font-size: 12.5px; }
+.state { margin: 6px 0 0; padding: 6px 10px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--line); font-size: 13px; }
+.medgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.medgrid .pb { flex: none; min-height: 52px; }
+.medgrid .pb[disabled] { opacity: 0.4; cursor: not-allowed; }
+.seg button[disabled] { opacity: 0.4; cursor: not-allowed; }
+.explain { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid var(--disc); background: var(--panel-2); border-radius: 0 8px 8px 0; font-size: 14px; }
+.sptab tr.sel td { background: var(--accent-soft); font-weight: 600; }
+.sptab { min-width: 640px; }
+.sptab td, .sptab th { text-align: left; vertical-align: top; }
+.sptab td:nth-child(3) { font-family: var(--font-mono); white-space: nowrap; }
+.sptab td:nth-child(1) { white-space: nowrap; }
+.sptab td:nth-child(2), .sptab td:nth-child(4) { white-space: normal; }
+
+.chk { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); color: var(--ink); }
+.phbox { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; margin: 0 0 10px; font: 500 13px/1.3 var(--font-mono); }
+.phbox > div { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); }
+.phbox > span { align-self: center; color: var(--ink-2); font-weight: 600; }
+.phbox b { display: block; font-size: 15px; }
+.phbox small { display: block; font: 500 11px var(--font-body); color: var(--ink-2); }
+.pb1 { border-left: 4px solid #FFB347 !important; } .pb2 { border-left: 4px solid #4FD1E0 !important; } .pb3 { border-left: 4px solid #FF86B4 !important; } .pb4 { border-left: 4px solid var(--disc) !important; }
+.phgrid { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 700px) { .phgrid { grid-template-columns: minmax(0, 1fr); } }
+.d3 { touch-action: pan-y; cursor: grab; }
+.togs .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pre { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.pre .btn { padding: 5px 10px; min-height: 32px; font-size: 12.5px; }
+
+.wsel { display: flex; flex-wrap: wrap; gap: 6px; }
+.wsel button { flex: 1 1 60px; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px var(--font-body); }
+.wsel button i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.wsel button.off i { opacity: 0.25; }
+.wsel button.off { color: var(--ink-2); font-weight: 500; }
+.wsel button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.wsel button:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.swrow { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.swrow input { width: 18px; height: 18px; accent-color: var(--disc); }
+.wlist { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font: 500 13px/1.5 var(--font-mono); }
+.wlist li { display: flex; gap: 8px; align-items: baseline; }
+.wlist i { flex: none; width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.wlist li.off { opacity: 0.4; }
+.cohgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px 18px; margin: 12px 0 0; }
+.cohgrid .field { margin: 0; }
+.bar2 { display: grid; gap: 6px; margin: 12px 0 0; font: 500 12.5px var(--font-mono); }
+.bar2 > div { display: grid; grid-template-columns: 150px minmax(0, 1fr) 70px; gap: 8px; align-items: center; }
+.bar2 .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.bar2 .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.bar2 .tr u { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ink); }
+@media (max-width: 520px) { .bar2 > div { grid-template-columns: 110px minmax(0, 1fr) 56px; } }
+
+details.grp { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 10px; }
+details.grp > summary { cursor: pointer; font: 600 12px var(--font-display); font-stretch: 90%; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); list-style: none; display: flex; justify-content: space-between; padding: 4px 0 10px; }
+details.grp > summary::after { content: '+'; font-weight: 700; }
+details.grp[open] > summary::after { content: '−'; }
+details.grp > summary::-webkit-details-marker { display: none; }
+.swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1px solid #0003; }
+.vb { display: grid; gap: 8px; margin: 6px 0 0; font: 500 13px var(--font-mono); }
+.vb > div { display: grid; grid-template-columns: 190px minmax(0, 1fr) 62px; gap: 8px; align-items: center; }
+.vb .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.vb .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.vb > div.tot { padding-top: 8px; border-top: 1px solid var(--line); font-weight: 600; }
+@media (max-width: 560px) { .vb > div { grid-template-columns: 120px minmax(0, 1fr) 54px; font-size: 12px; } }
+.mdl { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 0 0 10px; }
+.mdl .field { margin: 0; flex: 1 1 220px; }
+.phgrid.pg2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 700px) { .phgrid.pg2 { grid-template-columns: minmax(0, 1fr); } }
+
+.stages { margin: 0 0 16px; }
+.dsteps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.dstep { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: start; }
+.dn { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--disc); color: #fff; font: 700 13px var(--font-body); margin-top: 2px; }
+.dstep p { margin: 0 0 4px; }
+.dstep .eqline { text-align: left; margin: 6px 0 0; font-size: 13.5px; }
+.live { color: var(--disc); font-weight: 600; }
+.ok { color: var(--ok); font-weight: 600; }
+.predict { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.predict input { width: 110px; font: 500 14px/1.2 var(--font-mono); padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.sgn { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 8px 0 0; font-size: 13px; color: var(--ink-2); }
+.sgn b { color: var(--ink); }
+
+.brow { display: grid; grid-template-columns: 22px 1fr; gap: 6px 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.brow:first-child { border-top: 0; }
+.dotb { width: 18px; height: 18px; border-radius: 50%; display: inline-block; box-shadow: 0 0 8px currentColor; }
+.brow .num { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.brow .num input[type=text] { width: 86px; }
+.brow .rm { margin-left: auto; min-width: 32px; padding: 2px 8px; }
+.brow .slider { grid-column: 1 / -1; }
+.cvwrap canvas { touch-action: none; cursor: grab; }
+table.mini { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.mini th, table.mini td { padding: 6px 8px; border-top: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.mini th:first-child, table.mini td:first-child { text-align: left; }
+table.mini th { font: 600 11.5px var(--font-body); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); border-top: 0; }
+table.mini.lc th { text-transform: none; letter-spacing: 0; font-size: 12px; }
+table.mini td.mono { font-family: var(--font-mono); }
+.tw { overflow-x: auto; }
+.subh { margin: 14px 0 6px; font: 600 12px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.subh:first-child { margin-top: 0; }
+.gtools { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 10px; }
+.gtools .mseg { width: auto; flex: 1 1 260px; }
+.gtools select { width: auto; min-width: 110px; }
+.tmrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin: 6px 0 0; font-size: 14px; }
+.tmrow input { width: 80px; font: 500 14px var(--font-mono); padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.pre { margin: 0 0 14px; }
+@media (max-width: 560px) { table.mini { font-size: 11.5px; } table.mini th, table.mini td { padding: 5px 4px; white-space: normal; } }
+
+.cs { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line); padding: 0; cursor: pointer; position: relative; box-shadow: inset 0 -4px 6px rgba(0,0,0,.28), inset 0 3px 4px rgba(255,255,255,.35); }
+.cs[aria-pressed="true"] { border-color: var(--ink); outline: 2px solid var(--disc); outline-offset: 1px; }
+.cs:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.cs.nonec { background: repeating-linear-gradient(45deg, transparent 0 4px, var(--line) 4px 5px); box-shadow: none; }
+.bandrow { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 6px 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.bandrow:first-child { border-top: 0; }
+.bandrow > b { font-size: 13px; font-weight: 600; }
+.bandrow > b small { display: block; font: 500 11.5px var(--font-mono); color: var(--ink-2); }
+.swlist { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 560px) { .bandrow { grid-template-columns: minmax(0, 1fr); } }
+.inrow { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; margin: 0 0 12px; }
+.inrow .field { margin: 0; flex: 1 1 150px; }
+.inrow input[type=text] { width: 100%; font: 500 15px/1.2 var(--font-mono); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.bigval { font: 700 clamp(26px, 5vw, 38px)/1.1 var(--font-display); font-stretch: 85%; letter-spacing: -0.01em; }
+.bigval small { font: 500 clamp(14px, 2.4vw, 18px) var(--font-mono); color: var(--ink-2); margin-left: 8px; }
+.resrow { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: baseline; margin: 12px 0 4px; }
+.good { color: var(--ok); font-weight: 600; } .bad { color: var(--vr); font-weight: 600; }
+.stage svg text { font-family: var(--font-mono); }
+.stage > svg { max-width: 900px; margin: 0 auto; }
+.stage .key { color: #c6d6dd; }
+.explain:empty { display: none; }
+.kv.txt { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+.kv.txt > div { flex-direction: column; align-items: flex-start; gap: 2px; }
+.kv.txt dd { text-align: left; font: 400 14px/1.4 var(--font-body); }
+#btab th:nth-child(2), #btab td:nth-child(2), #btab th:nth-child(3), #btab td:nth-child(3) { text-align: left; }
+.key { margin: 10px 14px 12px; padding-left: 22px; font-size: 13.5px; color: var(--ink-2); } .key li { margin: 2px 0; } .key li::marker { color: var(--disc); font-weight: 700; }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); }
+
+.ctls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 10px 22px; margin: 0 0 10px; }
+.three { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 10px; margin: 10px 0; }
+.three > div { padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }
+.three small { display: block; font: 600 11px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.three b { display: block; font: 600 17px var(--font-display); font-stretch: 90%; margin-top: 2px; }
+.three i { display: block; font-style: normal; font-size: 12.5px; color: var(--ink-2); margin-top: 2px; }
+.sky { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: manipulation; }
+.tgl { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.cvwrap.scrollx { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.stage + .stage { margin-top: 10px; }
+.scrollnote { display: none; margin: 6px 0 0; }
+.tw { overflow-x: auto; }
+@media (max-width: 760px) {
+  #cv1, #cv2, #cv3, #cv4, #cv5, #cv6 { width: 760px; max-width: none; }
+  .scrollnote { display: block; }
+}
+.insp { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
+.insp .irow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.insp .ilab { font: 600 13px var(--font-body); color: var(--ink); min-width: 160px; }
+.insp .ifld { display: inline-flex; align-items: center; gap: 6px; font: 500 12.5px var(--font-body); color: var(--ink-2); }
+.insp .ifld input[type=text] { font: 500 13px var(--font-mono, monospace); padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.insp input.slider { flex: 1 1 160px; max-width: 300px; }
+.insp .btn:disabled { opacity: 0.45; cursor: default; }
+.insp { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
+.insp .irow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.insp .ilab { font: 600 13px var(--font-body); color: var(--ink); min-width: 160px; }
+.insp .ifld { display: inline-flex; align-items: center; gap: 6px; font: 500 12.5px var(--font-body); color: var(--ink-2); }
+.insp .ifld input[type=text] { font: 500 13px var(--font-mono, monospace); padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.insp input.slider { flex: 1 1 160px; max-width: 300px; }
+.insp .btn:disabled { opacity: 0.45; cursor: default; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="simulate" class="at-sec" style="margin-top:0">
+  <header class="top">
+    <p class="kicker">Modern Physics · Nuclei</p>
+    <h1>Radioactive decay by random number generator</h1>
+    <p class="lede">A computer can imitate radioactive decay with nothing but random numbers: at each tick of the clock every nucleus is given a chance p of decaying. The smooth exponential law comes out, with wobbles that grow when the sample is small. Four panels show one run, many runs, the measurement of a half-life from noisy data, and the lifetimes of single nuclei.</p>
+  </header>
+
+  <div class="stack" style="margin-top:16px">
+
+    <section class="panel" aria-labelledby="h-0">
+      <div class="ph"><h2 id="h-0" class="eyebrow">The chance of decay (used in all four panels)</h2></div>
+      <div class="ctls" id="kp"></div>
+      <p class="hint">p is the chance that one nucleus decays during one step of the clock. A step is a short time Δt, so that p is small; the decay constant is λ = p ÷ Δt, nearly.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-1">
+      <div class="ph"><h2 id="h-1" class="eyebrow">1 · One run: 400 nuclei, step by step</h2></div>
+      <div class="ctls" id="k1sl"></div>
+      <div class="three" id="k1big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv1" aria-label="A grid of 400 nuclei, pink for those not yet decayed, and the count against step number with the smooth law as a dashed line"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv1"></dl>
+      <p class="explain" id="ex1"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-2">
+      <div class="ph"><h2 id="h-2" class="eyebrow">2 · Twelve runs: small samples wobble, large ones do not</h2></div>
+      <div class="ctls" id="k2sl"></div>
+      <div class="three" id="k2big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv2" aria-label="Twelve runs of the fraction left against step number, around the smooth law"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv2"></dl>
+      <p class="explain" id="ex2"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-3">
+      <div class="ph"><h2 id="h-3" class="eyebrow">3 · Finding the half-life from the data</h2></div>
+      <div class="ctls" id="k3sl"></div>
+      <div class="three" id="k3big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv3" aria-label="The logarithm of the number left against step number with the fitted straight line"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv3"></dl>
+      <p class="explain" id="ex3"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-4">
+      <div class="ph"><h2 id="h-4" class="eyebrow">4 · The lifetime of a single nucleus</h2></div>
+      <div class="ctls" id="k4sl"></div>
+      <div class="three" id="k4big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv4" aria-label="A histogram of the lifetimes of the nuclei with the exponential curve"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv4"></dl>
+      <p class="explain" id="ex4"></p>
+    </section>
+
+  </div>
+</section>
+
+<section id="theory" class="at-sec">
+  <div class="at-sec-h"><h2>Theory</h2><span>Chance, the exponential law, scatter and the mean life</span></div>
+  <div class="panel theory"><div class="col">
+    <div class="callout" style="margin-top:0"><b>How to read this section.</b> It goes with the four panels above and with the module on the decay law, N = N₀ e^(−λt). The random numbers are made by a small program that gives the same numbers for the same run number, so a run can be repeated.</div>
+
+    <h3>1. The random-number model (panel 1)</h3>
+    <p>Divide the time into steps of length Δt. At each step, for each undecayed nucleus, the computer draws a random number between 0 and 1. <b>If the number is less than p, the nucleus decays; otherwise it survives to the next step.</b> The chance p is the same for every nucleus and every step: nothing depends on how old the nucleus is.</p>
+    <p>The chance that a nucleus survives k steps is (1 − p)^k. For N₀ nuclei the <b>expected</b> number left is</p>
+    <div class="eq key">N = N₀ (1 − p)^k<span class="why">If p is small, (1 − p)^k = e^(−pk) nearly, so this is N₀ e^(−λt) with λ = p ÷ Δt and t = k Δt. The half-life is T½ = 0.693 ÷ λ.</span></div>
+    <p>In steps, the half-life is k½ = ln 2 ÷ (−ln (1 − p)), about 0.693 ÷ p for small p. Doubling p halves it.</p>
+
+    <h3>2. Scatter and the size of the sample (panel 2)</h3>
+    <p>The count after k steps is a random number. If q = (1 − p)^k is the chance that a nucleus has survived, the count is like N₀ coin tosses with chance q, with a mean N₀q and a <b>standard deviation</b></p>
+    <div class="eq key">σ = √(N₀ q (1 − q))<span class="why">At one half-life q = ½, so σ = ½ √N₀. The relative scatter σ ÷ N₀ = 0.5 ÷ √N₀ falls as the sample grows: 5 % for 100 nuclei, 0.5 % for 10 000.</span></div>
+    <p>A real source has 10¹⁵ or more nuclei, so its decay curve looks perfectly smooth. In a counter, the number of decays recorded in a time has an uncertainty of about the square root of the number counted.</p>
+
+    <h3>3. Measuring the half-life (panel 3)</h3>
+    <p>Take the logarithm of N = N₀ e^(−λt): ln N = ln N₀ − λt. A plot of ln N against t is a straight line of slope −λ. Fit a line through the data and find λ, then T½ = 0.693 ÷ λ. Another way is to find the time at which the count has fallen to N₀ ÷ 2. Both are better the larger the sample, and the answer from one run differs a little from the answer from the next.</p>
+
+    <h3>4. The lifetime of one nucleus (panel 4)</h3>
+    <p>The chance that a nucleus decays exactly in step k is (1 − p)^(k−1) p: it must survive k − 1 steps and then decay. Out of N₀ nuclei, N₀ p (1 − p)^(k−1) have a lifetime of k steps. This is an <b>exponential distribution</b>: the most common lifetime is the shortest, and long lives are rare.</p>
+    <div class="eq key">mean life τ = 1 ÷ p steps = 1 ÷ λ<span class="why">After one mean life the fraction left is 1 ÷ e = 0.37. The mean life is longer than the half-life: τ = 1.443 T½.</span></div>
+    <p><b>No memory.</b> Of the nuclei that have survived m steps, the share that decays in the next step is again p. Old nuclei are no more likely to decay than new ones. This is the reason why the law is an exponential, and why the half-life does not depend on how long the sample has existed.</p>
+  </div></div>
+</section>
+
+<section id="formulae" class="at-sec">
+  <div class="at-sec-h"><h2>Formulae</h2><span>Everything from the theory, ready for use</span></div>
+  <div class="panel"><div class="col">
+    <div class="tw">
+      <table class="fsheet">
+        <thead><tr><th>Quantity</th><th>Formula</th></tr></thead>
+        <tbody>
+          <tr class="grp"><td colspan="2">The model</td></tr>
+          <tr><td>Rule for one nucleus in one step</td><td>decays if the random number (0 to 1) is less than p</td></tr>
+          <tr><td>Chance of surviving k steps</td><td>(1 − p)^k  ≈ e^(−pk) for small p</td></tr>
+          <tr><td>Expected number left</td><td>N = N₀ (1 − p)^k</td></tr>
+          <tr><td>Decay constant</td><td>λ ≈ p ÷ Δt  (exactly −ln (1 − p) ÷ Δt)</td></tr>
+          <tr><td>Half-life in steps</td><td>k½ = ln 2 ÷ (−ln (1 − p)) ≈ 0.693 ÷ p</td></tr>
+          <tr class="grp"><td colspan="2">Scatter</td></tr>
+          <tr><td>Standard deviation of the count</td><td>σ = √(N₀ q (1 − q)),  q = (1 − p)^k</td></tr>
+          <tr><td>At one half-life</td><td>σ = ½ √N₀;  σ ÷ N₀ = 0.5 ÷ √N₀</td></tr>
+          <tr><td>Counting uncertainty</td><td>about √(number counted)</td></tr>
+          <tr class="grp"><td colspan="2">Lifetimes</td></tr>
+          <tr><td>Decays in step k</td><td>N₀ p (1 − p)^(k−1)</td></tr>
+          <tr><td>Mean life</td><td>τ = 1 ÷ p steps = 1 ÷ λ = 1.443 T½</td></tr>
+          <tr><td>Fraction left after one mean life</td><td>1 ÷ e = 0.37</td></tr>
+          <tr><td>Fitting a half-life</td><td>ln N against t: slope −λ;  T½ = 0.693 ÷ λ</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div></div>
+</section>
+
+<section id="practice" class="at-sec">
+  <div class="at-sec-h"><h2>Practice</h2><span>Work them out, click the answer, or set the simulation above</span></div>
+  <div class="panel"><div id="quiz"></div></div>
+</section>
+
+<section id="credits" class="at-sec">
+  <div class="at-sec-h"><h2>Credits and sources</h2><span>What is used, where it comes from, and what is mine</span></div>
+  <div class="panel"><div class="col">
+    <ul>
+      <li><b>Physics.</b> The random (Monte Carlo) model of decay, the exponential law, the binomial scatter √(N q (1 − q)), the mean life and the lack of memory of decay are standard results of nuclear physics and statistics.</li>
+      <li><b>Model values that I chose.</b> The random numbers come from a small seeded generator written for this page (a "mulberry32" type), so that a run number always gives the same run. The lifetime of each nucleus is drawn in one go from the geometric distribution (the same result as testing it at every step). The 400 nuclei in panel 1, the twelve runs in panel 2, the run in panel 4 and the ranges of the sliders and the starting values are mine. No real nuclide is used, so no half-lives are taken from memory.</li>
+      <li><b>Limits of the model.</b> The computer's numbers are only pseudo-random, though good enough here. The model has one kind of nucleus, no decay chain (see Generational decay), and steps of a fixed length: p has to be small for the steps to stand for continuous time. The "spread" in panel 2 is measured from twelve runs, so it is itself a little uncertain.</li>
+    </ul>
+  </div></div>
+</section>
+
+</div>
+<script src="atlas.js"></script>
+<script>
+/* model.js: the models of the Decay by random number generator page */
+(function (root) {
+  'use strict';
+  var DM = {};
+  DM.STEPS = 100;
+  /* a small seeded generator, so that every run can be repeated */
+  DM.rng = function (seed) { var a = (seed * 2654435761) >>> 0; return function () { a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+  /* the step in which each nucleus decays: each step it decays with chance p, which gives a geometric lifetime */
+  DM.life = function (N, p, seed) {
+    var r = DM.rng(seed), out = new Array(N), lq = Math.log(1 - p);
+    for (var i = 0; i < N; i++) { var u = r(); if (u < 1e-12) u = 1e-12; out[i] = Math.floor(Math.log(u) / lq) + 1; }
+    return out;
+  };
+  /* number not yet decayed after k steps, k = 0..steps */
+  DM.counts = function (life, steps) {
+    var h = new Array(steps + 2).fill(0), i, c = [], n = life.length;
+    for (i = 0; i < n; i++) h[Math.min(life[i], steps + 1)]++;
+    var left = n; c.push(n);
+    for (i = 1; i <= steps; i++) { left -= h[i]; c.push(left); }
+    return c;
+  };
+  DM.q = function (p) { return 1 - p; };
+  DM.expect = function (N, p, k) { return N * Math.pow(1 - p, k); };
+  DM.khalf = function (p) { return Math.LN2 / -Math.log(1 - p); };
+  DM.sd = function (N, p, k) { var q = Math.pow(1 - p, k); return Math.sqrt(N * q * (1 - q)); };
+  DM.N = function (l) { return Math.round(Math.pow(10, l)); };
+  /* half-life read from a run: the step at which the count falls to N/2 (linear between steps) */
+  DM.khalfData = function (c) {
+    var N = c[0], i; for (i = 1; i < c.length; i++) if (c[i] <= N / 2) { var a = c[i - 1], b = c[i]; return i - 1 + (a - N / 2) / (a - b || 1); }
+    return NaN;
+  };
+  /* decay constant per step from the slope of ln(count) against step (points with at least 5 left) */
+  DM.fitLam = function (c) {
+    var xs = [], ys = [], i; for (i = 0; i < c.length; i++) if (c[i] >= 5) { xs.push(i); ys.push(Math.log(c[i])); }
+    var n = xs.length; if (n < 3) return { lam: NaN, a: NaN, n: n };
+    var sx = 0, sy = 0, sxx = 0, sxy = 0; for (i = 0; i < n; i++) { sx += xs[i]; sy += ys[i]; sxx += xs[i] * xs[i]; sxy += xs[i] * ys[i]; }
+    var b = (n * sxy - sx * sy) / (n * sxx - sx * sx), a = (sy - b * sx) / n; return { lam: -b, a: a, n: n };
+  };
+  DM.sup = function (n) { var m = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻' }; return String(n).split('').map(function (c) { return m[c]; }).join(''); };
+  DM.sig = function (v, d) { d = d || 3; if (v === 0) return '0'; var e = Math.floor(Math.log10(Math.abs(v))); if (e >= 6 || e <= -4) { return (v / Math.pow(10, e)).toFixed(d - 1) + ' × 10' + DM.sup(e); } return String(parseFloat(v.toPrecision(d))); };
+  root.DM = DM;
+  if (typeof module !== 'undefined') module.exports = DM;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* ui.js: the four panels of the Decay by random number generator page */
+(function () {
+  'use strict';
+  var DM = window.DM, PI = Math.PI, sig = DM.sig, sup = DM.sup;
+  var $ = function (id) { return document.getElementById(id); };
+  var FONT = '"IBM Plex Mono", ui-monospace, monospace', GRID = 'rgba(160,190,205,0.16)', TXT = 'rgba(190,210,220,0.9)', BG = '#070C10';
+  var C1 = '#FF86B4', C2 = '#8CAEFF', C3 = '#6FD07E', CM = '#FFB347';
+  var START = { p: 0.05, seed1: 1, k1: 20, lN2: 2, k2: 10, lN3: 3, seed3: 1, lN4: 3, m4: 0 };
+  function copy(o) { return JSON.parse(JSON.stringify(o)); }
+  var s = copy(START), sliders = [];
+  function slider(host, o) {
+    var id = 'sl' + sliders.length, w = document.createElement('div'); w.className = 'field'; w.style.margin = '0';
+    var l = document.createElement('label'); l.setAttribute('for', id);
+    var i = document.createElement('input'); i.type = 'range'; i.className = 'slider'; i.id = id; i.style.gridColumn = 'auto';
+    i.min = o.min; i.max = o.max; i.step = o.step;
+    i.addEventListener('input', function () { o.set(+i.value); draw(); });
+    w.appendChild(l); w.appendChild(i); host.appendChild(w);
+    sliders.push({ sync: function () { var v = o.get(); i.value = v; l.innerHTML = o.label + ': <b>' + o.fmt(v) + '</b>'; } });
+  }
+  function cv(id, w, h) {
+    var c = $(id), d = Math.min(2, window.devicePixelRatio || 1);
+    c.width = Math.round(w * d); c.height = Math.round(h * d);
+    var x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0);
+    return { c: c, x: x, w: w, h: h };
+  }
+  function txt(x, str, px, py, col, al, size, bold) { x.font = (bold ? '600 ' : '500 ') + (size || 11) + 'px ' + FONT; x.fillStyle = col || TXT; x.textAlign = al || 'left'; x.textBaseline = 'middle'; x.fillText(str, px, py); }
+  function boxes(host, arr) { host.innerHTML = arr.map(function (b) { return '<div><small>' + b[0] + '</small><b>' + b[1] + '</b><i>' + b[2] + '</i></div>'; }).join(''); }
+  function kv(host, rows) { host.innerHTML = rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join(''); }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function rnd(v, d) { var m = Math.pow(10, d || 2); return Math.round(v * m) / m; }
+  function dot(x, px, py, col, r) { x.fillStyle = col || '#fff'; x.beginPath(); x.arc(px, py, r || 5.5, 0, 2 * PI); x.fill(); x.strokeStyle = '#070C10'; x.lineWidth = 1.5; x.stroke(); }
+  function ygrid(x, L, T, pw, ph, n, lab) { for (var i = 0; i <= n; i++) { var yy = T + ph * (1 - i / n); x.strokeStyle = GRID; x.lineWidth = 1; x.beginPath(); x.moveTo(L, yy + 0.5); x.lineTo(L + pw, yy + 0.5); x.stroke(); txt(x, lab(i / n), L - 6, yy, TXT, 'right', 10); } }
+  function xaxis(x, L, T, pw, ph, xmax, xlab) { for (var k = 0; k <= 5; k++) { var xx = L + pw * k / 5; x.strokeStyle = GRID; x.lineWidth = 1; x.beginPath(); x.moveTo(xx + 0.5, T); x.lineTo(xx + 0.5, T + ph); x.stroke(); txt(x, String(Math.round(xmax * k / 5 * 10) / 10), xx, T + ph + 12, TXT, 'center', 10); } txt(x, xlab, L + pw / 2, T + ph + 30, TXT, 'center', 11); }
+  function xmaxOf() { return clamp(Math.ceil(5 * DM.khalf(s.p) / 5) * 5, 10, 100); }
+  function Nof(l) { return DM.N(l); }
+  function pc(v) { return v >= 10 ? v.toFixed(1) + ' %' : v >= 1 ? v.toFixed(2) + ' %' : v.toFixed(3) + ' %'; }
+
+  /* ---------- panel 1: one run, nucleus by nucleus ---------- */
+  function draw1() {
+    var W = 700, H = 470, C = cv('cv1', W, H), x = C.x, NT = 400, cols = 40, rows = 10, cell = 16, X0 = 30, Y0 = 14, i;
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    var life = DM.life(NT, s.p, s.seed1), c = DM.counts(life, DM.STEPS), k = Math.round(s.k1), left = c[k];
+    var order = life.map(function (v, j) { return j; });
+    for (i = 0; i < NT; i++) {
+      var cx = X0 + (i % cols) * cell + cell / 2, cy = Y0 + Math.floor(i / cols) * cell + cell / 2;
+      if (life[i] > k) { x.fillStyle = C1; x.beginPath(); x.arc(cx, cy, 5.2, 0, 2 * PI); x.fill(); }
+      else { x.strokeStyle = 'rgba(160,190,205,0.35)'; x.lineWidth = 1; x.beginPath(); x.arc(cx, cy, 4.5, 0, 2 * PI); x.stroke(); }
+    }
+    txt(x, 'pink: not yet decayed (' + left + ' of ' + NT + ');  grey rings: decayed', X0, Y0 + rows * cell + 14, TXT, 'left', 11);
+    var L = 56, T = 220, pw = 600, ph = 190, xm = xmaxOf();
+    ygrid(x, L, T, pw, ph, 4, function (f) { return String(Math.round(NT * f)); });
+    xaxis(x, L, T, pw, ph, xm, 'step number (each step is one tick of the clock)');
+    txt(x, 'nuclei left', L, T - 12, '#fff', 'left', 12, true);
+    x.strokeStyle = 'rgba(255,255,255,0.55)'; x.lineWidth = 1.5; x.setLineDash([5, 4]); x.beginPath();
+    for (i = 0; i <= 200; i++) { var t = xm * i / 200, px = L + pw * t / xm, py = T + ph * (1 - DM.expect(NT, s.p, t) / NT); if (i === 0) x.moveTo(px, py); else x.lineTo(px, py); } x.stroke(); x.setLineDash([]);
+    x.strokeStyle = C1; x.lineWidth = 2.2; x.beginPath();
+    for (i = 0; i <= Math.min(DM.STEPS, xm); i++) { var px2 = L + pw * i / xm, py2 = T + ph * (1 - c[i] / NT); if (i === 0) x.moveTo(px2, py2); else x.lineTo(px2, py2); } x.stroke();
+    txt(x, 'dashed: the smooth law N0 (1 − p)^k', L + pw - 4, T + 10, 'rgba(255,255,255,0.7)', 'right', 11);
+    if (k <= xm) dot(x, L + pw * k / xm, T + ph * (1 - left / NT), '#fff');
+  }
+  function text1() {
+    var NT = 400, life = DM.life(NT, s.p, s.seed1), c = DM.counts(life, DM.STEPS), k = Math.round(s.k1), e = DM.expect(NT, s.p, k);
+    boxes($('k1big'), [['Step number', String(k), 'chance of decay per nucleus per step: ' + sig(s.p, 2)], ['Left in this run', c[k] + ' of ' + NT, (NT - c[k]) + ' have decayed'], ['The smooth law gives', sig(e, 4), 'N0 (1 − p)^k;  difference ' + (c[k] - e >= 0 ? '+' : '−') + Math.abs(c[k] - e).toFixed(1)]]);
+    kv($('kv1'), [['Run number (random seed)', String(s.seed1)], ['Half-life, in steps', sig(DM.khalf(s.p), 4) + '  (ln 2 ÷ −ln (1 − p))'], ['Decays in the last step', k >= 1 ? String(c[k - 1] - c[k]) : '—'], ['Typical wobble at this step', '± ' + sig(DM.sd(NT, s.p, k), 2) + ' nuclei']]);
+    $('ex1').innerHTML = 'The computer does what nature does: <b>at every step each nucleus is given a random number between 0 and 1, and it decays if the number is less than p</b>. No nucleus is told when to decay and none remembers its age. Even so, the count follows the smooth law N = N₀ (1 − p)^k closely, with small wobbles: the grey rings accumulate in a rough but regular way. Change the run number: a different random sequence, a different wobble, the same law.';
+  }
+
+  /* ---------- panel 2: many runs, scatter against sample size ---------- */
+  var RUNS = 12;
+  function runs2() { var N = Nof(s.lN2), out = [], r; for (r = 0; r < RUNS; r++) out.push(DM.counts(DM.life(N, s.p, 1000 + r), DM.STEPS)); return out; }
+  function draw2() {
+    var W = 700, H = 330, C = cv('cv2', W, H), x = C.x, N = Nof(s.lN2), L = 56, T = 34, pw = 610, ph = 220, xm = xmaxOf(), i, r, R = runs2();
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    ygrid(x, L, T, pw, ph, 4, function (f) { return f.toFixed(2); });
+    xaxis(x, L, T, pw, ph, xm, 'step number');
+    txt(x, RUNS + ' runs of ' + N + ' nuclei: fraction left', L, T - 16, '#fff', 'left', 12, true);
+    for (r = 0; r < RUNS; r++) { x.strokeStyle = 'rgba(140,174,255,0.55)'; x.lineWidth = 1.4; x.beginPath(); for (i = 0; i <= Math.min(DM.STEPS, xm); i++) { var px = L + pw * i / xm, py = T + ph * (1 - R[r][i] / N); if (i === 0) x.moveTo(px, py); else x.lineTo(px, py); } x.stroke(); }
+    x.strokeStyle = '#fff'; x.lineWidth = 2; x.beginPath();
+    for (i = 0; i <= 200; i++) { var t = xm * i / 200; px = L + pw * t / xm; py = T + ph * (1 - Math.pow(1 - s.p, t)); if (i === 0) x.moveTo(px, py); else x.lineTo(px, py); } x.stroke();
+    var k = Math.round(s.k2); if (k <= xm) { x.setLineDash([4, 4]); x.strokeStyle = CM; x.lineWidth = 1.4; x.beginPath(); x.moveTo(L + pw * k / xm, T); x.lineTo(L + pw * k / xm, T + ph); x.stroke(); x.setLineDash([]); R.forEach(function (rr) { dot(x, L + pw * k / xm, T + ph * (1 - rr[k] / N), C2, 3.5); }); }
+  }
+  function text2() {
+    var N = Nof(s.lN2), R = runs2(), k = Math.round(s.k2), v = R.map(function (rr) { return rr[k]; }), m = v.reduce(function (a, b) { return a + b; }, 0) / RUNS;
+    var sd = Math.sqrt(v.reduce(function (a, b) { return a + (b - m) * (b - m); }, 0) / (RUNS - 1)), th = DM.sd(N, s.p, k), e = DM.expect(N, s.p, k);
+    boxes($('k2big'), [['Sample size', String(N), 'nuclei at the start of every run'], ['Spread at step ' + k, '± ' + sig(sd, 3) + ' nuclei', 'measured over ' + RUNS + ' runs; theory ± ' + sig(th, 3)], ['Relative spread', pc(100 * th / Math.max(e, 1e-9)), 'of the number left (theory), about ' + (k > 0 ? 'one over the square root of the number left' : 'zero at step 0')]]);
+    kv($('kv2'), [['Smooth law at this step', sig(e, 4) + ' left'], ['Highest and lowest run', Math.max.apply(null, v) + ' and ' + Math.min.apply(null, v)], ['Rule', 'spread ≈ √(N q (1 − q)), q = (1 − p)^k'], ['Half-life, in steps', sig(DM.khalf(s.p), 4)]]);
+    $('ex2').innerHTML = 'Each blue line is one run with its own random numbers; the white line is the smooth law. <b>With 10 nuclei the lines are far apart; with 10 000 they lie almost on the white line.</b> The scatter of the count is about √(N q (1 − q)), so the <i>relative</i> scatter shrinks like 1 ÷ √N. At one half-life (q = ½) it is 0.5 ÷ √N. A laboratory sample of 10²⁰ nuclei is so large that its decay looks perfectly smooth; a handful of nuclei is not, and that is why counting gives √N errors.';
+  }
+
+  /* ---------- panel 3: finding the half-life from the data ---------- */
+  function draw3() {
+    var W = 700, H = 330, C = cv('cv3', W, H), x = C.x, N = Nof(s.lN3), L = 56, T = 34, pw = 610, ph = 220, xm = xmaxOf(), i;
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    var c = DM.counts(DM.life(N, s.p, s.seed3), DM.STEPS), f = DM.fitLam(c), top = Math.log(N) * 1.03, lo = 0;
+    for (i = 0; i <= 4; i++) { var yy = T + ph * (1 - i / 4); x.strokeStyle = GRID; x.lineWidth = 1; x.beginPath(); x.moveTo(L, yy + 0.5); x.lineTo(L + pw, yy + 0.5); x.stroke(); txt(x, (top * i / 4).toFixed(1), L - 6, yy, TXT, 'right', 10); }
+    xaxis(x, L, T, pw, ph, xm, 'step number');
+    txt(x, 'ln (number left): a straight line of slope −λ', L, T - 16, '#fff', 'left', 12, true);
+    function Y(v) { return T + ph * (1 - clamp(v / top, 0, 1.02)); }
+    x.strokeStyle = 'rgba(255,255,255,0.55)'; x.lineWidth = 1.5; x.setLineDash([5, 4]); x.beginPath(); x.moveTo(L, Y(Math.log(N))); x.lineTo(L + pw * xm / xm, Y(Math.log(N) + Math.log(1 - s.p) * xm)); x.stroke(); x.setLineDash([]);
+    for (i = 0; i <= Math.min(DM.STEPS, xm); i++) if (c[i] >= 1) dot(x, L + pw * i / xm, Y(Math.log(c[i])), C1, 3);
+    if (isFinite(f.lam)) { x.strokeStyle = C3; x.lineWidth = 2; x.beginPath(); x.moveTo(L, Y(f.a)); x.lineTo(L + pw, Y(f.a - f.lam * xm)); x.stroke(); }
+    txt(x, 'dashed: the true slope;  green: the slope fitted to the points', L + pw - 4, T + 10, 'rgba(255,255,255,0.75)', 'right', 11);
+  }
+  function text3() {
+    var N = Nof(s.lN3), c = DM.counts(DM.life(N, s.p, s.seed3), DM.STEPS), f = DM.fitLam(c), kh = DM.khalfData(c), lt = -Math.log(1 - s.p);
+    boxes($('k3big'), [['Half-life read from the data', isFinite(kh) ? sig(kh, 3) + ' steps' : 'not reached', 'the step at which the count is N ÷ 2'], ['Decay constant from the slope', isFinite(f.lam) ? sig(f.lam, 3) + ' per step' : 'too few points', 'λ = −(slope of ln N against step)'], ['True values', sig(DM.khalf(s.p), 3) + ' steps;  ' + sig(lt, 3) + ' per step', 'half-life = ln 2 ÷ λ = 0.693 ÷ λ']]);
+    kv($('kv3'), [['Sample size', String(N) + ' nuclei'], ['Run number (random seed)', String(s.seed3)], ['Error of the half-life', isFinite(kh) ? (100 * (kh - DM.khalf(s.p)) / DM.khalf(s.p)).toFixed(1) + ' %' : '—'], ['Error of λ', isFinite(f.lam) ? (100 * (f.lam - lt) / lt).toFixed(1) + ' %' : '—']]);
+    $('ex3').innerHTML = 'This is how a real half-life is measured: count the nuclei at many times, take the logarithm, and the points fall near a straight line whose slope is −λ. Then T½ = 0.693 ÷ λ. <b>The more nuclei, the better the line:</b> with 10 000 the error is a fraction of a percent, with 20 the points are scattered and the answer can be wrong by tens of percent. Try different run numbers to see how much the answer changes from one experiment to the next.';
+  }
+
+  /* ---------- panel 4: lifetimes of single nuclei ---------- */
+  function draw4() {
+    var W = 700, H = 330, C = cv('cv4', W, H), x = C.x, N = Nof(s.lN4), L = 56, T = 34, pw = 610, ph = 220, xm = clamp(Math.ceil(6 / s.p / 5) * 5, 10, 100), i;
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    var life = DM.life(N, s.p, 7), h = new Array(xm + 1).fill(0); life.forEach(function (v) { if (v <= xm) h[v]++; });
+    var top = Math.max(N * s.p * 1.15, Math.max.apply(null, h) * 1.1, 1);
+    for (i = 0; i <= 4; i++) { var yy = T + ph * (1 - i / 4); x.strokeStyle = GRID; x.lineWidth = 1; x.beginPath(); x.moveTo(L, yy + 0.5); x.lineTo(L + pw, yy + 0.5); x.stroke(); txt(x, sig(top * i / 4, 2), L - 6, yy, TXT, 'right', 10); }
+    xaxis(x, L, T, pw, ph, xm, 'step in which the nucleus decays (its lifetime)');
+    txt(x, 'number of nuclei decaying in each step, ' + N + ' nuclei', L, T - 16, '#fff', 'left', 12, true);
+    var bw = pw / xm;
+    for (i = 1; i <= xm; i++) { var hh = ph * h[i] / top; x.fillStyle = i > s.m4 ? C2 : 'rgba(160,190,205,0.35)'; x.fillRect(L + bw * (i - 1) + 1, T + ph - hh, Math.max(bw - 2, 1), hh); }
+    x.strokeStyle = CM; x.lineWidth = 2; x.beginPath();
+    for (i = 1; i <= xm; i++) { var px = L + bw * (i - 0.5), py = T + ph * (1 - N * s.p * Math.pow(1 - s.p, i - 1) / top); if (i === 1) x.moveTo(px, py); else x.lineTo(px, py); } x.stroke();
+    txt(x, 'orange: N p (1 − p)^(k − 1), the exponential', L + pw - 4, T + 10, CM, 'right', 11);
+    if (s.m4 > 0 && s.m4 <= xm) { x.setLineDash([4, 4]); x.strokeStyle = '#fff'; x.beginPath(); x.moveTo(L + bw * s.m4, T); x.lineTo(L + bw * s.m4, T + ph); x.stroke(); x.setLineDash([]); }
+  }
+  function text4() {
+    var N = Nof(s.lN4), life = DM.life(N, s.p, 7), mean = life.reduce(function (a, b) { return a + b; }, 0) / N, m = Math.round(s.m4);
+    var surv = life.filter(function (v) { return v > m; }), nxt = surv.filter(function (v) { return v === m + 1; }).length;
+    var f = m === 0 ? N : surv.length;
+    boxes($('k4big'), [['Mean lifetime', sig(mean, 3) + ' steps', 'theory 1 ÷ p = ' + sig(1 / s.p, 3) + ' steps (the mean life τ)'], ['Left after 1 ÷ p steps', (100 * life.filter(function (v) { return v > Math.round(1 / s.p); }).length / N).toFixed(1) + ' %', 'theory about 37 % (1 ÷ e)'], ['Survived ' + m + ' steps, then decay next', f > 0 ? (100 * nxt / f).toFixed(1) + ' %' : '—', 'of the ' + f + ' that survived; theory p = ' + (100 * s.p).toFixed(0) + ' %']]);
+    kv($('kv4'), [['Sample', N + ' nuclei, p = ' + sig(s.p, 2) + ' per step'], ['Shortest and longest life', Math.min.apply(null, life) + ' and ' + Math.max.apply(null, life) + ' steps'], ['Older nuclei', m > 0 ? 'the grey bars (decayed by step ' + m + ') are ignored' : 'move the slider below to ignore the first steps'], ['Half-life, in steps', sig(DM.khalf(s.p), 4)]]);
+    $('ex4').innerHTML = 'Each nucleus has its own random lifetime, but together they follow an <b>exponential distribution</b>: most decay early, a few last long. The average lifetime is τ = 1 ÷ p steps (the mean life) and 37 % are still there after one mean life. Now ignore the nuclei that decayed in the first steps (grey): of those that <b>survived</b>, the share that decays in the next step is <b>still p</b>. A nucleus does not age. This "no memory" is why the law is an exponential, and why heating or waiting does not change the half-life.';
+  }
+
+  function draw() {
+    sliders.forEach(function (r) { r.sync(); });
+    draw1(); text1(); draw2(); text2(); draw3(); text3(); draw4(); text4();
+  }
+  function build() {
+    slider($('kp'), { label: 'Chance of decay per nucleus in one step, p', min: 0.01, max: 0.3, step: 0.01, get: function () { return s.p; }, set: function (v) { s.p = rnd(v, 2); }, fmt: function (v) { return v.toFixed(2) + ' (half-life ' + sig(DM.khalf(v), 3) + ' steps)'; } });
+    slider($('k1sl'), { label: 'Run number (random seed)', min: 1, max: 20, step: 1, get: function () { return s.seed1; }, set: function (v) { s.seed1 = v; }, fmt: function (v) { return String(v); } });
+    slider($('k1sl'), { label: 'Step number', min: 0, max: 100, step: 1, get: function () { return s.k1; }, set: function (v) { s.k1 = v; }, fmt: function (v) { return String(v); } });
+    slider($('k2sl'), { label: 'Number of nuclei in each run', min: 1, max: 4, step: 0.1, get: function () { return s.lN2; }, set: function (v) { s.lN2 = rnd(v, 1); }, fmt: function (v) { return String(Nof(v)); } });
+    slider($('k2sl'), { label: 'Step number', min: 0, max: 100, step: 1, get: function () { return s.k2; }, set: function (v) { s.k2 = v; }, fmt: function (v) { return String(v); } });
+    slider($('k3sl'), { label: 'Number of nuclei', min: 1, max: 4, step: 0.1, get: function () { return s.lN3; }, set: function (v) { s.lN3 = rnd(v, 1); }, fmt: function (v) { return String(Nof(v)); } });
+    slider($('k3sl'), { label: 'Run number (random seed)', min: 1, max: 20, step: 1, get: function () { return s.seed3; }, set: function (v) { s.seed3 = v; }, fmt: function (v) { return String(v); } });
+    slider($('k4sl'), { label: 'Number of nuclei', min: 1, max: 4, step: 0.1, get: function () { return s.lN4; }, set: function (v) { s.lN4 = rnd(v, 1); }, fmt: function (v) { return String(Nof(v)); } });
+    slider($('k4sl'), { label: 'Ignore nuclei that decayed in the first … steps', min: 0, max: 30, step: 1, get: function () { return s.m4; }, set: function (v) { s.m4 = v; }, fmt: function (v) { return String(v); } });
+    draw();
+  }
+  window.RNG = {
+    set: function (o) { Object.keys(o).forEach(function (k) { s[k] = o[k]; }); draw(); },
+    reset: function () { s = copy(START); draw(); },
+    snap: function () { return copy(s); },
+    M: DM
+  };
+  build();
+})();
+
+</script>
+<script>
+/* problems.js: practice problems of the Decay by random number generator page (mcq, num, task) */
+(function () {
+  'use strict';
+  var RNG = window.RNG, DM = RNG.M;
+  function Q(id, group, q, opts, explain, hint) { return { id: id, group: group, kind: 'mcq', q: q, options: opts, answer: 0, explain: explain, hint: hint }; }
+  function N(id, group, unit, answer, rel, q, hint, explain) { return { id: id, group: group, kind: 'num', unit: unit, answer: answer, rel: rel, abs: 0, q: q, hint: hint, explain: explain }; }
+  function T(id, group, q, setup, hint, check) { return { id: id, group: group, kind: 'task', q: q, setupLabel: 'Set up the panels', setup: setup, hint: hint, check: check }; }
+  function no(m) { return { ok: false, msg: m }; }
+  function yes(m) { return { ok: true, msg: m }; }
+  function ld(o) { return function () { RNG.reset(); if (o) RNG.set(o); }; }
+  function S() { return RNG.snap(); }
+  function nn(l) { return DM.N(l); }
+
+  var P = [
+    /* ---------- multiple choice ---------- */
+    Q('a1', 'Theory', 'In the random-number model of decay, a nucleus decays in a step if:', ['a random number between 0 and 1 is less than p', 'it has been around for one half-life', 'its neighbour has decayed', 'a random number is greater than 1 − p of the others'],
+      'Each undecayed nucleus is given a random number between 0 and 1 at every step. If the number is less than p, which has the chance p, the nucleus decays.',
+      'What decides, for one nucleus, whether it decays?'),
+    Q('a2', 'Theory', 'The chance of decay p in one step is the same for all nuclei and all steps. This means a nucleus:', ['has no memory: its age does not change its chance', 'is more likely to decay as it gets older', 'is less likely to decay as it gets older', 'decays exactly after 1 ÷ p steps'],
+      'The chance is constant, so a nucleus that has survived 100 steps has the same chance in the next step as a new one. Real radioactive decay behaves like this too.',
+      'Is there an age in the rule?'),
+    Q('a3', 'Theory', 'The expected number of nuclei left after k steps, starting from N₀, is:', ['N₀ (1 − p)^k', 'N₀ − p k', 'N₀ p^k', 'N₀ ÷ (1 + p k)'],
+      'Each nucleus survives a step with the chance 1 − p, so it survives k steps with the chance (1 − p)^k.',
+      'A product of k chances of surviving.'),
+    Q('a4', 'Theory', 'When p is small, the expected count N₀ (1 − p)^k is nearly the same as:', ['N₀ e^(−pk), the exponential law', 'N₀ − N₀ p k for all k', 'N₀ ÷ k', 'N₀ cos (pk)'],
+      'For small p, (1 − p)^k = e^(k ln (1 − p)) ≈ e^(−pk). With λ = p ÷ Δt and t = kΔt this is N₀ e^(−λt).',
+      'Compare with the exponential law.'),
+    Q('a5', 'Theory', 'A run is repeated with the same random seed and the same p. The result is:', ['exactly the same run', 'a different run each time', 'always the smooth law with no wobble', 'a run with half as many nuclei'],
+      'The generator is a program, so the same seed gives the same numbers and the same run. That makes a run repeatable, but different seeds give different runs.',
+      'The random numbers come from a program.'),
+    Q('a6', 'Theory', 'In one run of 400 nuclei the count differs a little from the smooth curve. This is because:', ['decay is a matter of chance, so small samples wobble', 'the computer is making mistakes', 'the half-life changes during the run', 'the nuclei are not identical'],
+      'The smooth curve is the average over very many runs. A single run is one random sample around it, and 400 nuclei are few enough for the wobbles to show.',
+      'The smooth law is an average.'),
+    Q('a7', 'Theory', 'A bigger sample of nuclei, with the same p, has:', ['the same half-life and a smaller relative scatter', 'a longer half-life and the same scatter', 'a shorter half-life', 'a larger relative scatter'],
+      'The half-life depends only on p. The relative scatter is about 1 ÷ √N, so it falls as N grows.',
+      'What does the half-life depend on?'),
+    Q('a8', 'Theory', 'The relative scatter of the count at one half-life is about:', ['0.5 ÷ √N₀', '0.5 ÷ N₀', '√N₀', '0.5 N₀'],
+      'At one half-life q = ½ and σ = √(N₀ × ½ × ½) = ½ √N₀. Dividing by N₀ gives 0.5 ÷ √N₀.',
+      'σ = √(N₀ q (1 − q)).'),
+    Q('a9', 'Theory', 'To make the relative scatter four times smaller you need a sample that is:', ['16 times larger', '4 times larger', '2 times larger', '64 times larger'],
+      'The relative scatter goes as 1 ÷ √N. Four times smaller needs √N four times larger, so N sixteen times larger.',
+      'Square the factor.'),
+    Q('a10', 'Theory', 'A laboratory source of 10¹⁵ nuclei decays along a smooth curve, unlike the 400 nuclei of panel 1, because:', ['the relative scatter 1 ÷ √N is about 10⁻⁸, too small to see', 'its p is larger', 'it contains different nuclei', 'laboratory sources do not obey chance'],
+      'The decay is just as random, but the relative scatter of about 3 × 10⁻⁸ is far too small to see on any graph.',
+      'Put N = 10¹⁵ in 1 ÷ √N.'),
+    Q('a11', 'Theory', 'A plot of ln (number left) against step number is, for a large sample:', ['a straight line of slope −λ (in steps, about −p)', 'a parabola', 'a horizontal line', 'a straight line of slope +λ'],
+      'ln N = ln N₀ − λt, a straight line that falls with slope −λ. In steps the slope is ln (1 − p), about −p.',
+      'Take the logarithm of N₀ e^(−λt).'),
+    Q('a12', 'Theory', 'The half-life can be read from a decay run as:', ['the time at which the count has fallen to N₀ ÷ 2', 'the time at which the count has fallen to zero', 'the time of the first decay', 'the time of the last decay'],
+      'The half-life is the time for the number to fall to half. In a run the count crosses N₀ ÷ 2 at about that time, with an error that is larger for small samples.',
+      'Half-life means half.'),
+    Q('a13', 'Theory', 'A half-life measured from a sample of 20 nuclei compared with one from 20 000 nuclei is:', ['likely to be less accurate, and to change from run to run', 'more accurate', 'exactly right every time', 'always too small'],
+      'The scatter of the points about the line is larger for the small sample, so both the fitted slope and the time at N₀ ÷ 2 are less certain.',
+      'Think of the scatter, 1 ÷ √N.'),
+    Q('a14', 'Theory', 'The distribution of the lifetimes of the single nuclei in a large sample is:', ['exponential: the shortest lives are the most common', 'a bell curve centred on the half-life', 'flat: all lifetimes equally likely', 'all equal to the half-life'],
+      'The number decaying in step k is N₀ p (1 − p)^(k−1), which falls steadily with k.',
+      'The number decaying in each step is proportional to the number left.'),
+    Q('a15', 'Theory', 'The mean life of a nucleus is, in steps:', ['1 ÷ p', 'p', '0.693 ÷ p', '2 p'],
+      'The mean life is τ = 1 ÷ λ, which in steps is 1 ÷ p. The half-life is shorter, 0.693 ÷ p.',
+      'τ = 1 ÷ λ.'),
+    Q('a16', 'Theory', 'After one mean life the fraction of the nuclei that have not decayed is about:', ['37 %', '50 %', '25 %', '63 %'],
+      '(1 − p)^(1/p) is nearly e⁻¹ = 0.368. The half-life is shorter than the mean life, so fewer than half are left after the mean life.',
+      'e^(−λτ) with λτ = 1.'),
+    Q('a17', 'Theory', 'A nucleus has survived 50 steps. Its chance of decaying in the next step is:', ['p, the same as at the start', 'larger than p', 'smaller than p', 'zero'],
+      'Decay has no memory. The share of the survivors that decay in the next step is p, whatever the age.',
+      'Does the age appear in the rule?'),
+    Q('a18', 'Theory', 'Doubling p, with the same sample, makes the half-life in steps about:', ['half as long', 'twice as long', 'four times as long', 'unchanged'],
+      'k½ = 0.693 ÷ p for small p. Doubling p halves k½.',
+      'k½ = ln 2 ÷ (−ln (1 − p)).'),
+    Q('a19', 'Theory', 'Why must the chance p per step be small if the steps are to represent continuous time?', ['so that a nucleus is very unlikely to decay twice or twice as fast within one step', 'because p must always be less than the mass number', 'so that the sample does not run out', 'it need not be small'],
+      'If p is large, the discrete steps are coarse and (1 − p)^k differs noticeably from e^(−λt). A small step Δt makes p = λΔt small and the model close to continuous.',
+      'What happens to e^(−pk) when p is large?'),
+    Q('a20', 'Theory', 'A counter records 10 000 decays. The uncertainty in this number from the chance in decay is about:', ['100 (the square root)', '10', '1000', '1'],
+      'The count is a random number with a spread of about its square root, √10 000 = 100, or 1 %.',
+      'Square root.'),
+
+    /* ---------- numerical ---------- */
+    N('n1', 'Theory', 'nuclei', 143.4, 0.01, 'In the random-number model, p = 0.05 per step and N₀ = 400. What number is expected to be left after 20 steps?', 'N = N₀ (1 − p)^k.', 'N = 400 × 0.95^20 = 400 × 0.3585 = 143.4.'),
+    N('n2', 'Theory', 'steps', 6.58, 0.01, 'Find the half-life, in steps, when p = 0.10. Use k½ = ln 2 ÷ (−ln (1 − p)).', 'ln 0.9 = −0.10536.', 'k½ = 0.6931 ÷ 0.10536 = 6.58 steps.'),
+    N('n3', 'Theory', 'steps', 34.3, 0.01, 'Find the half-life, in steps, when p = 0.02.', 'k½ = ln 2 ÷ (−ln 0.98), and ln 0.98 = −0.020203.', 'k½ = 0.6931 ÷ 0.020203 = 34.3 steps (close to 0.693 ÷ 0.02 = 34.7).'),
+    N('n4', 'Theory', '%', 6.70, 0.01, 'What chance p per step gives a half-life of exactly 10 steps? Give p as a percentage.', '(1 − p)^10 = 1/2, so 1 − p = 2^(−0.1).', '1 − p = 2^(−0.1) = 0.9330, so p = 0.0670 = 6.70 %.'),
+    N('n5', 'Theory', 'nuclei', 4877, 0.01, 'A sample has 10 000 nuclei and p = 0.05. What number is expected to be left after 14 steps?', 'N₀ (1 − p)^14.', '10 000 × 0.95^14 = 10 000 × 0.4877 = 4877.'),
+    N('n6', 'Theory', 'nuclei', 10.0, 0.01, 'A run has 400 nuclei. What is the standard deviation of the count at the time of one half-life? Use σ = √(N₀ q (1 − q)).', 'At one half-life q = 1/2.', 'σ = √(400 × ½ × ½) = √100 = 10 nuclei.'),
+    N('n7', 'Theory', '%', 0.5, 0.01, 'A sample of 10 000 nuclei is counted at one half-life. What is the relative scatter, σ ÷ N₀, as a percentage?', 'σ ÷ N₀ = 0.5 ÷ √N₀.', 'σ ÷ N₀ = 0.5 ÷ 100 = 0.005 = 0.5 %.'),
+    N('n8', 'Theory', 'nuclei', 2500, 0.01, 'How many nuclei are needed for the relative scatter at one half-life to be 1 %?', '0.5 ÷ √N₀ = 0.01.', '√N₀ = 0.5 ÷ 0.01 = 50, so N₀ = 2500.'),
+    N('n9', 'Theory', 'steps', 5.0, 0.01, 'The chance of decay is p = 0.20 per step. What is the mean lifetime of a nucleus, in steps?', 'τ = 1 ÷ p.', 'τ = 1 ÷ 0.20 = 5 steps.'),
+    N('n10', 'Theory', 'per s', 0.02565, 0.005, 'Each step lasts 2.0 seconds and p = 0.05. Find the decay constant λ = −ln (1 − p) ÷ Δt.', '−ln 0.95 = 0.05129.', 'λ = 0.05129 ÷ 2.0 s = 0.02565 per second (the estimate p ÷ Δt = 0.025 is 3 % lower).'),
+    N('n11', 'Theory', 's', 27.0, 0.01, 'For the same model (p = 0.05, Δt = 2.0 s), what is the half-life in seconds?', 'T½ = 0.693 ÷ λ, with λ = 0.02565 per second.', 'T½ = 0.6931 ÷ 0.02565 = 27.0 s (13.5 steps of 2 s).'),
+    N('n12', 'Theory', '%', 16.8, 0.01, 'With p = 0.30, what percentage of the nuclei is expected to be left after 5 steps?', '0.70^5.', '0.7^5 = 0.16807 = 16.8 %.'),
+    N('n13', 'Theory', 'nuclei', 40.0, 0.01, 'There are 1000 nuclei and p = 0.04. How many are expected to decay in the first step?', 'N₀ p.', '1000 × 0.04 = 40.'),
+    N('n14', 'Theory', 'nuclei', 6.20, 0.01, 'In that first step, what is the standard deviation of the number of decays? Use σ = √(N₀ p (1 − p)).', 'N₀ p (1 − p) = 1000 × 0.04 × 0.96.', 'σ = √38.4 = 6.20 nuclei.'),
+    N('n15', 'Theory', 'nuclei', 131.2, 0.01, 'There are 2000 nuclei and p = 0.10. How many are expected to decay in the <b>fifth</b> step? Use N₀ p (1 − p)^(k − 1).', 'k − 1 = 4.', '2000 × 0.10 × 0.9⁴ = 200 × 0.6561 = 131.2.'),
+    N('n16', 'Theory', '%', 34.9, 0.01, 'With p = 0.10, what percentage of nuclei are still undecayed after one mean life, 1 ÷ p = 10 steps?', '(1 − p)^10.', '0.9^10 = 0.3487 = 34.9 %, near 1 ÷ e = 36.8 %.'),
+    N('n17', 'Theory', 'minutes', 10.0, 0.01, 'In a model with p = 0.05, each step lasts 0.5 minute. What is the mean life in minutes?', 'The mean life is 1 ÷ p steps.', 'τ = 20 steps × 0.5 min = 10.0 minutes.'),
+    N('n18', 'Theory', 'nuclei', 50, 0.01, 'With how many nuclei at the start is the expected number left after one half-life equal to 25?', 'Half are left after one half-life.', 'N₀ ÷ 2 = 25, so N₀ = 50.'),
+    N('n19', 'Theory', 'nuclei', 100, 0.01, 'How many nuclei are needed for the relative scatter at one half-life to be 5 %?', 'σ ÷ N₀ = 0.5 ÷ √N₀ = 0.05.', '√N₀ = 0.5 ÷ 0.05 = 10, so N₀ = 100.'),
+    N('n20', 'Theory', '%', 0.0645, 0.01, 'A sample has 6.0 × 10⁵ nuclei. Find the relative scatter at one half-life, as a percentage.', '0.5 ÷ √N₀.', '√(6.0 × 10⁵) = 775, so σ ÷ N₀ = 0.5 ÷ 775 = 6.45 × 10⁻⁴ = 0.0645 %.'),
+
+    /* ---------- practical tasks ---------- */
+    T('t1', 'Practical', 'Set the chance p to <b>0.10</b> and, in panel 1, the step number to <b>7</b> (close to the half-life). About how many of the 400 nuclei are left?', ld(),
+      'The half-life for p = 0.10 is 6.6 steps. About half should be left.',
+      function () { var s = S(); if (Math.abs(s.p - 0.1) > 0.004) return no('p is ' + s.p.toFixed(2) + '; set 0.10.'); if (s.k1 !== 7) return no('The step number is ' + s.k1 + '; set 7.'); return yes('The smooth law gives ' + DM.expect(400, 0.1, 7).toFixed(0) + ' left; your run shows ' + DM.counts(DM.life(400, 0.1, s.seed1), 100)[7] + '.'); }),
+    T('t2', 'Practical', 'Set p to <b>0.02</b> and the step number in panel 1 to <b>34</b>.', ld(),
+      'The half-life is about 34 steps.',
+      function () { var s = S(); if (Math.abs(s.p - 0.02) > 0.004) return no('p is ' + s.p.toFixed(2) + '; set 0.02.'); if (s.k1 !== 34) return no('The step number is ' + s.k1 + '; set 34.'); return yes('34 steps is one half-life: about 200 of the 400 nuclei are left.'); }),
+    T('t3', 'Practical', 'In panel 1 choose <b>run number 5</b> and compare the dashed curve with the pink one.', ld(),
+      'The first slider of panel 1 is the run number.',
+      function () { var s = S(); if (s.seed1 !== 5) return no('The run number is ' + s.seed1 + '; set 5.'); return yes('Run 5 has its own random numbers: its wobbles are different from those of run 1, but the smooth law is the same.'); }),
+    T('t4', 'Practical', 'In panel 2 set the number of nuclei to <b>10</b>. How widely do the twelve runs spread?', ld(),
+      'The number of nuclei slider is logarithmic, 10 is the lowest position.',
+      function () { var s = S(); if (nn(s.lN2) !== 10) return no('The sample is ' + nn(s.lN2) + ' nuclei; set 10.'); return yes('With 10 nuclei the runs are far apart: the relative scatter at one half-life is 0.5 ÷ √10 = 16 %.'); }),
+    T('t5', 'Practical', 'In panel 2 set the number of nuclei to <b>10 000</b>.', ld(),
+      'The number of nuclei slider is logarithmic, 10 000 is the highest position.',
+      function () { var s = S(); if (nn(s.lN2) !== 10000) return no('The sample is ' + nn(s.lN2) + ' nuclei; set 10 000.'); return yes('The twelve runs lie almost on the white curve: the relative scatter at one half-life is 0.5 %.'); }),
+    T('t6', 'Practical', 'With p = 0.05, set panel 2 to <b>100 nuclei</b> and the step number to <b>14</b> (the half-life is 13.5). The relative scatter should be about 5 %.', ld(),
+      'The number of nuclei slider reads 100 at the position 2.',
+      function () { var s = S(); if (Math.abs(s.p - 0.05) > 0.004) return no('Leave p at 0.05.'); if (nn(s.lN2) !== 100) return no('The sample is ' + nn(s.lN2) + ' nuclei; set 100.'); if (s.k2 !== 14) return no('The step number is ' + s.k2 + '; set 14.'); return yes('Theory: σ = ' + DM.sd(100, 0.05, 14).toFixed(1) + ' nuclei out of about ' + DM.expect(100, 0.05, 14).toFixed(0) + ' left, a relative scatter of ' + (100 * DM.sd(100, 0.05, 14) / DM.expect(100, 0.05, 14)).toFixed(0) + ' %.'); }),
+    T('t7', 'Practical', 'In panel 3 set the number of nuclei to <b>10 000</b>, with p = 0.05. Compare the fitted slope with the true one.', ld(),
+      'The number of nuclei slider is logarithmic, 10 000 is the highest position.',
+      function () { var s = S(); if (Math.abs(s.p - 0.05) > 0.004) return no('Leave p at 0.05.'); if (nn(s.lN3) !== 10000) return no('The sample is ' + nn(s.lN3) + ' nuclei; set 10 000.'); return yes('With a large sample the fitted line and the true line lie on top of each other, and the fitted half-life is within a fraction of a percent.'); }),
+    T('t8', 'Practical', 'In panel 3 set the number of nuclei to <b>10</b> and try several run numbers. How much does the fitted half-life change?', ld(),
+      '10 nuclei is the lowest position of the slider.',
+      function () { var s = S(); if (nn(s.lN3) !== 10) return no('The sample is ' + nn(s.lN3) + ' nuclei; set 10.'); return yes('With 10 nuclei the points are few and scattered, and the half-life read from the data can be far from the true value.'); }),
+    T('t9', 'Practical', 'Set p to <b>0.20</b>. What is the half-life in steps (read the top of the page)?', ld(),
+      'The half-life of this p is 0.693 ÷ 0.223 = 3.1 steps.',
+      function () { var s = S(); if (Math.abs(s.p - 0.2) > 0.004) return no('p is ' + s.p.toFixed(2) + '; set 0.20.'); return yes('The half-life is ' + DM.khalf(0.2).toFixed(2) + ' steps; the mean lifetime is 5 steps.'); }),
+    T('t10', 'Practical', 'In panel 4 set <b>10 000</b> nuclei and p = <b>0.10</b>. The bars should follow the orange curve closely.', ld(),
+      'The number of nuclei slider is logarithmic, 10 000 is the highest position.',
+      function () { var s = S(); if (Math.abs(s.p - 0.1) > 0.004) return no('p is ' + s.p.toFixed(2) + '; set 0.10.'); if (nn(s.lN4) !== 10000) return no('The sample is ' + nn(s.lN4) + ' nuclei; set 10 000.'); return yes('The mean lifetime is about 10 steps, 1 ÷ p, and 35 % are left after 10 steps.'); }),
+    T('t11', 'Practical', 'With p = <b>0.10</b>, in panel 4 ignore the nuclei that decayed in the first <b>10</b> steps. What share of the survivors decays in the next step?', ld(),
+      'The last slider of panel 4 ignores the early decays.',
+      function () { var s = S(); if (Math.abs(s.p - 0.1) > 0.004) return no('p is ' + s.p.toFixed(2) + '; set 0.10.'); if (s.m4 !== 10) return no('You are ignoring ' + s.m4 + ' steps; set 10.'); return yes('About 10 % of the survivors decay in the next step: the same as p. The nuclei have no memory.'); }),
+    T('t12', 'Practical', 'In panel 4 set the number of nuclei to <b>100</b>. How ragged is the histogram compared with the orange curve?', ld(),
+      'The number of nuclei slider reads 100 at the position 2.',
+      function () { var s = S(); if (nn(s.lN4) !== 100) return no('The sample is ' + nn(s.lN4) + ' nuclei; set 100.'); return yes('With 100 nuclei the bars are ragged around the curve; the mean lifetime is only roughly 1 ÷ p.'); }),
+    T('t13', 'Practical', 'Set p to its largest value, <b>0.30</b>, and the step number in panel 1 to <b>5</b>.', ld(),
+      'p is the first slider on the page, the top panel.',
+      function () { var s = S(); if (Math.abs(s.p - 0.3) > 0.004) return no('p is ' + s.p.toFixed(2) + '; set 0.30.'); if (s.k1 !== 5) return no('The step number is ' + s.k1 + '; set 5.'); return yes('The smooth law gives ' + DM.expect(400, 0.3, 5).toFixed(0) + ' nuclei left (16.8 %).'); }),
+    T('t14', 'Practical', 'Choose p so that the half-life is about <b>10 steps</b> (between 9 and 11 steps).', ld(),
+      'k½ is about 0.693 ÷ p, so p is about 0.07.',
+      function () { var s = S(), k = DM.khalf(s.p); if (k < 9 || k > 11) return no('With p = ' + s.p.toFixed(2) + ' the half-life is ' + k.toFixed(1) + ' steps; look for 10.'); return yes('p = ' + s.p.toFixed(2) + ' gives a half-life of ' + k.toFixed(1) + ' steps.'); }),
+    T('t15', 'Practical', 'With p = 0.05, set panel 2 to <b>1000 nuclei</b> and the step number to <b>14</b>.', ld(),
+      'The number of nuclei slider reads 1000 at the position 3.',
+      function () { var s = S(); if (Math.abs(s.p - 0.05) > 0.004) return no('Leave p at 0.05.'); if (nn(s.lN2) !== 1000) return no('The sample is ' + nn(s.lN2) + ' nuclei; set 1000.'); if (s.k2 !== 14) return no('The step number is ' + s.k2 + '; set 14.'); return yes('The relative scatter at about one half-life is 0.5 ÷ √1000 = 1.6 %.'); })
+  ];
+  window.RNGP = P;
+})();
+
+</script>
+<script>
+(function () {
+  var A = window.Atlas;
+  A.top('rnd1', [['simulate', 'Simulate'], ['theory', 'Theory'], ['formulae', 'Formulae'], ['practice', 'Practice']]);
+  A.quiz(document.getElementById('quiz'), { module: 'rnd1', problems: window.RNGP });
+})();
+</script>
+</body></html>
