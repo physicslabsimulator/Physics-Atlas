@@ -56,7 +56,7 @@
         { t: 'Screw gauge', id: 'sg1', file: 'screw-gauge.html', problems: 55 }, { t: 'Spherometer', id: 'sph1', file: 'spherometer.html', problems: 55 }, { t: 'Multimeter', id: 'mm1', file: 'multimeter.html', problems: 55 }, { t: 'LCR meter', id: 'lcr1', file: 'lcr-meter.html', problems: 55 }
       ] },
       { title: 'Mechanics and heat', items: [{ t: 'Law of parallelogram of vector addition', id: 'par1', file: 'parallelogram-of-vectors.html', problems: 55 }, { t: 'Spring–mass system', id: 'spr1', file: 'spring-mass-system.html', problems: 55 }, { t: 'Simple pendulum', id: 'pen1', file: 'simple-pendulum.html', problems: 55 }, { t: 'Boyle’s law', id: 'boy1', file: 'boyles-law.html', problems: 55 }, { t: 'Newton’s law of cooling', id: 'cool1', file: 'newtons-law-of-cooling.html', problems: 55 }, { t: 'Principle of calorimetry', id: 'cal1', file: 'calorimetry.html', problems: 55 }] },
-      { title: 'Sound', items: ['Resonance in an air column', 'Resonance in a stretched string (sonometer)'] },
+      { title: 'Sound', items: [{ t: 'Resonance in an air column', id: 'air1', file: 'resonance-air-column.html', problems: 55 }, 'Resonance in a stretched string (sonometer)'] },
       { title: 'Lenses', items: ['Convex lens: u–v method', 'Convex lens: displacement method', 'Convex lens: using an auxiliary convex lens', 'Concave lens: using an auxiliary convex lens'] },
       { title: 'Electricity', items: ['Internal resistance of a cell', 'Ratio of EMFs using a potentiometer', 'Wheatstone bridge', 'Slide-wire (metre) bridge', 'Resistors in series and parallel', 'Capacitors in series and parallel', 'Inductors in series and parallel'] }
     ] }

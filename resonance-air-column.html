@@ -1,0 +1,683 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Resonance in an air column</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="atlas.css">
+<style>
+.top { margin: 22px 0 18px; }
+.kicker { margin: 0 0 4px; font: 600 12px/1.4 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--disc); }
+h1 { margin: 0; font-family: var(--font-display); font-stretch: 85%; font-weight: 700; font-size: clamp(30px, 4.6vw, 46px); line-height: 1.05; letter-spacing: -0.01em; text-wrap: balance; }
+.lede { margin: 8px 0 0; max-width: 66ch; color: var(--ink-2); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 980px) {
+  .layout { grid-template-columns: 330px minmax(0, 1fr); align-items: start; }
+  .controls { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto; }
+}
+.stack { display: grid; gap: 16px; min-width: 0; }
+.duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.duo > * { min-width: 0; }
+.field { display: grid; gap: 6px; margin-bottom: 18px; }
+.field > label, .field > .lab { font-weight: 500; font-size: 14px; }
+.field .seg { width: 100%; }
+.field .seg button { flex: 1 1 0; }
+.hint { font-size: 12.5px; color: var(--ink-2); margin: 0; }
+select { width: 100%; font: 500 14px/1.3 var(--font-body); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.vrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; }
+.num { display: inline-flex; align-items: baseline; gap: 6px; }
+.num input { width: 70px; text-align: right; font: 500 14px/1.2 var(--font-mono); padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.slider { -webkit-appearance: none; appearance: none; grid-column: 1 / -1; width: 100%; height: 26px; background: transparent; margin: 0; cursor: pointer; display: block; }
+.slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; border-radius: 4px; }
+.vpre { display: flex; flex-wrap: wrap; gap: 6px; }
+.pb { flex: 1 1 52px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 4px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px/1.2 var(--font-body); }
+.pb small { font: 500 11px var(--font-mono); color: var(--ink-2); }
+.pb[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pb:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.togs { display: flex; flex-wrap: wrap; gap: 6px; }
+.togs .btn { flex: 1 1 130px; }
+.playrow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; }
+
+.stage { background: radial-gradient(ellipse 70% 95% at 50% 42%, #1c2d38 0, #070C10 100%); border-radius: 10px; border: 1px solid #1c2a33; overflow: hidden; }
+.stage svg, .plot svg { display: block; }
+.stage text, .plot text { font-family: var(--font-mono); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0 0 10px; }
+.chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; font: 500 12.5px/1.6 var(--font-mono); background: var(--panel-2); white-space: nowrap; }
+.chip b { font-weight: 600; color: var(--disc); }
+.kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 0 24px; margin: 10px 0 0; }
+.kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.kv dt { color: var(--ink-2); }
+.kv dd { margin: 0; font: 500 14px var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.sub-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 10px; }
+.sub-tools .field { margin: 0; flex: 1 1 200px; }
+.sub-tools .field.sm { flex: 0 1 120px; }
+.exp { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.exp li { padding-top: 14px; border-top: 1px solid var(--line); }
+.exp li:first-child { padding-top: 0; border-top: 0; }
+.exp p { margin: 0 0 4px; }
+.tablewrap table { min-width: 520px; }
+.tablewrap table.fsheet { min-width: 0; }
+tr.pick td { cursor: default; }
+tr.hl td { background: var(--accent-soft); }
+.theory .eq { overflow-x: auto; }
+.theory h3 small { font: 400 13px var(--font-body); color: var(--ink-2); }
+.warn { color: var(--vr); }
+.trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; }
+.trio > * { min-width: 0; }
+.cv { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: pan-y; }
+.cvwrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.cvwrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; font-size: 13px; color: var(--ink-2); align-items: center; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.legend .wheel { width: 90px; height: 12px; border-radius: 6px; display: inline-block; vertical-align: -2px; margin: 0 6px; background: linear-gradient(90deg, hsl(0,80%,60%), hsl(60,80%,55%), hsl(120,70%,50%), hsl(180,75%,50%), hsl(240,80%,65%), hsl(300,75%,60%), hsl(360,80%,60%)); }
+.eqline { margin: 12px 0 0; padding: 10px 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; font: 500 14px/1.6 var(--font-mono); text-align: center; overflow-x: auto; }
+.eqline b { color: var(--disc); }
+.mini { font-size: 12.5px; color: var(--ink-2); margin: 6px 0 0; text-align: center; }
+.mseg { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; width: 100%; }
+.mseg button { flex: 1 1 34px; font: 500 12px/1.2 var(--font-body); padding: 8px 4px; min-height: 36px; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; margin: 0 -1px -1px 0; }
+.mseg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.mseg button:focus-visible { outline: 2px solid var(--disc); outline-offset: -2px; }
+.tabrow { margin-bottom: 12px; }
+.trans td, .trans th { white-space: nowrap; }
+@media (max-width: 640px) { .fsheet td:last-child { white-space: normal; overflow-wrap: anywhere; } .fsheet td:first-child { width: 38%; } }
+
+.scene { width: 100%; display: block; border-radius: 10px; touch-action: pan-y; cursor: grab; }
+.scenewrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.scenewrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.ebar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); margin: 10px 0 4px; font: 600 12px/26px var(--font-mono); color: #07121a; }
+.ebar > div { white-space: nowrap; overflow: hidden; text-align: center; transition: none; }
+.lisgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start; }
+.lisgrid > * { min-width: 0; }
+.pillrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.pillrow .btn { padding: 6px 10px; min-height: 34px; font-size: 12.5px; }
+.state { margin: 6px 0 0; padding: 6px 10px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--line); font-size: 13px; }
+.medgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.medgrid .pb { flex: none; min-height: 52px; }
+.medgrid .pb[disabled] { opacity: 0.4; cursor: not-allowed; }
+.seg button[disabled] { opacity: 0.4; cursor: not-allowed; }
+.explain { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid var(--disc); background: var(--panel-2); border-radius: 0 8px 8px 0; font-size: 14px; }
+.sptab tr.sel td { background: var(--accent-soft); font-weight: 600; }
+.sptab { min-width: 640px; }
+.sptab td, .sptab th { text-align: left; vertical-align: top; }
+.sptab td:nth-child(3) { font-family: var(--font-mono); white-space: nowrap; }
+.sptab td:nth-child(1) { white-space: nowrap; }
+.sptab td:nth-child(2), .sptab td:nth-child(4) { white-space: normal; }
+
+.chk { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); color: var(--ink); }
+.phbox { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; margin: 0 0 10px; font: 500 13px/1.3 var(--font-mono); }
+.phbox > div { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); }
+.phbox > span { align-self: center; color: var(--ink-2); font-weight: 600; }
+.phbox b { display: block; font-size: 15px; }
+.phbox small { display: block; font: 500 11px var(--font-body); color: var(--ink-2); }
+.pb1 { border-left: 4px solid #FFB347 !important; } .pb2 { border-left: 4px solid #4FD1E0 !important; } .pb3 { border-left: 4px solid #FF86B4 !important; } .pb4 { border-left: 4px solid var(--disc) !important; }
+.phgrid { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 700px) { .phgrid { grid-template-columns: minmax(0, 1fr); } }
+.d3 { touch-action: pan-y; cursor: grab; }
+.togs .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pre { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.pre .btn { padding: 5px 10px; min-height: 32px; font-size: 12.5px; }
+
+.wsel { display: flex; flex-wrap: wrap; gap: 6px; }
+.wsel button { flex: 1 1 60px; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px var(--font-body); }
+.wsel button i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.wsel button.off i { opacity: 0.25; }
+.wsel button.off { color: var(--ink-2); font-weight: 500; }
+.wsel button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.wsel button:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.swrow { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.swrow input { width: 18px; height: 18px; accent-color: var(--disc); }
+.wlist { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font: 500 13px/1.5 var(--font-mono); }
+.wlist li { display: flex; gap: 8px; align-items: baseline; }
+.wlist i { flex: none; width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.wlist li.off { opacity: 0.4; }
+.cohgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px 18px; margin: 12px 0 0; }
+.cohgrid .field { margin: 0; }
+.bar2 { display: grid; gap: 6px; margin: 12px 0 0; font: 500 12.5px var(--font-mono); }
+.bar2 > div { display: grid; grid-template-columns: 150px minmax(0, 1fr) 70px; gap: 8px; align-items: center; }
+.bar2 .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.bar2 .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.bar2 .tr u { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ink); }
+@media (max-width: 520px) { .bar2 > div { grid-template-columns: 110px minmax(0, 1fr) 56px; } }
+
+details.grp { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 10px; }
+details.grp > summary { cursor: pointer; font: 600 12px var(--font-display); font-stretch: 90%; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); list-style: none; display: flex; justify-content: space-between; padding: 4px 0 10px; }
+details.grp > summary::after { content: '+'; font-weight: 700; }
+details.grp[open] > summary::after { content: '−'; }
+details.grp > summary::-webkit-details-marker { display: none; }
+.swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1px solid #0003; }
+.vb { display: grid; gap: 8px; margin: 6px 0 0; font: 500 13px var(--font-mono); }
+.vb > div { display: grid; grid-template-columns: 190px minmax(0, 1fr) 62px; gap: 8px; align-items: center; }
+.vb .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.vb .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.vb > div.tot { padding-top: 8px; border-top: 1px solid var(--line); font-weight: 600; }
+@media (max-width: 560px) { .vb > div { grid-template-columns: 120px minmax(0, 1fr) 54px; font-size: 12px; } }
+.mdl { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 0 0 10px; }
+.mdl .field { margin: 0; flex: 1 1 220px; }
+.phgrid.pg2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 700px) { .phgrid.pg2 { grid-template-columns: minmax(0, 1fr); } }
+
+.stages { margin: 0 0 16px; }
+.dsteps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.dstep { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: start; }
+.dn { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--disc); color: #fff; font: 700 13px var(--font-body); margin-top: 2px; }
+.dstep p { margin: 0 0 4px; }
+.dstep .eqline { text-align: left; margin: 6px 0 0; font-size: 13.5px; }
+.live { color: var(--disc); font-weight: 600; }
+.ok { color: var(--ok); font-weight: 600; }
+.predict { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.predict input { width: 110px; font: 500 14px/1.2 var(--font-mono); padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.sgn { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 8px 0 0; font-size: 13px; color: var(--ink-2); }
+.sgn b { color: var(--ink); }
+
+.brow { display: grid; grid-template-columns: 22px 1fr; gap: 6px 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.brow:first-child { border-top: 0; }
+.dotb { width: 18px; height: 18px; border-radius: 50%; display: inline-block; box-shadow: 0 0 8px currentColor; }
+.brow .num { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.brow .num input[type=text] { width: 86px; }
+.brow .rm { margin-left: auto; min-width: 32px; padding: 2px 8px; }
+.brow .slider { grid-column: 1 / -1; }
+.cvwrap canvas { touch-action: none; cursor: grab; }
+table.mini { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.mini th, table.mini td { padding: 6px 8px; border-top: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.mini th:first-child, table.mini td:first-child { text-align: left; }
+table.mini th { font: 600 11.5px var(--font-body); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); border-top: 0; }
+table.mini.lc th { text-transform: none; letter-spacing: 0; font-size: 12px; }
+table.mini td.mono { font-family: var(--font-mono); }
+.tw { overflow-x: auto; }
+.subh { margin: 14px 0 6px; font: 600 12px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.subh:first-child { margin-top: 0; }
+.gtools { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 10px; }
+.gtools .mseg { width: auto; flex: 1 1 260px; }
+.gtools select { width: auto; min-width: 110px; }
+.tmrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin: 6px 0 0; font-size: 14px; }
+.tmrow input { width: 80px; font: 500 14px var(--font-mono); padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.pre { margin: 0 0 14px; }
+@media (max-width: 560px) { table.mini { font-size: 11.5px; } table.mini th, table.mini td { padding: 5px 4px; white-space: normal; } }
+
+.cs { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line); padding: 0; cursor: pointer; position: relative; box-shadow: inset 0 -4px 6px rgba(0,0,0,.28), inset 0 3px 4px rgba(255,255,255,.35); }
+.cs[aria-pressed="true"] { border-color: var(--ink); outline: 2px solid var(--disc); outline-offset: 1px; }
+.cs:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.cs.nonec { background: repeating-linear-gradient(45deg, transparent 0 4px, var(--line) 4px 5px); box-shadow: none; }
+.bandrow { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 6px 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.bandrow:first-child { border-top: 0; }
+.bandrow > b { font-size: 13px; font-weight: 600; }
+.bandrow > b small { display: block; font: 500 11.5px var(--font-mono); color: var(--ink-2); }
+.swlist { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 560px) { .bandrow { grid-template-columns: minmax(0, 1fr); } }
+.inrow { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; margin: 0 0 12px; }
+.inrow .field { margin: 0; flex: 1 1 150px; }
+.inrow input[type=text] { width: 100%; font: 500 15px/1.2 var(--font-mono); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.bigval { font: 700 clamp(26px, 5vw, 38px)/1.1 var(--font-display); font-stretch: 85%; letter-spacing: -0.01em; }
+.bigval small { font: 500 clamp(14px, 2.4vw, 18px) var(--font-mono); color: var(--ink-2); margin-left: 8px; }
+.resrow { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: baseline; margin: 12px 0 4px; }
+.good { color: var(--ok); font-weight: 600; } .bad { color: var(--vr); font-weight: 600; }
+.stage svg text { font-family: var(--font-mono); }
+.stage > svg { max-width: 900px; margin: 0 auto; }
+.stage .key { color: #c6d6dd; }
+.explain:empty { display: none; }
+.kv.txt { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+.kv.txt > div { flex-direction: column; align-items: flex-start; gap: 2px; }
+.kv.txt dd { text-align: left; font: 400 14px/1.4 var(--font-body); }
+#btab th:nth-child(2), #btab td:nth-child(2), #btab th:nth-child(3), #btab td:nth-child(3) { text-align: left; }
+.key { margin: 10px 14px 12px; padding-left: 22px; font-size: 13.5px; color: var(--ink-2); } .key li { margin: 2px 0; } .key li::marker { color: var(--disc); font-weight: 700; }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); }
+
+.ctls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 10px 22px; margin: 0 0 10px; }
+.three { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 10px; margin: 10px 0; }
+.three > div { padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }
+.three small { display: block; font: 600 11px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.three b { display: block; font: 600 17px var(--font-display); font-stretch: 90%; margin-top: 2px; }
+.three i { display: block; font-style: normal; font-size: 12.5px; color: var(--ink-2); margin-top: 2px; }
+.sky { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: manipulation; }
+.tgl { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.cvwrap.scrollx { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.stage + .stage { margin-top: 10px; }
+.scrollnote { display: none; margin: 6px 0 0; }
+.tw { overflow-x: auto; }
+@media (max-width: 760px) {
+  #cv1, #cv2, #cv3, #cv4, #cv5, #cv6 { width: 760px; max-width: none; }
+  .scrollnote { display: block; }
+}
+.insp { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
+.insp .irow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.insp .ilab { font: 600 13px var(--font-body); color: var(--ink); min-width: 160px; }
+.insp .ifld { display: inline-flex; align-items: center; gap: 6px; font: 500 12.5px var(--font-body); color: var(--ink-2); }
+.insp .ifld input[type=text] { font: 500 13px var(--font-mono, monospace); padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.insp input.slider { flex: 1 1 160px; max-width: 300px; }
+.insp .btn:disabled { opacity: 0.45; cursor: default; }
+.insp { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
+.insp .irow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.insp .ilab { font: 600 13px var(--font-body); color: var(--ink); min-width: 160px; }
+.insp .ifld { display: inline-flex; align-items: center; gap: 6px; font: 500 12.5px var(--font-body); color: var(--ink-2); }
+.insp .ifld input[type=text] { font: 500 13px var(--font-mono, monospace); padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.insp input.slider { flex: 1 1 160px; max-width: 300px; }
+.insp .btn:disabled { opacity: 0.45; cursor: default; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="simulate" class="at-sec" style="margin-top:0">
+  <header class="top">
+    <p class="kicker">Practical · Sound</p>
+    <h1>Resonance in an air column</h1>
+    <p class="lede">A tuning fork held over a tube closed by water makes the air resonate at certain lengths, spaced half a wavelength apart. Four panels show the standing wave, the resonance curve, the experiment that finds the speed of sound and the end correction, and the resonances of open and closed pipes.</p>
+  </header>
+
+  <div class="stack" style="margin-top:16px">
+
+    <section class="panel" aria-labelledby="h-1">
+      <div class="ph"><h2 id="h-1" class="eyebrow">1 · The standing wave in the tube</h2></div>
+      <div class="gtools"><div class="mseg" id="pk1" style="flex:1 1 520px"></div></div>
+      <div class="ctls" id="p1sl"></div>
+      <div class="three" id="p1big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv1" aria-label="A closed tube of air under a tuning fork with the standing wave"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="pv1"></dl>
+      <p class="explain" id="px1"></p>
+    </section>
+    <section class="panel" aria-labelledby="h-2">
+      <div class="ph"><h2 id="h-2" class="eyebrow">2 · The resonance curve</h2></div>
+      <div class="gtools"><div class="mseg" id="pk2" style="flex:1 1 520px"></div></div>
+      <div class="ctls" id="p2sl"></div>
+      <div class="three" id="p2big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv2" aria-label="Graph of loudness against the length of the air column"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="pv2"></dl>
+      <p class="explain" id="px2"></p>
+    </section>
+    <section class="panel" aria-labelledby="h-3">
+      <div class="ph"><h2 id="h-3" class="eyebrow">3 · The experiment: speed of sound and end correction</h2></div>
+      <div class="gtools"><div class="mseg" id="pk3" style="flex:1 1 520px"></div></div>
+      <div class="gtools"><div class="mseg" id="pk3b" style="flex:1 1 520px"></div></div>
+      <div class="ctls" id="p3sl"></div>
+      <div class="three" id="p3big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv3" aria-label="Speeds of sound found in three trials compared with the true value"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="pv3"></dl>
+      <p class="explain" id="px3"></p>
+    </section>
+    <section class="panel" aria-labelledby="h-4">
+      <div class="ph"><h2 id="h-4" class="eyebrow">4 · Open and closed pipes</h2></div>
+      <div class="gtools"><div class="mseg" id="pk4" style="flex:1 1 520px"></div></div>
+      <div class="gtools"><div class="mseg" id="pk4b" style="flex:1 1 520px"></div></div>
+      <div class="ctls" id="p4sl"></div>
+      <div class="three" id="p4big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv4" aria-label="Bar chart of the first four resonance frequencies of a pipe"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="pv4"></dl>
+      <p class="explain" id="px4"></p>
+    </section>
+
+  </div>
+</section>
+
+<section id="theory" class="at-sec">
+  <div class="at-sec-h"><h2>Theory</h2><span>Standing waves in a pipe, the experiment and its errors</span></div>
+  <div class="panel theory"><div class="col">
+    <div class="callout" style="margin-top:0"><b>How to read this section.</b> It goes with the four panels above. The forks (256, 320, 384 and 512 Hz), the tube of radius 2 cm, the air at 25 °C and the reading errors are examples of mine, not measurements. The speed of sound is taken as v = 331 + 0.6 t m/s.</div>
+
+    <h3>1. Standing waves in a closed pipe (panel 1)</h3>
+    <p>A sound wave sent down the tube is reflected at the water surface and comes back. At certain lengths the incident and reflected waves form a <b>standing wave</b>: the water surface is a <b>node</b> (the air cannot move there) and the open end is close to an <b>antinode</b>. This needs the air column to be an odd number of quarter wavelengths long. Since the antinode is a little beyond the open end, by the end correction e ≈ 0.6 r,</p>
+    <div class="eq key">L1 + e = λ ÷ 4,   L2 + e = 3λ ÷ 4,   L3 + e = 5λ ÷ 4<span class="why">The frequency of the fork is the frequency of the air column at resonance.</span></div>
+
+    <h3>2. The resonance curve (panel 2)</h3>
+    <p>When the length is changed with a fork sounding, the loudness peaks at each resonance length. The peaks are separated by λ ÷ 2, which does not depend on the end correction. The speed of sound rises with temperature, so on a warm day the wavelength is longer and the resonances are farther out.</p>
+
+    <h3>3. The experiment (panel 3)</h3>
+    <ol>
+      <li>Fix a glass tube vertically in a tall cylinder of water, so that the length of the air column can be changed by raising or lowering the tube. Note the room temperature.</li>
+      <li>Strike a tuning fork of known frequency on a rubber pad and hold it over the open end of the tube.</li>
+      <li>Move the tube until the sound is loudest. Measure the length L1. Raise the tube further and find L2.</li>
+      <li>Take readings with the tube going up and going down, and use the mean.</li>
+      <li>Repeat with other forks.</li>
+    </ol>
+    <p>Subtracting, L2 − L1 = λ ÷ 2, so v = f λ = 2 f (L2 − L1). The end correction is e = (L2 − 3 L1) ÷ 2. Using only L1 (v = 4 f L1) leaves out e and gives a speed that is too small.</p>
+
+    <h3>4. Open and closed pipes (panel 4)</h3>
+    <p>A pipe closed at one end resonates at f1 = v ÷ 4 (L + e), and at the odd multiples 3 f1, 5 f1. A pipe open at both ends has an antinode at each end, so f1 = v ÷ 2 (L + 2e), and all the multiples f1, 2 f1, 3 f1 occur.</p>
+
+    <h3>5. Sources of error and precautions</h3>
+    <ul>
+      <li><b>The end correction</b>: removed by using the difference of the two resonance lengths.</li>
+      <li><b>Judging the loudest point</b> by ear is uncertain by a centimetre or more: take readings going up and down and use the mean.</li>
+      <li><b>Temperature</b>: the speed of sound changes by 0.6 m/s for each degree, so note the room temperature.</li>
+      <li><b>The fork</b> must be held at the same height above the tube and must not touch it.</li>
+      <li><b>The tube</b> must be vertical and the water surface still.</li>
+    </ul>
+  </div></div>
+</section>
+
+<section id="formulae" class="at-sec">
+  <div class="at-sec-h"><h2>Formulae</h2><span>Everything from the theory, ready for use</span></div>
+  <div class="panel"><div class="col">
+    <div class="tw">
+      <table class="fsheet">
+        <thead><tr><th>Quantity</th><th>Formula</th></tr></thead>
+        <tbody>
+          <tr class="grp"><td colspan="2">Waves and speed</td></tr>
+          <tr><td>Speed of the wave</td><td>v = f λ</td></tr>
+          <tr><td>Speed of sound in air</td><td>v ≈ 331 + 0.6 t  m/s  (t in °C)</td></tr>
+          <tr><td>End correction</td><td>e ≈ 0.6 r</td></tr>
+          <tr class="grp"><td colspan="2">Closed pipe and the experiment</td></tr>
+          <tr><td>Resonance lengths</td><td>L + e = (2n − 1) λ ÷ 4</td></tr>
+          <tr><td>Spacing of the resonances</td><td>L2 − L1 = λ ÷ 2</td></tr>
+          <tr><td>Speed of sound</td><td>v = 2 f (L2 − L1)</td></tr>
+          <tr><td>End correction from the readings</td><td>e = (L2 − 3 L1) ÷ 2</td></tr>
+          <tr class="grp"><td colspan="2">Pipes</td></tr>
+          <tr><td>Closed at one end</td><td>f = (2n − 1) v ÷ 4 (L + e)</td></tr>
+          <tr><td>Open at both ends</td><td>f = n v ÷ 2 (L + 2e)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div></div>
+</section>
+
+<section id="practice" class="at-sec">
+  <div class="at-sec-h"><h2>Practice</h2><span>Work them out, click the answer, or set the panels above</span></div>
+  <div class="panel"><div id="quiz"></div></div>
+</section>
+
+<section id="credits" class="at-sec">
+  <div class="at-sec-h"><h2>Credits and sources</h2><span>What is used, where it comes from, and what is mine</span></div>
+  <div class="panel"><div class="col">
+    <ul>
+      <li><b>Physics.</b> Standing waves in open and closed pipes, the resonance tube experiment with L2 − L1 = λ/2, the end correction e ≈ 0.6 r and the temperature dependence of the speed of sound are the standard treatment in school and college practical courses.</li>
+      <li><b>Model values that I chose.</b> The four forks, the tube radius of 2 cm, the width of the resonance peaks (about 1.6 cm), the room at 25 °C and the reading errors of a few tenths of a centimetre are my own examples.</li>
+      <li><b>Limits of the model.</b> The speed of sound is the simple linear formula, the peaks have a fixed width, the end correction is the standard 0.6 r, and the tube is long enough for the resonances shown.</li>
+    </ul>
+  </div></div>
+</section>
+
+</div>
+<script src="atlas.js"></script>
+<script>
+/* model.js: the models of the Resonance in an air column page */
+(function (root) {
+  'use strict';
+  var AM = {};
+  AM.FORKS = [256, 320, 384, 512];                         /* tuning forks, Hz */
+  AM.R = 2.0;                                              /* radius of the tube, cm: my example */
+  AM.E = 0.6 * AM.R;                                       /* end correction, cm */
+  AM.DEV1 = [0.2, -0.3, 0.1]; AM.DEV2 = [-0.3, 0.2, 0.0];   /* reading errors of the two resonance lengths, cm */
+  AM.r = function (v, d) { var m = Math.pow(10, d == null ? 4 : d); return Math.round(v * m) / m; };
+  AM.v = function (T) { return 331 + 0.6 * T; };           /* speed of sound, m/s */
+  AM.lam = function (f, T) { return AM.v(T) / f * 100; };  /* wavelength, cm */
+  AM.Ln = function (n, f, T) { return (2 * n - 1) * AM.lam(f, T) / 4 - AM.E; };    /* length of the nth resonance (closed pipe) */
+  AM.resp = function (L, f, T) { var s = 0, n, w = 1.6; for (n = 1; n <= 4; n++) { var d = (L - AM.Ln(n, f, T)) / w; s += 1 / (1 + d * d); } return Math.min(1, s); };
+  AM.obs = function (fk, j) { var f = AM.FORKS[fk], T = 25; return { f: f, L1: AM.r(AM.Ln(1, f, T) + AM.DEV1[j], 1), L2: AM.r(AM.Ln(2, f, T) + AM.DEV2[j], 1) }; };
+  AM.harm = function (type, L, T, n) {                     /* frequency of the nth mode of a pipe of length L cm */
+    var v = AM.v(T);
+    return type === 'closed' ? (2 * n - 1) * v / (4 * (L + AM.E) / 100) : n * v / (2 * (L + 2 * AM.E) / 100);
+  };
+  root.AM = AM;
+  if (typeof module !== 'undefined') module.exports = AM;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* ui.js: the four panels of the Resonance in an air column page */
+(function () {
+  'use strict';
+  var M = window.AM, PI = Math.PI;
+  var $ = function (id) { return document.getElementById(id); };
+  var FONT = '"IBM Plex Mono", ui-monospace, monospace', GRID = 'rgba(160,190,205,0.16)', TXT = 'rgba(190,210,220,0.9)', BG = '#070C10';
+  var C1 = '#FF86B4', C2 = '#8CAEFF', C3 = '#6FD07E', CM = '#FFB347', METAL = '#9FB0BC';
+  var START = { fk1: 1, L1: 30, fk2: 1, Lp2: 30, T2: 25, fk3: 2, tr3: 1, m3: 'diff', ty4: 'closed', L4: 50, T4: 25 };
+  function copy(o) { return JSON.parse(JSON.stringify(o)); }
+  var s = copy(START), panels = [], sliders = [];
+  function slider(host, o) {
+    var id = 'sl' + sliders.length, w = document.createElement('div'); w.className = 'field'; w.style.margin = '0';
+    var l = document.createElement('label'); l.setAttribute('for', id);
+    var i = document.createElement('input'); i.type = 'range'; i.className = 'slider'; i.id = id; i.style.gridColumn = 'auto';
+    i.min = o.min; i.max = o.max; i.step = o.step;
+    i.addEventListener('input', function () { o.set(+i.value); draw(); });
+    w.appendChild(l); w.appendChild(i); host.appendChild(w);
+    sliders.push({ sync: function () { var v = o.get(); i.value = v; l.innerHTML = o.label + ': <b>' + o.fmt(v) + '</b>'; } });
+  }
+  function mseg(host, items, get, set, label) {
+    host.setAttribute('role', 'group'); host.setAttribute('aria-label', label);
+    var bs = items.map(function (it) { var b = document.createElement('button'); b.type = 'button'; b.textContent = it[1]; b.addEventListener('click', function () { set(it[0]); draw(); }); host.appendChild(b); return [it[0], b]; });
+    panels.push(function () { bs.forEach(function (x) { x[1].setAttribute('aria-pressed', String(get() === x[0])); }); });
+  }
+  function cv(id, w, h) { var c = $(id), d = Math.min(2, window.devicePixelRatio || 1); c.width = Math.round(w * d); c.height = Math.round(h * d); var x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); return { c: c, x: x, w: w, h: h }; }
+  function txt(x, str, px, py, col, al, size, bold) { x.font = (bold ? '600 ' : '500 ') + (size || 11) + 'px ' + FONT; x.fillStyle = col || TXT; x.textAlign = al || 'left'; x.textBaseline = 'middle'; x.fillText(str, px, py); }
+  function boxes(host, arr) { host.innerHTML = arr.map(function (b) { return '<div><small>' + b[0] + '</small><b>' + b[1] + '</b><i>' + b[2] + '</i></div>'; }).join(''); }
+  function kv(host, rows) { host.innerHTML = rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join(''); }
+  function rnd(v, d) { var m = Math.pow(10, d || 2); return Math.round(v * m) / m; }
+  function line(x, a, b, c, d, col, w) { x.strokeStyle = col; x.lineWidth = w || 1; x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); }
+  function arrow(x, a, b, c, d, col, w) {
+    var L = Math.hypot(c - a, d - b); if (L < 2) return; line(x, a, b, c, d, col, w || 2.5);
+    var t = Math.atan2(d - b, c - a), k = Math.min(10, L * 0.4); x.fillStyle = col; x.beginPath(); x.moveTo(c, d); x.lineTo(c - k * Math.cos(t - 0.4), d - k * Math.sin(t - 0.4)); x.lineTo(c - k * Math.cos(t + 0.4), d - k * Math.sin(t + 0.4)); x.closePath(); x.fill();
+  }
+  function arc(x, cx, cy, r, a0, a1, col) { x.strokeStyle = col; x.lineWidth = 1.5; x.beginPath(); x.arc(cx, cy, r, -M.rad(a1), -M.rad(a0)); x.stroke(); }
+  function f1(v) { return rnd(v, 2).toFixed(2); }
+
+  function f2(v, d) { return rnd(v, d == null ? 2 : d).toFixed(d == null ? 2 : d); }
+  var FK = M.FORKS.map(function (f, i) { return [i, f + ' Hz']; });
+
+  /* ---------- panel 1: the standing wave ---------- */
+  function draw1() {
+    var W = 700, H = 300, C = cv('cv1', W, H), x = C.x, f = M.FORKS[s.fk1], T = 25, lam = M.lam(f, T), K = 5, x0 = 70, yc = 140, i, Rr = M.resp(s.L1, f, T), e = M.E;
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    txt(x, 'a tuning fork of ' + f + ' Hz over a tube closed by water (air at ' + T + ' °C, v = ' + M.v(T) + ' m/s)', 10, 14, '#fff', 'left', 12, true);
+    x.fillStyle = 'rgba(120,170,200,0.12)'; x.fillRect(x0, yc - 30, K * s.L1, 60); x.strokeStyle = METAL; x.lineWidth = 3; x.beginPath(); x.moveTo(x0, yc - 30); x.lineTo(x0 + K * 110, yc - 30); x.moveTo(x0, yc + 30); x.lineTo(x0 + K * 110, yc + 30); x.stroke();
+    x.fillStyle = 'rgba(70,150,235,0.55)'; x.fillRect(x0 + K * s.L1, yc - 29, K * (110 - s.L1), 58); line(x, x0 + K * s.L1, yc - 30, x0 + K * s.L1, yc + 30, '#8CAEFF', 3);
+    x.fillStyle = C1; x.beginPath(); x.arc(x0 - 22, yc - 46, 7, 0, 2 * PI); x.fill(); line(x, x0 - 22, yc - 40, x0 - 22, yc - 18, C1, 4); txt(x, 'fork', x0 - 22, yc - 62, C1, 'center', 10, true);
+    x.strokeStyle = Rr > 0.9 ? C3 : 'rgba(255,179,71,0.8)'; x.lineWidth = 2.4; x.beginPath();
+    for (i = 0; i <= 200; i++) { var d = (-e) + (s.L1 + e) * i / 200, y = 24 * Math.max(0.12, Rr) * Math.cos(2 * PI * (d + e) / lam); var px = x0 + K * d; if (i === 0) x.moveTo(px, yc - y); else x.lineTo(px, yc - y); } x.stroke();
+    var n = (s.L1 + e) / (lam / 4); txt(x, 'L + e = ' + f2(s.L1 + e, 1) + ' cm  =  ' + f2(n, 2) + ' × λ/4', x0, 232, '#fff', 'left', 12, true);
+    txt(x, Rr > 0.9 ? 'RESONANCE: a loud sound; a node at the water, an antinode just above the open end' : 'no resonance: the sound is faint (response ' + f2(Rr * 100, 0) + ' %)', x0, 256, Rr > 0.9 ? C3 : CM, 'left', 12, true);
+    txt(x, 'the antinode lies about e = 0.6 r = ' + f2(e, 1) + ' cm beyond the open end', x0, 280, 'rgba(190,210,220,0.7)', 'left', 10);
+  }
+  function text1() {
+    var f = M.FORKS[s.fk1], lam = M.lam(f, 25), n;
+    boxes($('p1big'), [['Wavelength', f2(lam, 1) + ' cm', 'λ = v ÷ f = ' + f2(M.v(25), 0) + ' ÷ ' + f], ['First resonance length', f2(M.Ln(1, f, 25), 1) + ' cm', 'L1 = λ/4 − e'], ['Second resonance length', f2(M.Ln(2, f, 25), 1) + ' cm', 'L2 = 3λ/4 − e']]);
+    kv($('pv1'), [['Tube length now', s.L1 + ' cm'], ['Resonances in 110 cm', [1, 2, 3, 4].map(function (k) { return M.Ln(k, f, 25); }).filter(function (v) { return v > 0 && v <= 110; }).map(function (v) { return f2(v, 1); }).join(', ') + ' cm'], ['L2 − L1', f2(lam / 2, 1) + ' cm = λ/2'], ['End correction e', f2(M.E, 1) + ' cm  (tube radius ' + M.R + ' cm)']]);
+    $('px1').innerHTML = 'A closed pipe of air resonates when a <b>node</b> stands at the closed end (the water) and an <b>antinode</b> at the open end, so the air column is an odd number of quarter wavelengths long: L + e = λ/4, 3λ/4, 5λ/4 and so on. The antinode lies a little beyond the open end, by the <b>end correction e</b> (about 0.6 times the radius of the tube).';
+  }
+
+  /* ---------- panel 2: the resonance curve ---------- */
+  function draw2() {
+    var W = 700, H = 330, C = cv('cv2', W, H), x = C.x, f = M.FORKS[s.fk2], T = s.T2, L = 70, Tp = 38, pw = 590, ph = 230, i, n;
+    var X = function (u) { return L + pw * u / 110; }, Y = function (v) { return Tp + ph - ph * v; };
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    txt(x, 'loudness against the length of the air column, fork ' + f + ' Hz, air at ' + T + ' °C', 10, 14, '#fff', 'left', 12, true);
+    [0, 0.25, 0.5, 0.75, 1].forEach(function (v) { line(x, L, Y(v), L + pw, Y(v), GRID, 1); txt(x, f2(v, 2), L - 8, Y(v), TXT, 'right', 10); });
+    for (i = 0; i <= 11; i++) { var u = 10 * i; line(x, X(u), Tp, X(u), Tp + ph, GRID, 1); txt(x, String(u), X(u), Tp + ph + 14, TXT, 'center', 10); }
+    txt(x, 'length of the air column L, cm', L + pw / 2, Tp + ph + 32, TXT, 'center', 11); txt(x, 'loudness', 36, Tp - 8, TXT, 'center', 11);
+    x.strokeStyle = C2; x.lineWidth = 2.6; x.beginPath(); for (i = 0; i <= 440; i++) { var l = i / 4, y = Y(M.resp(l, f, T)); if (i === 0) x.moveTo(X(l), y); else x.lineTo(X(l), y); } x.stroke();
+    for (n = 1; n <= 4; n++) { var ln = M.Ln(n, f, T); if (ln > 0 && ln <= 110) txt(x, 'L' + n + ' = ' + f2(ln, 1), X(ln), Tp + 12, CM, 'center', 10, true); }
+    x.fillStyle = '#fff'; x.beginPath(); x.arc(X(s.Lp2), Y(M.resp(s.Lp2, f, T)), 6, 0, 2 * PI); x.fill();
+  }
+  function text2() {
+    var f = M.FORKS[s.fk2], T = s.T2, lam = M.lam(f, T), Rr = M.resp(s.Lp2, f, T);
+    boxes($('p2big'), [['Speed of sound', f2(M.v(T), 1) + ' m/s', 'v = 331 + 0.6 t at ' + T + ' °C'], ['Wavelength', f2(lam, 1) + ' cm', 'λ = v ÷ f'], ['Response at ' + s.Lp2 + ' cm', f2(Rr * 100, 0) + ' %', Rr > 0.9 ? 'resonance' : 'off resonance']]);
+    kv($('pv2'), [['Spacing of the peaks', f2(lam / 2, 1) + ' cm = λ/2'], ['First peak', f2(M.Ln(1, f, T), 1) + ' cm'], ['Second peak', f2(M.Ln(2, f, T), 1) + ' cm'], ['Effect of 10 °C more', 'v rises by 6 m/s: the peaks move out by about ' + f2(6 / f * 100 / 4, 1) + ' cm (first peak)']]);
+    $('px2').innerHTML = 'As the water level is lowered, the loudness rises and falls: sharp peaks occur at the resonance lengths, spaced by <b>half a wavelength</b>. A warmer day has a higher speed of sound, so the wavelength is longer and the peaks lie farther out. The positions are found by moving the water slowly past each peak and taking the mean of the lengths at which the sound is just lost on either side.';
+  }
+
+  /* ---------- panel 3: the experiment ---------- */
+  function draw3() {
+    var W = 700, H = 320, C = cv('cv3', W, H), x = C.x, j, i, vs = [], tru = M.v(25), lo = 300, hi = 380;
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    txt(x, 'speed of sound found in three trials, fork ' + M.FORKS[s.fk3] + ' Hz (true value ' + f2(tru, 0) + ' m/s)', 10, 14, '#fff', 'left', 12, true);
+    var X = function (v) { return 70 + 560 * (v - lo) / (hi - lo); };
+    for (i = 0; i <= 8; i++) { var v0 = lo + 10 * i; line(x, X(v0), 250, X(v0), 256, TXT, 1); txt(x, String(v0), X(v0), 272, TXT, 'center', 10); }
+    line(x, X(tru), 40, X(tru), 250, CM, 2); txt(x, 'true v = ' + f2(tru, 0), X(tru), 36, CM, 'center', 11, true);
+    for (j = 0; j < 3; j++) { var o = M.obs(s.fk3, j), v = s.m3 === 'diff' ? 2 * o.f * (o.L2 - o.L1) / 100 : 4 * o.f * o.L1 / 100; vs.push(v); x.fillStyle = j + 1 === s.tr3 ? '#fff' : C2; x.globalAlpha = j + 1 === s.tr3 ? 1 : 0.75; x.fillRect(70, 56 + j * 56, X(v) - 70, 30); x.globalAlpha = 1; txt(x, 'trial ' + (j + 1) + ': v = ' + f2(v, 1) + ' m/s', 76, 71 + j * 56, '#0b1216', 'left', 12, true); }
+    txt(x, 'speed of sound, m/s', 350, 300, TXT, 'center', 11);
+  }
+  function text3() {
+    var rows = [], j, vs = [], mean = 0, o, v, diff = s.m3 === 'diff';
+    for (j = 0; j < 3; j++) { o = M.obs(s.fk3, j); v = diff ? 2 * o.f * (o.L2 - o.L1) / 100 : 4 * o.f * o.L1 / 100; vs.push(v); mean += v / 3; rows.push(['Trial ' + (j + 1), 'L1 = ' + f2(o.L1, 1) + ' cm, L2 = ' + f2(o.L2, 1) + ' cm, ' + (diff ? 'v = 2 f (L2 − L1)' : 'v = 4 f L1') + ' = ' + f2(v, 1) + ' m/s, e = ' + f2((o.L2 - 3 * o.L1) / 2, 2) + ' cm']); }
+    var oo = M.obs(s.fk3, s.tr3 - 1), tru = M.v(25);
+    boxes($('p3big'), [['Trial ' + s.tr3 + ': L1 and L2', f2(oo.L1, 1) + ' and ' + f2(oo.L2, 1) + ' cm', 'fork ' + oo.f + ' Hz'], ['End correction', f2((oo.L2 - 3 * oo.L1) / 2, 2) + ' cm', 'e = (L2 − 3 L1) ÷ 2; the tube gives 1.2 cm'], ['Mean speed of sound', f2(mean, 1) + ' m/s', f2(100 * (mean - tru) / tru, 1) + ' % from the true ' + f2(tru, 0) + ' m/s']]);
+    kv($('pv3'), rows.concat([['Method', diff ? 'the difference L2 − L1 removes the end correction' : 'only L1 is used: the end correction is left in, v comes out too small']]));
+    $('px3').innerHTML = 'With the fork over the tube, lower the water until the sound is loudest: that is L1. Go on to find L2. The speed of sound is v = 2 f (L2 − L1); the <b>difference</b> removes the end correction, which is also found: e = (L2 − 3 L1) ÷ 2. Using 4 f L1 alone leaves e out and gives a speed that is too small. Take the room temperature, and take the mean of readings made with the water falling and with it rising.';
+  }
+
+  /* ---------- panel 4: open and closed pipes ---------- */
+  function draw4() {
+    var W = 700, H = 320, C = cv('cv4', W, H), x = C.x, i, v = M.v(s.T4), fs = [1, 2, 3, 4].map(function (n) { return M.harm(s.ty4, s.L4, s.T4, n); }), mx = 3200;
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    txt(x, 'the first four resonances of a pipe ' + s.L4 + ' cm long, ' + s.ty4 + ', air at ' + s.T4 + ' °C', 10, 14, '#fff', 'left', 12, true);
+    var X = function (u) { return 70 + 560 * u / mx; };
+    for (i = 0; i <= 8; i++) { var u = mx * i / 8; line(x, X(u), 50, X(u), 250, GRID, 1); txt(x, String(Math.round(u)), X(u), 266, TXT, 'center', 10); }
+    var cl = s.ty4 === 'closed';
+    fs.forEach(function (f, k) { var xx = X(f); x.fillStyle = cl ? (k === 0 ? C1 : C2) : C3; x.fillRect(70, 56 + k * 46, Math.max(2, xx - 70), 28); txt(x, (cl ? (2 * k + 1) : (k + 1)) + ' f1 = ' + f2(f, 0) + ' Hz', xx + 8, 70 + k * 46, '#fff', 'left', 12, true); });
+    txt(x, 'frequency, Hz', 350, 298, TXT, 'center', 11);
+  }
+  function text4() {
+    var cl = s.ty4 === 'closed', f1 = M.harm(s.ty4, s.L4, s.T4, 1), v = M.v(s.T4);
+    boxes($('p4big'), [['Fundamental', f2(f1, 0) + ' Hz', cl ? 'f1 = v ÷ 4 (L + e)' : 'f1 = v ÷ 2 (L + 2e)'], ['Next resonances', [2, 3].map(function (n) { return f2(M.harm(s.ty4, s.L4, s.T4, n), 0); }).join(', ') + ' Hz', cl ? 'odd multiples only: 3 f1, 5 f1' : 'all multiples: 2 f1, 3 f1'], ['Speed of sound', f2(v, 0) + ' m/s', 'v = 331 + 0.6 t']]);
+    kv($('pv4'), [['Pipe', cl ? 'closed at one end, length ' + s.L4 + ' cm' : 'open at both ends, length ' + s.L4 + ' cm'], ['End corrections', cl ? 'one, at the open end: e = 1.2 cm' : 'two, one at each end: 2e = 2.4 cm'], ['Ratio of the first four', cl ? '1 : 3 : 5 : 7' : '1 : 2 : 3 : 4'], ['Same length, other type', f2(M.harm(cl ? 'open' : 'closed', s.L4, s.T4, 1), 0) + ' Hz fundamental']]);
+    $('px4').innerHTML = 'A pipe <b>closed at one end</b> has a node at the closed end and an antinode at the open end, so only odd multiples of the fundamental (f1, 3 f1, 5 f1) occur. A pipe <b>open at both ends</b> has an antinode at each end and gives all multiples (f1, 2 f1, 3 f1). For the same length the open pipe has a fundamental about twice as high as the closed one, because its wavelength is λ = 2L instead of 4L.';
+  }
+
+  function draw() { sliders.forEach(function (r) { r.sync(); }); panels.forEach(function (p) { p(); }); draw1(); text1(); draw2(); text2(); draw3(); text3(); draw4(); text4(); }
+  function build() {
+    mseg($('pk1'), FK, function () { return s.fk1; }, function (v) { s.fk1 = v; }, 'Tuning fork');
+    slider($('p1sl'), { label: 'Length of the air column, L', min: 5, max: 110, step: 1, get: function () { return s.L1; }, set: function (v) { s.L1 = v; }, fmt: function (v) { return v + ' cm'; } });
+    mseg($('pk2'), FK, function () { return s.fk2; }, function (v) { s.fk2 = v; }, 'Tuning fork');
+    slider($('p2sl'), { label: 'Length of the air column, L', min: 5, max: 110, step: 1, get: function () { return s.Lp2; }, set: function (v) { s.Lp2 = v; }, fmt: function (v) { return v + ' cm'; } });
+    slider($('p2sl'), { label: 'Temperature of the air', min: 10, max: 40, step: 5, get: function () { return s.T2; }, set: function (v) { s.T2 = v; }, fmt: function (v) { return v + ' °C'; } });
+    mseg($('pk3'), FK, function () { return s.fk3; }, function (v) { s.fk3 = v; }, 'Tuning fork');
+    mseg($('pk3b'), [['diff', 'Use v = 2 f (L2 − L1)'], ['naive', 'Use v = 4 f L1 (no end correction)']], function () { return s.m3; }, function (v) { s.m3 = v; }, 'Method');
+    slider($('p3sl'), { label: 'Trial', min: 1, max: 3, step: 1, get: function () { return s.tr3; }, set: function (v) { s.tr3 = v; }, fmt: function (v) { return v + ' of 3'; } });
+    mseg($('pk4'), [['closed', 'Closed at one end'], ['open', 'Open at both ends']], function () { return s.ty4; }, function (v) { s.ty4 = v; }, 'Kind of pipe');
+    mseg($('pk4b'), [[10, '10 °C'], [25, '25 °C'], [40, '40 °C']], function () { return s.T4; }, function (v) { s.T4 = v; }, 'Temperature');
+    slider($('p4sl'), { label: 'Length of the pipe', min: 20, max: 110, step: 5, get: function () { return s.L4; }, set: function (v) { s.L4 = v; }, fmt: function (v) { return v + ' cm'; } });
+    draw();
+  }
+  window.AIR = { set: function (o) { Object.keys(o).forEach(function (k) { s[k] = o[k]; }); draw(); }, reset: function () { s = copy(START); draw(); }, snap: function () { return copy(s); }, M: M };
+  build();
+})();
+
+</script>
+<script>
+/* problems.js: practice problems of the Resonance in an air column page (mcq, num, task) */
+(function () {
+  'use strict';
+  var AIR = window.AIR, M = AIR.M;
+  function Q(id, group, q, opts, explain, hint) { return { id: id, group: group, kind: 'mcq', q: q, options: opts, answer: 0, explain: explain, hint: hint }; }
+  function N(id, group, unit, answer, rel, q, hint, explain) { return { id: id, group: group, kind: 'num', unit: unit, answer: answer, rel: rel, abs: 0, q: q, hint: hint, explain: explain }; }
+  function T(id, group, q, setup, hint, check) { return { id: id, group: group, kind: 'task', q: q, setupLabel: 'Set up the panels', setup: setup, hint: hint, check: check }; }
+  function no(m) { return { ok: false, msg: m }; }
+  function yes(m) { return { ok: true, msg: m }; }
+  function ld(o) { return function () { AIR.reset(); if (o) AIR.set(o); }; }
+  function S() { return AIR.snap(); }
+
+  var P = [
+    Q('a1', 'Theory', 'In a closed pipe at resonance, the closed end is:', ['a node of displacement', 'an antinode of displacement', 'neither', 'a point of maximum pressure variation only'],
+      'The air cannot move at the closed end, so it is a displacement node (and a pressure antinode).', 'The air is stopped there.'),
+    Q('a2', 'Theory', 'The open end of the tube is close to:', ['an antinode', 'a node', 'a point of zero amplitude', 'a point of maximum pressure'],
+      'The air is free to move there, so the displacement is a maximum.', 'It is free.'),
+    Q('a3', 'Theory', 'The first resonance in a closed pipe (ignoring end correction) occurs when the length is:', ['λ ÷ 4', 'λ ÷ 2', 'λ', '3λ ÷ 2'],
+      'A node at one end and an antinode at the other: a quarter of a wave.', 'Node to antinode.'),
+    Q('a4', 'Theory', 'The difference of two successive resonance lengths in a closed tube is:', ['λ ÷ 2', 'λ ÷ 4', 'λ', '2λ'],
+      'L2 − L1 = 3λ/4 − λ/4 = λ/2.', 'Successive odd quarters.'),
+    Q('a5', 'Theory', 'The end correction is:', ['the distance beyond the open end at which the antinode forms', 'the thickness of the glass', 'the error in the fork', 'the temperature correction'],
+      'The air just outside the open end also vibrates, so the antinode is about 0.6 r beyond it.', 'About 0.6 times the radius.'),
+    Q('a6', 'Theory', 'The speed of sound in air increases with temperature by about:', ['0.6 m/s per °C', '6 m/s per °C', '0.06 m/s per °C', '60 m/s per °C'],
+      'v ≈ 331 + 0.6 t m/s.', 'About 2 m/s for 3 °C.'),
+    Q('a7', 'Theory', 'On a warmer day the first resonance length for the same fork is:', ['longer', 'shorter', 'the same', 'zero'],
+      'v is greater, λ = v ÷ f is greater, so λ ÷ 4 − e is greater.', 'λ increases.'),
+    Q('a8', 'Theory', 'A pipe closed at one end resonates at:', ['odd multiples of the fundamental only', 'all multiples', 'even multiples only', 'the fundamental only'],
+      'f1, 3 f1, 5 f1 and so on.', 'Node at one end only.'),
+    Q('a9', 'Theory', 'A pipe open at both ends, compared with a closed pipe of the same length, has a fundamental:', ['twice as high', 'half as high', 'the same', 'four times as high'],
+      'λ is 2L for the open pipe and 4L for the closed one.', 'Half the wavelength.'),
+    Q('a10', 'Theory', 'At resonance in the experiment the frequency of the air column equals:', ['the frequency of the tuning fork', 'twice that of the fork', 'half that of the fork', 'nothing in particular'],
+      'The fork drives the air column and the amplitude is large when the natural frequency matches.', 'Forced oscillation.'),
+    Q('a11', 'Theory', 'The difference L2 − L1 is used to find the speed of sound because it:', ['does not contain the end correction', 'is larger than L1', 'is easier to measure', 'does not depend on the fork'],
+      'Both lengths are short by the same e, which cancels.', 'Subtract.'),
+    Q('a12', 'Theory', 'If only L1 is used with v = 4 f L1, the speed found is:', ['too small', 'too large', 'exact', 'unaffected by the radius'],
+      'L1 is smaller than λ/4 by e, so 4 f L1 is smaller than f λ.', 'L1 + e = λ/4.'),
+    Q('a13', 'Theory', 'The positions of the resonance are best found by:', ['taking readings with the water falling and rising, and using the mean', 'one reading only', 'using a louder fork', 'adding more water'],
+      'The ear judges the loudest point with an error in each direction, which the mean reduces.', 'Approach from both sides.'),
+    Q('a14', 'Theory', 'The tuning fork is struck on:', ['a rubber pad', 'a steel table', 'the glass tube', 'the water'],
+      'A hard object would add overtones and may damage the fork.', 'Soft.'),
+    Q('a15', 'Theory', 'The room temperature is noted because:', ['the speed of sound depends on it', 'the fork frequency depends on it', 'the tube length depends on it', 'the water is hot'],
+      'v = 331 + 0.6 t.', 'Compare with a table value.'),
+    Q('a16', 'Theory', 'In panel 2, the spacing of the loudness peaks is:', ['λ ÷ 2', 'λ', 'λ ÷ 4', '2λ'],
+      'Successive resonances differ by half a wavelength.', 'Look at the labels.'),
+    Q('a17', 'Theory', 'In panel 2, a fork of higher frequency gives peaks that are:', ['closer together', 'farther apart', 'at the same places', 'absent'],
+      'λ = v ÷ f is smaller.', 'Short wave.'),
+    Q('a18', 'Theory', 'In panel 3, the speed found by 4 f L1 is smaller than that found by 2 f (L2 − L1) because:', ['the end correction is left out', 'the fork is slow', 'L2 is too large', 'the temperature changes'],
+      'L1 + e = λ/4, so 4 f L1 = f λ − 4 f e.', 'e = 1.2 cm.'),
+    Q('a19', 'Theory', 'In panel 4, the closed pipe of 50 cm and the open pipe of 50 cm have fundamentals in the ratio of about:', ['1 : 2', '2 : 1', '1 : 1', '1 : 4'],
+      'The open pipe has twice the fundamental.', 'λ is 4L and 2L.'),
+    Q('a20', 'Theory', 'In panel 4, the second resonance of a closed pipe is at:', ['three times the fundamental', 'twice the fundamental', 'four times the fundamental', 'the same as the fundamental'],
+      'Only odd multiples occur.', 'f1, 3 f1.'),
+
+    N('n1', 'Theory', 'm/s', 346, 0.01, 'Find the speed of sound at 25 °C using v = 331 + 0.6 t.', 'Add 0.6 × 25.', 'v = 331 + 15 = 346 m/s.'),
+    N('n2', 'Theory', 'cm', 67.58, 0.01, 'Find the wavelength of a 512 Hz sound in air at 25 °C (v = 346 m/s).', 'λ = v ÷ f.', 'λ = 346 ÷ 512 = 0.6758 m = 67.58 cm.'),
+    N('n3', 'Theory', 'cm', 21.33, 0.01, 'A 384 Hz fork is used over a tube with an end correction of 1.2 cm (v = 346 m/s). Find the first resonance length.', 'L1 = λ ÷ 4 − e.', 'λ = 90.10 cm; L1 = 22.53 − 1.2 = 21.33 cm.'),
+    N('n4', 'Theory', 'm/s', 346.4, 0.01, 'A 384 Hz fork has resonances at L1 = 21.3 cm and L2 = 66.4 cm. Find the speed of sound.', 'v = 2 f (L2 − L1).', 'v = 2 × 384 × 0.451 = 346.4 m/s.'),
+    N('n5', 'Theory', 'cm', 1.25, 0.02, 'With L1 = 21.3 cm and L2 = 66.4 cm, find the end correction.', 'e = (L2 − 3 L1) ÷ 2.', 'e = (66.4 − 63.9) ÷ 2 = 1.25 cm.'),
+    N('n6', 'Theory', 'cm', 1.2, 0.01, 'Find the end correction of a tube of diameter 4 cm (e = 0.6 r).', 'r = 2 cm.', 'e = 0.6 × 2 = 1.2 cm.'),
+    N('n7', 'Theory', 'Hz', 170, 0.01, 'Find the fundamental of a pipe 50 cm long closed at one end (v = 340 m/s, ignore the end correction).', 'f = v ÷ 4L.', 'f = 340 ÷ (4 × 0.5) = 170 Hz.'),
+    N('n8', 'Theory', 'Hz', 340, 0.01, 'Find the fundamental of a pipe 50 cm long open at both ends (v = 340 m/s, ignore the end correction).', 'f = v ÷ 2L.', 'f = 340 ÷ (2 × 0.5) = 340 Hz.'),
+    N('n9', 'Theory', 'Hz', 510, 0.01, 'Find the third harmonic (3 f1) of the closed pipe of 50 cm (v = 340 m/s).', 'Three times 170.', '3 × 170 = 510 Hz.'),
+    N('n10', 'Theory', '°C', 30, 0.01, 'At what temperature is the speed of sound 349 m/s (v = 331 + 0.6 t)?', 't = (v − 331) ÷ 0.6.', 't = 18 ÷ 0.6 = 30 °C.'),
+    N('n11', 'Theory', 'cm', 66.38, 0.01, 'Find the second resonance length for the 384 Hz fork (λ = 90.10 cm, e = 1.2 cm).', 'L2 = 3λ ÷ 4 − e.', 'L2 = 67.58 − 1.2 = 66.38 cm.'),
+    N('n12', 'Theory', 'cm', 90, 0.01, 'The two resonance lengths differ by 45 cm. Find the wavelength.', 'L2 − L1 = λ ÷ 2.', 'λ = 90 cm.'),
+    N('n13', 'Theory', 'Hz', 425, 0.01, 'Find the frequency of a wave of wavelength 0.8 m in air at 340 m/s.', 'f = v ÷ λ.', 'f = 340 ÷ 0.8 = 425 Hz.'),
+    N('n14', 'Theory', '%', 1.11, 0.02, 'L2 − L1 should be 45 cm but is measured 0.5 cm too small. Find the per cent error in v.', 'ΔL ÷ L.', '0.5 ÷ 45 = 1.11 %.'),
+    N('n15', 'Theory', 'm/s', 327.6, 0.01, 'A student uses v = 4 f L1 with f = 384 Hz and L1 = 21.33 cm. Find v.', 'v = 4 × 384 × 0.2133.', 'v = 327.6 m/s: 5 % too small, because e is left out.'),
+    N('n16', 'Theory', 'Hz', 408.0, 0.01, 'Find the fundamental of a closed pipe 20 cm long with an end correction of 1.2 cm (v = 346 m/s).', 'f = v ÷ 4 (L + e).', 'f = 346 ÷ (4 × 0.212) = 408.0 Hz.'),
+    N('n17', 'Theory', '', 3, 0.01, 'How many resonances occur in a 100 cm tube for a 512 Hz fork at 25 °C? (L1 = 15.7 cm, spacing 33.8 cm)', 'L = 15.7, 49.5, 83.3, 117.', 'The resonances are at 15.7, 49.5 and 83.3 cm, and the next (117 cm) is too long: 3.'),
+    N('n18', 'Theory', 'm/s', 6, 0.01, 'By how much does the speed of sound rise when the air warms by 10 °C?', '0.6 per °C.', '0.6 × 10 = 6 m/s.'),
+    N('n19', 'Theory', 'cm', 66.41, 0.01, 'Find the length of an open pipe whose fundamental is 256 Hz (v = 340 m/s, ignore the end correction).', 'L = v ÷ 2f.', 'L = 340 ÷ 512 = 0.6641 m = 66.41 cm.'),
+    N('n20', 'Theory', 'cm', 85, 0.01, 'Find the length of a closed pipe whose fundamental is 100 Hz (v = 340 m/s, ignore the end correction).', 'L = v ÷ 4f.', 'L = 340 ÷ 400 = 0.85 m = 85 cm.'),
+
+    T('t1', 'Practical', 'In panel 1 choose the 512 Hz fork and set the length to the first resonance (about 16 cm).', ld(), 'L1 = λ/4 − e.',
+      function () { var s = S(); if (s.fk1 !== 3) return no('Choose the 512 Hz fork.'); if (Math.abs(s.L1 - M.Ln(1, 512, 25)) > 1) return no('L is ' + s.L1 + ' cm; the first resonance is at ' + M.Ln(1, 512, 25).toFixed(1) + ' cm.'); return yes('A loud sound: L + e = 16 + 1.2 = λ/4.'); }),
+    T('t2', 'Practical', 'In panel 1 choose the 320 Hz fork and set the second resonance (about 80 cm).', ld(), 'L2 = 3λ/4 − e.',
+      function () { var s = S(); if (s.fk1 !== 0 + 1) return no('Choose the 320 Hz fork.'); if (Math.abs(s.L1 - M.Ln(2, 320, 25)) > 1) return no('L is ' + s.L1 + ' cm; the second resonance is at ' + M.Ln(2, 320, 25).toFixed(1) + ' cm.'); return yes('Resonance at ' + s.L1 + ' cm.'); }),
+    T('t3', 'Practical', 'In panel 1 choose 384 Hz and set the tube to 50 cm, where there is no resonance.', ld(), 'Between the first and second resonances.',
+      function () { var s = S(); if (s.fk1 !== 2) return no('Choose the 384 Hz fork.'); var r = M.resp(s.L1, 384, 25); if (r > 0.3) return no('The response is ' + (r * 100).toFixed(0) + ' %: pick a length farther from 21 and 66 cm.'); return yes('At ' + s.L1 + ' cm the response is only ' + (r * 100).toFixed(0) + ' %.'); }),
+    T('t4', 'Practical', 'In panel 2 choose the 512 Hz fork and set the third resonance (about 83 cm).', ld(), 'L3 = 5λ/4 − e.',
+      function () { var s = S(); if (s.fk2 !== 3) return no('Choose the 512 Hz fork.'); if (s.T2 !== 25) return no('Keep the air at 25 °C.'); if (Math.abs(s.Lp2 - M.Ln(3, 512, 25)) > 1) return no('L is ' + s.Lp2 + ' cm; the third resonance is at ' + M.Ln(3, 512, 25).toFixed(1) + ' cm.'); return yes('The third peak: 83.3 cm.'); }),
+    T('t5', 'Practical', 'In panel 2 set the air to 40 °C and see the peaks move out.', ld(), 'Temperature slider.',
+      function () { var s = S(); if (s.T2 !== 40) return no('The air is at ' + s.T2 + ' °C; set 40.'); return yes('v = 355 m/s and the first peak moves from ' + M.Ln(1, M.FORKS[s.fk2], 25).toFixed(1) + ' to ' + M.Ln(1, M.FORKS[s.fk2], 40).toFixed(1) + ' cm.'); }),
+    T('t6', 'Practical', 'In panel 2 choose the 256 Hz fork and 10 °C.', ld(), 'Cold air, low note.',
+      function () { var s = S(); if (s.fk2 !== 0) return no('Choose the 256 Hz fork.'); if (s.T2 !== 10) return no('Set the air to 10 °C.'); return yes('λ = ' + M.lam(256, 10).toFixed(1) + ' cm and the first resonance is at ' + M.Ln(1, 256, 10).toFixed(1) + ' cm.'); }),
+    T('t7', 'Practical', 'In panel 3 choose the 512 Hz fork and look at trial 1.', ld(), 'Fourth button.',
+      function () { var s = S(); if (s.fk3 !== 3) return no('Choose the 512 Hz fork.'); if (s.tr3 !== 1) return no('Choose trial 1.'); var o = M.obs(3, 0); return yes('L1 = ' + o.L1 + ' cm and L2 = ' + o.L2 + ' cm give v = ' + (2 * 512 * (o.L2 - o.L1) / 100).toFixed(1) + ' m/s.'); }),
+    T('t8', 'Practical', 'In panel 3 choose the 256 Hz fork and look at trial 3.', ld(), 'First button.',
+      function () { var s = S(); if (s.fk3 !== 0) return no('Choose the 256 Hz fork.'); if (s.tr3 !== 3) return no('Choose trial 3.'); var o = M.obs(0, 2); return yes('L1 = ' + o.L1 + ' cm and L2 = ' + o.L2 + ' cm.'); }),
+    T('t9', 'Practical', 'In panel 3 use v = 4 f L1 and see that the speed comes out too small.', ld(), 'Second method button.',
+      function () { var s = S(); if (s.m3 !== 'naive') return no('Choose the method v = 4 f L1.'); var o = M.obs(s.fk3, 0); return yes('v = ' + (4 * o.f * o.L1 / 100).toFixed(1) + ' m/s against the true 346 m/s.'); }),
+    T('t10', 'Practical', 'In panel 3 choose the 320 Hz fork and trial 2.', ld(), 'Second fork.',
+      function () { var s = S(); if (s.fk3 !== 1) return no('Choose the 320 Hz fork.'); if (s.tr3 !== 2) return no('Choose trial 2.'); var o = M.obs(1, 1); return yes('e = ' + ((o.L2 - 3 * o.L1) / 2).toFixed(2) + ' cm for the end correction of 1.2 cm.'); }),
+    T('t11', 'Practical', 'In panel 4 choose an open pipe 50 cm long.', ld(), 'Open at both ends.',
+      function () { var s = S(); if (s.ty4 !== 'open') return no('Choose the open pipe.'); if (s.L4 !== 50) return no('Set the length to 50 cm.'); return yes('f1 = ' + M.harm('open', 50, s.T4, 1).toFixed(0) + ' Hz.'); }),
+    T('t12', 'Practical', 'In panel 4 choose a closed pipe 85 cm long (fundamental about 100 Hz).', ld(), 'Closed pipe, 85 cm.',
+      function () { var s = S(); if (s.ty4 !== 'closed') return no('Choose the closed pipe.'); if (s.L4 !== 85) return no('Set the length to 85 cm.'); return yes('f1 = ' + M.harm('closed', 85, s.T4, 1).toFixed(0) + ' Hz.'); }),
+    T('t13', 'Practical', 'In panel 4 choose an open pipe at 40 °C.', ld(), 'Hot air.',
+      function () { var s = S(); if (s.ty4 !== 'open') return no('Choose the open pipe.'); if (s.T4 !== 40) return no('Choose 40 °C.'); return yes('f1 = ' + M.harm('open', s.L4, 40, 1).toFixed(0) + ' Hz, higher than at 25 °C (' + M.harm('open', s.L4, 25, 1).toFixed(0) + ' Hz).'); }),
+    T('t14', 'Practical', 'In panel 4 choose the shortest closed pipe (20 cm).', ld(), 'Slider to the left.',
+      function () { var s = S(); if (s.ty4 !== 'closed') return no('Choose the closed pipe.'); if (s.L4 !== 20) return no('Set the length to 20 cm.'); return yes('f1 = ' + M.harm('closed', 20, s.T4, 1).toFixed(0) + ' Hz.'); }),
+    T('t15', 'Practical', 'In panel 4 choose the longest open pipe (110 cm).', ld(), 'Slider to the right.',
+      function () { var s = S(); if (s.ty4 !== 'open') return no('Choose the open pipe.'); if (s.L4 !== 110) return no('Set the length to 110 cm.'); return yes('f1 = ' + M.harm('open', 110, s.T4, 1).toFixed(0) + ' Hz.'); })
+  ];
+  window.AIRP = P;
+})();
+
+</script>
+<script>
+(function () {
+  var A = window.Atlas;
+  A.top('air1', [['simulate', 'Simulate'], ['theory', 'Theory'], ['formulae', 'Formulae'], ['practice', 'Practice']]);
+  A.quiz(document.getElementById('quiz'), { module: 'air1', problems: window.AIRP });
+})();
+</script>
+</body></html>
