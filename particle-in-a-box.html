@@ -1,0 +1,741 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Particle in a box</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="atlas.css">
+<style>
+.top { margin: 22px 0 18px; }
+.kicker { margin: 0 0 4px; font: 600 12px/1.4 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--disc); }
+h1 { margin: 0; font-family: var(--font-display); font-stretch: 85%; font-weight: 700; font-size: clamp(30px, 4.6vw, 46px); line-height: 1.05; letter-spacing: -0.01em; text-wrap: balance; }
+.lede { margin: 8px 0 0; max-width: 66ch; color: var(--ink-2); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 980px) {
+  .layout { grid-template-columns: 330px minmax(0, 1fr); align-items: start; }
+  .controls { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto; }
+}
+.stack { display: grid; gap: 16px; min-width: 0; }
+.duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.duo > * { min-width: 0; }
+.field { display: grid; gap: 6px; margin-bottom: 18px; }
+.field > label, .field > .lab { font-weight: 500; font-size: 14px; }
+.field .seg { width: 100%; }
+.field .seg button { flex: 1 1 0; }
+.hint { font-size: 12.5px; color: var(--ink-2); margin: 0; }
+select { width: 100%; font: 500 14px/1.3 var(--font-body); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.vrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; }
+.num { display: inline-flex; align-items: baseline; gap: 6px; }
+.num input { width: 70px; text-align: right; font: 500 14px/1.2 var(--font-mono); padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.slider { -webkit-appearance: none; appearance: none; grid-column: 1 / -1; width: 100%; height: 26px; background: transparent; margin: 0; cursor: pointer; display: block; }
+.slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; border-radius: 4px; }
+.vpre { display: flex; flex-wrap: wrap; gap: 6px; }
+.pb { flex: 1 1 52px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 4px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px/1.2 var(--font-body); }
+.pb small { font: 500 11px var(--font-mono); color: var(--ink-2); }
+.pb[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pb:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.togs { display: flex; flex-wrap: wrap; gap: 6px; }
+.togs .btn { flex: 1 1 130px; }
+.playrow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; }
+
+.stage { background: radial-gradient(ellipse 70% 95% at 50% 42%, #1c2d38 0, #070C10 100%); border-radius: 10px; border: 1px solid #1c2a33; overflow: hidden; }
+.stage svg, .plot svg { display: block; }
+.stage text, .plot text { font-family: var(--font-mono); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0 0 10px; }
+.chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; font: 500 12.5px/1.6 var(--font-mono); background: var(--panel-2); white-space: nowrap; }
+.chip b { font-weight: 600; color: var(--disc); }
+.kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 0 24px; margin: 10px 0 0; }
+.kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.kv dt { color: var(--ink-2); }
+.kv dd { margin: 0; font: 500 14px var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.sub-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 10px; }
+.sub-tools .field { margin: 0; flex: 1 1 200px; }
+.sub-tools .field.sm { flex: 0 1 120px; }
+.exp { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.exp li { padding-top: 14px; border-top: 1px solid var(--line); }
+.exp li:first-child { padding-top: 0; border-top: 0; }
+.exp p { margin: 0 0 4px; }
+.tablewrap table { min-width: 520px; }
+.tablewrap table.fsheet { min-width: 0; }
+tr.pick td { cursor: default; }
+tr.hl td { background: var(--accent-soft); }
+.theory .eq { overflow-x: auto; }
+.theory h3 small { font: 400 13px var(--font-body); color: var(--ink-2); }
+.warn { color: var(--vr); }
+.trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; }
+.trio > * { min-width: 0; }
+.cv { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: pan-y; }
+.cvwrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.cvwrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; font-size: 13px; color: var(--ink-2); align-items: center; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.legend .wheel { width: 90px; height: 12px; border-radius: 6px; display: inline-block; vertical-align: -2px; margin: 0 6px; background: linear-gradient(90deg, hsl(0,80%,60%), hsl(60,80%,55%), hsl(120,70%,50%), hsl(180,75%,50%), hsl(240,80%,65%), hsl(300,75%,60%), hsl(360,80%,60%)); }
+.eqline { margin: 12px 0 0; padding: 10px 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; font: 500 14px/1.6 var(--font-mono); text-align: center; overflow-x: auto; }
+.eqline b { color: var(--disc); }
+.mini { font-size: 12.5px; color: var(--ink-2); margin: 6px 0 0; text-align: center; }
+.mseg { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; width: 100%; }
+.mseg button { flex: 1 1 34px; font: 500 12px/1.2 var(--font-body); padding: 8px 4px; min-height: 36px; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; margin: 0 -1px -1px 0; }
+.mseg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.mseg button:focus-visible { outline: 2px solid var(--disc); outline-offset: -2px; }
+.tabrow { margin-bottom: 12px; }
+.trans td, .trans th { white-space: nowrap; }
+@media (max-width: 640px) { .fsheet td:last-child { white-space: normal; overflow-wrap: anywhere; } .fsheet td:first-child { width: 38%; } }
+
+.scene { width: 100%; display: block; border-radius: 10px; touch-action: pan-y; cursor: grab; }
+.scenewrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.scenewrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.ebar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); margin: 10px 0 4px; font: 600 12px/26px var(--font-mono); color: #07121a; }
+.ebar > div { white-space: nowrap; overflow: hidden; text-align: center; transition: none; }
+.lisgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start; }
+.lisgrid > * { min-width: 0; }
+.pillrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.pillrow .btn { padding: 6px 10px; min-height: 34px; font-size: 12.5px; }
+.state { margin: 6px 0 0; padding: 6px 10px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--line); font-size: 13px; }
+.medgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.medgrid .pb { flex: none; min-height: 52px; }
+.medgrid .pb[disabled] { opacity: 0.4; cursor: not-allowed; }
+.seg button[disabled] { opacity: 0.4; cursor: not-allowed; }
+.explain { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid var(--disc); background: var(--panel-2); border-radius: 0 8px 8px 0; font-size: 14px; }
+.sptab tr.sel td { background: var(--accent-soft); font-weight: 600; }
+.sptab { min-width: 640px; }
+.sptab td, .sptab th { text-align: left; vertical-align: top; }
+.sptab td:nth-child(3) { font-family: var(--font-mono); white-space: nowrap; }
+.sptab td:nth-child(1) { white-space: nowrap; }
+.sptab td:nth-child(2), .sptab td:nth-child(4) { white-space: normal; }
+
+.chk { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); color: var(--ink); }
+.phbox { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; margin: 0 0 10px; font: 500 13px/1.3 var(--font-mono); }
+.phbox > div { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); }
+.phbox > span { align-self: center; color: var(--ink-2); font-weight: 600; }
+.phbox b { display: block; font-size: 15px; }
+.phbox small { display: block; font: 500 11px var(--font-body); color: var(--ink-2); }
+.pb1 { border-left: 4px solid #FFB347 !important; } .pb2 { border-left: 4px solid #4FD1E0 !important; } .pb3 { border-left: 4px solid #FF86B4 !important; } .pb4 { border-left: 4px solid var(--disc) !important; }
+.phgrid { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 700px) { .phgrid { grid-template-columns: minmax(0, 1fr); } }
+.d3 { touch-action: pan-y; cursor: grab; }
+.togs .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pre { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.pre .btn { padding: 5px 10px; min-height: 32px; font-size: 12.5px; }
+
+.wsel { display: flex; flex-wrap: wrap; gap: 6px; }
+.wsel button { flex: 1 1 60px; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px var(--font-body); }
+.wsel button i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.wsel button.off i { opacity: 0.25; }
+.wsel button.off { color: var(--ink-2); font-weight: 500; }
+.wsel button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.wsel button:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.swrow { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.swrow input { width: 18px; height: 18px; accent-color: var(--disc); }
+.wlist { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font: 500 13px/1.5 var(--font-mono); }
+.wlist li { display: flex; gap: 8px; align-items: baseline; }
+.wlist i { flex: none; width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.wlist li.off { opacity: 0.4; }
+.cohgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px 18px; margin: 12px 0 0; }
+.cohgrid .field { margin: 0; }
+.bar2 { display: grid; gap: 6px; margin: 12px 0 0; font: 500 12.5px var(--font-mono); }
+.bar2 > div { display: grid; grid-template-columns: 150px minmax(0, 1fr) 70px; gap: 8px; align-items: center; }
+.bar2 .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.bar2 .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.bar2 .tr u { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ink); }
+@media (max-width: 520px) { .bar2 > div { grid-template-columns: 110px minmax(0, 1fr) 56px; } }
+
+details.grp { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 10px; }
+details.grp > summary { cursor: pointer; font: 600 12px var(--font-display); font-stretch: 90%; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); list-style: none; display: flex; justify-content: space-between; padding: 4px 0 10px; }
+details.grp > summary::after { content: '+'; font-weight: 700; }
+details.grp[open] > summary::after { content: '−'; }
+details.grp > summary::-webkit-details-marker { display: none; }
+.swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1px solid #0003; }
+.vb { display: grid; gap: 8px; margin: 6px 0 0; font: 500 13px var(--font-mono); }
+.vb > div { display: grid; grid-template-columns: 190px minmax(0, 1fr) 62px; gap: 8px; align-items: center; }
+.vb .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.vb .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.vb > div.tot { padding-top: 8px; border-top: 1px solid var(--line); font-weight: 600; }
+@media (max-width: 560px) { .vb > div { grid-template-columns: 120px minmax(0, 1fr) 54px; font-size: 12px; } }
+.mdl { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 0 0 10px; }
+.mdl .field { margin: 0; flex: 1 1 220px; }
+.phgrid.pg2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 700px) { .phgrid.pg2 { grid-template-columns: minmax(0, 1fr); } }
+
+.stages { margin: 0 0 16px; }
+.dsteps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.dstep { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: start; }
+.dn { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--disc); color: #fff; font: 700 13px var(--font-body); margin-top: 2px; }
+.dstep p { margin: 0 0 4px; }
+.dstep .eqline { text-align: left; margin: 6px 0 0; font-size: 13.5px; }
+.live { color: var(--disc); font-weight: 600; }
+.ok { color: var(--ok); font-weight: 600; }
+.predict { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.predict input { width: 110px; font: 500 14px/1.2 var(--font-mono); padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.sgn { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 8px 0 0; font-size: 13px; color: var(--ink-2); }
+.sgn b { color: var(--ink); }
+
+.brow { display: grid; grid-template-columns: 22px 1fr; gap: 6px 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.brow:first-child { border-top: 0; }
+.dotb { width: 18px; height: 18px; border-radius: 50%; display: inline-block; box-shadow: 0 0 8px currentColor; }
+.brow .num { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.brow .num input[type=text] { width: 86px; }
+.brow .rm { margin-left: auto; min-width: 32px; padding: 2px 8px; }
+.brow .slider { grid-column: 1 / -1; }
+.cvwrap canvas { touch-action: none; cursor: grab; }
+table.mini { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.mini th, table.mini td { padding: 6px 8px; border-top: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.mini th:first-child, table.mini td:first-child { text-align: left; }
+table.mini th { font: 600 11.5px var(--font-body); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); border-top: 0; }
+table.mini.lc th { text-transform: none; letter-spacing: 0; font-size: 12px; }
+table.mini td.mono { font-family: var(--font-mono); }
+.tw { overflow-x: auto; }
+.subh { margin: 14px 0 6px; font: 600 12px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.subh:first-child { margin-top: 0; }
+.gtools { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 10px; }
+.gtools .mseg { width: auto; flex: 1 1 260px; }
+.gtools select { width: auto; min-width: 110px; }
+.tmrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin: 6px 0 0; font-size: 14px; }
+.tmrow input { width: 80px; font: 500 14px var(--font-mono); padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.pre { margin: 0 0 14px; }
+@media (max-width: 560px) { table.mini { font-size: 11.5px; } table.mini th, table.mini td { padding: 5px 4px; white-space: normal; } }
+
+.cs { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line); padding: 0; cursor: pointer; position: relative; box-shadow: inset 0 -4px 6px rgba(0,0,0,.28), inset 0 3px 4px rgba(255,255,255,.35); }
+.cs[aria-pressed="true"] { border-color: var(--ink); outline: 2px solid var(--disc); outline-offset: 1px; }
+.cs:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.cs.nonec { background: repeating-linear-gradient(45deg, transparent 0 4px, var(--line) 4px 5px); box-shadow: none; }
+.bandrow { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 6px 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.bandrow:first-child { border-top: 0; }
+.bandrow > b { font-size: 13px; font-weight: 600; }
+.bandrow > b small { display: block; font: 500 11.5px var(--font-mono); color: var(--ink-2); }
+.swlist { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 560px) { .bandrow { grid-template-columns: minmax(0, 1fr); } }
+.inrow { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; margin: 0 0 12px; }
+.inrow .field { margin: 0; flex: 1 1 150px; }
+.inrow input[type=text] { width: 100%; font: 500 15px/1.2 var(--font-mono); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.bigval { font: 700 clamp(26px, 5vw, 38px)/1.1 var(--font-display); font-stretch: 85%; letter-spacing: -0.01em; }
+.bigval small { font: 500 clamp(14px, 2.4vw, 18px) var(--font-mono); color: var(--ink-2); margin-left: 8px; }
+.resrow { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: baseline; margin: 12px 0 4px; }
+.good { color: var(--ok); font-weight: 600; } .bad { color: var(--vr); font-weight: 600; }
+.stage svg text { font-family: var(--font-mono); }
+.stage > svg { max-width: 900px; margin: 0 auto; }
+.stage .key { color: #c6d6dd; }
+.explain:empty { display: none; }
+.kv.txt { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+.kv.txt > div { flex-direction: column; align-items: flex-start; gap: 2px; }
+.kv.txt dd { text-align: left; font: 400 14px/1.4 var(--font-body); }
+#btab th:nth-child(2), #btab td:nth-child(2), #btab th:nth-child(3), #btab td:nth-child(3) { text-align: left; }
+.key { margin: 10px 14px 12px; padding-left: 22px; font-size: 13.5px; color: var(--ink-2); } .key li { margin: 2px 0; } .key li::marker { color: var(--disc); font-weight: 700; }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); }
+
+.ctls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 10px 22px; margin: 0 0 10px; }
+.three { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 10px; margin: 10px 0; }
+.three > div { padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }
+.three small { display: block; font: 600 11px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.three b { display: block; font: 600 17px var(--font-display); font-stretch: 90%; margin-top: 2px; }
+.three i { display: block; font-style: normal; font-size: 12.5px; color: var(--ink-2); margin-top: 2px; }
+.sky { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: manipulation; }
+.tgl { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.cvwrap.scrollx { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.stage + .stage { margin-top: 10px; }
+.scrollnote { display: none; margin: 6px 0 0; }
+.tw { overflow-x: auto; }
+@media (max-width: 760px) {
+  #cv1, #cv2, #cv3, #cv4, #cv5, #cv6 { width: 760px; max-width: none; }
+  .scrollnote { display: block; }
+}
+.insp { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
+.insp .irow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.insp .ilab { font: 600 13px var(--font-body); color: var(--ink); min-width: 160px; }
+.insp .ifld { display: inline-flex; align-items: center; gap: 6px; font: 500 12.5px var(--font-body); color: var(--ink-2); }
+.insp .ifld input[type=text] { font: 500 13px var(--font-mono, monospace); padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.insp input.slider { flex: 1 1 160px; max-width: 300px; }
+.insp .btn:disabled { opacity: 0.45; cursor: default; }
+.insp { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
+.insp .irow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.insp .ilab { font: 600 13px var(--font-body); color: var(--ink); min-width: 160px; }
+.insp .ifld { display: inline-flex; align-items: center; gap: 6px; font: 500 12.5px var(--font-body); color: var(--ink-2); }
+.insp .ifld input[type=text] { font: 500 13px var(--font-mono, monospace); padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.insp input.slider { flex: 1 1 160px; max-width: 300px; }
+.insp .btn:disabled { opacity: 0.45; cursor: default; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="simulate" class="at-sec" style="margin-top:0">
+  <header class="top">
+    <p class="kicker">Modern Physics · Dual nature of radiation and matter</p>
+    <h1>Particle in a box</h1>
+    <p class="lede">Shut a particle between two walls and its wave must fit: only certain wavelengths, and so only certain energies, are allowed. This is the simplest model of quantisation. Four panels show the standing waves and levels, where the particle may be found, the photons from jumps between levels, and why a box that holds a ball shows none of it.</p>
+  </header>
+
+  <div class="stack" style="margin-top:16px">
+
+    <section class="panel" aria-labelledby="h-0">
+      <div class="ph"><h2 id="h-0" class="eyebrow">Choose the particle (used in panels 1 and 3)</h2></div>
+      <div class="gtools"><div class="mseg" id="kpar" style="flex:1 1 420px"></div></div>
+      <p class="hint">Panel 2 depends only on the state number, and panel 4 compares different objects.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-1">
+      <div class="ph"><h2 id="h-1" class="eyebrow">1 · Standing waves and energy levels</h2></div>
+      <div class="ctls" id="k1sl"></div>
+      <div class="three" id="k1big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv1" aria-label="A standing wave in a box with its probability density, and the energy levels increasing as the square of n"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv1"></dl>
+      <p class="explain" id="ex1"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-2">
+      <div class="ph"><h2 id="h-2" class="eyebrow">2 · Where is the particle? Quantum against classical</h2></div>
+      <div class="ctls" id="k2sl"></div>
+      <div class="three" id="k2big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv2" aria-label="The probability density across the box with a shaded region, and the flat classical line"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv2"></dl>
+      <p class="explain" id="ex2"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-3">
+      <div class="ph"><h2 id="h-3" class="eyebrow">3 · Jumps between levels: photons</h2></div>
+      <div class="ctls" id="k3sl"></div>
+      <div class="three" id="k3big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv3" aria-label="Energy levels with an arrow for a jump, and a spectrum strip marking the wavelength of the photon"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv3"></dl>
+      <p class="explain" id="ex3"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-4">
+      <div class="ph"><h2 id="h-4" class="eyebrow">4 · When does quantisation matter?</h2></div>
+      <div class="gtools"><div class="mseg" id="k4m" style="flex:1 1 420px"></div></div>
+      <div class="ctls" id="k4sl"></div>
+      <div class="three" id="k4big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv4" aria-label="The lowest energy divided by kT against the width of the box for an electron, a proton, a dust speck and a ball, on logarithmic scales"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv4"></dl>
+      <p class="explain" id="ex4"></p>
+    </section>
+
+  </div>
+</section>
+
+<section id="theory" class="at-sec">
+  <div class="at-sec-h"><h2>Theory</h2><span>Standing waves, quantised energy, probability, spectra</span></div>
+  <div class="panel theory"><div class="col">
+    <div class="callout" style="margin-top:0"><b>How to read this section.</b> It goes with the four panels above and uses de Broglie's relation λ = h ÷ p and the superposition of waves. The constants are listed in Credits, with the ones that are from memory.</div>
+
+    <h3>1. Waves that fit (panel 1)</h3>
+    <p>A particle is in a one-dimensional box of width L with walls it cannot pass (an infinitely deep well). Outside the box the wave is zero, so ψ must be zero at both walls. As on a guitar string, only standing waves fit:</p>
+    <div class="eq key">L = n λ ÷ 2,   λ = 2L ÷ n,   n = 1, 2, 3, …<span class="why">n half-wavelengths fit in the box. The wave function is ψₙ = √(2÷L) sin (nπx÷L), with n − 1 nodes inside the box.</span></div>
+    <p>By de Broglie, p = h ÷ λ = n h ÷ 2L. All the energy is kinetic, E = p² ÷ 2m, so</p>
+    <div class="eq key">Eₙ = n² h² ÷ (8 m L²) = n² E₁<span class="why">E₁ = h² ÷ (8 m L²) is the lowest energy, the zero-point energy; it is not zero. For an electron E₁ = 0.376 eV ÷ (L in nm)². The levels are spaced further and further apart: 1, 4, 9, 16 … times E₁.</span></div>
+    <p>The lowest energy not being zero follows from the uncertainty principle: confined within L, the particle has Δp of at least ħ ÷ 2L, so it must have some kinetic energy. A narrower box, or a lighter particle, gives larger energies.</p>
+
+    <h3>2. Where is the particle? (panel 2)</h3>
+    <p>The probability of finding the particle between a and b is the integral of |ψ|², which for the state n and with a and b as fractions of L is</p>
+    <div class="eq key">P = (b − a) − [sin (2nπb) − sin (2nπa)] ÷ (2nπ)</div>
+    <p>For n = 1 it is largest in the middle; at the nodes it is zero. A classical particle would be equally likely anywhere, P = b − a. For large n the second term becomes small, and the quantum result is close to the classical one (the <b>correspondence principle</b>).</p>
+
+    <h3>3. Spectra (panel 3)</h3>
+    <p>Jumps between levels emit or absorb photons:</p>
+    <div class="eq key">h f = |E_i − E_f| = (n_i² − n_f²) E₁,   λ = h c ÷ ΔE = 1240 eV nm ÷ ΔE<span class="why">From n = 2 to 1 the energy is 3E₁, from 3 to 2 it is 5E₁, from 3 to 1 it is 8E₁.</span></div>
+    <p>The box is a simple model of an electron on a chain of conjugated bonds in a dye molecule: a longer chain means a larger L and a smaller ΔE, so absorption moves to longer wavelengths. In a real atom the walls are not infinite and the pattern of levels is different, but the idea of fixed levels and photons carrying the difference is the same.</p>
+
+    <h3>4. Why a ball shows no quantum levels (panel 4)</h3>
+    <p>Quantisation is only seen if the spacing between levels is greater than the thermal energy kT (0.026 eV at 300 K). E₁ goes as 1 ÷ (m L²). An electron in a box of atomic size has E₁ of several eV, a proton in a nucleus has several MeV, but a grain of dust or a ball in a box of everyday size has an E₁ that is smaller than kT by a factor of 10²⁰ or much more. The levels are so close that the motion looks continuous: this is why classical mechanics works for large objects.</p>
+  </div></div>
+</section>
+
+<section id="formulae" class="at-sec">
+  <div class="at-sec-h"><h2>Formulae</h2><span>Everything from the theory, ready for use</span></div>
+  <div class="panel"><div class="col">
+    <div class="tw">
+      <table class="fsheet">
+        <thead><tr><th>Quantity</th><th>Formula</th></tr></thead>
+        <tbody>
+          <tr class="grp"><td colspan="2">The box</td></tr>
+          <tr><td>Standing wave condition</td><td>L = n λ ÷ 2,  λ = 2L ÷ n</td></tr>
+          <tr><td>Wave function</td><td>ψₙ = √(2÷L) sin (nπx÷L);  n − 1 nodes</td></tr>
+          <tr><td>Momentum</td><td>p = h ÷ λ = n h ÷ (2L)</td></tr>
+          <tr><td>Energy levels</td><td>Eₙ = n² h² ÷ (8 m L²) = n² E₁</td></tr>
+          <tr><td>Electron</td><td>E₁ = 0.376 eV ÷ (L in nm)²  (h² ÷ 2m = 1.504 eV nm²)</td></tr>
+          <tr><td>Scaling</td><td>E ∝ n², E ∝ 1 ÷ m, E ∝ 1 ÷ L²</td></tr>
+          <tr class="grp"><td colspan="2">Probability</td></tr>
+          <tr><td>Chance between a and b (fractions of L)</td><td>P = (b − a) − [sin 2nπb − sin 2nπa] ÷ (2nπ)</td></tr>
+          <tr><td>Classical chance</td><td>P = b − a</td></tr>
+          <tr class="grp"><td colspan="2">Transitions</td></tr>
+          <tr><td>Photon</td><td>h f = |E_i − E_f| = |n_i² − n_f²| E₁</td></tr>
+          <tr><td>Wavelength</td><td>λ = h c ÷ ΔE = 1240 eV nm ÷ ΔE</td></tr>
+          <tr class="grp"><td colspan="2">Quantum or classical</td></tr>
+          <tr><td>Thermal energy at 300 K</td><td>kT = 4.14 × 10⁻²¹ J = 0.0259 eV</td></tr>
+          <tr><td>Test</td><td>levels are seen if E₂ − E₁ = 3E₁ is much greater than kT</td></tr>
+          <tr><td>Constants</td><td>h = 6.626 × 10⁻³⁴ J s;  1 eV = 1.602 × 10⁻¹⁹ J</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div></div>
+</section>
+
+<section id="practice" class="at-sec">
+  <div class="at-sec-h"><h2>Practice</h2><span>Work them out, click the answer, or set the simulation above</span></div>
+  <div class="panel"><div id="quiz"></div></div>
+</section>
+
+<section id="credits" class="at-sec">
+  <div class="at-sec-h"><h2>Credits and sources</h2><span>What is used, where it comes from, and what is mine</span></div>
+  <div class="panel"><div class="col">
+    <ul>
+      <li><b>Physics.</b> The infinite square well: standing waves, the energy levels n² h² ÷ (8 m L²), the probability of finding the particle in a region, the correspondence principle and the spectrum of jumps are standard results of quantum mechanics.</li>
+      <li><b>From memory.</b> h = 6.626 × 10⁻³⁴ J s; the masses of the electron (9.109 × 10⁻³¹ kg), proton (1.6726 × 10⁻²⁷ kg) and alpha particle (6.644 × 10⁻²⁷ kg); 1 eV = 1.602 × 10⁻¹⁹ J; k = 1.381 × 10⁻²³ J/K; h² ÷ 2m for an electron 1.5043 eV nm²; h c = 1239.84 eV nm. Check any value you rely on against a data table.</li>
+      <li><b>Model values that I chose.</b> The "dust speck" mass of 1 pg (10⁻¹⁵ kg) and the "ball" of 1 g are round numbers of mine. The temperature of 300 K is a round number. The ranges of the sliders and the starting values are mine.</li>
+      <li><b>Limits of the model.</b> The box has infinitely high walls and is one-dimensional, so in a real atom or molecule the levels are different (hydrogen has E ∝ 1 ÷ n²). Real boxes (a quantum dot, a conjugated molecule) have finite walls, which let the wave leak out a little and lower the energies. Only the allowed energies and the jumps between them are shown, not how a jump happens, or its probability.</li>
+    </ul>
+  </div></div>
+</section>
+
+</div>
+<script src="atlas.js"></script>
+<script>
+/* model.js: the models of the Particle in a box page */
+(function (root) {
+  'use strict';
+  var BM = {};
+  BM.H = 6.626e-34; BM.EV = 1.602e-19; BM.KB = 1.381e-23; BM.T = 300;
+  BM.HC = 1239.84;                       /* eV nm */
+  BM.K0 = 1.5043;                        /* h² ÷ 2 m(electron), eV nm² */
+  BM.ME = 9.109e-31;
+  BM.PART = {
+    e: { n: 'Electron', m: 9.109e-31 },
+    p: { n: 'Proton', m: 1.6726e-27 },
+    a: { n: 'Alpha particle', m: 6.644e-27 },
+    d: { n: 'Dust speck (1 pg)', m: 1e-15 },
+    b: { n: 'Ball (1 g)', m: 1e-3 }
+  };
+  BM.POR = ['e', 'p', 'a'];
+  BM.POR4 = ['e', 'p', 'd', 'b'];
+  BM.En = function (m, Lnm, n) { return BM.K0 * (BM.ME / m) * n * n / (4 * Lnm * Lnm); };   /* eV */
+  BM.EnJ = function (m, Lm, n) { return n * n * BM.H * BM.H / (8 * m * Lm * Lm); };           /* joules */
+  BM.lam = function (L, n) { return 2 * L / n; };
+  BM.psi = function (n, x) { return Math.sqrt(2) * Math.sin(n * Math.PI * x); };            /* x in units of L, ψ in units of 1/√L */
+  BM.prob = function (n, a, b) { return (b - a) - (Math.sin(2 * n * Math.PI * b) - Math.sin(2 * n * Math.PI * a)) / (2 * n * Math.PI); };
+  BM.kT = BM.KB * BM.T;                   /* joules */
+  BM.sup = function (n) { var m = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻' }; return String(n).split('').map(function (c) { return m[c]; }).join(''); };
+  BM.sig = function (v, d) { d = d || 3; if (v === 0) return '0'; var e = Math.floor(Math.log10(Math.abs(v))); if (e >= 5 || e <= -3) { return (v / Math.pow(10, e)).toFixed(d - 1) + ' × 10' + BM.sup(e); } return String(parseFloat(v.toPrecision(d))); };
+  root.BM = BM;
+  if (typeof module !== 'undefined') module.exports = BM;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* ui.js: the four panels of the Particle in a box page */
+(function () {
+  'use strict';
+  var BM = window.BM, PI = Math.PI, sig = BM.sig, sup = BM.sup;
+  var $ = function (id) { return document.getElementById(id); };
+  var FONT = '"IBM Plex Mono", ui-monospace, monospace', GRID = 'rgba(160,190,205,0.16)', TXT = 'rgba(190,210,220,0.9)', BG = '#070C10';
+  var C1 = '#FF86B4', C2 = '#8CAEFF', C3 = '#6FD07E', CM = '#FFB347';
+  var START = { p: 'e', n1: 1, L1: 1.0, n2: 1, a: 0, b: 0.5, L3: 1.0, ni: 3, nf: 1, p4: 'e', lL4: -3 };
+  function copy(o) { return JSON.parse(JSON.stringify(o)); }
+  var s = copy(START), panels = [], sliders = [];
+  function slider(host, o) {
+    var id = 'sl' + sliders.length, w = document.createElement('div'); w.className = 'field'; w.style.margin = '0';
+    var l = document.createElement('label'); l.setAttribute('for', id);
+    var i = document.createElement('input'); i.type = 'range'; i.className = 'slider'; i.id = id; i.style.gridColumn = 'auto';
+    i.min = o.min; i.max = o.max; i.step = o.step;
+    i.addEventListener('input', function () { o.set(+i.value); draw(); });
+    w.appendChild(l); w.appendChild(i); host.appendChild(w);
+    sliders.push({ sync: function () { var v = o.get(); i.value = v; l.innerHTML = o.label + ': <b>' + o.fmt(v) + '</b>'; } });
+  }
+  function mseg(host, items, get, set, label) {
+    host.setAttribute('role', 'group'); host.setAttribute('aria-label', label);
+    var bs = items.map(function (it) { var b = document.createElement('button'); b.type = 'button'; b.textContent = it[1]; b.addEventListener('click', function () { set(it[0]); draw(); }); host.appendChild(b); return [it[0], b]; });
+    panels.push(function () { bs.forEach(function (x) { x[1].setAttribute('aria-pressed', String(get() === x[0])); }); });
+  }
+  function cv(id, w, h) { var c = $(id), d = Math.min(2, window.devicePixelRatio || 1); c.width = Math.round(w * d); c.height = Math.round(h * d); var x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); return { c: c, x: x, w: w, h: h }; }
+  function txt(x, str, px, py, col, al, size, bold) { x.font = (bold ? '600 ' : '500 ') + (size || 11) + 'px ' + FONT; x.fillStyle = col || TXT; x.textAlign = al || 'left'; x.textBaseline = 'middle'; x.fillText(str, px, py); }
+  function boxes(host, arr) { host.innerHTML = arr.map(function (b) { return '<div><small>' + b[0] + '</small><b>' + b[1] + '</b><i>' + b[2] + '</i></div>'; }).join(''); }
+  function kv(host, rows) { host.innerHTML = rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join(''); }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function rnd(v, d) { var m = Math.pow(10, d || 2); return Math.round(v * m) / m; }
+  function dot(x, px, py, col, r) { x.fillStyle = col || '#fff'; x.beginPath(); x.arc(px, py, r || 5.5, 0, 2 * PI); x.fill(); x.strokeStyle = '#070C10'; x.lineWidth = 1.5; x.stroke(); }
+  function hline(x, L, pw, y, col) { x.strokeStyle = col || GRID; x.lineWidth = 1; x.beginPath(); x.moveTo(L, y + 0.5); x.lineTo(L + pw, y + 0.5); x.stroke(); }
+  function xticks(x, L, T, pw, ph, x0, x1, n, xlab, fmt) { for (var k = 0; k <= n; k++) { var xx = L + pw * k / n; x.strokeStyle = GRID; x.lineWidth = 1; x.beginPath(); x.moveTo(xx + 0.5, T); x.lineTo(xx + 0.5, T + ph); x.stroke(); txt(x, fmt ? fmt(x0 + (x1 - x0) * k / n) : String(rnd(x0 + (x1 - x0) * k / n, 2)), xx, T + ph + 12, TXT, 'center', 10); } txt(x, xlab, L + pw / 2, T + ph + 30, TXT, 'center', 11); }
+  function curve(x, col, w, n, fx, fy) { x.strokeStyle = col; x.lineWidth = w; x.beginPath(); for (var i = 0; i <= n; i++) { var px = fx(i), py = fy(i); if (i === 0) x.moveTo(px, py); else x.lineTo(px, py); } x.stroke(); }
+  function rgb(l) { var r = 0, g = 0, b = 0; if (l < 380) { r = 0.45; b = 0.45; } else if (l < 440) { r = -(l - 440) / 60; b = 1; } else if (l < 490) { g = (l - 440) / 50; b = 1; } else if (l < 510) { g = 1; b = -(l - 510) / 20; } else if (l < 580) { r = (l - 510) / 70; g = 1; } else if (l < 645) { r = 1; g = -(l - 645) / 65; } else if (l <= 780) { r = 1; } else { r = 0.55; }
+    return 'rgb(' + Math.round(255 * r) + ',' + Math.round(255 * g) + ',' + Math.round(255 * b) + ')'; }
+  function fE(e) { return e >= 1e6 ? sig(e / 1e6, 3) + ' MeV' : e >= 1e3 ? sig(e / 1e3, 3) + ' keV' : e >= 0.01 ? sig(e, 3) + ' eV' : sig(e, 3) + ' eV'; }
+  function part() { return BM.PART[s.p]; }
+  function regionName(l) { return l < 10 ? 'X-ray' : l < 380 ? 'ultraviolet' : l < 780 ? 'visible' : l < 1e6 ? 'infrared' : 'microwave'; }
+
+  /* ---------- panel 1: standing waves and levels ---------- */
+  function draw1() {
+    var W = 700, H = 360, C = cv('cv1', W, H), x = C.x, m = part().m, Lnm = s.L1, n = s.n1, i, N = 300;
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    var X0 = 50, Xw = 360, T = 40, Hh = 260, mid = T + Hh * 0.62;
+    txt(x, 'ψ (blue), ψ² (green): box ' + sig(Lnm, 3) + ' nm wide', X0, 18, '#fff', 'left', 12, true);
+    x.strokeStyle = '#E8EEF2'; x.lineWidth = 3; x.beginPath(); x.moveTo(X0, T); x.lineTo(X0, T + Hh); x.moveTo(X0 + Xw, T); x.lineTo(X0 + Xw, T + Hh); x.stroke();
+    hline(x, X0, Xw, T + Hh, 'rgba(232,238,242,0.6)'); hline(x, X0, Xw, mid);
+    x.fillStyle = 'rgba(111,208,126,0.2)'; x.beginPath(); x.moveTo(X0, T + Hh); for (i = 0; i <= N; i++) { var v = BM.psi(n, i / N); x.lineTo(X0 + Xw * i / N, T + Hh - 0.62 * Hh * v * v / 2.2 * 1.0); } x.lineTo(X0 + Xw, T + Hh); x.closePath(); x.fill();
+    curve(x, C3, 2, N, function (q) { return X0 + Xw * q / N; }, function (q) { var v = BM.psi(n, q / N); return T + Hh - 0.62 * Hh * v * v / 2.2; });
+    curve(x, C2, 2.4, N, function (q) { return X0 + Xw * q / N; }, function (q) { return mid - 0.36 * Hh * BM.psi(n, q / N) / 1.5; });
+    for (i = 0; i <= 5; i++) txt(x, sig(Lnm * i / 5, 2), X0 + Xw * i / 5, T + Hh + 14, TXT, 'center', 10); txt(x, 'position in nm', X0 + Xw / 2, T + Hh + 32, TXT, 'center', 11);
+    /* levels */
+    var lx = 470, lw = 200, Emax = BM.En(m, Lnm, 6), E = function (k) { return BM.En(m, Lnm, k); };
+    txt(x, 'levels Eₙ = n² E₁', lx, 18, '#fff', 'left', 12, true);
+    for (i = 1; i <= 6; i++) { var yy = T + Hh - Hh * E(i) / Emax * 0.97, sel = i === n; x.strokeStyle = sel ? CM : 'rgba(160,190,205,0.55)'; x.lineWidth = sel ? 3 : 1.6; x.beginPath(); x.moveTo(lx, yy); x.lineTo(lx + lw - 70, yy); x.stroke(); txt(x, 'n = ' + i, lx + lw - 62, yy - (i === 1 ? 0 : 0), sel ? CM : TXT, 'left', 11, sel); txt(x, fE(E(i)), lx, yy - 8, sel ? CM : 'rgba(190,210,220,0.75)', 'left', 10, sel); }
+  }
+  function text1() {
+    var m = part().m, L = s.L1, n = s.n1, En = BM.En(m, L, n), lam = BM.lam(L, n), pmom = BM.H / (lam * 1e-9), v = pmom / m;
+    boxes($('k1big'), [['Energy of this state', fE(En), 'Eₙ = n² h² ÷ (8 m L²), n = ' + n], ['Wavelength of the wave', sig(lam, 3) + ' nm', 'λ = 2 L ÷ n:  ' + n + ' half-wave' + (n > 1 ? 's' : '') + ' fit in the box'], ['Number of nodes', String(n - 1), 'places inside the box where ψ = 0 and the particle is never found']]);
+    kv($('kv1'), [['Particle', part().n + ', mass ' + sig(m, 4) + ' kg'], ['Lowest energy (n = 1)', fE(BM.En(m, L, 1)) + ' (the zero-point energy)'], ['Momentum and speed', sig(pmom, 3) + ' kg m/s,  ' + sig(v, 3) + ' m/s'], ['Spacing to the next level', fE(BM.En(m, L, n + 1) - En)]]);
+    $('ex1').innerHTML = 'A particle shut in a box between two impenetrable walls can have <b>only waves that fit</b>: ψ must be zero at both walls, so a whole number n of half-wavelengths fit: <b>L = n λ ÷ 2</b>. With λ = h ÷ p, the momentum is p = n h ÷ 2L and the energy only takes the values <b>Eₙ = n² h² ÷ (8 m L²)</b>. The energy is <b>quantised</b>; the lowest, E₁, is not zero. Making the box narrower, or the particle lighter, spreads the levels out. The green curve is the probability density: for n = 2 the particle is never found at the centre.';
+  }
+
+  /* ---------- panel 2: where is it ---------- */
+  function draw2() {
+    var W = 700, H = 330, C = cv('cv2', W, H), x = C.x, n = s.n2, L = 56, T = 34, pw = 610, ph = 230, i, N = 600, a = Math.min(s.a, s.b), b = Math.max(s.a, s.b);
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    for (i = 0; i <= 4; i++) { var yy = T + ph * (1 - i / 4); hline(x, L, pw, yy); txt(x, sig(2.2 * i / 4, 2), L - 6, yy, TXT, 'right', 10); }
+    xticks(x, L, T, pw, ph, 0, 1, 10, 'position, as a fraction of the box width x ÷ L', function (v) { return String(rnd(v, 2)); });
+    txt(x, 'probability density ψ² (in units of 1 ÷ L): quantum (green) and classical (dashed)', L, T - 16, '#fff', 'left', 12, true);
+    var Y = function (v) { return T + ph * (1 - v / 2.2); };
+    x.fillStyle = 'rgba(255,179,71,0.25)'; x.beginPath(); x.moveTo(L + pw * a, T + ph); for (i = 0; i <= N; i++) { var q = i / N; if (q >= a && q <= b) x.lineTo(L + pw * q, Y(Math.pow(BM.psi(n, q), 2))); } x.lineTo(L + pw * b, T + ph); x.closePath(); x.fill();
+    curve(x, C3, 2.4, N, function (q) { return L + pw * q / N; }, function (q) { return Y(Math.pow(BM.psi(n, q / N), 2)); });
+    x.setLineDash([5, 4]); hline(x, L, pw, Y(1), 'rgba(255,255,255,0.7)'); x.setLineDash([]);
+    [a, b].forEach(function (v) { x.strokeStyle = CM; x.lineWidth = 1.6; x.beginPath(); x.moveTo(L + pw * v, T); x.lineTo(L + pw * v, T + ph); x.stroke(); });
+  }
+  function text2() {
+    var n = s.n2, a = Math.min(s.a, s.b), b = Math.max(s.a, s.b), P = BM.prob(n, a, b), Pc = b - a;
+    boxes($('k2big'), [['Chance of finding it between ' + sig(a, 3) + ' L and ' + sig(b, 3) + ' L', sig(100 * P, 3) + ' %', 'the area under ψ² (shaded)'], ['Classical chance', sig(100 * Pc, 3) + ' %', 'a ball bouncing to and fro is anywhere with equal chance'], ['Difference', (P >= Pc ? '+' : '−') + sig(100 * Math.abs(P - Pc), 3) + ' points', n >= 15 ? 'large n: the quantum answer is close to the classical one' : 'the quantum answer is not uniform']]);
+    kv($('kv2'), [['State', 'n = ' + n + ', with ' + (n - 1) + ' node' + (n === 2 ? '' : 's')], ['Most likely place(s)', 'at x = L × (' + Array.apply(null, Array(Math.min(n, 4))).map(function (_, k) { return sig((2 * k + 1) / (2 * n), 2); }).join(', ') + (n > 4 ? ', …' : '') + ')'], ['Whole box', '100 %  (ψ² is normalised)'], ['Formula', 'P = (b − a) − [sin 2nπb − sin 2nπa] ÷ (2nπ)']]);
+    $('ex2').innerHTML = 'The probability of finding the particle in a region is the area under ψ² there. For <b>n = 1</b> the particle is most likely at the middle and hardly ever near the walls; for <b>n = 2</b> there is a node at the centre, so it is never found there, although it can be found on either side. A classical particle bouncing between the walls would spend the same time everywhere (the dashed line). As <b>n becomes large</b>, the nodes crowd closer together and the quantum probability over any region tends to the classical one: the <b>correspondence principle</b>.';
+  }
+
+  /* ---------- panel 3: jumps between levels ---------- */
+  function draw3() {
+    var W = 700, H = 360, C = cv('cv3', W, H), x = C.x, m = part().m, L = s.L3, ni = s.ni, nf = s.nf, i, Emax = BM.En(m, L, 5), T = 30, Hh = 220, lx = 40, lw = 270;
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    txt(x, 'levels of the ' + part().n.toLowerCase() + ' in a box ' + sig(L, 3) + ' nm wide', lx, 14, '#fff', 'left', 12, true);
+    var Y = function (k) { return T + 12 + Hh - Hh * BM.En(m, L, k) / Emax * 0.97; };
+    for (i = 1; i <= 5; i++) { var yy = Y(i); x.strokeStyle = (i === ni || i === nf) ? CM : 'rgba(160,190,205,0.55)'; x.lineWidth = (i === ni || i === nf) ? 3 : 1.6; x.beginPath(); x.moveTo(lx + 60, yy); x.lineTo(lx + lw, yy); x.stroke(); txt(x, 'n = ' + i, lx, yy, TXT, 'left', 11, i === ni || i === nf); txt(x, fE(BM.En(m, L, i)), lx + lw + 6, yy, TXT, 'left', 10); }
+    if (ni !== nf) { var ax = lx + 170, y0 = Y(ni), y1 = Y(nf), up = nf > ni; x.strokeStyle = C1; x.fillStyle = C1; x.lineWidth = 3; x.beginPath(); x.moveTo(ax, y0); x.lineTo(ax, y1 + (y1 > y0 ? -10 : 10)); x.stroke(); x.beginPath(); x.moveTo(ax, y1); x.lineTo(ax - 7, y1 + (y1 > y0 ? -14 : 14)); x.lineTo(ax + 7, y1 + (y1 > y0 ? -14 : 14)); x.closePath(); x.fill(); txt(x, up ? 'absorbs a photon' : 'emits a photon', ax + 10, (y0 + y1) / 2, C1, 'left', 11, true); }
+    /* spectrum strip: log scale of wavelength 100 nm .. 100000 nm */
+    var sx = 400, sw = 270, sy = 90, sh = 30, lo = 2, hi = 5, i2;
+    txt(x, 'wavelength of the photon, in nm (log scale)', sx, 66, '#fff', 'left', 11, true);
+    for (i2 = 0; i2 < sw; i2 += 2) { var l = Math.pow(10, lo + (hi - lo) * i2 / sw); x.fillStyle = (l >= 380 && l <= 780) ? rgb(l) : 'rgba(150,160,190,0.35)'; x.fillRect(sx + i2, sy, 3, sh); }
+    [2, 3, 4, 5].forEach(function (e) { var xx = sx + sw * (e - lo) / (hi - lo); txt(x, '10' + sup(e), xx, sy + sh + 12, TXT, 'center', 10); });
+    var Xl = function (lm) { return sx + sw * (Math.log10(lm) - lo) / (hi - lo); };
+    for (var a = 1; a <= 5; a++) for (var b2 = 1; b2 < a; b2++) { var lm = BM.HC / (BM.En(m, L, a) - BM.En(m, L, b2)); if (lm >= 100 && lm <= 1e5) { x.strokeStyle = 'rgba(255,255,255,0.45)'; x.lineWidth = 1; x.beginPath(); x.moveTo(Xl(lm), sy - 6); x.lineTo(Xl(lm), sy + sh); x.stroke(); } }
+    if (ni !== nf) { var lamT = BM.HC / Math.abs(BM.En(m, L, ni) - BM.En(m, L, nf)); if (lamT >= 100 && lamT <= 1e5) { dot(x, Xl(lamT), sy + sh / 2, '#fff', 6); } else txt(x, lamT < 100 ? 'shorter than 100 nm (far ultraviolet / X-ray)' : 'longer than 100 µm (infrared or microwave)', sx, sy + sh + 34, '#fff', 'left', 11); }
+    txt(x, 'white ticks: all jumps among levels 1 to 5', sx, sy + sh + 52, 'rgba(255,255,255,0.7)', 'left', 10);
+  }
+  function text3() {
+    var m = part().m, L = s.L3, ni = s.ni, nf = s.nf, dE = Math.abs(BM.En(m, L, ni) - BM.En(m, L, nf)), lm = dE > 0 ? BM.HC / dE : Infinity;
+    boxes($('k3big'), [['Energy of the photon', ni === nf ? '0' : fE(dE), 'ΔE = |Eᵢ − E_f| = ' + ni + '² − ' + nf + '² = ' + Math.abs(ni * ni - nf * nf) + ' units of E₁'], ['Wavelength', isFinite(lm) ? sig(lm, 4) + ' nm' : '—', isFinite(lm) ? 'λ = h c ÷ ΔE = 1240 eV nm ÷ ΔE' : 'no jump'], ['Region of the spectrum', isFinite(lm) ? regionName(lm) : '—', ni > nf ? 'a photon is emitted' : ni < nf ? 'a photon is absorbed' : '']]);
+    kv($('kv3'), [['Jump', 'from n = ' + ni + ' to n = ' + nf], ['E₁ for this box', fE(BM.En(m, L, 1))], ['Frequency', isFinite(lm) ? sig(dE * BM.EV / BM.H / 1e14, 3) + ' × 10¹⁴ Hz' : '—'], ['Narrower box', 'bigger spacing, shorter wavelengths (E ∝ 1 ÷ L²)']]);
+    $('ex3').innerHTML = 'A particle can change its energy only by jumping between levels, and a photon takes up the difference: <b>h f = Eᵢ − E_f</b>. Because the levels are not equally spaced (E ∝ n²), the photons come in a pattern of particular wavelengths, the <b>spectrum</b> of the box. This is a model of how coloured molecules with a chain of electrons along a bond (dyes, carotene) absorb light: a longer chain is a wider box and gives a longer wavelength. The same idea, in three dimensions and with a different potential, gives the spectrum of the hydrogen atom.';
+  }
+
+  /* ---------- panel 4: when is it quantum? ---------- */
+  function draw4() {
+    var W = 700, H = 360, C = cv('cv4', W, H), x = C.x, L = 56, T = 34, pw = 610, ph = 240, lx0 = -15, lx1 = 0, ly0 = -70, ly1 = 20, i;
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    for (i = ly0; i <= ly1; i += 10) { var yy = T + ph * (1 - (i - ly0) / (ly1 - ly0)); hline(x, L, pw, yy); txt(x, '10' + sup(i), L - 6, yy, TXT, 'right', 10); }
+    for (i = lx0; i <= lx1; i += 3) { var xx = L + pw * (i - lx0) / (lx1 - lx0); x.strokeStyle = GRID; x.lineWidth = 1; x.beginPath(); x.moveTo(xx + 0.5, T); x.lineTo(xx + 0.5, T + ph); x.stroke(); txt(x, '10' + sup(i), xx, T + ph + 12, TXT, 'center', 10); }
+    txt(x, 'width of the box L, in metres (log scale)', L + pw / 2, T + ph + 30, TXT, 'center', 11);
+    txt(x, 'ratio E₁ ÷ kT at 300 K (log scale): above the line 1, quantum levels matter', L, T - 16, '#fff', 'left', 12, true);
+    var X = function (l) { return L + pw * (l - lx0) / (lx1 - lx0); }, Y = function (v) { return T + ph * (1 - (clamp(v, ly0, ly1) - ly0) / (ly1 - ly0)); };
+    var R = function (m, l) { return Math.log10(BM.EnJ(m, Math.pow(10, l), 1) / BM.kT); };
+    BM.POR4.forEach(function (k) { var sel = k === s.p4, col = sel ? C2 : 'rgba(160,190,205,0.4)'; curve(x, col, sel ? 3 : 1.4, 150, function (q) { return X(lx0 + (lx1 - lx0) * q / 150); }, function (q) { return Y(R(BM.PART[k].m, lx0 + (lx1 - lx0) * q / 150)); }); txt(x, BM.PART[k].n.split(' ')[0], X(lx0) + 6 + 0, Y(R(BM.PART[k].m, lx0)) + (k === 'e' ? -9 : 13), sel ? C2 : 'rgba(160,190,205,0.7)', 'left', 11, sel); });
+    x.setLineDash([5, 4]); hline(x, L, pw, Y(0), CM); x.setLineDash([]); txt(x, 'E₁ = kT', L + pw - 4, Y(0) - 9, CM, 'right', 11, true);
+    dot(x, X(s.lL4), Y(R(BM.PART[s.p4].m, s.lL4)), '#fff');
+  }
+  function text4() {
+    var P = BM.PART[s.p4], Lm = Math.pow(10, s.lL4), E1J = BM.EnJ(P.m, Lm, 1), r = E1J / BM.kT, q = r > 1;
+    boxes($('k4big'), [['Lowest energy E₁', E1J / BM.EV >= 1e-3 ? fE(E1J / BM.EV) : sig(E1J, 3) + ' J', 'h² ÷ (8 m L²) = ' + sig(E1J, 3) + ' J'], ['E₁ ÷ kT (300 K)', sig(r, 3), 'kT = 0.0259 eV = 4.14 × 10⁻²¹ J'], ['Quantum or classical?', q ? 'Quantum' : 'Classical', q ? 'the level spacing is bigger than the thermal energy: the levels can be told apart' : 'the levels are far closer than kT: they blur into a continuum']]);
+    kv($('kv4'), [['Particle', P.n + ', mass ' + sig(P.m, 3) + ' kg'], ['Box', sig(Lm, 3) + ' m'], ['Spacing E₂ − E₁', sig(3 * E1J, 3) + ' J = ' + sig(3 * E1J / BM.EV, 3) + ' eV'], ['Speed in the ground state', sig(BM.H / (2 * Lm) / P.m, 3) + ' m/s (always more than zero)']]);
+    $('ex4').innerHTML = 'The size of E₁ ÷ kT decides whether the quantisation can be seen. An <b>electron in an atom-sized box</b> (10⁻¹⁰ to 10⁻⁹ m) has E₁ of tens of eV or about 0.4 eV, far above kT = 0.026 eV: strongly quantum. A <b>proton in a nucleus</b> (10⁻¹⁴ m) has E₁ of the order of MeV. But a <b>dust speck or a ball</b> in a box a few millimetres or centimetres wide has an E₁ smaller than kT by a factor of 10²⁰ to 10⁴⁰ or more: the levels are so close that no experiment could tell them from a smooth range, and the motion looks classical. Quantum effects are not absent for big things; they are too fine to see.';
+  }
+
+  function draw() { sliders.forEach(function (r) { r.sync(); }); panels.forEach(function (p) { p(); }); draw1(); text1(); draw2(); text2(); draw3(); text3(); draw4(); text4(); }
+  function build() {
+    mseg($('kpar'), BM.POR.map(function (k) { return [k, BM.PART[k].n]; }), function () { return s.p; }, function (v) { s.p = v; }, 'Particle');
+    slider($('k1sl'), { label: 'Width of the box', min: 0.1, max: 5, step: 0.05, get: function () { return s.L1; }, set: function (v) { s.L1 = rnd(v, 2); }, fmt: function (v) { return v.toFixed(2) + ' nm'; } });
+    slider($('k1sl'), { label: 'State, n', min: 1, max: 6, step: 1, get: function () { return s.n1; }, set: function (v) { s.n1 = v; }, fmt: function (v) { return String(v); } });
+    slider($('k2sl'), { label: 'State, n', min: 1, max: 30, step: 1, get: function () { return s.n2; }, set: function (v) { s.n2 = v; }, fmt: function (v) { return String(v); } });
+    slider($('k2sl'), { label: 'Region from x = a', min: 0, max: 1, step: 0.01, get: function () { return s.a; }, set: function (v) { s.a = rnd(v, 2); }, fmt: function (v) { return v.toFixed(2) + ' L'; } });
+    slider($('k2sl'), { label: 'to x = b', min: 0, max: 1, step: 0.01, get: function () { return s.b; }, set: function (v) { s.b = rnd(v, 2); }, fmt: function (v) { return v.toFixed(2) + ' L'; } });
+    slider($('k3sl'), { label: 'Width of the box', min: 0.1, max: 5, step: 0.05, get: function () { return s.L3; }, set: function (v) { s.L3 = rnd(v, 2); }, fmt: function (v) { return v.toFixed(2) + ' nm'; } });
+    slider($('k3sl'), { label: 'Starting level, n', min: 1, max: 5, step: 1, get: function () { return s.ni; }, set: function (v) { s.ni = v; }, fmt: function (v) { return String(v); } });
+    slider($('k3sl'), { label: 'Final level, n', min: 1, max: 5, step: 1, get: function () { return s.nf; }, set: function (v) { s.nf = v; }, fmt: function (v) { return String(v); } });
+    mseg($('k4m'), BM.POR4.map(function (k) { return [k, BM.PART[k].n]; }), function () { return s.p4; }, function (v) { s.p4 = v; }, 'Object');
+    slider($('k4sl'), { label: 'Width of the box L', min: -15, max: 0, step: 0.1, get: function () { return s.lL4; }, set: function (v) { s.lL4 = rnd(v, 1); }, fmt: function (v) { return sig(Math.pow(10, v), 3) + ' m'; } });
+    draw();
+  }
+  window.BOX = { set: function (o) { Object.keys(o).forEach(function (k) { s[k] = o[k]; }); draw(); }, reset: function () { s = copy(START); draw(); }, snap: function () { return copy(s); }, M: BM };
+  build();
+})();
+
+</script>
+<script>
+/* problems.js: practice problems of the Particle in a box page (mcq, num, task) */
+(function () {
+  'use strict';
+  var BOX = window.BOX, BM = BOX.M;
+  function Q(id, group, q, opts, explain, hint) { return { id: id, group: group, kind: 'mcq', q: q, options: opts, answer: 0, explain: explain, hint: hint }; }
+  function N(id, group, unit, answer, rel, q, hint, explain) { return { id: id, group: group, kind: 'num', unit: unit, answer: answer, rel: rel, abs: 0, q: q, hint: hint, explain: explain }; }
+  function T(id, group, q, setup, hint, check) { return { id: id, group: group, kind: 'task', q: q, setupLabel: 'Set up the panels', setup: setup, hint: hint, check: check }; }
+  function no(m) { return { ok: false, msg: m }; }
+  function yes(m) { return { ok: true, msg: m }; }
+  function ld(o) { return function () { BOX.reset(); if (o) BOX.set(o); }; }
+  function S() { return BOX.snap(); }
+  function near(a, b, t) { return Math.abs(a - b) <= t; }
+
+  var P = [
+    /* ---------- multiple choice ---------- */
+    Q('a1', 'Theory', 'A particle is trapped in a box of width <i>L</i> with hard walls. Which wavelengths of its wave are possible?', ['λ = 2L ÷ n, with n = 1, 2, 3, …', 'any wavelength at all', 'λ = L × n only for even n', 'λ = n ÷ 2L'],
+      'The wave must be zero at both walls, so a whole number of half wavelengths fits in the box: n λ ÷ 2 = L.',
+      'Think of a guitar string held at both ends.'),
+    Q('a2', 'Theory', 'Why are the energies of a particle in a box <b>quantised</b>?', ['Only waves that are zero at both walls fit, and each fitting wave has one energy', 'The walls absorb the other energies', 'Energy is always whole numbers of joules', 'The particle is too small to have a continuous energy'],
+      'The condition at the walls allows only the wavelengths 2L ÷ n; the momentum is h ÷ λ and the energy p² ÷ 2m, so only certain energies are allowed.',
+      'Which waves fit between two fixed ends?'),
+    Q('a3', 'Theory', 'The lowest energy a particle in a box can have (n = 1) is:', ['greater than zero (the zero-point energy)', 'exactly zero', 'negative', 'equal to kT'],
+      'n = 0 would mean no wave at all, so the particle would not exist. Squeezed into a width L, its momentum cannot be exactly zero (Δx Δp ≥ ħ ÷ 2).',
+      'The state n = 0 does not exist.'),
+    Q('a4', 'Theory', 'The energy of state <i>n</i> of a particle in a box is proportional to:', ['n²', 'n', '1 ÷ n', '√n'],
+      'E = n² h² ÷ (8 m L²). The levels get farther apart as n grows: 1, 4, 9, 16 … times E₁.',
+      'Use p = h ÷ λ and λ = 2L ÷ n.'),
+    Q('a5', 'Theory', 'The box is made twice as wide. The energy of the state n = 1 becomes:', ['one quarter', 'one half', 'twice', 'four times'],
+      'E ∝ 1 ÷ L². Doubling L divides the energy by 4.',
+      'E depends on L².'),
+    Q('a6', 'Theory', 'For the state n, how many nodes (points of zero probability) are there <b>inside</b> the box, not counting the walls?', ['n − 1', 'n', 'n + 1', '2n'],
+      'n = 1 has none, n = 2 has one in the middle, n = 3 has two, and so on.',
+      'Count for n = 1 and n = 2 first.'),
+    Q('a7', 'Theory', 'In the lowest state (n = 1), where is the particle most likely to be found?', ['in the middle of the box', 'near the walls', 'equally likely anywhere', 'at the walls'],
+      'The probability density 2 sin²(πx ÷ L) ÷ L is greatest at x = L ÷ 2 and zero at the walls.',
+      'The wave is largest in the middle.'),
+    Q('a8', 'Theory', 'In the state n = 2, the probability of finding the particle exactly at the centre of the box is:', ['zero', 'the largest', 'one half', 'the same as at every other point'],
+      'ψ₂ has a node at x = L ÷ 2, so |ψ|² is zero there. The particle is found in the left half or in the right half, but not at the centre. The classical picture of a ball bouncing to and fro would pass the centre.',
+      'Where is the node of the second state?'),
+    Q('a9', 'Theory', 'For a very large n, the probability density of the particle in a box:', ['becomes nearly uniform, as for a classical particle', 'becomes concentrated at one wall', 'becomes concentrated in the middle', 'becomes zero everywhere'],
+      'The fast ripples average out and the particle seems to be anywhere with equal chance. This is the correspondence principle: quantum results approach classical ones for large n.',
+      'Look at panel 2 and set n = 30.'),
+    Q('a10', 'Theory', 'A proton and an electron are in boxes of the same width. For the same n, the proton has:', ['much lower energy', 'much higher energy', 'the same energy', 'the same energy but a different wavelength'],
+      'E ∝ 1 ÷ m. The proton is about 1836 times heavier, so its energy is about 1836 times smaller.',
+      'Energy is inversely proportional to mass.'),
+    Q('a11', 'Theory', 'A particle in a box falls from the state n = 3 to n = 1. The photon taken away has energy:', ['8 E₁', '2 E₁', '4 E₁', '9 E₁'],
+      'E₃ − E₁ = 9 E₁ − E₁ = 8 E₁.',
+      'Subtract the two levels.'),
+    Q('a12', 'Theory', 'As n increases, the gap between neighbouring levels:', ['grows, as (2n + 1) E₁', 'shrinks', 'stays the same', 'is always equal to E₁'],
+      'E_(n+1) − E_n = ((n+1)² − n²) E₁ = (2n + 1) E₁.',
+      'Compare 4 − 1, 9 − 4 and 16 − 9.'),
+    Q('a13', 'Theory', 'Why does a 1 g ball in a 10 cm box show no sign of quantised energies?', ['The level spacing is far too small to notice (about 10⁻⁶³ J)', 'Balls do not have waves', 'The walls of a box are too hard', 'Quantum rules do not hold for objects larger than an atom'],
+      'The rules hold for everything, but E₁ ≈ 5 × 10⁻⁶³ J is unmeasurably small; the levels are so close that the energy seems continuous.',
+      'Work out E₁ for the ball in panel 4.'),
+    Q('a14', 'Theory', 'The wave function of a particle in a box with hard walls, at each wall, is:', ['zero', 'maximum', 'equal to 1', 'infinite'],
+      'The particle cannot be outside the box, so ψ = 0 at the walls and the wave must join on to zero there.',
+      'The particle cannot be found in the wall.'),
+    Q('a15', 'Theory', 'Quantum effects show up clearly when the ground-state energy E₁ is:', ['comparable to or bigger than kT', 'much smaller than kT', 'exactly zero', 'always, for any size of box'],
+      'If E₁ is much smaller than the thermal energy kT, the thermal jostling smears the levels together and the particle acts classically; if E₁ is bigger than kT the discrete levels matter.',
+      'Compare the spacing with the thermal energy.'),
+    Q('a16', 'Theory', 'Squeezing the particle into a narrower box makes its energy rise because:', ['a smaller Δx needs a larger spread of momentum Δp', 'the walls push on it', 'it becomes heavier', 'it gains charge'],
+      'Δx Δp ≥ ħ ÷ 2: a narrower box fixes the position more closely, so the momentum (and the kinetic energy) must be larger.',
+      'Remember the uncertainty principle.'),
+    Q('a17', 'Theory', 'The probability of finding the particle between x = a and x = b is:', ['the area under |ψ|² between a and b', 'ψ(b) − ψ(a)', 'the value of ψ at the middle of the region', 'b − a, always'],
+      '|ψ|² is a probability <i>density</i>; its integral over the region is the probability. For the whole box it is 1.',
+      'Density means probability per unit length.'),
+    Q('a18', 'Theory', 'Inside the box the potential energy is zero. The energy E<sub>n</sub> is therefore:', ['all kinetic energy', 'all potential energy', 'half kinetic, half potential', 'zero'],
+      'E = p² ÷ 2m with p = h ÷ λ: the energy of the standing wave is kinetic.',
+      'No force acts inside the box.'),
+    Q('a19', 'Theory', 'The longest wavelength that fits in the box (the state n = 1) is:', ['2L', 'L', 'L ÷ 2', '4L'],
+      'λ = 2L ÷ n with n = 1: only half a wavelength fits.',
+      'Half a wavelength between the walls.'),
+    Q('a20', 'Theory', 'A dye molecule with a longer chain of conjugated electrons (a wider "box") absorbs light of:', ['longer wavelength', 'shorter wavelength', 'the same wavelength', 'no wavelength'],
+      'A wider box has closer levels (E ∝ 1 ÷ L²), so a smaller ΔE and a longer λ = hc ÷ ΔE. That is why long-chain carotene is orange and short-chain molecules absorb ultraviolet.',
+      'ΔE falls as L rises.'),
+
+    /* ---------- numerical ---------- */
+    N('n1', 'Theory', 'eV', 0.376, 0.01, 'Find the lowest energy of an electron in a box 1.00 nm wide. Use E₁ = h² ÷ (8 m L²); for an electron h² ÷ 2m = 1.504 eV nm².', 'E₁ = (h² ÷ 2m) ÷ (4 L²).', 'E₁ = 1.504 ÷ (4 × 1.00²) = 0.376 eV.'),
+    N('n2', 'Theory', 'eV', 13.54, 0.01, 'Find the energy of the state n = 3 of an electron in a box 0.50 nm wide.', 'E₃ = 9 × 1.504 ÷ (4 L²).', 'E₃ = 9 × 1.504 ÷ (4 × 0.25) = 13.54 eV.'),
+    N('n3', 'Theory', 'nm', 2.0, 0.01, 'What is the wavelength of the wave of the state n = 2 in a box 2.0 nm wide?', 'λ = 2L ÷ n.', 'λ = 2 × 2.0 ÷ 2 = 2.0 nm: one whole wavelength fits in the box.'),
+    N('n4', 'Theory', '× 10⁻²⁵ kg m/s', 3.31, 0.01, 'Find the momentum of a particle in the state n = 1 in a box 1.00 nm wide. Use p = h ÷ λ with h = 6.626 × 10⁻³⁴ J s.', 'λ = 2L, so p = h ÷ 2L.', 'p = 6.626 × 10⁻³⁴ ÷ (2 × 1.00 × 10⁻⁹) = 3.31 × 10⁻²⁵ kg m/s.'),
+    N('n5', 'Theory', '× 10⁵ m/s', 3.64, 0.01, 'Find the speed of an electron (m = 9.109 × 10⁻³¹ kg) in the state n = 1 of a 1.00 nm box.', 'v = p ÷ m with p = h ÷ 2L.', 'p = 3.313 × 10⁻²⁵, so v = 3.313 × 10⁻²⁵ ÷ 9.109 × 10⁻³¹ = 3.64 × 10⁵ m/s.'),
+    N('n6', 'Theory', '%', 19.6, 0.02, 'An electron is in the state n = 1. What is the probability, in per cent, of finding it in the left third of the box (x = 0 to L ÷ 3)? Use P = (b − a) − [sin 2nπb − sin 2nπa] ÷ (2nπ) with a and b in units of L.', 'b = 1/3, a = 0, n = 1.', 'P = 1/3 − sin(2π/3) ÷ 2π = 0.3333 − 0.1378 = 0.1955, i.e. 19.6 %.'),
+    N('n7', 'Theory', '%', 81.8, 0.01, 'For n = 1, find the probability of finding the particle in the middle half of the box (x = 0.25 L to 0.75 L).', 'a = 0.25, b = 0.75.', 'P = 0.5 − [sin(1.5π) − sin(0.5π)] ÷ 2π = 0.5 + 2 ÷ 2π = 0.818, i.e. 81.8 %.'),
+    N('n8', 'Theory', '%', 4.54, 0.02, 'For n = 2, find the probability of finding the particle in the first eighth of the box (x = 0 to 0.125 L).', 'a = 0, b = 0.125, n = 2.', 'P = 0.125 − sin(0.5π) ÷ 4π = 0.125 − 0.0796 = 0.0454, i.e. 4.54 %.'),
+    N('n9', 'Theory', 'eV', 1.128, 0.01, 'An electron in a 1.00 nm box falls from n = 2 to n = 1. Find the energy of the photon.', 'ΔE = E₂ − E₁ = 3 E₁.', 'ΔE = 3 × 0.376 = 1.128 eV.'),
+    N('n10', 'Theory', 'nm', 275, 0.01, 'An electron falls from n = 2 to n = 1 in a box 0.50 nm wide. Find the wavelength of the photon (hc = 1239.8 eV nm).', 'E₁ = 1.504 eV, so ΔE = 3 E₁.', 'ΔE = 3 × 1.504 = 4.513 eV; λ = 1239.8 ÷ 4.513 = 274.7 nm (ultraviolet).'),
+    N('n11', 'Theory', 'nm', 659, 0.01, 'An electron falls from n = 3 to n = 2 in a 1.00 nm box. Find the wavelength of the photon.', 'ΔE = (9 − 4) E₁.', 'ΔE = 5 × 0.376 = 1.880 eV; λ = 1239.8 ÷ 1.880 = 659 nm (red).'),
+    N('n12', 'Theory', 'nm', 0.613, 0.01, 'How wide must a box be for an electron to have a ground-state energy of 1.00 eV?', 'L² = (h² ÷ 2m) ÷ (4 E₁).', 'L² = 1.504 ÷ 4 = 0.376 nm², L = 0.613 nm.'),
+    N('n13', 'Theory', '', 4, 0.001, 'How many nodes (not counting the walls) has the wave function of the state n = 5?', 'Nodes = n − 1.', 'Five loops are separated by four nodes.'),
+    N('n14', 'Theory', 'MeV', 2.05, 0.01, 'A proton (m = 1.6726 × 10⁻²⁷ kg) is in a box 10 fm wide (1 fm = 10⁻¹⁵ m), about the size of a nucleus. Find its ground-state energy. 1 eV = 1.602 × 10⁻¹⁹ J.', 'E₁ = h² ÷ (8 m L²) in joules, then convert.', 'E₁ = (6.626 × 10⁻³⁴)² ÷ (8 × 1.6726 × 10⁻²⁷ × (10⁻¹⁴)²) = 3.28 × 10⁻¹³ J = 2.05 MeV, the scale of nuclear energies.'),
+    N('n15', 'Theory', '× 10⁻⁶³ J', 5.49, 0.01, 'A ball of mass 1.0 g is in a box 10 cm wide. Find the ground-state energy.', 'E₁ = h² ÷ (8 m L²) with SI units.', 'E₁ = (6.626 × 10⁻³⁴)² ÷ (8 × 10⁻³ × 0.01) = 5.49 × 10⁻⁶³ J: unmeasurably small.'),
+    N('n16', 'Theory', '', 14.5, 0.01, 'Find E₁ ÷ kT for an electron in a 1.00 nm box at 300 K (kT = 0.02585 eV; E₁ = 0.376 eV).', 'Divide the two energies.', '0.376 ÷ 0.02585 = 14.5: well above the thermal energy, so the levels are quantum.'),
+    N('n17', 'Theory', 'eV', 28.2, 0.01, 'An electron in a box 0.20 nm wide (about the size of an atom) is lifted from n = 1 to n = 2. Find the energy needed.', 'E₁ = 1.504 ÷ (4 × 0.04) = 9.40 eV; ΔE = 3 E₁.', 'ΔE = 3 × 9.40 = 28.2 eV: ultraviolet.'),
+    N('n18', 'Theory', '', 4, 0.001, 'Find the ratio E₂ ÷ E₁ for any particle in a box.', 'E ∝ n².', '2² ÷ 1² = 4.'),
+    N('n19', 'Theory', 'nm', 3.81, 0.01, 'For what width of box is the ground-state energy of an electron equal to kT at 300 K (kT = 0.02585 eV)?', 'L² = (h² ÷ 2m) ÷ (4 kT).', 'L² = 1.504 ÷ (4 × 0.02585) = 14.55 nm², L = 3.81 nm. For narrower boxes the electron is a quantum particle at room temperature.'),
+    N('n20', 'Theory', '× 10⁻³⁰ m/s', 3.31, 0.01, 'The 1.0 g ball is in the lowest state in the 10 cm box. Find its speed, v = h ÷ (2 L m).', 'p = h ÷ 2L, then divide by the mass.', 'v = 6.626 × 10⁻³⁴ ÷ (0.2 × 10⁻³) = 3.31 × 10⁻³⁰ m/s: for all practical purposes at rest, but the speed still cannot be zero.'),
+
+    /* ---------- tasks ---------- */
+    T('t1', 'Practical', 'In panel 1 choose the state <b>n = 3</b> for an electron in a 1.0 nm box. Read the energy.', ld(),
+      'E₃ = 9 E₁.',
+      function () { var s = S(); if (s.p !== 'e') return no('Choose the electron.'); if (s.n1 !== 3) return no('The state is n = ' + s.n1 + '; set 3.'); if (!near(s.L1, 1, 0.03)) return no('The width is ' + s.L1.toFixed(2) + ' nm; set 1.0.'); return yes('E₃ = 9 × 0.376 = 3.38 eV, with two nodes inside the box.'); }),
+    T('t2', 'Practical', 'In panel 1 make the box <b>0.50 nm</b> wide (state n = 1, electron). By what factor does the energy change?', ld(),
+      'E ∝ 1 ÷ L².',
+      function () { var s = S(); if (s.p !== 'e' || s.n1 !== 1) return no('Use the electron in the state n = 1.'); if (!near(s.L1, 0.5, 0.03)) return no('The width is ' + s.L1.toFixed(2) + ' nm; set 0.50.'); return yes('E₁ = 1.50 eV: halving the width raises the energy four times.'); }),
+    T('t3', 'Practical', 'In panel 1 choose the <b>proton</b> and set the box to <b>0.10 nm</b> (n = 1). Compare its energy with that of an electron in the same box.', ld({ p: 'p' }),
+      'E ∝ 1 ÷ m.',
+      function () { var s = S(); if (s.p !== 'p') return no('Choose the proton.'); if (s.n1 !== 1) return no('Use the state n = 1.'); if (!near(s.L1, 0.1, 0.03)) return no('The width is ' + s.L1.toFixed(2) + ' nm; set 0.10.'); return yes('The proton\'s E₁ is 0.0205 eV, 1836 times less than the electron\'s 37.6 eV in the same box.'); }),
+    T('t4', 'Practical', 'In panel 2 set the state to <b>n = 1</b> and the region from <b>0.25 L</b> to <b>0.75 L</b>. Read the probability.', ld(),
+      'The particle likes the middle.',
+      function () { var s = S(); if (s.n2 !== 1) return no('The state is n = ' + s.n2 + '; set 1.'); if (!near(s.a, 0.25, 0.015) || !near(s.b, 0.75, 0.015)) return no('The region is ' + s.a.toFixed(2) + ' to ' + s.b.toFixed(2) + '; set 0.25 to 0.75.'); return yes('81.8 %: the middle half holds far more than half of the probability, because the wave is largest in the middle.'); }),
+    T('t5', 'Practical', 'In panel 2 set <b>n = 2</b> and the region from <b>0.40 L</b> to <b>0.60 L</b> (a small region around the centre).', ld(),
+      'Where is the node?',
+      function () { var s = S(); if (s.n2 !== 2) return no('The state is n = ' + s.n2 + '; set 2.'); if (!near(s.a, 0.4, 0.015) || !near(s.b, 0.6, 0.015)) return no('The region is ' + s.a.toFixed(2) + ' to ' + s.b.toFixed(2) + '; set 0.40 to 0.60.'); return yes('Only 4.9 %, although the region is 20 % of the box: the node of the state n = 2 sits at the centre.'); }),
+    T('t6', 'Practical', 'In panel 2 set <b>n = 20</b> and the region from <b>0.25 L</b> to <b>0.75 L</b>. Compare with the answer for n = 1.', ld(),
+      'For large n the density evens out.',
+      function () { var s = S(); if (s.n2 !== 20) return no('The state is n = ' + s.n2 + '; set 20.'); if (!near(s.a, 0.25, 0.015) || !near(s.b, 0.75, 0.015)) return no('The region is ' + s.a.toFixed(2) + ' to ' + s.b.toFixed(2) + '; set 0.25 to 0.75.'); return yes('50.0 %, exactly what a classical particle (equally likely anywhere) would give. For n = 1 it was 81.8 %.'); }),
+    T('t7', 'Practical', 'In panel 2 set <b>n = 2</b> and the region from <b>0</b> to <b>0.50 L</b> (the left half).', ld(),
+      'By symmetry...',
+      function () { var s = S(); if (s.n2 !== 2) return no('The state is n = ' + s.n2 + '; set 2.'); if (!near(s.a, 0, 0.015) || !near(s.b, 0.5, 0.015)) return no('The region is ' + s.a.toFixed(2) + ' to ' + s.b.toFixed(2) + '; set 0 to 0.50.'); return yes('50 %: the two halves are alike, and the particle is never found exactly at the centre between them.'); }),
+    T('t8', 'Practical', 'In panel 3 choose a jump <b>from n = 2 to n = 1</b> for an electron in a 1.0 nm box. Read the photon\'s wavelength.', ld(),
+      'ΔE = 3 E₁ = 1.13 eV.',
+      function () { var s = S(); if (s.p !== 'e') return no('Choose the electron.'); if (s.ni !== 2 || s.nf !== 1) return no('The jump is ' + s.ni + ' → ' + s.nf + '; set 2 → 1.'); if (!near(s.L3, 1, 0.03)) return no('The width is ' + s.L3.toFixed(2) + ' nm; set 1.0.'); return yes('ΔE = 1.13 eV and λ = 1099 nm: infrared.'); }),
+    T('t9', 'Practical', 'Keep the jump <b>2 → 1</b> and make the box <b>0.50 nm</b> wide in panel 3. What happens to the photon?', ld({ ni: 2, nf: 1 }),
+      'A narrower box has wider spacing.',
+      function () { var s = S(); if (s.p !== 'e') return no('Choose the electron.'); if (s.ni !== 2 || s.nf !== 1) return no('Set the jump to 2 → 1.'); if (!near(s.L3, 0.5, 0.03)) return no('The width is ' + s.L3.toFixed(2) + ' nm; set 0.50.'); return yes('The energy rises four times to 4.51 eV and λ falls to 275 nm: ultraviolet.'); }),
+    T('t10', 'Practical', 'In panel 3 set the jump <b>3 → 2</b> for an electron in a 1.0 nm box. Which colour is the photon?', ld(),
+      'ΔE = 5 E₁.',
+      function () { var s = S(); if (s.p !== 'e') return no('Choose the electron.'); if (s.ni !== 3 || s.nf !== 2) return no('The jump is ' + s.ni + ' → ' + s.nf + '; set 3 → 2.'); if (!near(s.L3, 1, 0.03)) return no('The width is ' + s.L3.toFixed(2) + ' nm; set 1.0.'); return yes('ΔE = 1.88 eV and λ = 659 nm: red light, in the visible spectrum.'); }),
+    T('t11', 'Practical', 'In panel 3 set the jump <b>4 → 1</b> for an electron in a 1.0 nm box.', ld(),
+      'ΔE = 15 E₁.',
+      function () { var s = S(); if (s.p !== 'e') return no('Choose the electron.'); if (s.ni !== 4 || s.nf !== 1) return no('The jump is ' + s.ni + ' → ' + s.nf + '; set 4 → 1.'); if (!near(s.L3, 1, 0.03)) return no('The width is ' + s.L3.toFixed(2) + ' nm; set 1.0.'); return yes('ΔE = 15 × 0.376 = 5.64 eV and λ = 220 nm: ultraviolet.'); }),
+    T('t12', 'Practical', 'In panel 4 choose the <b>electron</b> and a box of <b>10⁻⁹ m</b> (1 nm). Is it quantum?', ld(),
+      'Compare E₁ with kT.',
+      function () { var s = S(); if (s.p4 !== 'e') return no('Choose the electron.'); if (!near(s.lL4, -9, 0.06)) return no('The exponent is ' + s.lL4.toFixed(1) + '; set −9.'); return yes('E₁ ÷ kT = 14.5: yes, the levels are far apart compared with thermal energy.'); }),
+    T('t13', 'Practical', 'In panel 4 choose the <b>proton</b> and a box of <b>10⁻¹⁴ m</b> (10 fm, a nucleus).', ld(),
+      'A tiny box, a heavy particle.',
+      function () { var s = S(); if (s.p4 !== 'p') return no('Choose the proton.'); if (!near(s.lL4, -14, 0.06)) return no('The exponent is ' + s.lL4.toFixed(1) + '; set −14.'); return yes('E₁ is about 2 MeV, nearly 10⁸ times kT: strongly quantum. This is why nuclear energies come in MeV.'); }),
+    T('t14', 'Practical', 'In panel 4 choose the <b>ball</b> and a box of <b>0.1 m</b> (10⁻¹ m).', ld(),
+      'A big box, a heavy object.',
+      function () { var s = S(); if (s.p4 !== 'b') return no('Choose the ball.'); if (!near(s.lL4, -1, 0.06)) return no('The exponent is ' + s.lL4.toFixed(1) + '; set −1.'); return yes('E₁ ÷ kT is about 10⁻⁴²: completely classical. Quantisation is there but can never be noticed.'); }),
+    T('t15', 'Practical', 'In panel 4 choose the <b>dust speck</b> (1 pg) and a box of <b>1 µm</b> (10⁻⁶ m).', ld(),
+      'A micron-sized box.',
+      function () { var s = S(); if (s.p4 !== 'd') return no('Choose the dust speck.'); if (!near(s.lL4, -6, 0.06)) return no('The exponent is ' + s.lL4.toFixed(1) + '; set −6.'); return yes('E₁ ÷ kT is about 10⁻²⁰: classical. Compare the electron in the same 1 µm box (about 10⁻⁵): even it is classical there.'); })
+  ];
+  window.BOXP = P;
+})();
+
+</script>
+<script>
+(function () {
+  var A = window.Atlas;
+  A.top('box1', [['simulate', 'Simulate'], ['theory', 'Theory'], ['formulae', 'Formulae'], ['practice', 'Practice']]);
+  A.quiz(document.getElementById('quiz'), { module: 'box1', problems: window.BOXP });
+})();
+</script>
+</body></html>
