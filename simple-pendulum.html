@@ -1,0 +1,693 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Simple pendulum</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="atlas.css">
+<style>
+.top { margin: 22px 0 18px; }
+.kicker { margin: 0 0 4px; font: 600 12px/1.4 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--disc); }
+h1 { margin: 0; font-family: var(--font-display); font-stretch: 85%; font-weight: 700; font-size: clamp(30px, 4.6vw, 46px); line-height: 1.05; letter-spacing: -0.01em; text-wrap: balance; }
+.lede { margin: 8px 0 0; max-width: 66ch; color: var(--ink-2); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 980px) {
+  .layout { grid-template-columns: 330px minmax(0, 1fr); align-items: start; }
+  .controls { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto; }
+}
+.stack { display: grid; gap: 16px; min-width: 0; }
+.duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.duo > * { min-width: 0; }
+.field { display: grid; gap: 6px; margin-bottom: 18px; }
+.field > label, .field > .lab { font-weight: 500; font-size: 14px; }
+.field .seg { width: 100%; }
+.field .seg button { flex: 1 1 0; }
+.hint { font-size: 12.5px; color: var(--ink-2); margin: 0; }
+select { width: 100%; font: 500 14px/1.3 var(--font-body); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.vrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; }
+.num { display: inline-flex; align-items: baseline; gap: 6px; }
+.num input { width: 70px; text-align: right; font: 500 14px/1.2 var(--font-mono); padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.slider { -webkit-appearance: none; appearance: none; grid-column: 1 / -1; width: 100%; height: 26px; background: transparent; margin: 0; cursor: pointer; display: block; }
+.slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; border-radius: 4px; }
+.vpre { display: flex; flex-wrap: wrap; gap: 6px; }
+.pb { flex: 1 1 52px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 4px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px/1.2 var(--font-body); }
+.pb small { font: 500 11px var(--font-mono); color: var(--ink-2); }
+.pb[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pb:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.togs { display: flex; flex-wrap: wrap; gap: 6px; }
+.togs .btn { flex: 1 1 130px; }
+.playrow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; }
+
+.stage { background: radial-gradient(ellipse 70% 95% at 50% 42%, #1c2d38 0, #070C10 100%); border-radius: 10px; border: 1px solid #1c2a33; overflow: hidden; }
+.stage svg, .plot svg { display: block; }
+.stage text, .plot text { font-family: var(--font-mono); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0 0 10px; }
+.chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; font: 500 12.5px/1.6 var(--font-mono); background: var(--panel-2); white-space: nowrap; }
+.chip b { font-weight: 600; color: var(--disc); }
+.kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 0 24px; margin: 10px 0 0; }
+.kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.kv dt { color: var(--ink-2); }
+.kv dd { margin: 0; font: 500 14px var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.sub-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 10px; }
+.sub-tools .field { margin: 0; flex: 1 1 200px; }
+.sub-tools .field.sm { flex: 0 1 120px; }
+.exp { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.exp li { padding-top: 14px; border-top: 1px solid var(--line); }
+.exp li:first-child { padding-top: 0; border-top: 0; }
+.exp p { margin: 0 0 4px; }
+.tablewrap table { min-width: 520px; }
+.tablewrap table.fsheet { min-width: 0; }
+tr.pick td { cursor: default; }
+tr.hl td { background: var(--accent-soft); }
+.theory .eq { overflow-x: auto; }
+.theory h3 small { font: 400 13px var(--font-body); color: var(--ink-2); }
+.warn { color: var(--vr); }
+.trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; }
+.trio > * { min-width: 0; }
+.cv { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: pan-y; }
+.cvwrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.cvwrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; font-size: 13px; color: var(--ink-2); align-items: center; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.legend .wheel { width: 90px; height: 12px; border-radius: 6px; display: inline-block; vertical-align: -2px; margin: 0 6px; background: linear-gradient(90deg, hsl(0,80%,60%), hsl(60,80%,55%), hsl(120,70%,50%), hsl(180,75%,50%), hsl(240,80%,65%), hsl(300,75%,60%), hsl(360,80%,60%)); }
+.eqline { margin: 12px 0 0; padding: 10px 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; font: 500 14px/1.6 var(--font-mono); text-align: center; overflow-x: auto; }
+.eqline b { color: var(--disc); }
+.mini { font-size: 12.5px; color: var(--ink-2); margin: 6px 0 0; text-align: center; }
+.mseg { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; width: 100%; }
+.mseg button { flex: 1 1 34px; font: 500 12px/1.2 var(--font-body); padding: 8px 4px; min-height: 36px; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; margin: 0 -1px -1px 0; }
+.mseg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.mseg button:focus-visible { outline: 2px solid var(--disc); outline-offset: -2px; }
+.tabrow { margin-bottom: 12px; }
+.trans td, .trans th { white-space: nowrap; }
+@media (max-width: 640px) { .fsheet td:last-child { white-space: normal; overflow-wrap: anywhere; } .fsheet td:first-child { width: 38%; } }
+
+.scene { width: 100%; display: block; border-radius: 10px; touch-action: pan-y; cursor: grab; }
+.scenewrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.scenewrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.ebar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); margin: 10px 0 4px; font: 600 12px/26px var(--font-mono); color: #07121a; }
+.ebar > div { white-space: nowrap; overflow: hidden; text-align: center; transition: none; }
+.lisgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start; }
+.lisgrid > * { min-width: 0; }
+.pillrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.pillrow .btn { padding: 6px 10px; min-height: 34px; font-size: 12.5px; }
+.state { margin: 6px 0 0; padding: 6px 10px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--line); font-size: 13px; }
+.medgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.medgrid .pb { flex: none; min-height: 52px; }
+.medgrid .pb[disabled] { opacity: 0.4; cursor: not-allowed; }
+.seg button[disabled] { opacity: 0.4; cursor: not-allowed; }
+.explain { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid var(--disc); background: var(--panel-2); border-radius: 0 8px 8px 0; font-size: 14px; }
+.sptab tr.sel td { background: var(--accent-soft); font-weight: 600; }
+.sptab { min-width: 640px; }
+.sptab td, .sptab th { text-align: left; vertical-align: top; }
+.sptab td:nth-child(3) { font-family: var(--font-mono); white-space: nowrap; }
+.sptab td:nth-child(1) { white-space: nowrap; }
+.sptab td:nth-child(2), .sptab td:nth-child(4) { white-space: normal; }
+
+.chk { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); color: var(--ink); }
+.phbox { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; margin: 0 0 10px; font: 500 13px/1.3 var(--font-mono); }
+.phbox > div { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); }
+.phbox > span { align-self: center; color: var(--ink-2); font-weight: 600; }
+.phbox b { display: block; font-size: 15px; }
+.phbox small { display: block; font: 500 11px var(--font-body); color: var(--ink-2); }
+.pb1 { border-left: 4px solid #FFB347 !important; } .pb2 { border-left: 4px solid #4FD1E0 !important; } .pb3 { border-left: 4px solid #FF86B4 !important; } .pb4 { border-left: 4px solid var(--disc) !important; }
+.phgrid { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 700px) { .phgrid { grid-template-columns: minmax(0, 1fr); } }
+.d3 { touch-action: pan-y; cursor: grab; }
+.togs .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pre { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.pre .btn { padding: 5px 10px; min-height: 32px; font-size: 12.5px; }
+
+.wsel { display: flex; flex-wrap: wrap; gap: 6px; }
+.wsel button { flex: 1 1 60px; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px var(--font-body); }
+.wsel button i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.wsel button.off i { opacity: 0.25; }
+.wsel button.off { color: var(--ink-2); font-weight: 500; }
+.wsel button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.wsel button:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.swrow { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.swrow input { width: 18px; height: 18px; accent-color: var(--disc); }
+.wlist { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font: 500 13px/1.5 var(--font-mono); }
+.wlist li { display: flex; gap: 8px; align-items: baseline; }
+.wlist i { flex: none; width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.wlist li.off { opacity: 0.4; }
+.cohgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px 18px; margin: 12px 0 0; }
+.cohgrid .field { margin: 0; }
+.bar2 { display: grid; gap: 6px; margin: 12px 0 0; font: 500 12.5px var(--font-mono); }
+.bar2 > div { display: grid; grid-template-columns: 150px minmax(0, 1fr) 70px; gap: 8px; align-items: center; }
+.bar2 .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.bar2 .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.bar2 .tr u { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ink); }
+@media (max-width: 520px) { .bar2 > div { grid-template-columns: 110px minmax(0, 1fr) 56px; } }
+
+details.grp { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 10px; }
+details.grp > summary { cursor: pointer; font: 600 12px var(--font-display); font-stretch: 90%; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); list-style: none; display: flex; justify-content: space-between; padding: 4px 0 10px; }
+details.grp > summary::after { content: '+'; font-weight: 700; }
+details.grp[open] > summary::after { content: '−'; }
+details.grp > summary::-webkit-details-marker { display: none; }
+.swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1px solid #0003; }
+.vb { display: grid; gap: 8px; margin: 6px 0 0; font: 500 13px var(--font-mono); }
+.vb > div { display: grid; grid-template-columns: 190px minmax(0, 1fr) 62px; gap: 8px; align-items: center; }
+.vb .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.vb .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.vb > div.tot { padding-top: 8px; border-top: 1px solid var(--line); font-weight: 600; }
+@media (max-width: 560px) { .vb > div { grid-template-columns: 120px minmax(0, 1fr) 54px; font-size: 12px; } }
+.mdl { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 0 0 10px; }
+.mdl .field { margin: 0; flex: 1 1 220px; }
+.phgrid.pg2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 700px) { .phgrid.pg2 { grid-template-columns: minmax(0, 1fr); } }
+
+.stages { margin: 0 0 16px; }
+.dsteps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.dstep { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: start; }
+.dn { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--disc); color: #fff; font: 700 13px var(--font-body); margin-top: 2px; }
+.dstep p { margin: 0 0 4px; }
+.dstep .eqline { text-align: left; margin: 6px 0 0; font-size: 13.5px; }
+.live { color: var(--disc); font-weight: 600; }
+.ok { color: var(--ok); font-weight: 600; }
+.predict { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.predict input { width: 110px; font: 500 14px/1.2 var(--font-mono); padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.sgn { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 8px 0 0; font-size: 13px; color: var(--ink-2); }
+.sgn b { color: var(--ink); }
+
+.brow { display: grid; grid-template-columns: 22px 1fr; gap: 6px 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.brow:first-child { border-top: 0; }
+.dotb { width: 18px; height: 18px; border-radius: 50%; display: inline-block; box-shadow: 0 0 8px currentColor; }
+.brow .num { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.brow .num input[type=text] { width: 86px; }
+.brow .rm { margin-left: auto; min-width: 32px; padding: 2px 8px; }
+.brow .slider { grid-column: 1 / -1; }
+.cvwrap canvas { touch-action: none; cursor: grab; }
+table.mini { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.mini th, table.mini td { padding: 6px 8px; border-top: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.mini th:first-child, table.mini td:first-child { text-align: left; }
+table.mini th { font: 600 11.5px var(--font-body); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); border-top: 0; }
+table.mini.lc th { text-transform: none; letter-spacing: 0; font-size: 12px; }
+table.mini td.mono { font-family: var(--font-mono); }
+.tw { overflow-x: auto; }
+.subh { margin: 14px 0 6px; font: 600 12px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.subh:first-child { margin-top: 0; }
+.gtools { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 10px; }
+.gtools .mseg { width: auto; flex: 1 1 260px; }
+.gtools select { width: auto; min-width: 110px; }
+.tmrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin: 6px 0 0; font-size: 14px; }
+.tmrow input { width: 80px; font: 500 14px var(--font-mono); padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.pre { margin: 0 0 14px; }
+@media (max-width: 560px) { table.mini { font-size: 11.5px; } table.mini th, table.mini td { padding: 5px 4px; white-space: normal; } }
+
+.cs { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line); padding: 0; cursor: pointer; position: relative; box-shadow: inset 0 -4px 6px rgba(0,0,0,.28), inset 0 3px 4px rgba(255,255,255,.35); }
+.cs[aria-pressed="true"] { border-color: var(--ink); outline: 2px solid var(--disc); outline-offset: 1px; }
+.cs:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.cs.nonec { background: repeating-linear-gradient(45deg, transparent 0 4px, var(--line) 4px 5px); box-shadow: none; }
+.bandrow { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 6px 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.bandrow:first-child { border-top: 0; }
+.bandrow > b { font-size: 13px; font-weight: 600; }
+.bandrow > b small { display: block; font: 500 11.5px var(--font-mono); color: var(--ink-2); }
+.swlist { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 560px) { .bandrow { grid-template-columns: minmax(0, 1fr); } }
+.inrow { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; margin: 0 0 12px; }
+.inrow .field { margin: 0; flex: 1 1 150px; }
+.inrow input[type=text] { width: 100%; font: 500 15px/1.2 var(--font-mono); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.bigval { font: 700 clamp(26px, 5vw, 38px)/1.1 var(--font-display); font-stretch: 85%; letter-spacing: -0.01em; }
+.bigval small { font: 500 clamp(14px, 2.4vw, 18px) var(--font-mono); color: var(--ink-2); margin-left: 8px; }
+.resrow { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: baseline; margin: 12px 0 4px; }
+.good { color: var(--ok); font-weight: 600; } .bad { color: var(--vr); font-weight: 600; }
+.stage svg text { font-family: var(--font-mono); }
+.stage > svg { max-width: 900px; margin: 0 auto; }
+.stage .key { color: #c6d6dd; }
+.explain:empty { display: none; }
+.kv.txt { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+.kv.txt > div { flex-direction: column; align-items: flex-start; gap: 2px; }
+.kv.txt dd { text-align: left; font: 400 14px/1.4 var(--font-body); }
+#btab th:nth-child(2), #btab td:nth-child(2), #btab th:nth-child(3), #btab td:nth-child(3) { text-align: left; }
+.key { margin: 10px 14px 12px; padding-left: 22px; font-size: 13.5px; color: var(--ink-2); } .key li { margin: 2px 0; } .key li::marker { color: var(--disc); font-weight: 700; }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); }
+
+.ctls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 10px 22px; margin: 0 0 10px; }
+.three { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 10px; margin: 10px 0; }
+.three > div { padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }
+.three small { display: block; font: 600 11px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.three b { display: block; font: 600 17px var(--font-display); font-stretch: 90%; margin-top: 2px; }
+.three i { display: block; font-style: normal; font-size: 12.5px; color: var(--ink-2); margin-top: 2px; }
+.sky { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: manipulation; }
+.tgl { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.cvwrap.scrollx { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.stage + .stage { margin-top: 10px; }
+.scrollnote { display: none; margin: 6px 0 0; }
+.tw { overflow-x: auto; }
+@media (max-width: 760px) {
+  #cv1, #cv2, #cv3, #cv4, #cv5, #cv6 { width: 760px; max-width: none; }
+  .scrollnote { display: block; }
+}
+.insp { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
+.insp .irow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.insp .ilab { font: 600 13px var(--font-body); color: var(--ink); min-width: 160px; }
+.insp .ifld { display: inline-flex; align-items: center; gap: 6px; font: 500 12.5px var(--font-body); color: var(--ink-2); }
+.insp .ifld input[type=text] { font: 500 13px var(--font-mono, monospace); padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.insp input.slider { flex: 1 1 160px; max-width: 300px; }
+.insp .btn:disabled { opacity: 0.45; cursor: default; }
+.insp { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
+.insp .irow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.insp .ilab { font: 600 13px var(--font-body); color: var(--ink); min-width: 160px; }
+.insp .ifld { display: inline-flex; align-items: center; gap: 6px; font: 500 12.5px var(--font-body); color: var(--ink-2); }
+.insp .ifld input[type=text] { font: 500 13px var(--font-mono, monospace); padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.insp input.slider { flex: 1 1 160px; max-width: 300px; }
+.insp .btn:disabled { opacity: 0.45; cursor: default; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="simulate" class="at-sec" style="margin-top:0">
+  <header class="top">
+    <p class="kicker">Practical · Oscillations</p>
+    <h1>Simple pendulum</h1>
+    <p class="lede">A small heavy bob on a light string swings with a period that depends on the length and on g, and hardly at all on the mass or on a small amplitude. Four panels show the effective length, what the period depends on, the experiment that finds g from T² against L, and how accurate it can be.</p>
+  </header>
+
+  <div class="stack" style="margin-top:16px">
+
+    <section class="panel" aria-labelledby="h-1">
+      <div class="ph"><h2 id="h-1" class="eyebrow">1 · The pendulum and its effective length</h2></div>
+      <div class="gtools"><div class="mseg" id="pk1" style="flex:1 1 520px"></div></div>
+      <div class="ctls" id="p1sl"></div>
+      <div class="three" id="p1big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv1" aria-label="A pendulum with a string, a bob and the lengths marked"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="pv1"></dl>
+      <p class="explain" id="px1"></p>
+    </section>
+    <section class="panel" aria-labelledby="h-2">
+      <div class="ph"><h2 id="h-2" class="eyebrow">2 · What does the period depend on?</h2></div>
+      <div class="gtools"><div class="mseg" id="pk2" style="flex:1 1 520px"></div></div>
+      <div class="ctls" id="p2sl"></div>
+      <div class="three" id="p2big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv2" aria-label="Graph of the period against length, mass or amplitude"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="pv2"></dl>
+      <p class="explain" id="px2"></p>
+    </section>
+    <section class="panel" aria-labelledby="h-3">
+      <div class="ph"><h2 id="h-3" class="eyebrow">3 · The experiment: g from T² against L</h2></div>
+      <div class="gtools"><div class="mseg" id="pk3" style="flex:1 1 520px"></div></div>
+      <div class="gtools"><div class="mseg" id="pk3b" style="flex:1 1 520px"></div></div>
+      <div class="ctls" id="p3sl"></div>
+      <div class="three" id="p3big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv3" aria-label="Graph of T squared against length with the best line"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="pv3"></dl>
+      <p class="explain" id="px3"></p>
+    </section>
+    <section class="panel" aria-labelledby="h-4">
+      <div class="ph"><h2 id="h-4" class="eyebrow">4 · How accurate is g?</h2></div>
+      <div class="ctls" id="p4sl"></div>
+      <div class="three" id="p4big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv4" aria-label="Graph of the percentage uncertainty in g against the number of oscillations timed"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="pv4"></dl>
+      <p class="explain" id="px4"></p>
+    </section>
+
+  </div>
+</section>
+
+<section id="theory" class="at-sec">
+  <div class="at-sec-h"><h2>Theory</h2><span>The period, the experiment, the errors</span></div>
+  <div class="panel theory"><div class="col">
+    <div class="callout" style="margin-top:0"><b>How to read this section.</b> It goes with the four panels above. The bobs (radius 1.0, 1.5 and 2.0 cm), the string lengths of 50 to 100 cm and the stopwatch errors are examples of mine, not measurements. g is taken as 9.80 m/s².</div>
+
+    <h3>1. The simple pendulum (panel 1)</h3>
+    <p>A <b>simple pendulum</b> is a small heavy bob hung from a fixed point by a light, inextensible string. The length L that matters is the distance from the point of support to the <b>centre of the bob</b>: the length of the string plus the radius of the bob (l + r).</p>
+
+    <h3>2. The period (panel 2)</h3>
+    <p>When the bob is at an angle θ from the vertical, the force that brings it back along the arc is m g sin θ. For small angles sin θ ≈ θ, the force is proportional to the displacement, and the motion is simple harmonic:</p>
+    <div class="eq key">T = 2π √(L ÷ g)<span class="why">From m L θ'' = −m g θ: the mass cancels, and ω = √(g ÷ L).</span></div>
+    <p>So T does not depend on the mass, and is proportional to √L. For a larger amplitude θ0 the period is longer: T ≈ T0 (1 + θ0² ÷ 16), with θ0 in radians. At 10° this is a 0.2 % increase and at 30° it is 1.7 %, so the swing is kept to about 5°.</p>
+
+    <h3>3. The experiment (panel 3)</h3>
+    <ol>
+      <li>Tie the bob to a thread and clamp the thread between two pieces of wood (a split cork) at the support, so that the length cannot change.</li>
+      <li>Measure the diameter of the bob with a vernier caliper and take half as r. Measure the string from the clamp to the bob, and add r to get L.</li>
+      <li>Displace the bob by about 5° and release it so that it swings in a vertical plane, not in a circle.</li>
+      <li>Start the stopwatch as the bob passes the lowest point (mark it with a pin or a line) and time <b>20 oscillations</b>. Divide by 20 to find T.</li>
+      <li>Repeat for six lengths from 50 to 100 cm. Plot T² against L.</li>
+    </ol>
+    <p>Since T² = (4π² ÷ g) L, the graph is a straight line through the origin and its slope is 4π² ÷ g. Then g = 4π² ÷ slope. If the radius of the bob is left out of L, the line does not go through the origin, but the slope, and so g, is unchanged.</p>
+
+    <h3>4. Accuracy (panel 4)</h3>
+    <p>g = 4π² L ÷ T², so the fractional error is Δg ÷ g = ΔL ÷ L + 2 ΔT ÷ T. The error in T counts twice. A stopwatch error of about 0.2 s is a smaller fraction of the time when more oscillations are timed, which is why 20 or more are counted.</p>
+
+    <h3>5. Sources of error and precautions</h3>
+    <ul>
+      <li><b>Swinging in a circle or an ellipse</b> instead of a plane: release the bob without a push.</li>
+      <li><b>Large amplitude:</b> keep it below about 10°.</li>
+      <li><b>Length changes</b> if the thread slips at the support: use a split cork.</li>
+      <li><b>Counting error</b>: count from the lowest point, where the bob moves fastest, and start the count at zero.</li>
+      <li><b>Air drag and the stretch of the thread</b>: use a small, dense bob and a thin, strong thread.</li>
+    </ul>
+  </div></div>
+</section>
+
+<section id="formulae" class="at-sec">
+  <div class="at-sec-h"><h2>Formulae</h2><span>Everything from the theory, ready for use</span></div>
+  <div class="panel"><div class="col">
+    <div class="tw">
+      <table class="fsheet">
+        <thead><tr><th>Quantity</th><th>Formula</th></tr></thead>
+        <tbody>
+          <tr class="grp"><td colspan="2">The pendulum</td></tr>
+          <tr><td>Effective length</td><td>L = l + r</td></tr>
+          <tr><td>Period (small swings)</td><td>T = 2π √(L ÷ g)</td></tr>
+          <tr><td>Frequency</td><td>f = 1 ÷ T = (1 ÷ 2π) √(g ÷ L)</td></tr>
+          <tr><td>Amplitude correction</td><td>T ≈ T0 (1 + θ0² ÷ 16),  θ0 in radians</td></tr>
+          <tr><td>Seconds pendulum (T = 2 s)</td><td>L = g ÷ π² ≈ 99.3 cm</td></tr>
+          <tr class="grp"><td colspan="2">The experiment</td></tr>
+          <tr><td>T² against L</td><td>T² = (4π² ÷ g) L,  slope = 4π² ÷ g</td></tr>
+          <tr><td>g from one reading</td><td>g = 4π² L ÷ T²</td></tr>
+          <tr><td>g from the slope</td><td>g = 4π² ÷ slope</td></tr>
+          <tr><td>Fractional error in g</td><td>Δg ÷ g = ΔL ÷ L + 2 ΔT ÷ T</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div></div>
+</section>
+
+<section id="practice" class="at-sec">
+  <div class="at-sec-h"><h2>Practice</h2><span>Work them out, click the answer, or set the panels above</span></div>
+  <div class="panel"><div id="quiz"></div></div>
+</section>
+
+<section id="credits" class="at-sec">
+  <div class="at-sec-h"><h2>Credits and sources</h2><span>What is used, where it comes from, and what is mine</span></div>
+  <div class="panel"><div class="col">
+    <ul>
+      <li><b>Physics.</b> The period of a simple pendulum, the first-order amplitude correction, the T² against L experiment and the error rule for g are the standard treatment in school and college practical courses.</li>
+      <li><b>Model values that I chose.</b> The three bobs, the string lengths of 50, 60, 70, 80, 90 and 100 cm, the 5° swing, and the stopwatch errors of +0.1, −0.1, 0, +0.1, −0.1 and 0 s on the time of 20 oscillations are my own examples, as are the 1 mm and 0.2 s uncertainties of panel 4.</li>
+      <li><b>Limits of the model.</b> The string is weightless and does not stretch, there is no air drag, the bob is a point mass at its centre, and g is 9.80 m/s² everywhere. The amplitude correction uses the first terms of the exact series.</li>
+    </ul>
+  </div></div>
+</section>
+
+</div>
+<script src="atlas.js"></script>
+<script>
+/* model.js: the models of the Simple pendulum page */
+(function (root) {
+  'use strict';
+  var PN = {};
+  PN.G = 9.8;
+  PN.BOB = [{ n: 'Small bob', r: 1.0 }, { n: 'Medium bob', r: 1.5 }, { n: 'Large bob', r: 2.0 }];   /* radius in cm: my examples */
+  PN.LS = [50, 60, 70, 80, 90, 100];                      /* the string lengths of the experiment, cm */
+  PN.DEV = [0.1, -0.1, 0, 0.1, -0.1, 0];                   /* stopwatch error in the time of 20 oscillations, s */
+  PN.AEXP = 5;                                             /* amplitude used in the experiment, degrees */
+  PN.r = function (v, d) { var m = Math.pow(10, d == null ? 4 : d); return Math.round(v * m) / m; };
+  PN.T0 = function (L) { return 2 * Math.PI * Math.sqrt(L / PN.G); };     /* L in m */
+  PN.T = function (L, A) { var a = A * Math.PI / 180; return PN.T0(L) * (1 + a * a / 16 + 11 * a * a * a * a / 3072); };   /* finite amplitude A in degrees */
+  PN.obs = function (b, j) {                              /* bob b, string length index j */
+    var L = (PN.LS[j] + PN.BOB[b].r) / 100, T = PN.T(L, PN.AEXP), t20 = PN.r(Math.round(20 * T * 10) / 10 + PN.DEV[j], 1), Tm = t20 / 20;
+    return { l: PN.LS[j], r: PN.BOB[b].r, L: L, t20: t20, T: Tm, T2: Tm * Tm };
+  };
+  PN.fit = function (b, n, eff) {                         /* line of T^2 against L (m) through the first n points; eff: use l + r, else l only */
+    var sx = 0, sy = 0, sxx = 0, sxy = 0, j, p, x, y;
+    for (j = 0; j < n; j++) { p = PN.obs(b, j); x = eff ? p.L : p.l / 100; y = p.T2; sx += x; sy += y; sxx += x * x; sxy += x * y; }
+    var sl = (n * sxy - sx * sy) / (n * sxx - sx * sx), ic = (sy - sl * sx) / n;
+    return { slope: sl, icpt: ic, g: 4 * Math.PI * Math.PI / sl };
+  };
+  PN.pct = function (Lcm, n) { var T = PN.T0(Lcm / 100); return 100 * (0.1 / Lcm + 2 * 0.2 / (n * T)); };   /* % uncertainty in g: 1 mm in L and 0.2 s in the timing */
+  root.PN = PN;
+  if (typeof module !== 'undefined') module.exports = PN;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* ui.js: the four panels of the Simple pendulum page */
+(function () {
+  'use strict';
+  var M = window.PN, PI = Math.PI;
+  var $ = function (id) { return document.getElementById(id); };
+  var FONT = '"IBM Plex Mono", ui-monospace, monospace', GRID = 'rgba(160,190,205,0.16)', TXT = 'rgba(190,210,220,0.9)', BG = '#070C10';
+  var C1 = '#FF86B4', C2 = '#8CAEFF', C3 = '#6FD07E', CM = '#FFB347', METAL = '#9FB0BC';
+  var START = { bb1: 1, l1: 80, th1: 10, v2: 'L', L2: 100, m2: 100, A2: 10, bb3: 1, n3: 6, uc3: 'eff', L4: 100, n4: 20 };
+  function copy(o) { return JSON.parse(JSON.stringify(o)); }
+  var s = copy(START), panels = [], sliders = [];
+  function slider(host, o) {
+    var id = 'sl' + sliders.length, w = document.createElement('div'); w.className = 'field'; w.style.margin = '0';
+    var l = document.createElement('label'); l.setAttribute('for', id);
+    var i = document.createElement('input'); i.type = 'range'; i.className = 'slider'; i.id = id; i.style.gridColumn = 'auto';
+    i.min = o.min; i.max = o.max; i.step = o.step;
+    i.addEventListener('input', function () { o.set(+i.value); draw(); });
+    w.appendChild(l); w.appendChild(i); host.appendChild(w);
+    sliders.push({ sync: function () { var v = o.get(); i.value = v; l.innerHTML = o.label + ': <b>' + o.fmt(v) + '</b>'; } });
+  }
+  function mseg(host, items, get, set, label) {
+    host.setAttribute('role', 'group'); host.setAttribute('aria-label', label);
+    var bs = items.map(function (it) { var b = document.createElement('button'); b.type = 'button'; b.textContent = it[1]; b.addEventListener('click', function () { set(it[0]); draw(); }); host.appendChild(b); return [it[0], b]; });
+    panels.push(function () { bs.forEach(function (x) { x[1].setAttribute('aria-pressed', String(get() === x[0])); }); });
+  }
+  function cv(id, w, h) { var c = $(id), d = Math.min(2, window.devicePixelRatio || 1); c.width = Math.round(w * d); c.height = Math.round(h * d); var x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); return { c: c, x: x, w: w, h: h }; }
+  function txt(x, str, px, py, col, al, size, bold) { x.font = (bold ? '600 ' : '500 ') + (size || 11) + 'px ' + FONT; x.fillStyle = col || TXT; x.textAlign = al || 'left'; x.textBaseline = 'middle'; x.fillText(str, px, py); }
+  function boxes(host, arr) { host.innerHTML = arr.map(function (b) { return '<div><small>' + b[0] + '</small><b>' + b[1] + '</b><i>' + b[2] + '</i></div>'; }).join(''); }
+  function kv(host, rows) { host.innerHTML = rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join(''); }
+  function rnd(v, d) { var m = Math.pow(10, d || 2); return Math.round(v * m) / m; }
+  function line(x, a, b, c, d, col, w) { x.strokeStyle = col; x.lineWidth = w || 1; x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); }
+  function arrow(x, a, b, c, d, col, w) {
+    var L = Math.hypot(c - a, d - b); if (L < 2) return; line(x, a, b, c, d, col, w || 2.5);
+    var t = Math.atan2(d - b, c - a), k = Math.min(10, L * 0.4); x.fillStyle = col; x.beginPath(); x.moveTo(c, d); x.lineTo(c - k * Math.cos(t - 0.4), d - k * Math.sin(t - 0.4)); x.lineTo(c - k * Math.cos(t + 0.4), d - k * Math.sin(t + 0.4)); x.closePath(); x.fill();
+  }
+  function arc(x, cx, cy, r, a0, a1, col) { x.strokeStyle = col; x.lineWidth = 1.5; x.beginPath(); x.arc(cx, cy, r, -M.rad(a1), -M.rad(a0)); x.stroke(); }
+  function f1(v) { return rnd(v, 2).toFixed(2); }
+
+  function f2(v, d) { return rnd(v, d == null ? 2 : d).toFixed(d == null ? 2 : d); }
+
+  /* ---------- panel 1: the effective length ---------- */
+  function draw1() {
+    var C = cv('cv1', 700, 340), x = C.x, b = M.BOB[s.bb1], K = 2.4, sx = 300, sy = 34, th = s.th1 * PI / 180, lp = K * s.l1, rp = 5 + 4 * b.r, Lp = K * (s.l1 + b.r);
+    x.fillStyle = BG; x.fillRect(0, 0, 700, 340);
+    txt(x, 'a simple pendulum: a small heavy bob on a light string', 10, 14, '#fff', 'left', 12, true);
+    x.fillStyle = METAL; x.fillRect(sx - 60, sy - 12, 120, 12);
+    x.setLineDash([4, 4]); line(x, sx, sy, sx, sy + Lp + 6, 'rgba(255,255,255,0.45)', 1); x.setLineDash([]);
+    var ex = sx + K * (s.l1 + b.r) * Math.sin(th), ey = sy + K * (s.l1 + b.r) * Math.cos(th), ex2 = sx + lp * Math.sin(th), ey2 = sy + lp * Math.cos(th);
+    line(x, sx, sy, ex2, ey2, '#d8e2e8', 1.6); x.fillStyle = C1; x.beginPath(); x.arc(ex, ey, rp, 0, 2 * PI); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.arc(ex, ey, 2.5, 0, 2 * PI); x.fill();
+    if (s.th1 > 0) { x.strokeStyle = CM; x.lineWidth = 1.5; x.beginPath(); x.arc(sx, sy, 60, PI / 2 - th, PI / 2); x.stroke(); txt(x, 'θ0 = ' + s.th1 + '°', sx + 70, sy + 56, CM, 'left', 11, true); }
+    var xr = 470; line(x, xr, sy, xr, sy + lp, C2, 2); line(x, xr - 5, sy, xr + 5, sy, C2, 2); line(x, xr - 5, sy + lp, xr + 5, sy + lp, C2, 2);
+    line(x, xr + 40, sy, xr + 40, sy + Lp, C3, 2); line(x, xr + 35, sy, xr + 45, sy, C3, 2); line(x, xr + 35, sy + Lp, xr + 45, sy + Lp, C3, 2);
+    txt(x, 'string l = ' + s.l1 + ' cm', xr - 8, sy + lp / 2, C2, 'right', 11, true); txt(x, 'L = l + r = ' + f2(s.l1 + b.r, 1) + ' cm', xr + 52, sy + Lp / 2, C3, 'left', 11, true);
+    txt(x, 'r = ' + b.r + ' cm: the length is measured to the centre of the bob (bob drawn larger than to scale)', 10, 326, 'rgba(190,210,220,0.7)', 'left', 10);
+  }
+  function text1() {
+    var b = M.BOB[s.bb1], L = (s.l1 + b.r) / 100, T0 = M.T0(L), T = M.T(L, s.th1);
+    boxes($('p1big'), [['Effective length L', f2(L * 100, 1) + ' cm', 'L = string + radius of the bob = ' + s.l1 + ' + ' + b.r], ['Period for small swings', f2(T0, 3) + ' s', 'T = 2π √(L ÷ g), g = 9.8 m/s²'], ['Period at this amplitude', f2(T, 3) + ' s', 'T = T0 (1 + θ0² ÷ 16): ' + f2(100 * (T - T0) / T0, 2) + ' % longer']]);
+    kv($('pv1'), [['Bob', b.n + ', radius ' + b.r + ' cm'], ['Frequency', f2(1 / T0, 3) + ' Hz'], ['Time for 20 oscillations', f2(20 * T0, 1) + ' s'], ['Length of the seconds pendulum (T = 2 s)', f2(M.G * 4 / (4 * PI * PI) * 100, 1) + ' cm']]);
+    $('px1').innerHTML = 'The pendulum swings about the point of support, so the length that matters is the distance from the support to the <b>centre of the bob</b>: the length of the string plus the radius of the bob. For small angles the motion is simple harmonic and T = 2π √(L ÷ g). A pendulum that swings once each way in two seconds, the <b>seconds pendulum</b>, is about one metre long.';
+  }
+
+  /* ---------- panel 2: what the period depends on ---------- */
+  function draw2() {
+    var W = 700, H = 330, C = cv('cv2', W, H), x = C.x, L = 70, Tp = 38, pw = 590, ph = 230, v = s.v2, i;
+    var x0 = v === 'L' ? 20 : v === 'm' ? 20 : 0, x1 = v === 'L' ? 150 : v === 'm' ? 200 : 60, y0 = v === 'L' ? 0 : 1.8, y1 = v === 'L' ? 2.6 : 2.3;
+    var X = function (u) { return L + pw * (u - x0) / (x1 - x0); }, Y = function (t) { return Tp + ph - ph * (t - y0) / (y1 - y0); };
+    var fn = function (u) { return v === 'L' ? M.T(u / 100, 0) : v === 'm' ? M.T0(1) : M.T(1, u); };
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    txt(x, 'period T against ' + (v === 'L' ? 'the length L' : v === 'm' ? 'the mass of the bob (L = 100 cm, 5° swing)' : 'the amplitude (L = 100 cm)'), 10, 14, '#fff', 'left', 12, true);
+    for (i = 0; i <= 4; i++) { var tv = y0 + (y1 - y0) * i / 4; line(x, L, Y(tv), L + pw, Y(tv), GRID, 1); txt(x, f2(tv, 2), L - 8, Y(tv), TXT, 'right', 10); }
+    for (i = 0; i <= 5; i++) { var xv = x0 + (x1 - x0) * i / 5; line(x, X(xv), Tp, X(xv), Tp + ph, GRID, 1); txt(x, String(Math.round(xv)), X(xv), Tp + ph + 14, TXT, 'center', 10); }
+    txt(x, v === 'L' ? 'L, cm' : v === 'm' ? 'mass, g' : 'amplitude θ0, degrees', L + pw / 2, Tp + ph + 32, TXT, 'center', 11); txt(x, 'T, s', 28, Tp - 8, TXT, 'center', 11);
+    x.strokeStyle = C2; x.lineWidth = 2.6; x.beginPath(); for (i = 0; i <= 120; i++) { var u = x0 + (x1 - x0) * i / 120, y = Y(fn(u)); if (i === 0) x.moveTo(X(u), y); else x.lineTo(X(u), y); } x.stroke();
+    var cur = v === 'L' ? s.L2 : v === 'm' ? s.m2 : s.A2; x.fillStyle = '#fff'; x.beginPath(); x.arc(X(cur), Y(fn(cur)), 6, 0, 2 * PI); x.fill();
+  }
+  function text2() {
+    var v = s.v2, T, T1, rows;
+    if (v === 'L') { T = M.T(s.L2 / 100, 0); rows = [['Length L', s.L2 + ' cm'], ['T ÷ √L', f2(T / Math.sqrt(s.L2 / 100), 3) + ' s per √m (constant)'], ['T²', f2(T * T, 3) + ' s²'], ['T² ÷ L', f2(T * T / (s.L2 / 100), 3) + ' s²/m = 4π² ÷ g']]; boxes($('p2big'), [['Period', f2(T, 3) + ' s', 'T = 2π √(L ÷ g)'], ['Doubling L', '× 1.414', 'T goes as √L'], ['Quadrupling L', '× 2', 'a four times longer pendulum is twice as slow']]); }
+    else if (v === 'm') { T = M.T0(1); rows = [['Mass of the bob', s.m2 + ' g'], ['Period', f2(T, 3) + ' s'], ['Weight, m g', f2(s.m2 / 1000 * M.G, 3) + ' N'], ['Restoring force per unit mass', 'g sin θ: the mass cancels']]; boxes($('p2big'), [['Period', f2(T, 3) + ' s', 'the same for every mass'], ['Heavier bob', 'no change', 'the restoring force and the inertia both grow with m'], ['Why', 'T = 2π √(L ÷ g)', 'no m in the formula']]); }
+    else { T = M.T(1, s.A2); T1 = M.T0(1); rows = [['Amplitude', s.A2 + '°'], ['T for small swings', f2(T1, 3) + ' s'], ['T at this amplitude', f2(T, 3) + ' s'], ['Increase', f2(100 * (T - T1) / T1, 2) + ' %']]; boxes($('p2big'), [['Period', f2(T, 3) + ' s', 'T = T0 (1 + θ0² ÷ 16 + …)'], ['Increase over T0', f2(100 * (T - T1) / T1, 2) + ' %', s.A2 <= 10 ? 'negligible: the small-angle formula holds' : 'noticeable: keep the swing small'], ['Rule', 'θ0 under about 10°', 'the error is then under 0.2 %']]); }
+    kv($('pv2'), rows);
+    $('px2').innerHTML = 'The period depends on the <b>length</b> (as √L) and on g, but <b>not on the mass</b> of the bob. It is also nearly independent of the amplitude if the swing is small: the exact period grows slowly with the amplitude, by about θ0² ÷ 16, which is 0.2 % at 10° and 1.7 % at 30°. Galileo noticed this with a swinging lamp.';
+  }
+
+  /* ---------- panel 3: the experiment ---------- */
+  function draw3() {
+    var W = 700, H = 340, C = cv('cv3', W, H), x = C.x, b = s.bb3, eff = s.uc3 === 'eff', L = 70, Tp = 38, pw = 590, ph = 240, j, p, f = M.fit(b, s.n3, eff), xmax = 1.2, ymax = 5;
+    var X = function (u) { return L + pw * u / xmax; }, Y = function (v) { return Tp + ph - ph * v / ymax; };
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    txt(x, 'T² against ' + (eff ? 'L = l + r' : 'the string length l only') + ' (' + s.n3 + ' points)', 10, 14, '#fff', 'left', 12, true);
+    [0, 1, 2, 3, 4, 5].forEach(function (v) { line(x, L, Y(v), L + pw, Y(v), GRID, 1); txt(x, String(v), L - 8, Y(v), TXT, 'right', 10); });
+    [0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.2].forEach(function (v) { line(x, X(v), Tp, X(v), Tp + ph, GRID, 1); txt(x, f2(v, 1), X(v), Tp + ph + 14, TXT, 'center', 10); });
+    txt(x, (eff ? 'L' : 'l') + ', m', L + pw / 2, Tp + ph + 32, TXT, 'center', 11); txt(x, 'T², s²', 28, Tp - 8, TXT, 'center', 11);
+    x.strokeStyle = C3; x.lineWidth = 2; x.beginPath(); x.moveTo(X(0), Y(f.icpt)); x.lineTo(X(xmax), Y(f.icpt + f.slope * xmax)); x.stroke();
+    for (j = 0; j < s.n3; j++) { p = M.obs(b, j); x.fillStyle = '#fff'; x.beginPath(); x.arc(X(eff ? p.L : p.l / 100), Y(p.T2), 5, 0, 2 * PI); x.fill(); }
+    txt(x, 'line meets the T² axis at ' + f2(f.icpt, 3) + ' s²' + (eff ? ' (nearly zero)' : ': the radius of the bob is missing from l'), L + 8, Tp + 14, C3, 'left', 11, true);
+  }
+  function text3() {
+    var b = s.bb3, eff = s.uc3 === 'eff', f = M.fit(b, s.n3, eff), rows = [], j, p, last = M.obs(b, s.n3 - 1), gl = 4 * PI * PI * (eff ? last.L : last.l / 100) / last.T2;
+    for (j = 0; j < s.n3; j++) { p = M.obs(b, j); rows.push(['l = ' + p.l + ' cm, L = ' + f2(p.L * 100, 1) + ' cm', '20 oscillations in ' + f2(p.t20, 1) + ' s, T = ' + f2(p.T, 3) + ' s, T² = ' + f2(p.T2, 3) + ' s²']); }
+    boxes($('p3big'), [['Slope of T² against length', f2(f.slope, 3) + ' s²/m', 'slope = 4π² ÷ g'], ['g from the slope', f2(f.g, 2) + ' m/s²', 'g = 4π² ÷ slope; the model uses 9.80'], ['g from the last point alone', f2(gl, 2) + ' m/s²', 'g = 4π² ' + (eff ? 'L' : 'l') + ' ÷ T²' + (eff ? '' : ': too small, the bob radius was left out')]]);
+    kv($('pv3'), rows.concat([['Bob', M.BOB[b].n + ', r = ' + M.BOB[b].r + ' cm']]));
+    $('px3').innerHTML = 'Measure the length from the support to the centre of the bob, set the bob swinging through about 5°, and time <b>20 oscillations</b>. Repeat for six lengths and plot T² against L. The slope is 4π² ÷ g. Because the <b>slope</b> is used, a constant error in the length (like leaving out the radius of the bob) shifts the line but does not change g.';
+  }
+
+  /* ---------- panel 4: how accurate? ---------- */
+  function draw4() {
+    var W = 700, H = 340, C = cv('cv4', W, H), x = C.x, L = 70, Tp = 38, pw = 590, ph = 240, n, e5 = M.pct(s.L4, 5), ymax = Math.ceil(e5 / 2) * 2 + 2;
+    var X = function (u) { return L + pw * (u - 5) / 45; }, Y = function (v) { return Tp + ph - ph * v / ymax; };
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    txt(x, 'uncertainty in g against the number of oscillations timed, L = ' + s.L4 + ' cm', 10, 14, '#fff', 'left', 12, true);
+    for (var i = 0; i <= 4; i++) { var v = ymax * i / 4; line(x, L, Y(v), L + pw, Y(v), GRID, 1); txt(x, f2(v, 1), L - 8, Y(v), TXT, 'right', 10); }
+    [5, 10, 20, 30, 40, 50].forEach(function (u) { line(x, X(u), Tp, X(u), Tp + ph, GRID, 1); txt(x, String(u), X(u), Tp + ph + 14, TXT, 'center', 10); });
+    txt(x, 'number of oscillations timed', L + pw / 2, Tp + ph + 32, TXT, 'center', 11); txt(x, '%', 28, Tp - 8, TXT, 'center', 11);
+    x.strokeStyle = C2; x.lineWidth = 2.6; x.beginPath(); for (n = 5; n <= 50; n += 0.5) { if (n === 5) x.moveTo(X(n), Y(M.pct(s.L4, n))); else x.lineTo(X(n), Y(M.pct(s.L4, n))); } x.stroke();
+    x.setLineDash([5, 4]); line(x, L, Y(0.1 / s.L4 * 100), L + pw, Y(0.1 / s.L4 * 100), CM, 1.2); x.setLineDash([]); txt(x, 'part from the length alone', L + pw - 4, Y(0.1 / s.L4 * 100) - 8, CM, 'right', 10, true);
+    x.fillStyle = '#fff'; x.beginPath(); x.arc(X(s.n4), Y(M.pct(s.L4, s.n4)), 6, 0, 2 * PI); x.fill();
+  }
+  function text4() {
+    var T = M.T0(s.L4 / 100), eL = 0.1 / s.L4 * 100, eT = 2 * 0.2 / (s.n4 * T) * 100, tot = M.pct(s.L4, s.n4);
+    boxes($('p4big'), [['From the length (±1 mm)', f2(eL, 2) + ' %', 'Δg ÷ g = ΔL ÷ L'], ['From the timing (±0.2 s)', f2(eT, 2) + ' %', '2 ΔT ÷ T = 2 × 0.2 ÷ (n T), n = ' + s.n4], ['Total', f2(tot, 2) + ' %', 'the two add; g ∝ L ÷ T²']]);
+    kv($('pv4'), [['Period', f2(T, 3) + ' s'], ['Time of ' + s.n4 + ' oscillations', f2(s.n4 * T, 1) + ' s'], ['Verdict', tot <= 1 ? 'good' : tot <= 3 ? 'acceptable' : 'poor: time more oscillations'], ['Why T counts twice', 'g = 4π² L ÷ T²: a 1 % error in T gives 2 % in g']]);
+    $('px4').innerHTML = 'Because g = 4π² L ÷ T², a fractional error in T counts <b>twice</b>. The stopwatch error (reaction time, about 0.2 s) is a fixed time, so timing <b>more oscillations</b> makes it a smaller fraction of the total. The error in the length (1 mm on a metre ruler) is small by comparison once n is 20 or more.';
+  }
+
+  function draw() { sliders.forEach(function (r) { r.sync(); }); panels.forEach(function (p) { p(); }); draw1(); text1(); draw2(); text2(); draw3(); text3(); draw4(); text4(); }
+  function build() {
+    mseg($('pk1'), M.BOB.map(function (o, i) { return [i, o.n + ' (r = ' + o.r + ' cm)']; }), function () { return s.bb1; }, function (v) { s.bb1 = v; }, 'Bob');
+    slider($('p1sl'), { label: 'Length of the string, l', min: 40, max: 120, step: 1, get: function () { return s.l1; }, set: function (v) { s.l1 = v; }, fmt: function (v) { return v + ' cm'; } });
+    slider($('p1sl'), { label: 'Starting angle, θ0', min: 0, max: 30, step: 1, get: function () { return s.th1; }, set: function (v) { s.th1 = v; }, fmt: function (v) { return v + '°'; } });
+    mseg($('pk2'), [['L', 'Change the length'], ['m', 'Change the mass'], ['A', 'Change the amplitude']], function () { return s.v2; }, function (v) { s.v2 = v; }, 'What to change');
+    slider($('p2sl'), { label: 'Length L', min: 20, max: 150, step: 1, get: function () { return s.L2; }, set: function (v) { s.L2 = v; }, fmt: function (v) { return v + ' cm'; } });
+    slider($('p2sl'), { label: 'Mass of the bob', min: 20, max: 200, step: 10, get: function () { return s.m2; }, set: function (v) { s.m2 = v; }, fmt: function (v) { return v + ' g'; } });
+    slider($('p2sl'), { label: 'Amplitude', min: 2, max: 60, step: 1, get: function () { return s.A2; }, set: function (v) { s.A2 = v; }, fmt: function (v) { return v + '°'; } });
+    mseg($('pk3'), M.BOB.map(function (o, i) { return [i, o.n + ' (r = ' + o.r + ' cm)']; }), function () { return s.bb3; }, function (v) { s.bb3 = v; }, 'Bob');
+    mseg($('pk3b'), [['eff', 'Plot against L = l + r'], ['str', 'Plot against the string length l only']], function () { return s.uc3; }, function (v) { s.uc3 = v; }, 'Length plotted');
+    slider($('p3sl'), { label: 'Number of lengths used', min: 2, max: 6, step: 1, get: function () { return s.n3; }, set: function (v) { s.n3 = v; }, fmt: function (v) { return v + ' (50 cm to ' + (40 + 10 * v) + ' cm)'; } });
+    slider($('p4sl'), { label: 'Length L', min: 30, max: 150, step: 10, get: function () { return s.L4; }, set: function (v) { s.L4 = v; }, fmt: function (v) { return v + ' cm'; } });
+    slider($('p4sl'), { label: 'Oscillations timed, n', min: 5, max: 50, step: 5, get: function () { return s.n4; }, set: function (v) { s.n4 = v; }, fmt: function (v) { return String(v); } });
+    draw();
+  }
+  window.PEN = { set: function (o) { Object.keys(o).forEach(function (k) { s[k] = o[k]; }); draw(); }, reset: function () { s = copy(START); draw(); }, snap: function () { return copy(s); }, M: M };
+  build();
+})();
+
+</script>
+<script>
+/* problems.js: practice problems of the Simple pendulum page (mcq, num, task) */
+(function () {
+  'use strict';
+  var PEN = window.PEN, M = PEN.M;
+  function Q(id, group, q, opts, explain, hint) { return { id: id, group: group, kind: 'mcq', q: q, options: opts, answer: 0, explain: explain, hint: hint }; }
+  function N(id, group, unit, answer, rel, q, hint, explain) { return { id: id, group: group, kind: 'num', unit: unit, answer: answer, rel: rel, abs: 0, q: q, hint: hint, explain: explain }; }
+  function T(id, group, q, setup, hint, check) { return { id: id, group: group, kind: 'task', q: q, setupLabel: 'Set up the panels', setup: setup, hint: hint, check: check }; }
+  function no(m) { return { ok: false, msg: m }; }
+  function yes(m) { return { ok: true, msg: m }; }
+  function ld(o) { return function () { PEN.reset(); if (o) PEN.set(o); }; }
+  function S() { return PEN.snap(); }
+
+  var P = [
+    Q('a1', 'Theory', 'The length of a simple pendulum is measured from the point of support to:', ['the centre of the bob', 'the top of the bob', 'the bottom of the bob', 'the middle of the string'],
+      'The bob swings about the support as a point mass at its centre, so L = l + r.', 'L = string + radius.'),
+    Q('a2', 'Theory', 'The period of a simple pendulum for small swings is:', ['2π √(L ÷ g)', '2π √(g ÷ L)', '2π L ÷ g', '(1 ÷ 2π) √(L ÷ g)'],
+      'From the equation of motion θ\'\' = −(g ÷ L) θ, ω = √(g ÷ L) and T = 2π ÷ ω.', 'A longer pendulum is slower.'),
+    Q('a3', 'Theory', 'If the mass of the bob is doubled (same length), the period:', ['does not change', 'doubles', 'halves', 'increases by √2'],
+      'The mass cancels from the equation of motion.', 'Galileo\'s observation.'),
+    Q('a4', 'Theory', 'If the length of a pendulum is made four times as great, the period:', ['becomes twice as great', 'becomes four times as great', 'is halved', 'is unchanged'],
+      'T is proportional to √L.', 'The square root again.'),
+    Q('a5', 'Theory', 'The graph of T² against L for a pendulum is:', ['a straight line through the origin', 'a parabola', 'a circle', 'a horizontal line'],
+      'T² = (4π² ÷ g) L.', 'Square the period formula.'),
+    Q('a6', 'Theory', 'The slope of the T² against L graph is:', ['4π² ÷ g', 'g ÷ 4π²', '2π ÷ g', 'g'],
+      'T² = (4π² ÷ g) L gives the slope 4π² ÷ g.', 'Rearrange for g.'),
+    Q('a7', 'Theory', 'A seconds pendulum has a period of 2 s. Its length at a place where g = 9.8 m/s² is about:', ['1 m', '0.25 m', '2 m', '4 m'],
+      'L = g T² ÷ 4π² = 9.8 × 4 ÷ 39.5 = 0.993 m.', 'Use the formula backwards.'),
+    Q('a8', 'Theory', 'The formula T = 2π √(L ÷ g) holds only if the amplitude is:', ['small', 'large', 'exactly 90°', 'zero'],
+      'Only for small angles can sin θ be replaced by θ; at larger amplitudes T is somewhat longer.', 'About 10° or less.'),
+    Q('a9', 'Theory', 'A pendulum clock is taken to a mountain top where g is smaller. The clock:', ['runs slow', 'runs fast', 'is unchanged', 'stops'],
+      'A smaller g makes T = 2π √(L ÷ g) larger, so each swing takes longer and the clock loses time.', 'Compare periods.'),
+    Q('a10', 'Theory', 'On the Moon, where g is about one sixth, the period of the same pendulum is:', ['about 2.4 times longer', 'six times longer', 'six times shorter', 'the same'],
+      'T goes as 1 ÷ √g, which is √6 = 2.45 times larger.', 'The square root of 6.'),
+    Q('a11', 'Theory', 'In the experiment the thread is clamped between two pieces of wood (a split cork) so that:', ['the length cannot change', 'the bob is heavier', 'the period is smaller', 'g is larger'],
+      'Without a firm clamp the thread slips as the bob swings, and the length is not known.', 'A fixed point of support.'),
+    Q('a12', 'Theory', 'The time of 20 oscillations, not of one, is measured because:', ['the reaction-time error is then a smaller fraction of the time', 'the amplitude is larger', 'the pendulum is more accurate', 'g changes'],
+      'The error of about 0.2 s is a fixed amount in the time measured, so it matters less in a long time.', 'Divide the error by n.'),
+    Q('a13', 'Theory', 'The stopwatch is started as the bob passes:', ['the lowest point', 'the highest point', 'any point', 'the point of support'],
+      'The bob moves fastest at the lowest point, so the instant is sharp. At the ends it is almost at rest and the moment is uncertain.', 'Fastest means sharpest.'),
+    Q('a14', 'Theory', 'The bob should be released:', ['without a push, so that it swings in a plane', 'with a sideways push', 'from a large angle', 'while spinning'],
+      'A sideways push makes the bob move in an ellipse or a circle and the period is not the formula\'s.', 'A clean release.'),
+    Q('a15', 'Theory', 'If the radius of the bob is forgotten in L, the T² against L line:', ['does not pass through the origin but its slope is unchanged', 'has the wrong slope', 'is horizontal', 'is a curve'],
+      'The length is wrong by a constant r, which shifts the line sideways but leaves the slope, and so g, the same.', 'See panel 3.'),
+    Q('a16', 'Theory', 'In panel 2 the curve of T against m is:', ['a horizontal line', 'a rising curve', 'a falling curve', 'a parabola'],
+      'T does not depend on the mass.', 'No m in the formula.'),
+    Q('a17', 'Theory', 'In panel 2 the period for an amplitude of 60° compared with a very small amplitude is:', ['about 7 % longer', 'exactly the same', 'half', 'twice'],
+      'T ≈ T0 (1 + θ0² ÷ 16 + …): with θ0 = 1.047 rad this gives about 7 %.', 'The correction grows as θ0².'),
+    Q('a18', 'Theory', 'In panel 4, timing more oscillations reduces the uncertainty in g because:', ['the fixed error of the stopwatch becomes a smaller fraction of the time', 'the length error disappears', 'g becomes larger', 'the bob becomes lighter'],
+      'The fractional error in T is 0.2 s ÷ (n T).', 'More oscillations, smaller fraction.'),
+    Q('a19', 'Theory', 'In g = 4π² L ÷ T² a 1 % error in T gives an error in g of about:', ['2 %', '1 %', '0.5 %', '4 %'],
+      'T is squared, so its fractional error counts twice.', 'The power of T is 2.'),
+    Q('a20', 'Theory', 'In panel 3 a longer string (with the same bob) gives:', ['a longer period and a larger T²', 'a shorter period', 'the same period', 'a smaller g'],
+      'T² is proportional to L.', 'The line rises.'),
+
+    N('n1', 'Theory', 's', 2.007, 0.01, 'Find the period of a pendulum 1 m long (g = 9.8 m/s²).', 'T = 2π √(L ÷ g).', 'T = 2π √(1 ÷ 9.8) = 2.007 s.'),
+    N('n2', 'Theory', 'cm', 99.29, 0.01, 'Find the length of the seconds pendulum (T = 2 s, g = 9.8 m/s²).', 'L = g T² ÷ 4π².', 'L = 9.8 × 4 ÷ 39.48 = 0.9929 m = 99.29 cm.'),
+    N('n3', 'Theory', 'm/s²', 9.748, 0.01, 'A pendulum of length 0.8 m has a period of 1.8 s. Find g.', 'g = 4π² L ÷ T².', 'g = 39.48 × 0.8 ÷ 3.24 = 9.748 m/s².'),
+    N('n4', 'Theory', 's', 1.003, 0.01, 'Find the period of a pendulum 0.25 m long.', 'T = 2π √(L ÷ g).', 'T = 2π √(0.25 ÷ 9.8) = 1.003 s.'),
+    N('n5', 'Theory', 'cm', 81.5, 0.01, 'A string is 80 cm long and the bob has a diameter of 3 cm. Find the effective length.', 'Add the radius.', 'L = 80 + 1.5 = 81.5 cm.'),
+    N('n6', 'Theory', 's', 1.812, 0.01, 'Find the period for an effective length of 81.5 cm.', 'T = 2π √(0.815 ÷ 9.8).', 'T = 2π × 0.28838 = 1.812 s.'),
+    N('n7', 'Theory', 's²/m', 4.028, 0.01, 'Find the slope of the T² against L graph for g = 9.8 m/s².', 'slope = 4π² ÷ g.', 'slope = 39.48 ÷ 9.8 = 4.028 s²/m.'),
+    N('n8', 'Theory', 'm/s²', 9.629, 0.01, 'The slope of a T² against L graph (L in m) is 4.1 s²/m. Find g.', 'g = 4π² ÷ slope.', 'g = 39.48 ÷ 4.1 = 9.629 m/s².'),
+    N('n9', 'Theory', 's', 40.15, 0.01, 'How long do 20 oscillations of a 1 m pendulum take?', 'Multiply T by 20.', 't = 20 × 2.007 = 40.15 s.'),
+    N('n10', 'Theory', 's', 3, 0.01, 'The period of a pendulum is 1.5 s. What is it if the length is made four times as great?', 'T goes as √L.', 'T = 1.5 × 2 = 3.0 s.'),
+    N('n11', 'Theory', 'Hz', 0.7046, 0.01, 'Find the frequency of a pendulum 0.5 m long.', 'f = 1 ÷ T.', 'T = 2π √(0.5 ÷ 9.8) = 1.4192 s; f = 0.7046 Hz.'),
+    N('n12', 'Theory', '%', 0.1, 0.02, 'The length of a 100 cm pendulum is measured 1 mm too short. By what per cent is g (from g = 4π² L ÷ T²) in error?', 'ΔL ÷ L.', 'ΔL ÷ L = 0.1 ÷ 100 = 0.1 %.'),
+    N('n13', 'Theory', '%', 2, 0.01, 'The period T is measured 1 % too large. By what per cent is g in error?', 'T is squared.', 'Δg ÷ g = 2 ΔT ÷ T = 2 %.'),
+    N('n14', 'Theory', '%', 1.125, 0.01, 'L = 80.0 cm with ΔL = 0.1 cm, and ΔT ÷ T = 0.5 %. Find the per cent error in g.', 'Δg ÷ g = ΔL ÷ L + 2 ΔT ÷ T.', '0.125 % + 1.0 % = 1.125 %.'),
+    N('n15', 'Theory', '%', 1.713, 0.01, 'By what per cent is the period at an amplitude of 30° longer than for small swings, using T = T0 (1 + θ0² ÷ 16)?', 'θ0 = 0.5236 rad.', '0.5236² ÷ 16 = 0.01713 = 1.713 %.'),
+    N('n16', 'Theory', 'cm', 24.82, 0.01, 'Find the length of a pendulum with a period of 1 s.', 'L = g T² ÷ 4π².', 'L = 9.8 ÷ 39.48 = 0.2482 m = 24.82 cm.'),
+    N('n17', 'Theory', 's', 4.937, 0.01, 'Find the period of a 1 m pendulum on the Moon (g = 1.62 m/s²).', 'T = 2π √(L ÷ g).', 'T = 2π √(1 ÷ 1.62) = 4.937 s.'),
+    N('n18', 'Theory', 's', 1.814, 0.01, 'A 1 m pendulum is in a lift where the effective g is 12 m/s². Find T.', 'Use g = 12.', 'T = 2π √(1 ÷ 12) = 1.814 s.'),
+    N('n19', 'Theory', '', 29.89, 0.01, 'How many oscillations does a 1 m pendulum make in 60 s?', 'N = t ÷ T.', 'N = 60 ÷ 2.007 = 29.89.'),
+    N('n20', 'Theory', 'm/s²', 9.870, 0.01, 'Two readings give T² = 2.0 s² at L = 0.5 m and T² = 4.0 s² at L = 1.0 m. Find g from the slope.', 'slope = ΔT² ÷ ΔL.', 'slope = 2.0 ÷ 0.5 = 4.0 s²/m; g = 39.48 ÷ 4 = 9.870 m/s².'),
+
+    T('t1', 'Practical', 'In panel 1 choose the large bob and set the string so that L = 1.00 m (l = 98 cm).', ld(), 'L = l + r = 98 + 2.',
+      function () { var s = S(); if (s.bb1 !== 2) return no('Choose the large bob (r = 2 cm).'); if (s.l1 !== 98) return no('The string is ' + s.l1 + ' cm; set 98 cm.'); return yes('L = 98 + 2 = 100 cm and T = 2.007 s.'); }),
+    T('t2', 'Practical', 'In panel 1 set the starting angle to 30° and see how much longer the period is.', ld(), 'Angle slider.',
+      function () { var s = S(); if (s.th1 !== 30) return no('The angle is ' + s.th1 + '°; set 30°.'); return yes('At 30° the period is 1.7 % longer than for small swings.'); }),
+    T('t3', 'Practical', 'In panel 1 use the shortest string (40 cm).', ld(), 'Slider to the left end.',
+      function () { var s = S(); if (s.l1 !== 40) return no('The string is ' + s.l1 + ' cm; set 40.'); return yes('L = ' + (40 + M.BOB[s.bb1].r) + ' cm and T = ' + M.T0((40 + M.BOB[s.bb1].r) / 100).toFixed(3) + ' s.'); }),
+    T('t4', 'Practical', 'In panel 2 choose to change the mass and set it to 200 g: the period does not change.', ld(), 'Press Change the mass.',
+      function () { var s = S(); if (s.v2 !== 'm') return no('Choose Change the mass.'); if (s.m2 !== 200) return no('The mass is ' + s.m2 + ' g; set 200.'); return yes('T = 2.007 s for 200 g, as for 20 g.'); }),
+    T('t5', 'Practical', 'In panel 2 choose to change the amplitude and set it to 60°.', ld(), 'Amplitude, right end.',
+      function () { var s = S(); if (s.v2 !== 'A') return no('Choose Change the amplitude.'); if (s.A2 !== 60) return no('The amplitude is ' + s.A2 + '°; set 60.'); return yes('T = ' + M.T(1, 60).toFixed(3) + ' s, 7 % longer than T0 = 2.007 s.'); }),
+    T('t6', 'Practical', 'In panel 2 choose to change the length and set it to 25 cm (T about 1 s).', ld(), 'Length 25 cm.',
+      function () { var s = S(); if (s.v2 !== 'L') return no('Choose Change the length.'); if (s.L2 !== 25) return no('The length is ' + s.L2 + ' cm; set 25.'); return yes('T = ' + M.T(0.25, 0).toFixed(3) + ' s.'); }),
+    T('t7', 'Practical', 'In panel 3 choose the large bob and use all six lengths.', ld(), 'Large bob.',
+      function () { var s = S(); if (s.bb3 !== 2) return no('Choose the large bob.'); if (s.n3 !== 6) return no('Use six lengths.'); return yes('g from the slope = ' + M.fit(2, 6, true).g.toFixed(2) + ' m/s².'); }),
+    T('t8', 'Practical', 'In panel 3 plot against the string length only (without the radius) and see that the slope is unchanged.', ld(), 'Use the second button.',
+      function () { var s = S(); if (s.uc3 !== 'str') return no('Choose to plot against the string length only.'); return yes('The line no longer passes through the origin, but g from the slope is still ' + M.fit(s.bb3, s.n3, false).g.toFixed(2) + ' m/s².'); }),
+    T('t9', 'Practical', 'In panel 3 use only the first three lengths.', ld(), 'Slider to 3.',
+      function () { var s = S(); if (s.n3 !== 3) return no('The number is ' + s.n3 + '; set 3.'); return yes('g = ' + M.fit(s.bb3, 3, true).g.toFixed(2) + ' m/s² from three points.'); }),
+    T('t10', 'Practical', 'In panel 3 use only two lengths and see how far g can be from 9.8.', ld(), 'Slider to 2.',
+      function () { var s = S(); if (s.n3 !== 2) return no('The number is ' + s.n3 + '; set 2.'); return yes('g = ' + M.fit(s.bb3, 2, true).g.toFixed(2) + ' m/s²: two points give a poor line.'); }),
+    T('t11', 'Practical', 'In panel 4 time 50 oscillations (L = 100 cm) to make the uncertainty small.', ld(), 'Slider to the end.',
+      function () { var s = S(); if (s.n4 !== 50) return no('n is ' + s.n4 + '; set 50.'); return yes('The uncertainty falls to ' + M.pct(s.L4, 50).toFixed(2) + ' %.'); }),
+    T('t12', 'Practical', 'In panel 4 set L = 30 cm and n = 10.', ld(), 'Short pendulum, few oscillations.',
+      function () { var s = S(); if (s.L4 !== 30 || s.n4 !== 10) return no('Set L = 30 cm and n = 10.'); return yes('The uncertainty is ' + M.pct(30, 10).toFixed(1) + ' %: a short pendulum timed for few oscillations is poor.'); }),
+    T('t13', 'Practical', 'In panel 4 set n = 5 to see the worst case.', ld(), 'Slider to the left.',
+      function () { var s = S(); if (s.n4 !== 5) return no('n is ' + s.n4 + '; set 5.'); return yes('With five oscillations the uncertainty is ' + M.pct(s.L4, 5).toFixed(1) + ' %.'); }),
+    T('t14', 'Practical', 'In panel 1 choose the small bob and a string of 60 cm (L = 61 cm).', ld(), 'Bob 1.',
+      function () { var s = S(); if (s.bb1 !== 0) return no('Choose the small bob.'); if (s.l1 !== 60) return no('Set the string to 60 cm.'); return yes('L = 61 cm and T = ' + M.T0(0.61).toFixed(3) + ' s.'); }),
+    T('t15', 'Practical', 'In panel 2 choose to change the amplitude and set it to 30°.', ld(), 'Amplitude.',
+      function () { var s = S(); if (s.v2 !== 'A') return no('Choose Change the amplitude.'); if (s.A2 !== 30) return no('The amplitude is ' + s.A2 + '°; set 30.'); return yes('T is ' + (100 * (M.T(1, 30) / M.T0(1) - 1)).toFixed(2) + ' % longer than for small swings.'); })
+  ];
+  window.PENP = P;
+})();
+
+</script>
+<script>
+(function () {
+  var A = window.Atlas;
+  A.top('pen1', [['simulate', 'Simulate'], ['theory', 'Theory'], ['formulae', 'Formulae'], ['practice', 'Practice']]);
+  A.quiz(document.getElementById('quiz'), { module: 'pen1', problems: window.PENP });
+})();
+</script>
+</body></html>
