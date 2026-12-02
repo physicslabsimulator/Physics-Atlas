@@ -1,0 +1,753 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Spherometer</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="atlas.css">
+<style>
+.top { margin: 22px 0 18px; }
+.kicker { margin: 0 0 4px; font: 600 12px/1.4 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--disc); }
+h1 { margin: 0; font-family: var(--font-display); font-stretch: 85%; font-weight: 700; font-size: clamp(30px, 4.6vw, 46px); line-height: 1.05; letter-spacing: -0.01em; text-wrap: balance; }
+.lede { margin: 8px 0 0; max-width: 66ch; color: var(--ink-2); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 980px) {
+  .layout { grid-template-columns: 330px minmax(0, 1fr); align-items: start; }
+  .controls { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto; }
+}
+.stack { display: grid; gap: 16px; min-width: 0; }
+.duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.duo > * { min-width: 0; }
+.field { display: grid; gap: 6px; margin-bottom: 18px; }
+.field > label, .field > .lab { font-weight: 500; font-size: 14px; }
+.field .seg { width: 100%; }
+.field .seg button { flex: 1 1 0; }
+.hint { font-size: 12.5px; color: var(--ink-2); margin: 0; }
+select { width: 100%; font: 500 14px/1.3 var(--font-body); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.vrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; }
+.num { display: inline-flex; align-items: baseline; gap: 6px; }
+.num input { width: 70px; text-align: right; font: 500 14px/1.2 var(--font-mono); padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.slider { -webkit-appearance: none; appearance: none; grid-column: 1 / -1; width: 100%; height: 26px; background: transparent; margin: 0; cursor: pointer; display: block; }
+.slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; border-radius: 4px; }
+.vpre { display: flex; flex-wrap: wrap; gap: 6px; }
+.pb { flex: 1 1 52px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 4px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px/1.2 var(--font-body); }
+.pb small { font: 500 11px var(--font-mono); color: var(--ink-2); }
+.pb[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pb:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.togs { display: flex; flex-wrap: wrap; gap: 6px; }
+.togs .btn { flex: 1 1 130px; }
+.playrow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; }
+
+.stage { background: radial-gradient(ellipse 70% 95% at 50% 42%, #1c2d38 0, #070C10 100%); border-radius: 10px; border: 1px solid #1c2a33; overflow: hidden; }
+.stage svg, .plot svg { display: block; }
+.stage text, .plot text { font-family: var(--font-mono); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0 0 10px; }
+.chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; font: 500 12.5px/1.6 var(--font-mono); background: var(--panel-2); white-space: nowrap; }
+.chip b { font-weight: 600; color: var(--disc); }
+.kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 0 24px; margin: 10px 0 0; }
+.kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.kv dt { color: var(--ink-2); }
+.kv dd { margin: 0; font: 500 14px var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.sub-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 10px; }
+.sub-tools .field { margin: 0; flex: 1 1 200px; }
+.sub-tools .field.sm { flex: 0 1 120px; }
+.exp { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.exp li { padding-top: 14px; border-top: 1px solid var(--line); }
+.exp li:first-child { padding-top: 0; border-top: 0; }
+.exp p { margin: 0 0 4px; }
+.tablewrap table { min-width: 520px; }
+.tablewrap table.fsheet { min-width: 0; }
+tr.pick td { cursor: default; }
+tr.hl td { background: var(--accent-soft); }
+.theory .eq { overflow-x: auto; }
+.theory h3 small { font: 400 13px var(--font-body); color: var(--ink-2); }
+.warn { color: var(--vr); }
+.trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; }
+.trio > * { min-width: 0; }
+.cv { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: pan-y; }
+.cvwrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.cvwrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; font-size: 13px; color: var(--ink-2); align-items: center; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.legend .wheel { width: 90px; height: 12px; border-radius: 6px; display: inline-block; vertical-align: -2px; margin: 0 6px; background: linear-gradient(90deg, hsl(0,80%,60%), hsl(60,80%,55%), hsl(120,70%,50%), hsl(180,75%,50%), hsl(240,80%,65%), hsl(300,75%,60%), hsl(360,80%,60%)); }
+.eqline { margin: 12px 0 0; padding: 10px 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; font: 500 14px/1.6 var(--font-mono); text-align: center; overflow-x: auto; }
+.eqline b { color: var(--disc); }
+.mini { font-size: 12.5px; color: var(--ink-2); margin: 6px 0 0; text-align: center; }
+.mseg { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; width: 100%; }
+.mseg button { flex: 1 1 34px; font: 500 12px/1.2 var(--font-body); padding: 8px 4px; min-height: 36px; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; margin: 0 -1px -1px 0; }
+.mseg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.mseg button:focus-visible { outline: 2px solid var(--disc); outline-offset: -2px; }
+.tabrow { margin-bottom: 12px; }
+.trans td, .trans th { white-space: nowrap; }
+@media (max-width: 640px) { .fsheet td:last-child { white-space: normal; overflow-wrap: anywhere; } .fsheet td:first-child { width: 38%; } }
+
+.scene { width: 100%; display: block; border-radius: 10px; touch-action: pan-y; cursor: grab; }
+.scenewrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.scenewrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.ebar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); margin: 10px 0 4px; font: 600 12px/26px var(--font-mono); color: #07121a; }
+.ebar > div { white-space: nowrap; overflow: hidden; text-align: center; transition: none; }
+.lisgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start; }
+.lisgrid > * { min-width: 0; }
+.pillrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.pillrow .btn { padding: 6px 10px; min-height: 34px; font-size: 12.5px; }
+.state { margin: 6px 0 0; padding: 6px 10px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--line); font-size: 13px; }
+.medgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.medgrid .pb { flex: none; min-height: 52px; }
+.medgrid .pb[disabled] { opacity: 0.4; cursor: not-allowed; }
+.seg button[disabled] { opacity: 0.4; cursor: not-allowed; }
+.explain { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid var(--disc); background: var(--panel-2); border-radius: 0 8px 8px 0; font-size: 14px; }
+.sptab tr.sel td { background: var(--accent-soft); font-weight: 600; }
+.sptab { min-width: 640px; }
+.sptab td, .sptab th { text-align: left; vertical-align: top; }
+.sptab td:nth-child(3) { font-family: var(--font-mono); white-space: nowrap; }
+.sptab td:nth-child(1) { white-space: nowrap; }
+.sptab td:nth-child(2), .sptab td:nth-child(4) { white-space: normal; }
+
+.chk { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); color: var(--ink); }
+.phbox { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; margin: 0 0 10px; font: 500 13px/1.3 var(--font-mono); }
+.phbox > div { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); }
+.phbox > span { align-self: center; color: var(--ink-2); font-weight: 600; }
+.phbox b { display: block; font-size: 15px; }
+.phbox small { display: block; font: 500 11px var(--font-body); color: var(--ink-2); }
+.pb1 { border-left: 4px solid #FFB347 !important; } .pb2 { border-left: 4px solid #4FD1E0 !important; } .pb3 { border-left: 4px solid #FF86B4 !important; } .pb4 { border-left: 4px solid var(--disc) !important; }
+.phgrid { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 700px) { .phgrid { grid-template-columns: minmax(0, 1fr); } }
+.d3 { touch-action: pan-y; cursor: grab; }
+.togs .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pre { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.pre .btn { padding: 5px 10px; min-height: 32px; font-size: 12.5px; }
+
+.wsel { display: flex; flex-wrap: wrap; gap: 6px; }
+.wsel button { flex: 1 1 60px; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px var(--font-body); }
+.wsel button i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.wsel button.off i { opacity: 0.25; }
+.wsel button.off { color: var(--ink-2); font-weight: 500; }
+.wsel button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.wsel button:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.swrow { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.swrow input { width: 18px; height: 18px; accent-color: var(--disc); }
+.wlist { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font: 500 13px/1.5 var(--font-mono); }
+.wlist li { display: flex; gap: 8px; align-items: baseline; }
+.wlist i { flex: none; width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.wlist li.off { opacity: 0.4; }
+.cohgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px 18px; margin: 12px 0 0; }
+.cohgrid .field { margin: 0; }
+.bar2 { display: grid; gap: 6px; margin: 12px 0 0; font: 500 12.5px var(--font-mono); }
+.bar2 > div { display: grid; grid-template-columns: 150px minmax(0, 1fr) 70px; gap: 8px; align-items: center; }
+.bar2 .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.bar2 .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.bar2 .tr u { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ink); }
+@media (max-width: 520px) { .bar2 > div { grid-template-columns: 110px minmax(0, 1fr) 56px; } }
+
+details.grp { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 10px; }
+details.grp > summary { cursor: pointer; font: 600 12px var(--font-display); font-stretch: 90%; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); list-style: none; display: flex; justify-content: space-between; padding: 4px 0 10px; }
+details.grp > summary::after { content: '+'; font-weight: 700; }
+details.grp[open] > summary::after { content: '−'; }
+details.grp > summary::-webkit-details-marker { display: none; }
+.swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1px solid #0003; }
+.vb { display: grid; gap: 8px; margin: 6px 0 0; font: 500 13px var(--font-mono); }
+.vb > div { display: grid; grid-template-columns: 190px minmax(0, 1fr) 62px; gap: 8px; align-items: center; }
+.vb .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.vb .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.vb > div.tot { padding-top: 8px; border-top: 1px solid var(--line); font-weight: 600; }
+@media (max-width: 560px) { .vb > div { grid-template-columns: 120px minmax(0, 1fr) 54px; font-size: 12px; } }
+.mdl { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 0 0 10px; }
+.mdl .field { margin: 0; flex: 1 1 220px; }
+.phgrid.pg2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 700px) { .phgrid.pg2 { grid-template-columns: minmax(0, 1fr); } }
+
+.stages { margin: 0 0 16px; }
+.dsteps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.dstep { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: start; }
+.dn { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--disc); color: #fff; font: 700 13px var(--font-body); margin-top: 2px; }
+.dstep p { margin: 0 0 4px; }
+.dstep .eqline { text-align: left; margin: 6px 0 0; font-size: 13.5px; }
+.live { color: var(--disc); font-weight: 600; }
+.ok { color: var(--ok); font-weight: 600; }
+.predict { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.predict input { width: 110px; font: 500 14px/1.2 var(--font-mono); padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.sgn { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 8px 0 0; font-size: 13px; color: var(--ink-2); }
+.sgn b { color: var(--ink); }
+
+.brow { display: grid; grid-template-columns: 22px 1fr; gap: 6px 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.brow:first-child { border-top: 0; }
+.dotb { width: 18px; height: 18px; border-radius: 50%; display: inline-block; box-shadow: 0 0 8px currentColor; }
+.brow .num { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.brow .num input[type=text] { width: 86px; }
+.brow .rm { margin-left: auto; min-width: 32px; padding: 2px 8px; }
+.brow .slider { grid-column: 1 / -1; }
+.cvwrap canvas { touch-action: none; cursor: grab; }
+table.mini { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.mini th, table.mini td { padding: 6px 8px; border-top: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.mini th:first-child, table.mini td:first-child { text-align: left; }
+table.mini th { font: 600 11.5px var(--font-body); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); border-top: 0; }
+table.mini.lc th { text-transform: none; letter-spacing: 0; font-size: 12px; }
+table.mini td.mono { font-family: var(--font-mono); }
+.tw { overflow-x: auto; }
+.subh { margin: 14px 0 6px; font: 600 12px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.subh:first-child { margin-top: 0; }
+.gtools { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 10px; }
+.gtools .mseg { width: auto; flex: 1 1 260px; }
+.gtools select { width: auto; min-width: 110px; }
+.tmrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin: 6px 0 0; font-size: 14px; }
+.tmrow input { width: 80px; font: 500 14px var(--font-mono); padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.pre { margin: 0 0 14px; }
+@media (max-width: 560px) { table.mini { font-size: 11.5px; } table.mini th, table.mini td { padding: 5px 4px; white-space: normal; } }
+
+.cs { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line); padding: 0; cursor: pointer; position: relative; box-shadow: inset 0 -4px 6px rgba(0,0,0,.28), inset 0 3px 4px rgba(255,255,255,.35); }
+.cs[aria-pressed="true"] { border-color: var(--ink); outline: 2px solid var(--disc); outline-offset: 1px; }
+.cs:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.cs.nonec { background: repeating-linear-gradient(45deg, transparent 0 4px, var(--line) 4px 5px); box-shadow: none; }
+.bandrow { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 6px 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.bandrow:first-child { border-top: 0; }
+.bandrow > b { font-size: 13px; font-weight: 600; }
+.bandrow > b small { display: block; font: 500 11.5px var(--font-mono); color: var(--ink-2); }
+.swlist { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 560px) { .bandrow { grid-template-columns: minmax(0, 1fr); } }
+.inrow { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; margin: 0 0 12px; }
+.inrow .field { margin: 0; flex: 1 1 150px; }
+.inrow input[type=text] { width: 100%; font: 500 15px/1.2 var(--font-mono); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.bigval { font: 700 clamp(26px, 5vw, 38px)/1.1 var(--font-display); font-stretch: 85%; letter-spacing: -0.01em; }
+.bigval small { font: 500 clamp(14px, 2.4vw, 18px) var(--font-mono); color: var(--ink-2); margin-left: 8px; }
+.resrow { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: baseline; margin: 12px 0 4px; }
+.good { color: var(--ok); font-weight: 600; } .bad { color: var(--vr); font-weight: 600; }
+.stage svg text { font-family: var(--font-mono); }
+.stage > svg { max-width: 900px; margin: 0 auto; }
+.stage .key { color: #c6d6dd; }
+.explain:empty { display: none; }
+.kv.txt { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+.kv.txt > div { flex-direction: column; align-items: flex-start; gap: 2px; }
+.kv.txt dd { text-align: left; font: 400 14px/1.4 var(--font-body); }
+#btab th:nth-child(2), #btab td:nth-child(2), #btab th:nth-child(3), #btab td:nth-child(3) { text-align: left; }
+.key { margin: 10px 14px 12px; padding-left: 22px; font-size: 13.5px; color: var(--ink-2); } .key li { margin: 2px 0; } .key li::marker { color: var(--disc); font-weight: 700; }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); }
+
+.ctls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 10px 22px; margin: 0 0 10px; }
+.three { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 10px; margin: 10px 0; }
+.three > div { padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }
+.three small { display: block; font: 600 11px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.three b { display: block; font: 600 17px var(--font-display); font-stretch: 90%; margin-top: 2px; }
+.three i { display: block; font-style: normal; font-size: 12.5px; color: var(--ink-2); margin-top: 2px; }
+.sky { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: manipulation; }
+.tgl { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.cvwrap.scrollx { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.stage + .stage { margin-top: 10px; }
+.scrollnote { display: none; margin: 6px 0 0; }
+.tw { overflow-x: auto; }
+@media (max-width: 760px) {
+  #cv1, #cv2, #cv3, #cv4, #cv5, #cv6 { width: 760px; max-width: none; }
+  .scrollnote { display: block; }
+}
+.insp { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
+.insp .irow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.insp .ilab { font: 600 13px var(--font-body); color: var(--ink); min-width: 160px; }
+.insp .ifld { display: inline-flex; align-items: center; gap: 6px; font: 500 12.5px var(--font-body); color: var(--ink-2); }
+.insp .ifld input[type=text] { font: 500 13px var(--font-mono, monospace); padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.insp input.slider { flex: 1 1 160px; max-width: 300px; }
+.insp .btn:disabled { opacity: 0.45; cursor: default; }
+.insp { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
+.insp .irow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.insp .ilab { font: 600 13px var(--font-body); color: var(--ink); min-width: 160px; }
+.insp .ifld { display: inline-flex; align-items: center; gap: 6px; font: 500 12.5px var(--font-body); color: var(--ink-2); }
+.insp .ifld input[type=text] { font: 500 13px var(--font-mono, monospace); padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.insp input.slider { flex: 1 1 160px; max-width: 300px; }
+.insp .btn:disabled { opacity: 0.45; cursor: default; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="simulate" class="at-sec" style="margin-top:0">
+  <header class="top">
+    <p class="kicker">Practical · Measuring instruments</p>
+    <h1>Spherometer</h1>
+    <p class="lede">A spherometer measures the radius of curvature of a lens, a mirror or a watch glass from one small height, the sagitta. Four panels show the geometry, the two readings, the whole experiment, and how accurate the result can be.</p>
+  </header>
+
+  <div class="stack" style="margin-top:16px">
+
+    <section class="panel" aria-labelledby="h-1">
+      <div class="ph"><h2 id="h-1" class="eyebrow">1 · The geometry: legs, centre screw and the sagitta</h2></div>
+      <div class="gtools"><div class="mseg" id="pk1" style="flex:1 1 520px"></div></div>
+      <div class="ctls" id="p1sl"></div>
+      <div class="three" id="p1big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv1" aria-label="The three legs of a spherometer on a convex or concave surface, in section, with the height h of the centre point"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="pv1"></dl>
+      <p class="explain" id="px1"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-2">
+      <div class="ph"><h2 id="h-2" class="eyebrow">2 · Taking the two readings</h2></div>
+      <div class="gtools"><div class="mseg" id="pk2" style="flex:1 1 520px"></div></div>
+      <div class="ctls" id="p2sl"></div>
+      <div class="three" id="p2big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv2" aria-label="The stem scale and the circular scale of the spherometer, with the readings on the plane glass and on the surface"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="pv2"></dl>
+      <p class="explain" id="px2"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-3">
+      <div class="ph"><h2 id="h-3" class="eyebrow">3 · The experiment: find the radius of a surface</h2></div>
+      <div class="gtools"><div class="mseg" id="pk3" style="flex:1 1 520px"></div></div>
+      <div class="ctls" id="p3sl"></div>
+      <div class="three" id="p3big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv3" aria-label="Section through a spherometer standing on a chosen surface, with the readings and the radius found"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="pv3"></dl>
+      <p class="explain" id="px3"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-4">
+      <div class="ph"><h2 id="h-4" class="eyebrow">4 · How accurate is it?</h2></div>
+      <div class="ctls" id="p4sl"></div>
+      <div class="three" id="p4big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv4" aria-label="Per cent uncertainty in the radius against the radius for three spacings of the legs, on logarithmic scales"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="pv4"></dl>
+      <p class="explain" id="px4"></p>
+    </section>
+
+  </div>
+</section>
+
+<section id="theory" class="at-sec">
+  <div class="at-sec-h"><h2>Theory</h2><span>Construction, the formula for R, procedure and errors</span></div>
+  <div class="panel theory"><div class="col">
+    <div class="callout" style="margin-top:0"><b>How to read this section.</b> It goes with the four panels above. The sizes of the surfaces and the zero reading on the plane glass are examples of mine, not measurements.</div>
+
+    <h3>1. The instrument</h3>
+    <p>A spherometer is a small table on <b>three fixed legs</b> at the corners of an equilateral triangle. A <b>central screw</b> passes through the table at the centre of the triangle, so that its tip is the same distance from each leg. The screw has a vertical scale on a stem (the pitch scale) and a horizontal <b>circular disc</b> with 100 divisions at its head; it is a screw gauge arranged to measure a height. The usual pitch is 1 mm, so the least count is 1 mm ÷ 100 = 0.01 mm.</p>
+
+    <h3>2. The principle (panel 1)</h3>
+    <p>Place the spherometer on a spherical surface of radius R. The three legs touch the surface on a circle of radius r around the axis. The central point, which lies on the axis, is above the plane of the legs for a convex surface and below it for a concave one, by a height h called the <b>sagitta</b>.</p>
+    <p>For a sphere of radius R, the right triangle with sides r, (R − h) and R gives</p>
+    <div class="eq key">r² = R² − (R − h)² = h (2R − h)<span class="why">Pythagoras in the right triangle formed by the radius to a leg, the axis, and the segment of length R − h.</span></div>
+    <p>The legs are at the corners of an equilateral triangle of side l, so each is at the distance r = l ÷ √3 from the centre, and r² = l² ÷ 3.</p>
+    <div class="eq key">R = l² ÷ 6h + h ÷ 2</div>
+    <p>For a small h the second term is small, so R ≈ l² ÷ 6h. Note that h = R − √(R² − l² ÷ 3), and for small h also h ≈ l² ÷ 6R.</p>
+
+    <h3>3. The readings (panel 2)</h3>
+    <p>Place the spherometer on a <b>plane glass plate</b>. Turn the screw until its tip just touches the glass: when the tip touches, the table no longer rocks and the three legs and the tip are in one plane. Read the stem scale (whole millimetres, one per turn) and the circular scale (hundredths), exactly as for a screw gauge. Call this the plane reading.</p>
+    <p>Now do the same on the spherical surface. The difference of the two readings is h. For a convex surface the tip must be raised, so the reading is smaller; for a concave surface the tip goes down and the reading is larger.</p>
+    <div class="eq key">h = | surface reading − plane reading |</div>
+    <p>Since h is a difference of readings, a zero error of the instrument cancels. Take the readings several times and turn the screw in the same direction each time to avoid backlash.</p>
+
+    <h3>4. Procedure (panel 3)</h3>
+    <ol>
+      <li>Find the least count (1 mm pitch ÷ 100 divisions).</li>
+      <li>Measure the distances between the three legs by pressing them on a sheet of paper and measuring the three dents with a ruler or a vernier caliper. Take the mean as l.</li>
+      <li>Take the plane reading on the glass plate.</li>
+      <li>Take the reading on the surface; find h.</li>
+      <li>Repeat three times and work out R each time; take the mean.</li>
+    </ol>
+    <p>For a thin lens of refractive index μ with surfaces of radii R₁ and R₂ the focal length is given by 1 ÷ f = (μ − 1)(1 ÷ R₁ − 1 ÷ R₂), so the spherometer also gives a way to find f. With a plano-convex lens (one plane face), f = R ÷ (μ − 1).</p>
+
+    <h3>5. How accurate? (panel 4)</h3>
+    <p>The reading error in h is the least count, 0.01 mm. Since R is nearly proportional to 1 ÷ h, the fractional error is nearly the same, ΔR ÷ R ≈ Δh ÷ h. A surface of R = 150 mm gives h of about 1.8 mm with legs 45 mm apart, so the error is 0.5 %; but for R = 1 m the h is only 0.34 mm and the error is 3 %. A spherometer with wider legs gives a bigger h and a smaller error.</p>
+
+    <h3>6. Sources of error and precautions</h3>
+    <ul>
+      <li><b>Backlash</b> of the screw: turn it in the same direction for every reading.</li>
+      <li><b>Not touching properly:</b> if the tip is not just touching, h is wrong. Look for the rocking of the table, which stops at the moment of contact.</li>
+      <li><b>Forcing the screw</b> on to the glass can bend the table and scratch the surface: turn it gently, with no force.</li>
+      <li><b>The distance l</b> must be measured accurately because R depends on l².</li>
+      <li><b>Dirt on the legs or glass</b>: clean both before use.</li>
+    </ul>
+  </div></div>
+</section>
+
+<section id="formulae" class="at-sec">
+  <div class="at-sec-h"><h2>Formulae</h2><span>Everything from the theory, ready for use</span></div>
+  <div class="panel"><div class="col">
+    <div class="tw">
+      <table class="fsheet">
+        <thead><tr><th>Quantity</th><th>Formula</th></tr></thead>
+        <tbody>
+          <tr class="grp"><td colspan="2">The instrument</td></tr>
+          <tr><td>Least count</td><td>LC = pitch ÷ number of disc divisions = 1 mm ÷ 100 = 0.01 mm</td></tr>
+          <tr><td>Reading</td><td>stem reading + disc reading × LC</td></tr>
+          <tr><td>Sagitta</td><td>h = | surface reading − plane reading |</td></tr>
+          <tr class="grp"><td colspan="2">Geometry</td></tr>
+          <tr><td>Distance of a leg from the axis</td><td>r = l ÷ √3,  r² = l² ÷ 3</td></tr>
+          <tr><td>Chord and sagitta</td><td>r² = h (2R − h)</td></tr>
+          <tr><td>Radius of curvature</td><td>R = l² ÷ 6h + h ÷ 2</td></tr>
+          <tr><td>Small h</td><td>R ≈ l² ÷ 6h,  h ≈ l² ÷ 6R</td></tr>
+          <tr><td>Exact sagitta</td><td>h = R − √(R² − l² ÷ 3)</td></tr>
+          <tr class="grp"><td colspan="2">Lenses and error</td></tr>
+          <tr><td>Thin lens</td><td>1 ÷ f = (μ − 1)(1 ÷ R₁ − 1 ÷ R₂)</td></tr>
+          <tr><td>Plano-convex lens</td><td>f = R ÷ (μ − 1)</td></tr>
+          <tr><td>Fractional error of R</td><td>ΔR ÷ R ≈ Δh ÷ h = LC ÷ h</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div></div>
+</section>
+
+<section id="practice" class="at-sec">
+  <div class="at-sec-h"><h2>Practice</h2><span>Work them out, click the answer, or set the panels above</span></div>
+  <div class="panel"><div id="quiz"></div></div>
+</section>
+
+<section id="credits" class="at-sec">
+  <div class="at-sec-h"><h2>Credits and sources</h2><span>What is used, where it comes from, and what is mine</span></div>
+  <div class="panel"><div class="col">
+    <ul>
+      <li><b>Physics.</b> The geometry of the sagitta, the formula R = l² ÷ 6h + h ÷ 2, the procedure with a plane glass plate, and the lens formula are the standard treatment of the spherometer in school and college practical courses.</li>
+      <li><b>Model values that I chose.</b> The surfaces and their radii (150, 220, 100, 300 and 600 mm), the plane reading of 8.50 mm, the small changes of h between the three trials, the leg spacings of 30, 45 and 60 mm, and the slider ranges are my own examples. The sign convention (a convex surface reads less than the plane, a concave one more) follows a screw that is turned down to increase the reading; some instruments are the other way round.</li>
+      <li><b>Limits of the model.</b> The tip touches exactly at the moment of contact (a real contact is judged by feel or by the table ceasing to rock), the legs are points, the glass is a perfect sphere, and the heights in the drawings are exaggerated, which is stated on each drawing.</li>
+    </ul>
+  </div></div>
+</section>
+
+</div>
+<script src="atlas.js"></script>
+<script>
+/* model.js: the models of the Spherometer page */
+(function (root) {
+  'use strict';
+  var SPM = {};
+  SPM.P = 1; SPM.N = 100; SPM.LC = 0.01;              /* pitch (mm), circular divisions, least count (mm) */
+  SPM.P0 = 8.5;                                        /* reading of the plane glass (mm), my choice */
+  SPM.SURF = [
+    { n: 'Convex lens surface', k: 'convex', R: 150 }, { n: 'Concave lens surface', k: 'concave', R: 220 }, { n: 'Watch glass (convex side)', k: 'convex', R: 100 },
+    { n: 'Concave mirror', k: 'concave', R: 300 }, { n: 'Shallow convex lens', k: 'convex', R: 600 }
+  ];
+  SPM.DEV = [0, 0.01, -0.01];                          /* change of h between the three trials, mm */
+  SPM.r = function (v, d) { var m = Math.pow(10, d == null ? 4 : d); return Math.round(v * m) / m; };
+  SPM.rad = function (l) { return l / Math.sqrt(3); };                           /* distance of a leg from the axis */
+  SPM.h = function (R, l) { var r = SPM.rad(l); return R - Math.sqrt(R * R - r * r); };    /* sagitta, mm */
+  SPM.R = function (h, l) { return l * l / (6 * h) + h / 2; };                    /* radius from the readings, mm */
+  SPM.read = function (v) { var q = Math.round(v / SPM.LC), turns = Math.floor(q / SPM.N), csr = q - turns * SPM.N; return { q: q, turns: turns, psr: turns * SPM.P, csr: csr, obs: SPM.r(turns * SPM.P + csr * SPM.LC, 2) }; };
+  SPM.pct = function (h) { return 100 * SPM.LC / h; };
+  root.SPM = SPM;
+  if (typeof module !== 'undefined') module.exports = SPM;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* ui.js: the four panels of the Spherometer page */
+(function () {
+  'use strict';
+  var M = window.SPM, PI = Math.PI, SQ = Math.sqrt;
+  var $ = function (id) { return document.getElementById(id); };
+  var FONT = '"IBM Plex Mono", ui-monospace, monospace', GRID = 'rgba(160,190,205,0.16)', TXT = 'rgba(190,210,220,0.9)', BG = '#070C10';
+  var C1 = '#FF86B4', C2 = '#8CAEFF', C3 = '#6FD07E', CM = '#FFB347', METAL = '#9FB0BC', METAL2 = '#6F7F8A';
+  var START = { kd: 'convex', R1: 150, l1: 45, v2: 'plane', r0: 3.0, r2: 6.0, s3: 0, l3: 45, tr: 1, l4: 45, lR4: 2.3 };
+  function copy(o) { return JSON.parse(JSON.stringify(o)); }
+  var s = copy(START), panels = [], sliders = [];
+  function slider(host, o) {
+    var id = 'sl' + sliders.length, w = document.createElement('div'); w.className = 'field'; w.style.margin = '0';
+    var l = document.createElement('label'); l.setAttribute('for', id);
+    var i = document.createElement('input'); i.type = 'range'; i.className = 'slider'; i.id = id; i.style.gridColumn = 'auto';
+    i.min = o.min; i.max = o.max; i.step = o.step;
+    i.addEventListener('input', function () { o.set(+i.value); draw(); });
+    w.appendChild(l); w.appendChild(i); host.appendChild(w);
+    sliders.push({ sync: function () { var v = o.get(); i.value = v; l.innerHTML = o.label + ': <b>' + o.fmt(v) + '</b>'; } });
+  }
+  function mseg(host, items, get, set, label) {
+    host.setAttribute('role', 'group'); host.setAttribute('aria-label', label);
+    var bs = items.map(function (it) { var b = document.createElement('button'); b.type = 'button'; b.textContent = it[1]; b.addEventListener('click', function () { set(it[0]); draw(); }); host.appendChild(b); return [it[0], b]; });
+    panels.push(function () { bs.forEach(function (x) { x[1].setAttribute('aria-pressed', String(get() === x[0])); }); });
+  }
+  function cv(id, w, h) { var c = $(id), d = Math.min(2, window.devicePixelRatio || 1); c.width = Math.round(w * d); c.height = Math.round(h * d); var x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); return { c: c, x: x, w: w, h: h }; }
+  function txt(x, str, px, py, col, al, size, bold) { x.font = (bold ? '600 ' : '500 ') + (size || 11) + 'px ' + FONT; x.fillStyle = col || TXT; x.textAlign = al || 'left'; x.textBaseline = 'middle'; x.fillText(str, px, py); }
+  function boxes(host, arr) { host.innerHTML = arr.map(function (b) { return '<div><small>' + b[0] + '</small><b>' + b[1] + '</b><i>' + b[2] + '</i></div>'; }).join(''); }
+  function kv(host, rows) { host.innerHTML = rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join(''); }
+  function rnd(v, d) { var m = Math.pow(10, d || 2); return Math.round(v * m) / m; }
+  function rect(x, a, b, w, h, f, st) { x.fillStyle = f; x.fillRect(a, b, w, h); if (st) { x.strokeStyle = st; x.lineWidth = 1; x.strokeRect(a + 0.5, b + 0.5, w, h); } }
+  function line(x, a, b, c, d, col, w) { x.strokeStyle = col; x.lineWidth = w || 1; x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); }
+  function fmtR(v) { return v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(1) : v.toFixed(2); }
+
+  /* ---- the spherometer over a surface, in section ---- */
+  function section(x, top, kind, R, l, h, hdr) {
+    var r = M.rad(l), x0 = 350, yL = top + 140, SX = 5, K = Math.max(1, Math.min(60, 80 / Math.max(h, 0.001))), sgn = kind === 'convex' ? 1 : -1, i;
+    var z = function (rho) { return sgn * (SQ(R * R - rho * rho) - SQ(R * R - r * r)); };
+    var Y = function (rho) { return yL - K * z(rho); };
+    /* surface */
+    x.fillStyle = 'rgba(120,170,200,0.22)'; x.beginPath(); x.moveTo(x0 - SX * r * 1.5, yL + 150); for (i = -30; i <= 30; i++) { var rho = r * 1.5 * i / 30; x.lineTo(x0 + SX * rho, Y(rho)); } x.lineTo(x0 + SX * r * 1.5, yL + 150); x.closePath(); x.fill();
+    x.strokeStyle = C3; x.lineWidth = 2.4; x.beginPath(); for (i = -30; i <= 30; i++) { var rh = r * 1.5 * i / 30; if (i === -30) x.moveTo(x0 + SX * rh, Y(rh)); else x.lineTo(x0 + SX * rh, Y(rh)); } x.stroke();
+    /* frame: plate and three legs (two coincide in the section) */
+    var yT = top + 44, xr = x0 + SX * r, xl = x0 - SX * r / 2;
+    rect(x, xl - 14, yT, xr - xl + 28, 10, METAL, '#51606A');
+    line(x, xr, yT + 10, xr, yL, METAL2, 5); line(x, xl, yT + 10, xl, yL, METAL2, 5); x.fillStyle = '#fff'; [xr, xl].forEach(function (lx) { x.beginPath(); x.arc(lx, yL, 3.5, 0, 2 * PI); x.fill(); });
+    /* central screw down to the surface */
+    var yTip = Y(0); rect(x, x0 - 8, yT - 10, 16, 18, '#7E8E99', '#51606A'); line(x, x0, yT + 8, x0, yTip, '#C9D3DA', 4); x.fillStyle = CM; x.beginPath(); x.arc(x0, yTip, 4.5, 0, 2 * PI); x.fill();
+    /* the plane through the legs, and the sagitta */
+    x.setLineDash([4, 4]); line(x, x0 - SX * r * 1.5, yL, x0 + SX * r * 1.5, yL, 'rgba(255,255,255,0.45)', 1); x.setLineDash([]);
+    txt(x, 'plane of the three legs', x0 + SX * r * 1.5 - 4, yL + (kind === 'convex' ? 14 : -10), 'rgba(255,255,255,0.65)', 'right', 10);
+    var xh = xr + 42; line(x, xh, yL, xh, yTip, C1, 2); line(x, xh - 5, yL, xh + 5, yL, C1, 2); line(x, xh - 5, yTip, xh + 5, yTip, C1, 2);
+    txt(x, 'h = ' + h.toFixed(2) + ' mm', xh + 10, (yL + yTip) / 2, C1, 'left', 12, true);
+    txt(x, 'two legs end-on', xl, yT - 10, TXT, 'center', 10); txt(x, 'third leg, r = ' + r.toFixed(1) + ' mm from the axis', xr, yT - 10, TXT, 'left', 10);
+    txt(x, hdr || '', 10, top + 12, '#fff', 'left', 12, true);
+    txt(x, 'height drawn ×' + (K / SX).toFixed(0) + ' to make it visible', 10, top + 290, 'rgba(190,210,220,0.7)', 'left', 10);
+  }
+  /* ---- zoom on the stem scale (vertical scale in the instrument, shown horizontally) and the disc ---- */
+  function zoom(x, top, v, label) {
+    var r = M.read(v), cx = 330, ZP = 60, dy = 7, yd = top + 62, xz = function (mm) { return cx + ZP * (mm - r.q * M.LC); }, i, mm;
+    rect(x, 0, top, 700, 124, 'rgba(255,255,255,0.03)'); rect(x, 0, yd - 26, cx, 52, '#D9E1E6'); line(x, 0, yd, cx, yd, '#1f2a31', 1.4);
+    for (i = 0; i <= r.q * M.LC + 1e-9; i++) { mm = i; var xm = xz(mm); if (xm < 0) continue; line(x, xm, yd, xm, yd - 14, '#1f2a31', 1.6); txt(x, String(i), xm, yd - 20, '#1f2a31', 'center', 10, true); }
+    txt(x, 'vertical scale of the stem, mm (pitch 1 mm)', 6, top + 10, TXT, 'left', 10);
+    rect(x, cx, top + 2, 700 - cx, 120, '#7E8E99'); line(x, cx, top + 2, cx, top + 122, '#2d3a42', 3);
+    for (i = -9; i <= 9; i++) { var yy = yd - dy * i, idx = ((r.csr + i) % M.N + M.N) % M.N, big = idx % 5 === 0; if (yy < top + 6 || yy > top + 118) continue; line(x, cx, yy, cx + (big ? 26 : 16), yy, i === 0 ? CM : '#0b1216', i === 0 ? 3 : 1.2); if ((big && Math.abs(i) !== 1) || i === 0) txt(x, String(idx), cx + 36, yy, i === 0 ? CM : '#0b1216', 'left', i === 0 ? 13 : 11, true); }
+    line(x, 0, yd, cx, yd, CM, 1.2); x.fillStyle = CM; x.beginPath(); x.moveTo(cx - 6, yd); x.lineTo(cx - 16, yd - 6); x.lineTo(cx - 16, yd + 6); x.closePath(); x.fill();
+    txt(x, 'index line', cx - 24, yd + 22, CM, 'right', 10, true); txt(x, 'circular scale (disc), 100 divisions', cx + 80, top + 12, '#0b1216', 'left', 10, true);
+    if (label) txt(x, label, 6, top + 114, TXT, 'left', 10);
+    return r;
+  }
+
+  /* ---------- panel 1: the geometry ---------- */
+  function draw1() {
+    var C = cv('cv1', 700, 330), x = C.x, h = M.h(s.R1, s.l1);
+    x.fillStyle = BG; x.fillRect(0, 0, 700, 330);
+    section(x, 0, s.kd, s.R1, s.l1, h, 'section through the axis: ' + (s.kd === 'convex' ? 'a convex' : 'a concave') + ' surface of radius ' + s.R1 + ' mm');
+  }
+  function text1() {
+    var h = M.h(s.R1, s.l1), r = M.rad(s.l1), Rf = M.R(h, s.l1);
+    boxes($('p1big'), [['Distance of a leg from the axis', r.toFixed(2) + ' mm', 'r = l ÷ √3 for legs at the corners of an equilateral triangle of side l'], ['Height of the centre (sagitta)', h.toFixed(3) + ' mm', 'h = R − √(R² − r²)'], ['Radius from h and l', fmtR(Rf) + ' mm', 'R = l² ÷ 6h + h ÷ 2 = ' + s.l1 + '² ÷ ' + (6 * h).toFixed(3) + ' + ' + (h / 2).toFixed(3)]]);
+    kv($('pv1'), [['Surface', s.kd === 'convex' ? 'convex: the central point is higher than the legs' : 'concave: the central point is lower than the legs'], ['Distance between legs', s.l1 + ' mm'], ['Radius of the surface', s.R1 + ' mm'], ['Sagitta from the small-h formula', (s.l1 * s.l1 / (6 * s.R1)).toFixed(3) + ' mm  (h ≈ l² ÷ 6R)']]);
+    $('px1').innerHTML = 'The three legs stand on the surface and the centre screw is turned down (or up) until its tip touches the surface as well. On a <b>plane</b> the four points are in one plane, which gives the zero reading. On a <b>sphere</b> the central point is higher (convex) or lower (concave) than the plane of the legs by the <b>sagitta h</b>. From the right triangle with sides r, R − h and R: <b>r² = h (2R − h)</b>, and since r² = l² ÷ 3 this gives <b>R = l² ÷ 6h + h ÷ 2</b>.';
+  }
+
+  /* ---------- panel 2: the reading ---------- */
+  function draw2() {
+    var C = cv('cv2', 700, 262), x = C.x, v = s.v2 === 'plane' ? s.r0 : s.r2;
+    x.fillStyle = BG; x.fillRect(0, 0, 700, 262);
+    txt(x, s.v2 === 'plane' ? 'reading on the plane glass (the zero of h)' : 'reading on the spherical surface', 10, 14, '#fff', 'left', 12, true);
+    var r = zoom(x, 40, v, null);
+    var h = Math.abs(s.r2 - s.r0);
+    txt(x, 'plane reading ' + s.r0.toFixed(2) + ' mm,  surface reading ' + s.r2.toFixed(2) + ' mm', 10, 190, TXT, 'left', 12);
+    txt(x, 'h = |' + s.r2.toFixed(2) + ' − ' + s.r0.toFixed(2) + '| = ' + h.toFixed(2) + ' mm', 10, 214, CM, 'left', 13, true);
+    txt(x, (s.r2 > s.r0 ? 'the screw went down: a concave surface' : s.r2 < s.r0 ? 'the screw went up: a convex surface' : 'no change: a plane surface'), 10, 238, C1, 'left', 12, true);
+  }
+  function text2() {
+    var v = s.v2 === 'plane' ? s.r0 : s.r2, r = M.read(v), h = Math.abs(s.r2 - s.r0);
+    boxes($('p2big'), [['Main (stem) scale, PSR', r.psr.toFixed(0) + ' mm', 'whole turns of the screw, 1 mm each'], ['Circular scale, CSR', r.csr + ' div', 'the disc division at the index line'], ['Reading', r.obs.toFixed(2) + ' mm', r.psr + ' + ' + r.csr + ' × 0.01 = ' + r.obs.toFixed(2) + ' mm']]);
+    kv($('pv2'), [['Least count', '1 mm ÷ 100 = 0.01 mm'], ['Plane glass', s.r0.toFixed(2) + ' mm'], ['Surface', s.r2.toFixed(2) + ' mm'], ['h', h.toFixed(2) + ' mm']]);
+    $('px2').innerHTML = 'The stem scale gives the whole millimetres (one per turn) and the disc gives the hundredths, exactly as in a screw gauge. Two readings are needed: with the screw touching the <b>plane glass</b> and with it touching the <b>surface</b>. The <b>difference</b> is h. Because h is a difference of two readings the zero error of the instrument cancels, and so does the point where the stem scale starts.';
+  }
+
+  /* ---------- panel 3: an experiment ---------- */
+  function hTrue(j) { var o = M.SURF[s.s3]; return M.r(M.h(o.R, s.l3) + M.DEV[j - 1], 3); }
+  function readSurf(j) { var o = M.SURF[s.s3], h = hTrue(j); return M.read(M.P0 + (o.k === 'convex' ? -h : h)); }
+  function draw3() {
+    var C = cv('cv3', 700, 330), x = C.x, o = M.SURF[s.s3], h = hTrue(s.tr);
+    x.fillStyle = BG; x.fillRect(0, 0, 700, 330);
+    section(x, 0, o.k, o.R, s.l3, h, o.n.toLowerCase() + ', trial ' + s.tr + ' of 3');
+  }
+  function text3() {
+    var o = M.SURF[s.s3], rows = [], tot = 0, j, rs, hh, Rr;
+    for (j = 1; j <= 3; j++) { rs = readSurf(j); hh = M.r(Math.abs(rs.obs - M.P0), 2); Rr = M.R(hh, s.l3); tot += Rr; rows.push([j, rs.obs, hh, Rr]); }
+    var mean = tot / 3, t = rows[s.tr - 1];
+    boxes($('p3big'), [['Readings, plane and surface', M.P0.toFixed(2) + ' and ' + t[1].toFixed(2) + ' mm', o.k === 'convex' ? 'convex: the screw is raised, so the reading is smaller' : 'concave: the screw goes down, so the reading is larger'], ['h in trial ' + s.tr, t[2].toFixed(2) + ' mm', '|' + t[1].toFixed(2) + ' − ' + M.P0.toFixed(2) + '|'], ['R in trial ' + s.tr, fmtR(t[3]) + ' mm', 'l² ÷ 6h + h ÷ 2 = ' + s.l3 + '² ÷ ' + (6 * t[2]).toFixed(2) + ' + ' + (t[2] / 2).toFixed(3)]]);
+    kv($('pv3'), rows.map(function (q) { return ['Trial ' + q[0], 'surface ' + q[1].toFixed(2) + ' mm, h = ' + q[2].toFixed(2) + ' mm, R = ' + fmtR(q[3]) + ' mm']; }).concat([['Mean R', fmtR(mean) + ' mm  (the surface was made with R = ' + o.R + ' mm: ' + (100 * (mean - o.R) / o.R).toFixed(1) + ' % off)']]));
+    $('px3').innerHTML = 'Put the spherometer on the plane glass, turn the screw until its tip just touches (the three legs and the screw all touching, with no wobble) and read. Then do the same on the surface. Repeat three times, work out R each time and take the mean. A very small h makes the answer uncertain: an error of 0.01 mm in a h of 0.5 mm is 2 %. With a <b>lens</b>, the radius found with the formula for the thin lens gives the focal length, 1 ÷ f = (μ − 1)(1 ÷ R₁ − 1 ÷ R₂).';
+  }
+
+  /* ---------- panel 4: how accurate? ---------- */
+  var LS = [30, 45, 60];
+  function draw4() {
+    var W = 700, H = 360, C = cv('cv4', W, H), x = C.x, L = 70, T = 40, pw = 600, ph = 250, R = Math.pow(10, s.lR4), l = s.l4, i;
+    var X = function (lg) { return L + pw * (lg - 1.3) / 2.0; }, Y = function (lg) { return T + ph - ph * (lg + 1) / 3.5; };
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    txt(x, 'uncertainty of R from a 0.01 mm error in h, per cent (log scales)', 10, 14, '#fff', 'left', 12, true);
+    for (var e = -1; e <= 2; e++) { line(x, L, Y(e), L + pw, Y(e), GRID, 1); txt(x, String(Math.pow(10, e)), L - 6, Y(e), TXT, 'right', 10); }
+    [20, 50, 100, 200, 500, 1000, 2000].forEach(function (v) { line(x, X(Math.log10(v)), T, X(Math.log10(v)), T + ph, GRID, 1); txt(x, String(v), X(Math.log10(v)), T + ph + 12, TXT, 'center', 10); });
+    txt(x, 'radius of the surface R, mm', L + pw / 2, T + ph + 30, TXT, 'center', 11); txt(x, '%', L - 40, T + ph / 2, TXT, 'center', 11);
+    LS.forEach(function (lv) { var sel = lv === l; x.strokeStyle = sel ? C2 : 'rgba(160,190,205,0.5)'; x.lineWidth = sel ? 3 : 1.4; x.beginPath(); var started = false; for (i = 0; i <= 100; i++) { var lg = 1.3 + 2.0 * i / 100, Rv = Math.pow(10, lg); if (Rv <= M.rad(lv)) continue; var hv = M.h(Rv, lv), y = Math.log10(M.pct(hv)); if (!started) { x.moveTo(X(lg), Y(y)); started = true; } else x.lineTo(X(lg), Y(y)); } x.stroke(); txt(x, 'l = ' + lv + ' mm', X(2.75), Y(Math.log10(M.pct(M.h(Math.pow(10, 2.75), lv)))) - 15, sel ? C2 : 'rgba(160,190,205,0.75)', 'left', 10, true); });
+    x.setLineDash([5, 4]); line(x, L, Y(0), L + pw, Y(0), CM, 1.4); x.setLineDash([]); txt(x, '1 %', L + 6, Y(0) - 8, CM, 'left', 11, true);
+    var hh = M.h(R, l), y2 = Math.log10(M.pct(hh)); x.fillStyle = '#fff'; x.beginPath(); x.arc(X(s.lR4), Y(y2), 6, 0, 2 * PI); x.fill();
+  }
+  function text4() {
+    var R = Math.pow(10, s.lR4), l = s.l4, h = M.h(R, l), p = M.pct(h);
+    boxes($('p4big'), [['Sagitta h', h.toFixed(3) + ' mm', 'h = R − √(R² − l² ÷ 3)'], ['Uncertainty in R', p.toFixed(p < 10 ? 2 : 1) + ' %', 'ΔR ÷ R ≈ Δh ÷ h = 0.01 ÷ ' + h.toFixed(3)], ['Verdict', p <= 1 ? 'very good' : p <= 3 ? 'good' : p <= 10 ? 'poor' : 'unusable', p <= 3 ? 'h is large enough' : 'h is too small: use a wider spherometer or a smaller R']]);
+    kv($('pv4'), [['Radius of the surface', fmtR(R) + ' mm'], ['Distance between legs', l + ' mm'], ['Reading change', h.toFixed(2) + ' mm = ' + (h / M.P).toFixed(2) + ' turn of the screw'], ['Widest useful R for 3 % error', fmtR(l * l / (6 * 0.01 / 0.03)) + ' mm (h ≈ 0.33 mm)']]);
+    $('px4').innerHTML = 'The sagitta falls as 1 ÷ R, so the spherometer measures <b>small and medium radii</b> well (lenses, watch glasses, concave mirrors) but gives a poor result for a nearly flat surface. A <b>wider</b> spherometer (bigger l) gives a bigger h for the same R and so a smaller percentage error. The reading error in h is the least count, 0.01 mm.';
+  }
+
+  function draw() { sliders.forEach(function (r) { r.sync(); }); panels.forEach(function (p) { p(); }); draw1(); text1(); draw2(); text2(); draw3(); text3(); draw4(); text4(); }
+  function build() {
+    mseg($('pk1'), [['convex', 'Convex surface'], ['concave', 'Concave surface']], function () { return s.kd; }, function (v) { s.kd = v; }, 'Kind of surface');
+    slider($('p1sl'), { label: 'Radius of the surface, R', min: 20, max: 1000, step: 5, get: function () { return s.R1; }, set: function (v) { s.R1 = v; }, fmt: function (v) { return v + ' mm'; } });
+    slider($('p1sl'), { label: 'Distance between the legs, l', min: 30, max: 60, step: 1, get: function () { return s.l1; }, set: function (v) { s.l1 = v; }, fmt: function (v) { return v + ' mm'; } });
+    mseg($('pk2'), [['plane', 'Show the plane glass'], ['surf', 'Show the surface']], function () { return s.v2; }, function (v) { s.v2 = v; }, 'Which reading to show');
+    slider($('p2sl'), { label: 'Reading on the plane glass', min: 0, max: 12, step: 0.01, get: function () { return s.r0; }, set: function (v) { s.r0 = rnd(v, 2); }, fmt: function (v) { return v.toFixed(2) + ' mm'; } });
+    slider($('p2sl'), { label: 'Reading on the surface', min: 0, max: 12, step: 0.01, get: function () { return s.r2; }, set: function (v) { s.r2 = rnd(v, 2); }, fmt: function (v) { return v.toFixed(2) + ' mm'; } });
+    mseg($('pk3'), M.SURF.map(function (o, i) { return [i, o.n]; }), function () { return s.s3; }, function (v) { s.s3 = v; }, 'Surface to measure');
+    slider($('p3sl'), { label: 'Distance between the legs, l', min: 30, max: 60, step: 1, get: function () { return s.l3; }, set: function (v) { s.l3 = v; }, fmt: function (v) { return v + ' mm'; } });
+    slider($('p3sl'), { label: 'Trial', min: 1, max: 3, step: 1, get: function () { return s.tr; }, set: function (v) { s.tr = v; }, fmt: function (v) { return v + ' of 3'; } });
+    slider($('p4sl'), { label: 'Distance between the legs, l', min: 30, max: 60, step: 15, get: function () { return s.l4; }, set: function (v) { s.l4 = v; }, fmt: function (v) { return v + ' mm'; } });
+    slider($('p4sl'), { label: 'Radius of the surface, R', min: 1.3, max: 3.3, step: 0.05, get: function () { return s.lR4; }, set: function (v) { s.lR4 = rnd(v, 2); }, fmt: function (v) { return fmtR(Math.pow(10, v)) + ' mm'; } });
+    draw();
+  }
+  window.SPH = { set: function (o) { Object.keys(o).forEach(function (k) { s[k] = o[k]; }); draw(); }, reset: function () { s = copy(START); draw(); }, snap: function () { return copy(s); }, M: M };
+  build();
+})();
+
+</script>
+<script>
+/* problems.js: practice problems of the Spherometer page (mcq, num, task) */
+(function () {
+  'use strict';
+  var SPH = window.SPH, M = SPH.M;
+  function Q(id, group, q, opts, explain, hint) { return { id: id, group: group, kind: 'mcq', q: q, options: opts, answer: 0, explain: explain, hint: hint }; }
+  function N(id, group, unit, answer, rel, q, hint, explain) { return { id: id, group: group, kind: 'num', unit: unit, answer: answer, rel: rel, abs: 0, q: q, hint: hint, explain: explain }; }
+  function T(id, group, q, setup, hint, check) { return { id: id, group: group, kind: 'task', q: q, setupLabel: 'Set up the panels', setup: setup, hint: hint, check: check }; }
+  function no(m) { return { ok: false, msg: m }; }
+  function yes(m) { return { ok: true, msg: m }; }
+  function ld(o) { return function () { SPH.reset(); if (o) SPH.set(o); }; }
+  function S() { return SPH.snap(); }
+  function near(a, b, t) { return Math.abs(a - b) <= t; }
+
+  var P = [
+    /* ---------- multiple choice ---------- */
+    Q('a1', 'Theory', 'A spherometer has:', ['three fixed legs at the corners of an equilateral triangle and a central screw', 'two legs and a central screw', 'four equal legs', 'one leg and three screws'],
+      'Three legs define a plane; the central screw, on the axis of the triangle, measures how far the surface is from that plane.',
+      'Three points make a plane.'),
+    Q('a2', 'Theory', 'The least count of a spherometer whose screw has a pitch of 1 mm and a disc of 100 divisions is:', ['0.01 mm', '0.1 mm', '1 mm', '0.001 mm'],
+      'LC = pitch ÷ number of divisions = 1 ÷ 100 = 0.01 mm.',
+      'The same rule as for the screw gauge.'),
+    Q('a3', 'Theory', 'The quantity <i>h</i> in the spherometer formula is:', ['the height of the central point above or below the plane of the three legs (the sagitta)', 'the height of the table above the surface', 'the length of the screw', 'the thickness of the glass'],
+      'It is the difference of the readings of the screw on the plane glass and on the curved surface.',
+      'It is found from two readings.'),
+    Q('a4', 'Theory', 'The radius of curvature found with a spherometer is given by:', ['R = l² ÷ 6h + h ÷ 2', 'R = l² ÷ 2h + h', 'R = 6h ÷ l² + h', 'R = l ÷ 6h'],
+      'From r² = h (2R − h) with r² = l² ÷ 3: R = r² ÷ 2h + h ÷ 2 = l² ÷ 6h + h ÷ 2.',
+      'Start from the right triangle with sides r, R − h and R.'),
+    Q('a5', 'Theory', 'Each leg is at a distance <i>r</i> from the axis, where l is the distance between two legs. Then:', ['r = l ÷ √3', 'r = l ÷ 2', 'r = l', 'r = l ÷ 3'],
+      'The legs are at the corners of an equilateral triangle of side l; the centre of such a triangle is l ÷ √3 from each corner.',
+      'The circumradius of an equilateral triangle.'),
+    Q('a6', 'Theory', 'The first reading of a spherometer experiment is made with the instrument on a plane glass plate. Its purpose is to:', ['give the position of the screw when the tip and the three legs are in one plane', 'measure the thickness of the plate', 'find the pitch of the screw', 'clean the legs'],
+      'Subtracting this reading from the one on the curved surface gives h.',
+      'It is the zero of h.'),
+    Q('a7', 'Theory', 'The spherometer is placed on a <b>convex</b> surface after the plane reading. To make the tip touch the surface, the screw must be:', ['raised', 'lowered', 'left unchanged', 'removed'],
+      'The central point of a convex surface is higher than the plane of the legs, so the screw is moved up and the reading is smaller (for a screw whose reading grows downward).',
+      'The apex of a convex surface is nearest to the table.'),
+    Q('a8', 'Theory', 'On a <b>concave</b> surface the central point is:', ['lower than the plane of the legs', 'higher than the plane of the legs', 'in the plane of the legs', 'beyond the table'],
+      'The surface dips at the centre, so the tip has to go further down than on the plane glass.',
+      'Think of a bowl.'),
+    Q('a9', 'Theory', 'How is the tip known to be just touching the surface?', ['the instrument no longer rocks, and the screw feels free to turn until it stops lightly', 'it is hard to turn', 'the scale reads zero', 'a light comes on'],
+      'At the moment of contact all four points touch, the table stops rocking and the screw offers a slight resistance. Do not force it.',
+      'It is found by feel.'),
+    Q('a10', 'Theory', 'The surface being measured is a very flat lens (R = 2 m). The result will have:', ['a large percentage error, because h is very small', 'no error', 'a small error, because R is large', 'an error independent of R'],
+      'h ≈ l² ÷ 6R is tiny (about 0.17 mm for l = 45 mm), so an error of 0.01 mm in it is a large fraction.',
+      'ΔR ÷ R ≈ Δh ÷ h.'),
+    Q('a11', 'Theory', 'The percentage error of R is approximately the same as the percentage error of:', ['h', 'l²', 'the pitch', 'the number of turns'],
+      'R ≈ l² ÷ 6h, so ΔR ÷ R ≈ Δh ÷ h (and twice the fractional error of l).',
+      'R is nearly proportional to 1 ÷ h.'),
+    Q('a12', 'Theory', 'The distance l between the legs is found by:', ['pressing the legs on paper and measuring the dents', 'reading the screw', 'weighing the instrument', 'counting the divisions of the disc'],
+      'The three dents are the positions of the legs; the distances between them are measured with a ruler or a vernier caliper and averaged.',
+      'The legs are points.'),
+    Q('a13', 'Theory', 'The zero error of the screw cancels in the spherometer experiment because:', ['h is the difference of two readings made with the same screw', 'the legs are fixed', 'the plane glass is flat', 'the instrument is calibrated'],
+      'A constant error is present in both readings and drops out of their difference.',
+      'The error is in both readings.'),
+    Q('a14', 'Theory', 'A wider spherometer (larger l) measures a given surface with:', ['a smaller percentage error, because h is larger', 'a larger percentage error', 'the same error', 'no result'],
+      'h ≈ l² ÷ 6R grows as l². A larger h means a smaller Δh ÷ h.',
+      'h depends on l².'),
+    Q('a15', 'Theory', 'For a thin lens, the radius found with a spherometer is used to find the focal length by:', ['1 ÷ f = (μ − 1)(1 ÷ R₁ − 1 ÷ R₂)', 'f = R ÷ μ', 'f = 2R', 'f = R ÷ 2'],
+      'The lens maker\'s formula links f to the refractive index and the two radii.',
+      'The formula involves μ.'),
+    Q('a16', 'Theory', 'The same spherometer is used on a plane glass plate and the result is zero: surface reading − plane reading = 0. The surface is:', ['plane', 'convex', 'concave', 'spherical with a very small radius'],
+      'h = 0 means R is infinite: the surface is plane.',
+      'R = l² ÷ 6h gets very large when h is small.'),
+    Q('a17', 'Theory', 'To avoid backlash error with the spherometer screw, you should:', ['turn the screw in the same direction for every reading', 'turn it back and forth many times', 'tighten it as hard as possible', 'use oil'],
+      'Backlash is the play between the screw and its nut; approaching from the same side takes it up in the same way each time.',
+      'The same advice as for the screw gauge.'),
+    Q('a18', 'Theory', 'The disc of the spherometer screw has 100 divisions and the stem scale 1 mm per turn. If the screw is turned through 250 divisions, the tip moves by:', ['2.5 mm', '0.25 mm', '25 mm', '250 mm'],
+      '250 divisions × 0.01 mm = 2.5 mm, or 2.5 turns of 1 mm.',
+      'divisions × LC'),
+    Q('a19', 'Theory', 'A spherometer is used on a sphere of radius R. If h is measured and R is calculated, which of these has the <b>largest</b> effect on the result?', ['the error in l, because R depends on l²', 'the colour of the glass', 'the room temperature', 'the speed of turning'],
+      'R = l² ÷ 6h + h ÷ 2, so a 1 % error in l gives about 2 % in R.',
+      'Look at the powers in the formula.'),
+    Q('a20', 'Theory', 'A plano-convex lens has one plane face and one convex face of radius R. Its focal length is:', ['R ÷ (μ − 1)', 'R ÷ μ', 'R ÷ 2', '2R'],
+      '1 ÷ f = (μ − 1)(1 ÷ R − 0) = (μ − 1) ÷ R.',
+      'Put R₂ = ∞.'),
+
+    /* ---------- numerical ---------- */
+    N('n1', 'Theory', 'mm', 534, 0.005, 'The legs of a spherometer are 40 mm apart and the sagitta of a surface is 0.50 mm. Find its radius, R = l² ÷ 6h + h ÷ 2.', 'l² = 1600 mm².', 'R = 1600 ÷ 3.0 + 0.25 = 533.6 mm.'),
+    N('n2', 'Theory', 'mm', 348, 0.005, 'With legs 50 mm apart, a surface gives h = 1.20 mm. Find R.', 'R = l² ÷ 6h + h ÷ 2.', 'R = 2500 ÷ 7.2 + 0.6 = 347.8 mm.'),
+    N('n3', 'Theory', 'mm', 0.01, 0.01, 'The screw of a spherometer has a pitch of 1 mm and a disc with 100 divisions. Find the least count.', 'LC = pitch ÷ N.', 'LC = 1 ÷ 100 = 0.01 mm.'),
+    N('n4', 'Theory', 'mm', 7.43, 0.003, 'On the stem scale 7 mm are visible and the 43rd division of the disc is at the index line. Find the reading.', 'Reading = stem + disc × LC.', '7 + 43 × 0.01 = 7.43 mm.'),
+    N('n5', 'Theory', 'mm', 2.51, 0.004, 'The reading on a plane glass is 3.27 mm and on a convex surface it is 0.76 mm. Find h.', 'h is the difference.', 'h = 3.27 − 0.76 = 2.51 mm.'),
+    N('n6', 'Theory', 'mm', 3.43, 0.004, 'The legs are 45 mm apart. Find the sagitta of a surface of radius 100 mm, h = R − √(R² − l² ÷ 3).', 'l² ÷ 3 = 675.', 'h = 100 − √(10000 − 675) = 100 − 96.566 = 3.434 mm.'),
+    N('n7', 'Theory', 'mm', 25.98, 0.003, 'Find the distance of each leg from the axis, r = l ÷ √3, when l = 45 mm.', 'Divide by 1.732.', 'r = 45 ÷ 1.732 = 25.98 mm.'),
+    N('n8', 'Theory', 'cm', 13.57, 0.005, 'With l = 4.5 cm (45 mm), h = 2.51 mm gives a radius R. Find it in cm.', 'Work in mm first.', 'R = 2025 ÷ (6 × 2.51) + 1.255 = 134.5 + 1.26 = 135.7 mm = 13.57 cm.'),
+    N('n9', 'Theory', 'mm', 1.69, 0.005, 'Use the approximation h ≈ l² ÷ 6R to find the sagitta of a surface of radius 200 mm for l = 45 mm.', 'l² = 2025.', 'h ≈ 2025 ÷ 1200 = 1.69 mm.'),
+    N('n10', 'Theory', '%', 2, 0.01, 'The sagitta of a surface is about 0.50 mm. What is the percentage error in h due to the least count 0.01 mm?', '(LC ÷ h) × 100.', '(0.01 ÷ 0.50) × 100 = 2 %, and R has nearly the same error.'),
+    N('n11', 'Theory', 'mm', 1688, 0.005, 'A very flat surface has h = 0.20 mm for l = 45 mm. Find R.', 'R = l² ÷ 6h + h ÷ 2.', 'R = 2025 ÷ 1.2 + 0.1 = 1687.6 mm.'),
+    N('n12', 'Theory', 'mm', 51.96, 0.003, 'Each leg of a spherometer is 30 mm from the axis. Find the distance l between two legs, l = r√3.', 'Multiply by 1.732.', 'l = 30 × 1.732 = 51.96 mm.'),
+    N('n13', 'Theory', 'turns', 3.43, 0.004, 'The screw (pitch 1 mm) is moved through 3.43 mm. How many turns is that?', 'turns = distance ÷ pitch.', '3.43 ÷ 1 = 3.43 turns.'),
+    N('n14', 'Theory', 'mm', 135.1, 0.003, 'Three trials give R = 134.2 mm, 135.1 mm and 136.0 mm. Find the mean.', 'Add and divide by three.', '(134.2 + 135.1 + 136.0) ÷ 3 = 135.1 mm.'),
+    N('n15', 'Theory', 'mm', 150, 0.005, 'A thin double-convex lens of refractive index 1.5 has surfaces of radius 150 mm each (R₁ = +150, R₂ = −150). Find the focal length.', '1 ÷ f = (μ − 1)(1 ÷ R₁ − 1 ÷ R₂).', '1 ÷ f = 0.5 × (1 ÷ 150 + 1 ÷ 150) = 1 ÷ 150, so f = 150 mm.'),
+    N('n16', 'Theory', 'mm', 200, 0.005, 'A plano-convex lens (μ = 1.5) has a convex face of radius 100 mm. Find its focal length, f = R ÷ (μ − 1).', 'Divide by 0.5.', 'f = 100 ÷ 0.5 = 200 mm.'),
+    N('n17', 'Theory', 'mm', 7.66, 0.003, 'The reading on the plane glass is 8.50 mm. On a convex surface the central point is 0.84 mm higher than the plane of the legs, and the reading falls as the screw is raised. Find the reading on the surface.', 'The screw is raised: subtract.', '8.50 − 0.84 = 7.66 mm.'),
+    N('n18', 'Theory', 'mm', 11.93, 0.003, 'The plane reading is 8.50 mm. On a concave surface the central point is 3.43 mm lower and the reading rises as the screw goes down. Find the reading on the surface.', 'The screw goes down: add.', '8.50 + 3.43 = 11.93 mm.'),
+    N('n19', 'Theory', '%', 0.29, 0.02, 'A surface has h = 3.43 mm. What is the percentage error in h from the least count 0.01 mm?', '(0.01 ÷ 3.43) × 100.', '(0.01 ÷ 3.43) × 100 = 0.29 %.'),
+    N('n20', 'Theory', 'mm', 400, 0.005, 'For l = 45 mm a surface gives h = 0.844 mm. Find its radius.', 'R = l² ÷ 6h + h ÷ 2.', 'R = 2025 ÷ 5.064 + 0.422 = 399.9 + 0.4 = 400.3 mm.'),
+
+    /* ---------- tasks ---------- */
+    T('t1', 'Practical', 'In panel 1 set R = <b>100 mm</b> and l = <b>45 mm</b>. Read the sagitta.', ld(),
+      'h = R − √(R² − l² ÷ 3).',
+      function () { var s = S(); if (s.R1 !== 100) return no('R is ' + s.R1 + ' mm; set 100.'); if (s.l1 !== 45) return no('l is ' + s.l1 + ' mm; set 45.'); return yes('h = 3.434 mm, and R = 45² ÷ (6 × 3.434) + 1.717 = 100.0 mm gives the radius back.'); }),
+    T('t2', 'Practical', 'In panel 1 keep R = 100 mm and make the legs <b>60 mm</b> apart. What happens to h?', ld({ R1: 100 }),
+      'h ≈ l² ÷ 6R.',
+      function () { var s = S(); if (s.R1 !== 100) return no('Keep R at 100 mm.'); if (s.l1 !== 60) return no('l is ' + s.l1 + ' mm; set 60.'); return yes('h = 6.19 mm: raising l from 45 to 60 mm makes h about 1.8 times larger, (60 ÷ 45)².'); }),
+    T('t3', 'Practical', 'In panel 1 set R = <b>400 mm</b> with l = 45 mm.', ld(),
+      'A flatter surface.',
+      function () { var s = S(); if (s.R1 !== 400) return no('R is ' + s.R1 + ' mm; set 400.'); if (s.l1 !== 45) return no('l is ' + s.l1 + ' mm; set 45.'); return yes('h = 0.844 mm only: a flatter surface has a smaller sagitta (h is about 1 ÷ R).'); }),
+    T('t4', 'Practical', 'In panel 1 choose a <b>concave</b> surface of radius <b>200 mm</b>, with l = 45 mm.', ld(),
+      'The central point is lower than the legs.',
+      function () { var s = S(); if (s.kd !== 'concave') return no('Choose a concave surface.'); if (s.R1 !== 200) return no('R is ' + s.R1 + ' mm; set 200.'); if (s.l1 !== 45) return no('l is ' + s.l1 + ' mm; set 45.'); return yes('h = 1.695 mm, with the tip below the plane of the legs.'); }),
+    T('t5', 'Practical', 'In panel 2 show the plane glass and set the reading to <b>2.37 mm</b>. Read the stem and disc.', ld(),
+      'The stem gives whole millimetres.',
+      function () { var s = S(); if (s.v2 !== 'plane') return no('Choose "Show the plane glass".'); if (!near(s.r0, 2.37, 0.006)) return no('The plane reading is ' + s.r0.toFixed(2) + ' mm; set 2.37.'); return yes('Stem 2 mm and disc 37: 2 + 37 × 0.01 = 2.37 mm.'); }),
+    T('t6', 'Practical', 'In panel 2 show the surface and set its reading to <b>5.78 mm</b>.', ld(),
+      'Choose which reading to show first.',
+      function () { var s = S(); if (s.v2 !== 'surf') return no('Choose "Show the surface".'); if (!near(s.r2, 5.78, 0.006)) return no('The surface reading is ' + s.r2.toFixed(2) + ' mm; set 5.78.'); return yes('Stem 5 mm and disc 78: 5 + 78 × 0.01 = 5.78 mm.'); }),
+    T('t7', 'Practical', 'In panel 2 set the plane reading to <b>2.37 mm</b> and the surface reading to <b>5.81 mm</b>. Find h.', ld(),
+      'h is the difference.',
+      function () { var s = S(); if (!near(s.r0, 2.37, 0.006)) return no('The plane reading is ' + s.r0.toFixed(2) + ' mm; set 2.37.'); if (!near(s.r2, 5.81, 0.006)) return no('The surface reading is ' + s.r2.toFixed(2) + ' mm; set 5.81.'); return yes('h = 3.44 mm, and the screw went down: a concave surface (R ≈ 100 mm for l = 45 mm).'); }),
+    T('t8', 'Practical', 'In panel 2 set the plane reading to <b>4.00 mm</b> and the surface reading to <b>2.50 mm</b>. What kind of surface is it?', ld(),
+      'The tip has gone up.',
+      function () { var s = S(); if (!near(s.r0, 4, 0.006)) return no('The plane reading is ' + s.r0.toFixed(2) + ' mm; set 4.00.'); if (!near(s.r2, 2.5, 0.006)) return no('The surface reading is ' + s.r2.toFixed(2) + ' mm; set 2.50.'); return yes('h = 1.50 mm and the screw went up: a convex surface. (R = 45² ÷ 9 + 0.75 = 225.8 mm.)'); }),
+    T('t9', 'Practical', 'In panel 3 choose the <b>convex lens surface</b>, l = <b>45 mm</b>, trial <b>1</b>. Read the radius found.', ld({ s3: 1 }),
+      'Compare it with the true radius.',
+      function () { var s = S(); if (s.s3 !== 0) return no('Choose the convex lens surface.'); if (s.l3 !== 45) return no('l is ' + s.l3 + ' mm; set 45.'); if (s.tr !== 1) return no('Choose trial 1.'); return yes('Surface reading 6.23 mm, h = 2.27 mm, R = 149.8 mm: within 0.1 % of the true 150 mm.'); }),
+    T('t10', 'Practical', 'In panel 3 choose the <b>concave mirror</b> with the legs <b>60 mm</b> apart, trial 1.', ld(),
+      'A concave surface reads more than the plane.',
+      function () { var s = S(); if (s.s3 !== 3) return no('Choose the concave mirror.'); if (s.l3 !== 60) return no('l is ' + s.l3 + ' mm; set 60.'); if (s.tr !== 1) return no('Choose trial 1.'); return yes('The surface reads 10.51 mm (more than the plane reading of 8.50), h = 2.01 mm and R = 299.5 mm.'); }),
+    T('t11', 'Practical', 'In panel 3 choose the <b>shallow convex lens</b>, l = 45 mm, trial <b>3</b>. How good is the result?', ld(),
+      'A large R gives a small h.',
+      function () { var s = S(); if (s.s3 !== 4) return no('Choose the shallow convex lens.'); if (s.l3 !== 45) return no('l is ' + s.l3 + ' mm; set 45.'); if (s.tr !== 3) return no('Choose trial 3.'); return yes('h is only 0.55 mm and the result is R = 613.9 mm, 2.3 % above the true 600 mm: a small h gives a poorer result.'); }),
+    T('t12', 'Practical', 'In panel 3 choose the <b>concave lens surface</b> with the narrowest legs, l = <b>30 mm</b>, trial <b>2</b>.', ld(),
+      'A narrow spherometer has a small h.',
+      function () { var s = S(); if (s.s3 !== 1) return no('Choose the concave lens surface.'); if (s.l3 !== 30) return no('l is ' + s.l3 + ' mm; set 30.'); if (s.tr !== 2) return no('Choose trial 2.'); return yes('h = 0.69 mm, R = 217.7 mm: 1 % below the true 220 mm. With l = 45 mm the h would be 1.6 mm and the error smaller.'); }),
+    T('t13', 'Practical', 'In panel 4 set l = <b>45 mm</b> and R = <b>100 mm</b> (log value 2.0).', ld(),
+      'A strongly curved surface.',
+      function () { var s = S(); if (s.l4 !== 45) return no('l is ' + s.l4 + ' mm; set 45.'); if (!near(s.lR4, 2, 0.03)) return no('R is ' + Math.pow(10, s.lR4).toFixed(0) + ' mm; set 100.'); return yes('h = 3.43 mm and the uncertainty is only 0.29 %.'); }),
+    T('t14', 'Practical', 'In panel 4 set l = <b>30 mm</b> and R = <b>1000 mm</b> (log value 3.0).', ld(),
+      'A very flat surface with narrow legs.',
+      function () { var s = S(); if (s.l4 !== 30) return no('l is ' + s.l4 + ' mm; set 30.'); if (!near(s.lR4, 3, 0.03)) return no('R is ' + Math.pow(10, s.lR4).toFixed(0) + ' mm; set 1000.'); return yes('h = 0.15 mm and the uncertainty is 6.7 %: unusable for a careful result.'); }),
+    T('t15', 'Practical', 'In panel 4 set l = <b>60 mm</b> and the radius to the largest value, about <b>2000 mm</b>.', ld(),
+      'Widest legs, flattest surface.',
+      function () { var s = S(); if (s.l4 !== 60) return no('l is ' + s.l4 + ' mm; set 60.'); if (s.lR4 < 3.25) return no('R is ' + Math.pow(10, s.lR4).toFixed(0) + ' mm; move the slider to the end.'); return yes('Even with the widest legs, h is only 0.30 mm and the uncertainty is about 3.3 %: a spherometer is no tool for nearly flat surfaces.'); })
+  ];
+  window.SPHP = P;
+})();
+
+</script>
+<script>
+(function () {
+  var A = window.Atlas;
+  A.top('sph1', [['simulate', 'Simulate'], ['theory', 'Theory'], ['formulae', 'Formulae'], ['practice', 'Practice']]);
+  A.quiz(document.getElementById('quiz'), { module: 'sph1', problems: window.SPHP });
+})();
+</script>
+</body></html>
