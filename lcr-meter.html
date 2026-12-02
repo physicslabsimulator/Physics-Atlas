@@ -1,0 +1,767 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LCR meter</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="atlas.css">
+<style>
+.top { margin: 22px 0 18px; }
+.kicker { margin: 0 0 4px; font: 600 12px/1.4 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--disc); }
+h1 { margin: 0; font-family: var(--font-display); font-stretch: 85%; font-weight: 700; font-size: clamp(30px, 4.6vw, 46px); line-height: 1.05; letter-spacing: -0.01em; text-wrap: balance; }
+.lede { margin: 8px 0 0; max-width: 66ch; color: var(--ink-2); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 980px) {
+  .layout { grid-template-columns: 330px minmax(0, 1fr); align-items: start; }
+  .controls { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto; }
+}
+.stack { display: grid; gap: 16px; min-width: 0; }
+.duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.duo > * { min-width: 0; }
+.field { display: grid; gap: 6px; margin-bottom: 18px; }
+.field > label, .field > .lab { font-weight: 500; font-size: 14px; }
+.field .seg { width: 100%; }
+.field .seg button { flex: 1 1 0; }
+.hint { font-size: 12.5px; color: var(--ink-2); margin: 0; }
+select { width: 100%; font: 500 14px/1.3 var(--font-body); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.vrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; }
+.num { display: inline-flex; align-items: baseline; gap: 6px; }
+.num input { width: 70px; text-align: right; font: 500 14px/1.2 var(--font-mono); padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.slider { -webkit-appearance: none; appearance: none; grid-column: 1 / -1; width: 100%; height: 26px; background: transparent; margin: 0; cursor: pointer; display: block; }
+.slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; border-radius: 4px; }
+.vpre { display: flex; flex-wrap: wrap; gap: 6px; }
+.pb { flex: 1 1 52px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 4px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px/1.2 var(--font-body); }
+.pb small { font: 500 11px var(--font-mono); color: var(--ink-2); }
+.pb[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pb:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.togs { display: flex; flex-wrap: wrap; gap: 6px; }
+.togs .btn { flex: 1 1 130px; }
+.playrow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; }
+
+.stage { background: radial-gradient(ellipse 70% 95% at 50% 42%, #1c2d38 0, #070C10 100%); border-radius: 10px; border: 1px solid #1c2a33; overflow: hidden; }
+.stage svg, .plot svg { display: block; }
+.stage text, .plot text { font-family: var(--font-mono); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0 0 10px; }
+.chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; font: 500 12.5px/1.6 var(--font-mono); background: var(--panel-2); white-space: nowrap; }
+.chip b { font-weight: 600; color: var(--disc); }
+.kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 0 24px; margin: 10px 0 0; }
+.kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.kv dt { color: var(--ink-2); }
+.kv dd { margin: 0; font: 500 14px var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.sub-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 10px; }
+.sub-tools .field { margin: 0; flex: 1 1 200px; }
+.sub-tools .field.sm { flex: 0 1 120px; }
+.exp { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.exp li { padding-top: 14px; border-top: 1px solid var(--line); }
+.exp li:first-child { padding-top: 0; border-top: 0; }
+.exp p { margin: 0 0 4px; }
+.tablewrap table { min-width: 520px; }
+.tablewrap table.fsheet { min-width: 0; }
+tr.pick td { cursor: default; }
+tr.hl td { background: var(--accent-soft); }
+.theory .eq { overflow-x: auto; }
+.theory h3 small { font: 400 13px var(--font-body); color: var(--ink-2); }
+.warn { color: var(--vr); }
+.trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; }
+.trio > * { min-width: 0; }
+.cv { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: pan-y; }
+.cvwrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.cvwrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; font-size: 13px; color: var(--ink-2); align-items: center; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.legend .wheel { width: 90px; height: 12px; border-radius: 6px; display: inline-block; vertical-align: -2px; margin: 0 6px; background: linear-gradient(90deg, hsl(0,80%,60%), hsl(60,80%,55%), hsl(120,70%,50%), hsl(180,75%,50%), hsl(240,80%,65%), hsl(300,75%,60%), hsl(360,80%,60%)); }
+.eqline { margin: 12px 0 0; padding: 10px 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; font: 500 14px/1.6 var(--font-mono); text-align: center; overflow-x: auto; }
+.eqline b { color: var(--disc); }
+.mini { font-size: 12.5px; color: var(--ink-2); margin: 6px 0 0; text-align: center; }
+.mseg { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; width: 100%; }
+.mseg button { flex: 1 1 34px; font: 500 12px/1.2 var(--font-body); padding: 8px 4px; min-height: 36px; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; margin: 0 -1px -1px 0; }
+.mseg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.mseg button:focus-visible { outline: 2px solid var(--disc); outline-offset: -2px; }
+.tabrow { margin-bottom: 12px; }
+.trans td, .trans th { white-space: nowrap; }
+@media (max-width: 640px) { .fsheet td:last-child { white-space: normal; overflow-wrap: anywhere; } .fsheet td:first-child { width: 38%; } }
+
+.scene { width: 100%; display: block; border-radius: 10px; touch-action: pan-y; cursor: grab; }
+.scenewrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.scenewrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.ebar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); margin: 10px 0 4px; font: 600 12px/26px var(--font-mono); color: #07121a; }
+.ebar > div { white-space: nowrap; overflow: hidden; text-align: center; transition: none; }
+.lisgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start; }
+.lisgrid > * { min-width: 0; }
+.pillrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.pillrow .btn { padding: 6px 10px; min-height: 34px; font-size: 12.5px; }
+.state { margin: 6px 0 0; padding: 6px 10px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--line); font-size: 13px; }
+.medgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.medgrid .pb { flex: none; min-height: 52px; }
+.medgrid .pb[disabled] { opacity: 0.4; cursor: not-allowed; }
+.seg button[disabled] { opacity: 0.4; cursor: not-allowed; }
+.explain { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid var(--disc); background: var(--panel-2); border-radius: 0 8px 8px 0; font-size: 14px; }
+.sptab tr.sel td { background: var(--accent-soft); font-weight: 600; }
+.sptab { min-width: 640px; }
+.sptab td, .sptab th { text-align: left; vertical-align: top; }
+.sptab td:nth-child(3) { font-family: var(--font-mono); white-space: nowrap; }
+.sptab td:nth-child(1) { white-space: nowrap; }
+.sptab td:nth-child(2), .sptab td:nth-child(4) { white-space: normal; }
+
+.chk { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); color: var(--ink); }
+.phbox { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; margin: 0 0 10px; font: 500 13px/1.3 var(--font-mono); }
+.phbox > div { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); }
+.phbox > span { align-self: center; color: var(--ink-2); font-weight: 600; }
+.phbox b { display: block; font-size: 15px; }
+.phbox small { display: block; font: 500 11px var(--font-body); color: var(--ink-2); }
+.pb1 { border-left: 4px solid #FFB347 !important; } .pb2 { border-left: 4px solid #4FD1E0 !important; } .pb3 { border-left: 4px solid #FF86B4 !important; } .pb4 { border-left: 4px solid var(--disc) !important; }
+.phgrid { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 700px) { .phgrid { grid-template-columns: minmax(0, 1fr); } }
+.d3 { touch-action: pan-y; cursor: grab; }
+.togs .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pre { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.pre .btn { padding: 5px 10px; min-height: 32px; font-size: 12.5px; }
+
+.wsel { display: flex; flex-wrap: wrap; gap: 6px; }
+.wsel button { flex: 1 1 60px; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px var(--font-body); }
+.wsel button i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.wsel button.off i { opacity: 0.25; }
+.wsel button.off { color: var(--ink-2); font-weight: 500; }
+.wsel button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.wsel button:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.swrow { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.swrow input { width: 18px; height: 18px; accent-color: var(--disc); }
+.wlist { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font: 500 13px/1.5 var(--font-mono); }
+.wlist li { display: flex; gap: 8px; align-items: baseline; }
+.wlist i { flex: none; width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.wlist li.off { opacity: 0.4; }
+.cohgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px 18px; margin: 12px 0 0; }
+.cohgrid .field { margin: 0; }
+.bar2 { display: grid; gap: 6px; margin: 12px 0 0; font: 500 12.5px var(--font-mono); }
+.bar2 > div { display: grid; grid-template-columns: 150px minmax(0, 1fr) 70px; gap: 8px; align-items: center; }
+.bar2 .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.bar2 .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.bar2 .tr u { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ink); }
+@media (max-width: 520px) { .bar2 > div { grid-template-columns: 110px minmax(0, 1fr) 56px; } }
+
+details.grp { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 10px; }
+details.grp > summary { cursor: pointer; font: 600 12px var(--font-display); font-stretch: 90%; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); list-style: none; display: flex; justify-content: space-between; padding: 4px 0 10px; }
+details.grp > summary::after { content: '+'; font-weight: 700; }
+details.grp[open] > summary::after { content: '−'; }
+details.grp > summary::-webkit-details-marker { display: none; }
+.swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1px solid #0003; }
+.vb { display: grid; gap: 8px; margin: 6px 0 0; font: 500 13px var(--font-mono); }
+.vb > div { display: grid; grid-template-columns: 190px minmax(0, 1fr) 62px; gap: 8px; align-items: center; }
+.vb .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.vb .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.vb > div.tot { padding-top: 8px; border-top: 1px solid var(--line); font-weight: 600; }
+@media (max-width: 560px) { .vb > div { grid-template-columns: 120px minmax(0, 1fr) 54px; font-size: 12px; } }
+.mdl { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 0 0 10px; }
+.mdl .field { margin: 0; flex: 1 1 220px; }
+.phgrid.pg2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 700px) { .phgrid.pg2 { grid-template-columns: minmax(0, 1fr); } }
+
+.stages { margin: 0 0 16px; }
+.dsteps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.dstep { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: start; }
+.dn { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--disc); color: #fff; font: 700 13px var(--font-body); margin-top: 2px; }
+.dstep p { margin: 0 0 4px; }
+.dstep .eqline { text-align: left; margin: 6px 0 0; font-size: 13.5px; }
+.live { color: var(--disc); font-weight: 600; }
+.ok { color: var(--ok); font-weight: 600; }
+.predict { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.predict input { width: 110px; font: 500 14px/1.2 var(--font-mono); padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.sgn { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 8px 0 0; font-size: 13px; color: var(--ink-2); }
+.sgn b { color: var(--ink); }
+
+.brow { display: grid; grid-template-columns: 22px 1fr; gap: 6px 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.brow:first-child { border-top: 0; }
+.dotb { width: 18px; height: 18px; border-radius: 50%; display: inline-block; box-shadow: 0 0 8px currentColor; }
+.brow .num { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.brow .num input[type=text] { width: 86px; }
+.brow .rm { margin-left: auto; min-width: 32px; padding: 2px 8px; }
+.brow .slider { grid-column: 1 / -1; }
+.cvwrap canvas { touch-action: none; cursor: grab; }
+table.mini { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.mini th, table.mini td { padding: 6px 8px; border-top: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.mini th:first-child, table.mini td:first-child { text-align: left; }
+table.mini th { font: 600 11.5px var(--font-body); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); border-top: 0; }
+table.mini.lc th { text-transform: none; letter-spacing: 0; font-size: 12px; }
+table.mini td.mono { font-family: var(--font-mono); }
+.tw { overflow-x: auto; }
+.subh { margin: 14px 0 6px; font: 600 12px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.subh:first-child { margin-top: 0; }
+.gtools { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 10px; }
+.gtools .mseg { width: auto; flex: 1 1 260px; }
+.gtools select { width: auto; min-width: 110px; }
+.tmrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin: 6px 0 0; font-size: 14px; }
+.tmrow input { width: 80px; font: 500 14px var(--font-mono); padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.pre { margin: 0 0 14px; }
+@media (max-width: 560px) { table.mini { font-size: 11.5px; } table.mini th, table.mini td { padding: 5px 4px; white-space: normal; } }
+
+.cs { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line); padding: 0; cursor: pointer; position: relative; box-shadow: inset 0 -4px 6px rgba(0,0,0,.28), inset 0 3px 4px rgba(255,255,255,.35); }
+.cs[aria-pressed="true"] { border-color: var(--ink); outline: 2px solid var(--disc); outline-offset: 1px; }
+.cs:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.cs.nonec { background: repeating-linear-gradient(45deg, transparent 0 4px, var(--line) 4px 5px); box-shadow: none; }
+.bandrow { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 6px 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.bandrow:first-child { border-top: 0; }
+.bandrow > b { font-size: 13px; font-weight: 600; }
+.bandrow > b small { display: block; font: 500 11.5px var(--font-mono); color: var(--ink-2); }
+.swlist { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 560px) { .bandrow { grid-template-columns: minmax(0, 1fr); } }
+.inrow { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; margin: 0 0 12px; }
+.inrow .field { margin: 0; flex: 1 1 150px; }
+.inrow input[type=text] { width: 100%; font: 500 15px/1.2 var(--font-mono); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.bigval { font: 700 clamp(26px, 5vw, 38px)/1.1 var(--font-display); font-stretch: 85%; letter-spacing: -0.01em; }
+.bigval small { font: 500 clamp(14px, 2.4vw, 18px) var(--font-mono); color: var(--ink-2); margin-left: 8px; }
+.resrow { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: baseline; margin: 12px 0 4px; }
+.good { color: var(--ok); font-weight: 600; } .bad { color: var(--vr); font-weight: 600; }
+.stage svg text { font-family: var(--font-mono); }
+.stage > svg { max-width: 900px; margin: 0 auto; }
+.stage .key { color: #c6d6dd; }
+.explain:empty { display: none; }
+.kv.txt { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+.kv.txt > div { flex-direction: column; align-items: flex-start; gap: 2px; }
+.kv.txt dd { text-align: left; font: 400 14px/1.4 var(--font-body); }
+#btab th:nth-child(2), #btab td:nth-child(2), #btab th:nth-child(3), #btab td:nth-child(3) { text-align: left; }
+.key { margin: 10px 14px 12px; padding-left: 22px; font-size: 13.5px; color: var(--ink-2); } .key li { margin: 2px 0; } .key li::marker { color: var(--disc); font-weight: 700; }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); }
+
+.ctls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 10px 22px; margin: 0 0 10px; }
+.three { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 10px; margin: 10px 0; }
+.three > div { padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }
+.three small { display: block; font: 600 11px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.three b { display: block; font: 600 17px var(--font-display); font-stretch: 90%; margin-top: 2px; }
+.three i { display: block; font-style: normal; font-size: 12.5px; color: var(--ink-2); margin-top: 2px; }
+.sky { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: manipulation; }
+.tgl { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.cvwrap.scrollx { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.stage + .stage { margin-top: 10px; }
+.scrollnote { display: none; margin: 6px 0 0; }
+.tw { overflow-x: auto; }
+@media (max-width: 760px) {
+  #cv1, #cv2, #cv3, #cv4, #cv5, #cv6 { width: 760px; max-width: none; }
+  .scrollnote { display: block; }
+}
+.insp { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
+.insp .irow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.insp .ilab { font: 600 13px var(--font-body); color: var(--ink); min-width: 160px; }
+.insp .ifld { display: inline-flex; align-items: center; gap: 6px; font: 500 12.5px var(--font-body); color: var(--ink-2); }
+.insp .ifld input[type=text] { font: 500 13px var(--font-mono, monospace); padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.insp input.slider { flex: 1 1 160px; max-width: 300px; }
+.insp .btn:disabled { opacity: 0.45; cursor: default; }
+.insp { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
+.insp .irow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.insp .ilab { font: 600 13px var(--font-body); color: var(--ink); min-width: 160px; }
+.insp .ifld { display: inline-flex; align-items: center; gap: 6px; font: 500 12.5px var(--font-body); color: var(--ink-2); }
+.insp .ifld input[type=text] { font: 500 13px var(--font-mono, monospace); padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.insp input.slider { flex: 1 1 160px; max-width: 300px; }
+.insp .btn:disabled { opacity: 0.45; cursor: default; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="simulate" class="at-sec" style="margin-top:0">
+  <header class="top">
+    <p class="kicker">Practical · Measuring instruments</p>
+    <h1>LCR meter</h1>
+    <p class="lede">An LCR meter measures inductance, capacitance and resistance by finding the impedance of a part at a test frequency. Four panels show what it measures, the series and parallel readings, why the test frequency matters, and the tolerance check.</p>
+  </header>
+
+  <div class="stack" style="margin-top:16px">
+
+    <section class="panel" aria-labelledby="h-1">
+      <div class="ph"><h2 id="h-1" class="eyebrow">1 · What the meter measures: impedance, then L, C or R</h2></div>
+      <div class="gtools"><div class="mseg" id="lk1" style="flex:1 1 560px"></div></div>
+      <div class="gtools"><div class="mseg" id="lf1" style="flex:1 1 560px"></div></div>
+      <div class="three" id="l1big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv1" aria-label="An LCR meter display and the phasor diagram of the impedance of the chosen component"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="lv1"></dl>
+      <p class="explain" id="lx1"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-2">
+      <div class="ph"><h2 id="h-2" class="eyebrow">2 · Series or parallel? Two ways to describe the same part</h2></div>
+      <div class="ctls" id="l2sl"></div>
+      <div class="gtools"><div class="mseg" id="lf2" style="flex:1 1 560px"></div></div>
+      <div class="three" id="l2big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv2" aria-label="Ratios of the parallel to the series resistance and inductance against the quality factor"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="lv2"></dl>
+      <p class="explain" id="lx2"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-3">
+      <div class="ph"><h2 id="h-3" class="eyebrow">3 · The test frequency and the self-resonance</h2></div>
+      <div class="gtools"><div class="mseg" id="lk3" style="flex:1 1 560px"></div></div>
+      <div class="ctls" id="l3sl"></div>
+      <div class="three" id="l3big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv3" aria-label="Measured value divided by the true value against test frequency for a capacitor or a coil, with the self-resonant frequency"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="lv3"></dl>
+      <p class="explain" id="lx3"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-4">
+      <div class="ph"><h2 id="h-4" class="eyebrow">4 · A tolerance check</h2></div>
+      <div class="gtools"><div class="mseg" id="lk4" style="flex:1 1 560px"></div></div>
+      <div class="gtools"><div class="mseg" id="lf4" style="flex:1 1 560px"></div></div>
+      <div class="three" id="l4big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv4" aria-label="A measured value placed on a bar showing the tolerance band of a part"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="lv4"></dl>
+      <p class="explain" id="lx4"></p>
+    </section>
+
+  </div>
+</section>
+
+<section id="theory" class="at-sec">
+  <div class="at-sec-h"><h2>Theory</h2><span>Impedance, the equivalent circuits, self-resonance and good practice</span></div>
+  <div class="panel theory"><div class="col">
+    <div class="callout" style="margin-top:0"><b>How to read this section.</b> It goes with the four panels. The parts in the panels (their parasitic inductance, capacitance and resistance) are my examples of typical parts, not the data of a particular make.</div>
+
+    <h3>1. The principle (panel 1)</h3>
+    <p>An LCR meter applies a small sinusoidal voltage of a chosen <b>test frequency</b> f to the part and measures the current and its phase relative to the voltage. The ratio of the two is the complex <b>impedance</b></p>
+    <div class="eq key">Z = R + jX,   |Z| = √(R² + X²),   θ = tan⁻¹ (X ÷ R)</div>
+    <p>For an ideal resistor, X = 0. For an ideal inductor X = ωL (positive, voltage leads the current by 90°); for an ideal capacitor X = −1 ÷ ωC (negative, current leads by 90°), with ω = 2πf. The meter calculates the inductance L = X ÷ ω, or the capacitance C = −1 ÷ ωX.</p>
+    <p>Real parts have loss. It is stated by the <b>quality factor</b> Q = X ÷ R (for inductors) or by the <b>dissipation factor</b> D = R ÷ |X| = 1 ÷ Q (for capacitors). Typical values: air-core coils Q of 50 to 200; a ceramic capacitor D below 0.001 to 0.01; an electrolytic capacitor D of 0.05 to 0.2 (its ESR can be several ohms).</p>
+
+    <h3>2. Series and parallel equivalents (panel 2)</h3>
+    <p>The meter has to assume a model. In the <b>series</b> model the part is an ideal L (or C) in series with a resistance Rs; in the <b>parallel</b> model it is an ideal L (or C) in parallel with Rp. Equating the impedances gives</p>
+    <div class="eq key">Rp = Rs (1 + Q²),   Lp = Ls (1 + 1 ÷ Q²),   Q = ω Ls ÷ Rs<span class="why">For the capacitor: Cs = Cp ÷ (1 + D²) and Rp = Rs (1 + 1 ÷ D²), with D = ω Cs Rs.</span></div>
+    <p>If Q is large (above 10), Ls and Lp are almost the same. If the part is very lossy they differ. By convention the <b>series</b> model is used for low impedances (below about 1 kΩ: large capacitors, small coils, wire), where the loss is mostly in the conductors, and the <b>parallel</b> model for high impedances (small capacitors, large coils), where the loss is mostly leakage.</p>
+
+    <h3>3. The test frequency and self-resonance (panel 3)</h3>
+    <p>A capacitor has inductance in its leads and plates (ESL); a coil has capacitance between its turns (Cw). At the test frequency the meter reads</p>
+    <div class="eq key">C<sub>meas</sub> = C ÷ (1 − ω² L<sub>ESL</sub> C),    L<sub>meas</sub> = L ÷ (1 − ω² L C<sub>w</sub>)<span class="why">Both grow without limit as ω approaches the self-resonant frequency f₀ = 1 ÷ (2π √(L C)), where the part is a resonant circuit, and the meter then sees the other kind of component.</span></div>
+    <p>So choose the frequency to suit the part: 100 or 120 Hz for large electrolytic capacitors (the frequency of mains rectification); 1 kHz for most capacitors and inductors; 10 kHz or 100 kHz for small ceramic capacitors and small coils, and always with the frequency below f₀ ÷ 10 if an error below about 1 % is wanted.</p>
+
+    <h3>4. Measuring resistors, and tolerance (panel 4)</h3>
+    <p>A resistor is measured in the same way; its reading hardly changes with f, apart from small effects at high frequency. A part passes the tolerance check if its measured value is within ± the marked tolerance of its nominal value (the colour code gives the tolerance for resistors). The accuracy of the meter must be much better than the tolerance: with 0.5 % a 5 % part can be checked with confidence, a 1 % part only just.</p>
+
+    <h3>5. Good practice</h3>
+    <ul>
+      <li>Measure the part out of the circuit and, for a capacitor, discharge it first. A live part damages the meter.</li>
+      <li>Do a <b>short-circuit and open-circuit calibration</b> (zeroing) with the leads in the position of use, to remove the leads' own resistance and capacitance. This matters for small values.</li>
+      <li>Keep leads short and away from metal; hands and tables add pF to small capacitors.</li>
+      <li>Use a 4-terminal (Kelvin) connection for very low impedances.</li>
+      <li>State the frequency and the series or parallel model with the result.</li>
+    </ul>
+  </div></div>
+</section>
+
+<section id="formulae" class="at-sec">
+  <div class="at-sec-h"><h2>Formulae</h2><span>Everything from the theory, ready for use</span></div>
+  <div class="panel"><div class="col">
+    <div class="tw">
+      <table class="fsheet">
+        <thead><tr><th>Quantity</th><th>Formula</th></tr></thead>
+        <tbody>
+          <tr class="grp"><td colspan="2">Impedance</td></tr>
+          <tr><td>Complex impedance</td><td>Z = R + jX;  |Z| = √(R² + X²);  θ = tan⁻¹ (X ÷ R)</td></tr>
+          <tr><td>Ideal inductor</td><td>X = ωL = 2π f L (positive)</td></tr>
+          <tr><td>Ideal capacitor</td><td>X = −1 ÷ ωC = −1 ÷ (2π f C) (negative)</td></tr>
+          <tr><td>Readings</td><td>L = X ÷ ω;  C = −1 ÷ (ω X)</td></tr>
+          <tr class="grp"><td colspan="2">Loss</td></tr>
+          <tr><td>Quality factor of an inductor</td><td>Q = X ÷ R = ω L ÷ R</td></tr>
+          <tr><td>Dissipation factor of a capacitor</td><td>D = R ÷ |X| = ω C R = 1 ÷ Q</td></tr>
+          <tr class="grp"><td colspan="2">Series and parallel</td></tr>
+          <tr><td>Inductor</td><td>Rp = Rs (1 + Q²);  Lp = Ls (1 + 1 ÷ Q²)</td></tr>
+          <tr><td>Capacitor</td><td>Rp = Rs (1 + 1 ÷ D²);  Cs = Cp (1 + D²)</td></tr>
+          <tr><td>Admittance</td><td>Y = 1 ÷ Z = G + jB;  Rp = 1 ÷ G;  Cp = B ÷ ω;  Lp = −1 ÷ (ω B)</td></tr>
+          <tr class="grp"><td colspan="2">Parasitics</td></tr>
+          <tr><td>Capacitor with ESL</td><td>C<sub>meas</sub> = C ÷ (1 − ω² L<sub>ESL</sub> C)</td></tr>
+          <tr><td>Coil with winding capacitance</td><td>L<sub>meas</sub> = L ÷ (1 − ω² L C<sub>w</sub>)</td></tr>
+          <tr><td>Self-resonance</td><td>f₀ = 1 ÷ (2π √(L C))</td></tr>
+          <tr><td>Safe test frequency</td><td>f below f₀ ÷ 10 (error below about 1 %)</td></tr>
+          <tr class="grp"><td colspan="2">Tolerance</td></tr>
+          <tr><td>Deviation</td><td>(measured − nominal) ÷ nominal × 100 %</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div></div>
+</section>
+
+<section id="practice" class="at-sec">
+  <div class="at-sec-h"><h2>Practice</h2><span>Work them out, click the answer, or set the panels above</span></div>
+  <div class="panel"><div id="quiz"></div></div>
+</section>
+
+<section id="credits" class="at-sec">
+  <div class="at-sec-h"><h2>Credits and sources</h2><span>What is used, where it comes from, and what is mine</span></div>
+  <div class="panel"><div class="col">
+    <ul>
+      <li><b>Physics.</b> Complex impedance, the series and parallel equivalent circuits, Q and D, and the effect of parasitic L and C are standard a.c. circuit theory.</li>
+      <li><b>Model values that I chose.</b> The parts and their parasitics (for example ESL of 2 nH for the 100 nF ceramic, 20 nH and ESR 1.2 Ω for the 4.7 µF electrolytic, winding capacitances of 10 to 30 pF, winding resistances of 2 to 15 Ω), the tolerance parts and their hidden values, the list of test frequencies (100 Hz to 100 kHz) and the 1 kΩ limit where the display changes to the parallel model are my examples of a typical bench meter.</li>
+      <li><b>Limits of the model.</b> A real meter has its own accuracy (about 0.5 % or better), ranges, open and short corrections, and a limited choice of test voltage. A real part has a dielectric absorption, a temperature and bias dependence (especially ceramic capacitors) and skin-effect resistance, none of which is in the model.</li>
+    </ul>
+  </div></div>
+</section>
+
+</div>
+<script src="atlas.js"></script>
+<script>
+/* model.js: the models of the LCR meter page */
+(function (root) {
+  'use strict';
+  var LM = {}, PI = Math.PI;
+  LM.FR = [100, 120, 1000, 1e4, 1e5];
+  LM.COMP = [
+    { n: '10 kΩ resistor', t: 'R', v: 1e4 },
+    { n: '100 nF ceramic capacitor', t: 'C', v: 1e-7, r: 0.05, l: 2e-9 },
+    { n: '4.7 µF electrolytic capacitor', t: 'C', v: 4.7e-6, r: 1.2, l: 2e-8 },
+    { n: '10 mH coil', t: 'L', v: 1e-2, r: 15, c: 30e-12 },
+    { n: '1 mH coil', t: 'L', v: 1e-3, r: 2, c: 10e-12 }
+  ];
+  LM.SWEEP = [2, 1, 3, 4];               /* components of panel 3: electrolytic, ceramic, 10 mH, 1 mH (indexes into COMP) */
+  LM.PARTS = [
+    { n: '4.7 kΩ resistor, 5 %', t: 'R', v: 4700, act: 4852, tol: 5 }, { n: '1 kΩ resistor, 1 %', t: 'R', v: 1000, act: 1013, tol: 1 },
+    { n: '100 nF capacitor, 10 %', t: 'C', v: 1e-7, act: 86e-9, tol: 10, l: 1e-8, r: 0.1 }, { n: '1 µF capacitor, 20 %', t: 'C', v: 1e-6, act: 1.12e-6, tol: 20, l: 1e-8, r: 0.3 },
+    { n: '10 mH inductor, 10 %', t: 'L', v: 1e-2, act: 10.4e-3, tol: 10, r: 12, c: 25e-12 }, { n: '22 mH inductor, 5 %', t: 'L', v: 2.2e-2, act: 21.2e-3, tol: 5, r: 25, c: 25e-12 }
+  ];
+  function cm(a, b) { return { re: a.re * b.re - a.im * b.im, im: a.re * b.im + a.im * b.re }; }
+  function cd(a, b) { var d = b.re * b.re + b.im * b.im; return { re: (a.re * b.re + a.im * b.im) / d, im: (a.im * b.re - a.re * b.im) / d }; }
+  LM.Z = function (c, f, value) {
+    var w = 2 * PI * f, v = value == null ? c.v : value, z, z2, z1;
+    if (c.t === 'R') return { re: v, im: 0 };
+    if (c.t === 'C') return { re: c.r || 0, im: w * (c.l || 0) - 1 / (w * v) };
+    z1 = { re: c.r || 0, im: w * v }; z2 = { re: 0, im: -1 / (w * (c.c || 1e-30)) };
+    return cd(cm(z1, z2), { re: z1.re + z2.re, im: z1.im + z2.im });
+  };
+  LM.meas = function (c, f, value) {
+    var w = 2 * PI * f, z = LM.Z(c, f, value), y = cd({ re: 1, im: 0 }, z), o = { z: z, mag: Math.hypot(z.re, z.im), ph: Math.atan2(z.im, z.re) * 180 / PI };
+    o.Rs = z.re; o.Rp = 1 / y.re; o.G = y.re; o.B = y.im;
+    if (z.im < 0) { o.kind = 'C'; o.Cs = -1 / (w * z.im); o.Cp = y.im / w; o.D = z.re / Math.abs(z.im); }
+    else if (z.im > 1e-12 * Math.max(1, z.re)) { o.kind = 'L'; o.Ls = z.im / w; o.Lp = -1 / (w * y.im); o.Q = z.im / z.re; }
+    else o.kind = 'R';
+    return o;
+  };
+  LM.f0 = function (c) { return c.t === 'C' ? 1 / (2 * PI * Math.sqrt(c.l * c.v)) : c.t === 'L' ? 1 / (2 * PI * Math.sqrt(c.v * c.c)) : Infinity; };
+  /* series to parallel conversion */
+  LM.par = function (Ls, Rs, w) { var Q = w * Ls / Rs; return { Q: Q, Rp: Rs * (1 + Q * Q), Lp: Ls * (1 + 1 / (Q * Q)) }; };
+  LM.eng = function (v, unit) { var a = Math.abs(v), pre = [[1e6, 'M'], [1e3, 'k'], [1, ''], [1e-3, 'm'], [1e-6, 'µ'], [1e-9, 'n'], [1e-12, 'p']], i; if (a === 0) return '0 ' + unit; for (i = 0; i < pre.length; i++) { if (a >= pre[i][0] * 0.9995) return parseFloat((v / pre[i][0]).toPrecision(3)) + ' ' + pre[i][1] + unit; } return parseFloat(v.toPrecision(3)) + ' ' + unit; };
+  LM.fHz = function (f) { return f >= 1e6 ? parseFloat((f / 1e6).toPrecision(3)) + ' MHz' : f >= 1e3 ? parseFloat((f / 1e3).toPrecision(3)) + ' kHz' : parseFloat(f.toPrecision(3)) + ' Hz'; };
+  root.LM = LM;
+  if (typeof module !== 'undefined') module.exports = LM;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* ui.js: the four panels of the LCR meter page */
+(function () {
+  'use strict';
+  var LM = window.LM, PI = Math.PI;
+  var $ = function (id) { return document.getElementById(id); };
+  var FONT = '"IBM Plex Mono", ui-monospace, monospace', GRID = 'rgba(160,190,205,0.16)', TXT = 'rgba(190,210,220,0.9)', BG = '#070C10';
+  var C1 = '#FF86B4', C2 = '#8CAEFF', C3 = '#6FD07E', CM = '#FFB347', LCD = '#B9C7A6', LCDI = '#1d2616';
+  var START = { c1: 1, f1: 1, Ls: 20, lq: 0.5, f2: 3, c3: 0, lf3: 3, pt: 0, f4: 2 };
+  function copy(o) { return JSON.parse(JSON.stringify(o)); }
+  var s = copy(START), panels = [], sliders = [];
+  function slider(host, o) {
+    var id = 'sl' + sliders.length, w = document.createElement('div'); w.className = 'field'; w.style.margin = '0';
+    var l = document.createElement('label'); l.setAttribute('for', id);
+    var i = document.createElement('input'); i.type = 'range'; i.className = 'slider'; i.id = id; i.style.gridColumn = 'auto';
+    i.min = o.min; i.max = o.max; i.step = o.step;
+    i.addEventListener('input', function () { o.set(+i.value); draw(); });
+    w.appendChild(l); w.appendChild(i); host.appendChild(w);
+    sliders.push({ sync: function () { var v = o.get(); i.value = v; l.innerHTML = o.label + ': <b>' + o.fmt(v) + '</b>'; } });
+  }
+  function mseg(host, items, get, set, label) {
+    host.setAttribute('role', 'group'); host.setAttribute('aria-label', label);
+    var bs = items.map(function (it) { var b = document.createElement('button'); b.type = 'button'; b.textContent = it[1]; b.addEventListener('click', function () { set(it[0]); draw(); }); host.appendChild(b); return [it[0], b]; });
+    panels.push(function () { bs.forEach(function (x) { x[1].setAttribute('aria-pressed', String(get() === x[0])); }); });
+  }
+  function cv(id, w, h) { var c = $(id), d = Math.min(2, window.devicePixelRatio || 1); c.width = Math.round(w * d); c.height = Math.round(h * d); var x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); return { c: c, x: x, w: w, h: h }; }
+  function txt(x, str, px, py, col, al, size, bold) { x.font = (bold ? '600 ' : '500 ') + (size || 11) + 'px ' + FONT; x.fillStyle = col || TXT; x.textAlign = al || 'left'; x.textBaseline = 'middle'; x.fillText(str, px, py); }
+  function boxes(host, arr) { host.innerHTML = arr.map(function (b) { return '<div><small>' + b[0] + '</small><b>' + b[1] + '</b><i>' + b[2] + '</i></div>'; }).join(''); }
+  function kv(host, rows) { host.innerHTML = rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join(''); }
+  function rnd(v, d) { var m = Math.pow(10, d || 2); return Math.round(v * m) / m; }
+  function line(x, a, b, c, d, col, w) { x.strokeStyle = col; x.lineWidth = w || 1; x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); }
+  function arrow(x, a, b, c, d, col, w) { line(x, a, b, c, d, col, w); var an = Math.atan2(d - b, c - a); x.fillStyle = col; x.beginPath(); x.moveTo(c, d); x.lineTo(c - 11 * Math.cos(an - 0.35), d - 11 * Math.sin(an - 0.35)); x.lineTo(c - 11 * Math.cos(an + 0.35), d - 11 * Math.sin(an + 0.35)); x.closePath(); x.fill(); }
+  function rrect(x, a, b, w, h, r, f, st) { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); if (f) { x.fillStyle = f; x.fill(); } if (st) { x.strokeStyle = st; x.lineWidth = 1.5; x.stroke(); } }
+  var E = LM.eng;
+  function primary(m, mode) {
+    if (m.kind === 'R') return { name: 'R', val: E(m.Rs, 'Ω') };
+    if (m.kind === 'C') return mode === 'p' ? { name: 'Cp', val: E(m.Cp, 'F') } : { name: 'Cs', val: E(m.Cs, 'F') };
+    return mode === 'p' ? { name: 'Lp', val: E(m.Lp, 'H') } : { name: 'Ls', val: E(m.Ls, 'H') };
+  }
+  function autoMode(m) { return m.mag >= 1000 ? 'p' : 's'; }
+
+  /* ---------- panel 1: what the meter measures ---------- */
+  function draw1() {
+    var c = LM.COMP[s.c1], f = LM.FR[s.f1], m = LM.meas(c, f), C = cv('cv1', 700, 340), x = C.x, md = autoMode(m), p = primary(m, md);
+    x.fillStyle = BG; x.fillRect(0, 0, 700, 340);
+    /* meter face */
+    rrect(x, 20, 20, 300, 300, 14, '#3e5a47', '#26382b'); rrect(x, 36, 36, 268, 100, 6, LCD, '#4c5a3d');
+    txt(x, p.name + ' ' + p.val, 48, 72, LCDI, 'left', 22, true);
+    var sec = m.kind === 'C' ? 'D = ' + m.D.toPrecision(3) : m.kind === 'L' ? 'Q = ' + m.Q.toPrecision(3) : 'θ = ' + m.ph.toFixed(1) + '°';
+    txt(x, sec, 48, 104, LCDI, 'left', 14, true); txt(x, (md === 's' ? 'SER' : 'PAR') + '  ' + LM.fHz(f), 290, 120, LCDI, 'right', 11, true);
+    [['L', 'Ls/Lp'], ['C', 'Cs/Cp'], ['R', 'R']].forEach(function (b, i) { rrect(x, 48 + i * 82, 160, 70, 28, 5, '#cfd8cf'); txt(x, b[0], 83 + i * 82, 174, '#222', 'center', 14, true); });
+    txt(x, 'test frequency ' + LM.fHz(f), 48, 220, '#e8efe8', 'left', 12); txt(x, '|Z| = ' + E(m.mag, 'Ω') + ',  θ = ' + m.ph.toFixed(1) + '°', 48, 244, '#e8efe8', 'left', 12);
+    txt(x, 'auto mode: ' + (md === 's' ? 'series (|Z| < 1 kΩ)' : 'parallel (|Z| > 1 kΩ)'), 48, 268, '#e8efe8', 'left', 11); txt(x, c.n, 48, 296, '#fff', 'left', 12, true);
+    /* phasor diagram */
+    var ox = 400, oy = 190, sc = 1; var re = m.z.re, im = m.z.im, mg = Math.max(Math.abs(re), Math.abs(im), 1e-9), k = 110 / mg;
+    line(x, ox - 20, oy, ox + 250, oy, GRID, 1); line(x, ox, oy - 140, ox, oy + 140, GRID, 1); txt(x, 'R (real)', ox + 250, oy + 12, TXT, 'right', 10); txt(x, '+X inductive', ox - 8, oy - 136, TXT, 'right', 10); txt(x, '−X capacitive', ox - 8, oy + 134, TXT, 'right', 10);
+    var px = ox + Math.max(re * k, 0.0), py = oy - im * k; if (re * k < 3) px = ox + 3;
+    arrow(x, ox, oy, ox + re * k + (re * k < 3 ? 3 : 0), oy, C3, 3); arrow(x, ox + re * k + (re * k < 3 ? 3 : 0), oy, px, py, C2, 3); arrow(x, ox, oy, px, py, CM, 3);
+    txt(x, 'R = ' + E(re, 'Ω'), ox + 10, oy + (im >= 0 ? 16 : -16), C3, 'left', 11, true); txt(x, 'X = ' + E(im, 'Ω'), px + 10, (py + oy) / 2, C2, 'left', 11, true); txt(x, '|Z|', (ox + px) / 2 - 26, (oy + py) / 2, CM, 'right', 12, true);
+    txt(x, 'impedance Z = R + jX', ox, 20, '#fff', 'left', 12, true);
+  }
+  function text1() {
+    var c = LM.COMP[s.c1], f = LM.FR[s.f1], m = LM.meas(c, f), md = autoMode(m), p = primary(m, md), ps = primary(m, 's'), pp = primary(m, 'p');
+    boxes($('l1big'), [['Reading (' + (md === 's' ? 'series' : 'parallel') + ')', p.name + ' = ' + p.val, m.kind === 'C' ? 'dissipation factor D = R ÷ |X| = ' + m.D.toPrecision(3) : m.kind === 'L' ? 'quality factor Q = X ÷ R = ' + m.Q.toPrecision(3) : 'purely resistive'], ['Impedance', E(m.mag, 'Ω') + ' ∠ ' + m.ph.toFixed(1) + '°', 'Z = ' + E(m.z.re, 'Ω') + ' + j ' + E(m.z.im, 'Ω')], ['Marked value', c.t === 'R' ? E(c.v, 'Ω') : c.t === 'C' ? E(c.v, 'F') : E(c.v, 'H'), m.kind === 'C' ? 'reading ÷ marked = ' + (m.Cs / c.v).toFixed(3) : m.kind === 'L' ? 'reading ÷ marked = ' + (m.Ls / c.v).toFixed(3) : 'the same']]);
+    kv($('lv1'), [['Component', c.n], ['Series reading', ps.name + ' = ' + ps.val + (m.kind === 'R' ? '' : ',  Rs = ' + E(m.Rs, 'Ω'))], ['Parallel reading', m.kind === 'R' ? 'R = ' + E(m.Rs, 'Ω') : pp.name + ' = ' + pp.val + ',  Rp = ' + E(m.Rp, 'Ω')], ['Frequency', LM.fHz(f) + ', ω = 2π f = ' + E(2 * PI * f, 'rad/s').replace(' ', ' ')]]);
+    $('lx1').innerHTML = 'An LCR meter applies a small <b>a.c. voltage</b> at a set test frequency, measures the current and the phase between them, and so finds the complex <b>impedance Z = R + jX</b>. From X it works out the inductance (X = ωL, positive) or capacitance (X = −1 ÷ ωC, negative), and from R and X the loss: the <b>dissipation factor D</b> of a capacitor or the <b>quality factor Q</b> of an inductor. The reading depends on whether it assumes a <b>series</b> or a <b>parallel</b> equivalent circuit (panel 2).';
+  }
+
+  /* ---------- panel 2: series and parallel ---------- */
+  function res2() { var f = LM.FR[s.f2], w = 2 * PI * f, Ls = s.Ls * 1e-3, Q = Math.pow(10, s.lq), Rs = w * Ls / Q, p = LM.par(Ls, Rs, w); p.Rs = Rs; p.Ls = Ls; p.f = f; p.w = w; return p; }
+  function draw2() {
+    var p = res2(), C = cv('cv2', 700, 345), x = C.x, L = 70, T = 40, pw = 600, ph = 220, i;
+    x.fillStyle = BG; x.fillRect(0, 0, 700, 345);
+    txt(x, 'Rp ÷ Rs = 1 + Q²  (blue)   and   Lp ÷ Ls = 1 + 1 ÷ Q²  (pink)', 10, 14, '#fff', 'left', 12, true);
+    var X = function (lq) { return L + pw * (lq + 1) / 3; }, Y = function (lv) { return T + ph - ph * lv / 4.2; };
+    for (i = 0; i <= 4; i++) { line(x, L, Y(i), L + pw, Y(i), GRID, 1); txt(x, ['1', '10', '100', '1000', '10 000'][i], L - 6, Y(i), TXT, 'right', 10); }
+    for (i = -1; i <= 2; i++) { line(x, X(i), T, X(i), T + ph, GRID, 1); txt(x, String(Math.pow(10, i)), X(i), T + ph + 12, TXT, 'center', 10); }
+    txt(x, 'Q of the component', L + pw / 2, T + ph + 30, TXT, 'center', 11); txt(x, 'ratio', L - 44, T + ph / 2, TXT, 'center', 11);
+    [[C2, function (q) { return Math.log10(1 + q * q); }], [C1, function (q) { return Math.log10(1 + 1 / (q * q)); }]].forEach(function (cc) { x.strokeStyle = cc[0]; x.lineWidth = 2.6; x.beginPath(); for (i = 0; i <= 120; i++) { var lq = -1 + 3 * i / 120, y = Math.min(4.2, cc[1](Math.pow(10, lq))); if (i === 0) x.moveTo(X(lq), Y(y)); else x.lineTo(X(lq), Y(y)); } x.stroke(); });
+    var q = Math.pow(10, s.lq); line(x, X(s.lq), T, X(s.lq), T + ph, 'rgba(255,255,255,0.4)', 1);
+    x.fillStyle = '#fff'; [Math.log10(1 + q * q), Math.log10(1 + 1 / (q * q))].forEach(function (y) { x.beginPath(); x.arc(X(s.lq), Y(Math.min(4.2, y)), 5.5, 0, 2 * PI); x.fill(); });
+    txt(x, p.Q >= 10 ? 'Q is large: Rp is much larger than Rs, and Lp ≈ Ls' : p.Q <= 0.33 ? 'Q is small: Lp is much larger than Ls' : 'Q near 1: both are different from the series values', 10, 326, CM, 'left', 12, true);
+  }
+  function text2() {
+    var p = res2();
+    boxes($('l2big'), [['Series model', E(p.Ls, 'H') + ' with ' + E(p.Rs, 'Ω'), 'Q = ω Ls ÷ Rs = ' + p.Q.toPrecision(3)], ['Parallel model', E(p.Lp, 'H') + ' with ' + E(p.Rp, 'Ω'), 'Rp = Rs (1 + Q²),  Lp = Ls (1 + 1 ÷ Q²)'], ['Difference of L', ((p.Lp / p.Ls - 1) * 100).toFixed(p.Q > 10 ? 2 : 1) + ' %', p.Q > 10 ? 'for Q above 10 the two are nearly the same' : 'the two models disagree']]);
+    kv($('lv2'), [['Test frequency', LM.fHz(p.f)], ['Reactance X = ω Ls', E(p.w * p.Ls, 'Ω')], ['Dissipation factor D = 1 ÷ Q', (1 / p.Q).toPrecision(3)], ['Which to use', p.Rs < 1000 ? 'series: low impedance, the loss is mainly in the wire' : 'parallel: high impedance, the loss is mainly leakage']]);
+    $('lx2').innerHTML = 'The same component can be described by an inductor in <b>series</b> with a resistance or by one in <b>parallel</b> with a resistance. Both give the same impedance at the test frequency, but different numbers: <b>Rp = Rs (1 + Q²)</b> and <b>Lp = Ls (1 + 1 ÷ Q²)</b>. For a good component (Q above 10) the inductance or capacitance is nearly the same either way and only the resistance differs; for a lossy one they differ a lot, so state which model was used. Convention: <b>series</b> for low impedances (large capacitors, small inductors), <b>parallel</b> for high impedances (small capacitors, large inductors).';
+  }
+
+  /* ---------- panel 3: frequency dependence ---------- */
+  function sweepComp() { return LM.COMP[LM.SWEEP[s.c3]]; }
+  function ratio(c, f) { var m = LM.meas(c, f); return c.t === 'C' ? (m.kind === 'C' ? m.Cs / c.v : -1) : (m.kind === 'L' ? m.Ls / c.v : -1); }
+  function draw3() {
+    var c = sweepComp(), C = cv('cv3', 700, 340), x = C.x, L = 70, T = 40, pw = 600, ph = 240, i, f0 = LM.f0(c);
+    x.fillStyle = BG; x.fillRect(0, 0, 700, 340);
+    txt(x, 'value measured ÷ true value, against the test frequency (' + c.n + ')', 10, 14, '#fff', 'left', 12, true);
+    var X = function (lf) { return L + pw * (lf - 2) / 5; }, Y = function (r) { return T + ph - ph * r / 3; };
+    for (i = 0; i <= 3; i++) { line(x, L, Y(i), L + pw, Y(i), GRID, 1); txt(x, String(i), L - 6, Y(i), TXT, 'right', 10); }
+    [2, 3, 4, 5, 6, 7].forEach(function (lf) { line(x, X(lf), T, X(lf), T + ph, GRID, 1); txt(x, LM.fHz(Math.pow(10, lf)).replace(' ', ''), X(lf), T + ph + 12, TXT, 'center', 10); });
+    txt(x, 'test frequency', L + pw / 2, T + ph + 30, TXT, 'center', 11);
+    x.strokeStyle = C2; x.lineWidth = 3; x.beginPath(); var st = false; for (i = 0; i <= 250; i++) { var lf = 2 + 5 * i / 250, r = ratio(c, Math.pow(10, lf)); if (r <= 0 || r > 3) { st = false; continue; } if (!st) { x.moveTo(X(lf), Y(r)); st = true; } else x.lineTo(X(lf), Y(r)); } x.stroke();
+    x.setLineDash([5, 4]); line(x, L, Y(1), L + pw, Y(1), CM, 1.3); x.setLineDash([]); txt(x, 'true value', L + pw - 4, Y(1) - 8, CM, 'right', 10, true);
+    if (Math.log10(f0) <= 7) { line(x, X(Math.log10(f0)), T, X(Math.log10(f0)), T + ph, C1, 1.6); txt(x, 'self-resonance ' + LM.fHz(f0), X(Math.log10(f0)) - 5, T + 12, C1, 'right', 10, true); }
+    var f = Math.pow(10, s.lf3), r2 = ratio(c, f); line(x, X(s.lf3), T, X(s.lf3), T + ph, 'rgba(255,255,255,0.4)', 1);
+    if (r2 > 0 && r2 <= 3) { x.fillStyle = '#fff'; x.beginPath(); x.arc(X(s.lf3), Y(r2), 6, 0, 2 * PI); x.fill(); }
+  }
+  function text3() {
+    var c = sweepComp(), f = Math.pow(10, s.lf3), m = LM.meas(c, f), f0 = LM.f0(c), r = ratio(c, f), past = f > f0;
+    boxes($('l3big'), [['Reading at ' + LM.fHz(f), past ? 'the part now acts as the other kind' : c.t === 'C' ? E(m.Cs, 'F') : E(m.Ls, 'H'), past ? 'above its self-resonance a capacitor behaves as an inductor and a coil as a capacitor' : 'marked value ' + (c.t === 'C' ? E(c.v, 'F') : E(c.v, 'H'))], ['Error of the reading', past ? '—' : ((r - 1) * 100 >= 0 ? '+' : '−') + Math.abs((r - 1) * 100).toFixed(Math.abs((r - 1) * 100) < 1 ? 2 : 1) + ' %', past ? 'beyond the self-resonance' : 'the parasitic ' + (c.t === 'C' ? 'inductance ESL' : 'capacitance') + ' raises the reading'], ['Self-resonant frequency', LM.fHz(f0), c.t === 'C' ? 'f₀ = 1 ÷ (2π √(ESL × C))' : 'f₀ = 1 ÷ (2π √(L × Cw))']]);
+    kv($('lv3'), [['Component', c.n], [c.t === 'C' ? 'ESL (lead and plate inductance)' : 'Winding capacitance', c.t === 'C' ? E(c.l, 'H') : E(c.c, 'F')], [c.t === 'C' ? 'ESR (equivalent series resistance)' : 'Winding resistance', E(c.r, 'Ω')], ['Safe region', 'test at less than f₀ ÷ 10 for an error below 1 %']]);
+    $('lx3').innerHTML = 'A real capacitor has some inductance in its leads and plates and a real coil has some capacitance between its turns. At low frequency these parasitics do not matter, but as the test frequency rises towards the <b>self-resonance</b> the reading becomes too large: <b>C<sub>meas</sub> = C ÷ (1 − ω² L<sub>ESL</sub> C)</b> and <b>L<sub>meas</sub> = L ÷ (1 − ω² L C<sub>w</sub>)</b>. Above f₀ the part is more of the opposite kind. So measure a large electrolytic at 100 or 120 Hz and a small coil or ceramic capacitor at 10 kHz or 100 kHz, and keep the test frequency well below f₀.';
+  }
+
+  /* ---------- panel 4: tolerance test ---------- */
+  function res4() {
+    var p = LM.PARTS[s.pt], f = LM.FR[s.f4], m = LM.meas(p, f, p.act), v = p.t === 'R' ? m.Rs : p.t === 'C' ? m.Cs : m.Ls, dev = 100 * (v - p.v) / p.v;
+    return { p: p, f: f, m: m, v: v, dev: dev, ok: Math.abs(dev) <= p.tol };
+  }
+  function ue(p) { return p.t === 'R' ? 'Ω' : p.t === 'C' ? 'F' : 'H'; }
+  function draw4() {
+    var o = res4(), C = cv('cv4', 700, 270), x = C.x, p = o.p, Wd = 600, L = 50, y = 130;
+    x.fillStyle = BG; x.fillRect(0, 0, 700, 270);
+    txt(x, p.n + ': nominal ' + E(p.v, ue(p)) + ', tolerance ± ' + p.tol + ' %', 10, 18, '#fff', 'left', 13, true);
+    var span = Math.max(Math.abs(o.dev), p.tol * 1.6, 5), X = function (d) { return L + Wd / 2 + (Wd / 2 - 20) * d / span; };
+    x.fillStyle = 'rgba(111,208,126,0.25)'; x.fillRect(X(-p.tol), y - 30, X(p.tol) - X(-p.tol), 60); line(x, L, y, L + Wd, y, 'rgba(160,190,205,0.6)', 2);
+    [-p.tol, 0, p.tol].forEach(function (d) { line(x, X(d), y - 38, X(d), y + 38, d === 0 ? CM : C3, 2); txt(x, (d > 0 ? '+' : d < 0 ? '−' : '') + Math.abs(d) + ' %', X(d), y + 52, d === 0 ? CM : C3, 'center', 11, true); });
+    x.fillStyle = o.ok ? C3 : C1; x.beginPath(); x.arc(X(o.dev), y, 11, 0, 2 * PI); x.fill(); txt(x, (o.dev >= 0 ? '+' : '−') + Math.abs(o.dev).toFixed(1) + ' %', X(o.dev), y - 28, o.ok ? C3 : C1, 'center', 12, true);
+    txt(x, 'measured ' + E(o.v, ue(p)) + ' at ' + LM.fHz(o.f) + (o.ok ? '  →  PASS: inside the tolerance band' : '  →  FAIL: outside the tolerance band'), 10, 220, o.ok ? C3 : C1, 'left', 13, true);
+    txt(x, 'green band = the allowed tolerance', 10, 248, TXT, 'left', 11);
+  }
+  function text4() {
+    var o = res4(), p = o.p, trueDev = 100 * (p.act - p.v) / p.v;
+    boxes($('l4big'), [['Measured value', E(o.v, ue(p)), 'at ' + LM.fHz(o.f) + ', series model'], ['Deviation from nominal', (o.dev >= 0 ? '+' : '−') + Math.abs(o.dev).toFixed(1) + ' %', 'allowed: ± ' + p.tol + ' %'], ['Verdict', o.ok ? 'pass' : 'fail', Math.abs(o.dev - trueDev) > 0.5 ? 'the test frequency has shifted the reading by ' + (o.dev - trueDev).toFixed(1) + ' %: the part itself is ' + (Math.abs(trueDev) <= p.tol ? 'good' : 'bad') : 'the reading is the true value of the part']]);
+    kv($('lv4'), [['Part', p.n], ['True value of this part', E(p.act, ue(p)) + ' (' + (trueDev >= 0 ? '+' : '−') + Math.abs(trueDev).toFixed(1) + ' %)'], ['Test frequency', LM.fHz(o.f)], ['Accuracy of the meter', 'the accuracy of the meter itself, about 0.5 %, is much smaller than most tolerances']]);
+    $('lx4').innerHTML = 'The usual use of an LCR meter in the laboratory is a <b>tolerance check</b>: measure the part and see whether it lies inside the marked tolerance (5 % or 10 % for most resistors, 10 to 20 % for capacitors). The test frequency matters. A part that is good may be found <b>outside</b> its tolerance if it is measured too close to its self-resonance, as the 22 mH coil shows at 100 kHz.';
+  }
+
+  function draw() { sliders.forEach(function (r) { r.sync(); }); panels.forEach(function (p) { p(); }); draw1(); text1(); draw2(); text2(); draw3(); text3(); draw4(); text4(); }
+  function build() {
+    mseg($('lk1'), LM.COMP.map(function (c, i) { return [i, c.n.replace(' capacitor', '').replace('electrolytic', 'electrolytic')]; }), function () { return s.c1; }, function (v) { s.c1 = v; }, 'Component');
+    mseg($('lf1'), LM.FR.map(function (f, i) { return [i, LM.fHz(f)]; }), function () { return s.f1; }, function (v) { s.f1 = v; }, 'Test frequency');
+    slider($('l2sl'), { label: 'Series inductance Ls', min: 1, max: 100, step: 1, get: function () { return s.Ls; }, set: function (v) { s.Ls = v; }, fmt: function (v) { return v + ' mH'; } });
+    slider($('l2sl'), { label: 'Quality factor Q', min: -1, max: 2, step: 0.05, get: function () { return s.lq; }, set: function (v) { s.lq = rnd(v, 2); }, fmt: function (v) { var q = Math.pow(10, v); return q >= 10 ? q.toFixed(0) : q >= 1 ? q.toFixed(1) : q.toFixed(2); } });
+    mseg($('lf2'), LM.FR.map(function (f, i) { return [i, LM.fHz(f)]; }), function () { return s.f2; }, function (v) { s.f2 = v; }, 'Test frequency');
+    mseg($('lk3'), LM.SWEEP.map(function (ci, i) { return [i, LM.COMP[ci].n]; }), function () { return s.c3; }, function (v) { s.c3 = v; }, 'Component');
+    slider($('l3sl'), { label: 'Test frequency', min: 2, max: 7, step: 0.05, get: function () { return s.lf3; }, set: function (v) { s.lf3 = rnd(v, 2); }, fmt: function (v) { return LM.fHz(Math.pow(10, v)); } });
+    mseg($('lk4'), LM.PARTS.map(function (p, i) { return [i, p.n]; }), function () { return s.pt; }, function (v) { s.pt = v; }, 'Part to test');
+    mseg($('lf4'), LM.FR.map(function (f, i) { return [i, LM.fHz(f)]; }), function () { return s.f4; }, function (v) { s.f4 = v; }, 'Test frequency');
+    draw();
+  }
+  window.LCRM = { set: function (o) { Object.keys(o).forEach(function (k) { s[k] = o[k]; }); draw(); }, reset: function () { s = copy(START); draw(); }, snap: function () { return copy(s); }, M: LM };
+  build();
+})();
+
+</script>
+<script>
+/* problems.js: practice problems of the LCR meter page (mcq, num, task) */
+(function () {
+  'use strict';
+  var D = window.LCRM, LM = D.M;
+  function Q(id, group, q, opts, explain, hint) { return { id: id, group: group, kind: 'mcq', q: q, options: opts, answer: 0, explain: explain, hint: hint }; }
+  function N(id, group, unit, answer, rel, q, hint, explain) { return { id: id, group: group, kind: 'num', unit: unit, answer: answer, rel: rel, abs: 0, q: q, hint: hint, explain: explain }; }
+  function T(id, group, q, setup, hint, check) { return { id: id, group: group, kind: 'task', q: q, setupLabel: 'Set up the panels', setup: setup, hint: hint, check: check }; }
+  function no(m) { return { ok: false, msg: m }; }
+  function yes(m) { return { ok: true, msg: m }; }
+  function ld(o) { return function () { D.reset(); if (o) D.set(o); }; }
+  function S() { return D.snap(); }
+  function fn(i) { return LM.fHz(LM.FR[i]); }
+
+  var P = [
+    /* ---------- multiple choice ---------- */
+    Q('a1', 'Theory', 'An LCR meter finds the inductance, capacitance or resistance of a part by:', ['applying a small a.c. voltage at a test frequency and measuring the current and its phase', 'applying a large d.c. voltage and measuring the current', 'weighing the part', 'measuring the length of the wire in it'],
+      'The ratio of voltage to current, with their phase difference, gives the complex impedance, from which R, L or C follows.',
+      'It needs a.c., because L and C only show up with a changing current.'),
+    Q('a2', 'Theory', 'The reactance of an ideal inductor L at the angular frequency ω is:', ['X = + ω L', 'X = − ω L', 'X = + 1 ÷ ω L', 'X = − 1 ÷ ω L'],
+      'The voltage across an inductor leads the current by 90°, so its reactance is positive and rises with frequency.',
+      'It rises with frequency.'),
+    Q('a3', 'Theory', 'The reactance of an ideal capacitor C at the angular frequency ω is:', ['X = − 1 ÷ (ω C)', 'X = + 1 ÷ (ω C)', 'X = + ω C', 'X = − ω C'],
+      'The current in a capacitor leads the voltage by 90°; the reactance is negative and falls in size as the frequency rises.',
+      'It falls with frequency.'),
+    Q('a4', 'Theory', 'The meter finds that the phase angle of the impedance is +76°. The part is mainly:', ['inductive', 'capacitive', 'resistive', 'a diode'],
+      'A positive phase (X > 0) means the voltage leads the current: an inductive part.',
+      'Positive phase means voltage leads.'),
+    Q('a5', 'Theory', 'The dissipation factor D of a capacitor is:', ['R ÷ |X|, the ratio of the series resistance to the reactance', '|X| ÷ R', 'R × |X|', 'C ÷ R'],
+      'D = tan δ = R ÷ |X| = ω C R; it measures the loss. D is the inverse of Q.',
+      'It is small for a good capacitor.'),
+    Q('a6', 'Theory', 'The quality factor of an inductor is:', ['Q = ω L ÷ R, which is large for a good coil', 'Q = R ÷ ω L', 'Q = ω L R', 'Q = L ÷ C'],
+      'The stored reactive energy compared with the loss per cycle; air-core coils reach 100 or more.',
+      'A good coil has little resistance.'),
+    Q('a7', 'Theory', 'By convention the <b>series</b> equivalent circuit is used for parts of:', ['low impedance (below about 1 kΩ)', 'high impedance', 'any impedance, never the parallel one', 'zero impedance only'],
+      'For a low impedance the loss is mostly in the conductors, in series with the reactance.',
+      'Large capacitors and small coils.'),
+    Q('a8', 'Theory', 'By convention the <b>parallel</b> equivalent circuit is used for parts of:', ['high impedance (above about 1 kΩ)', 'low impedance', 'a few ohms', 'resistors only'],
+      'For a high impedance the loss is mostly leakage, in parallel with the reactance.',
+      'Small capacitors and large coils.'),
+    Q('a9', 'Theory', 'For a coil of high Q (say 50), the series inductance Ls and the parallel inductance Lp are:', ['almost equal', 'very different', 'different by a factor of Q', 'exactly 1 H apart'],
+      'Lp = Ls (1 + 1 ÷ Q²) = 1.0004 Ls for Q = 50.',
+      'Put Q = 50 into the formula.'),
+    Q('a10', 'Theory', 'Converting a series resistance Rs to the parallel resistance Rp of the same part:', ['Rp = Rs (1 + Q²), which is larger than Rs', 'Rp = Rs ÷ (1 + Q²), smaller than Rs', 'Rp = Rs', 'Rp = Rs Q'],
+      'A large parallel resistance has the same small loss as a small series resistance.',
+      'Rp is always larger than Rs.'),
+    Q('a11', 'Theory', 'A large electrolytic capacitor is best measured at a test frequency of:', ['100 or 120 Hz', '10 MHz', '1 GHz', 'any frequency, the result is the same'],
+      'Its ESR and ESL make the readings depend on frequency, and a large C has a small reactance at high frequencies; 100 or 120 Hz is the usual choice.',
+      'Think of mains-frequency ripple.'),
+    Q('a12', 'Theory', 'The reading of a small ceramic capacitor changes at high test frequencies because of:', ['the inductance of its leads and plates (ESL)', 'its colour', 'the temperature of the room only', 'its price'],
+      'The series inductance resonates with the capacitance and raises the apparent capacitance as f approaches f₀.',
+      'Every conductor has some inductance.'),
+    Q('a13', 'Theory', 'Above its self-resonant frequency a capacitor behaves like:', ['an inductor', 'a capacitor of larger value', 'a resistor of infinite value', 'an open switch'],
+      'The ESL dominates the reactance, which becomes positive.',
+      'The sign of X changes.'),
+    Q('a14', 'Theory', 'A coil has a self-resonant frequency because of:', ['the capacitance between its turns', 'its resistance', 'the colour of the wire', 'the core material only'],
+      'The winding capacitance is in parallel with the inductance, forming a resonant circuit.',
+      'There is capacitance between neighbouring turns.'),
+    Q('a15', 'Theory', 'To keep the effect of the parasitics below about 1 %, the test frequency should be:', ['below about one tenth of the self-resonant frequency', 'exactly the self-resonant frequency', 'above the self-resonant frequency', 'as high as possible'],
+      'The error is about ω² L C = (f ÷ f₀)², which is 1 % at f = f₀ ÷ 10.',
+      '(f ÷ f₀)² = 1 %.'),
+    Q('a16', 'Theory', 'The "short and open" zeroing of an LCR meter is done to:', ['remove the resistance and capacitance of the test leads', 'charge the capacitor', 'calibrate the temperature', 'turn off the meter'],
+      'The meter measures the leads alone (open and shorted) and subtracts their effect from later readings.',
+      'The leads are part of what is measured.'),
+    Q('a17', 'Theory', 'Before a capacitor is measured with an LCR meter it should be:', ['discharged and taken out of the circuit', 'charged to its full voltage', 'connected to the mains', 'warmed'],
+      'A charged capacitor or a part in a live circuit can damage the meter and gives wrong readings.',
+      'Safety first.'),
+    Q('a18', 'Theory', 'A resistor marked 1 kΩ ± 1 % is measured as 1.013 kΩ. It is:', ['outside its tolerance (1.3 % high)', 'inside its tolerance', 'exactly right', 'impossible to say'],
+      '(1013 − 1000) ÷ 1000 = 1.3 %, which is more than 1 %.',
+      'Find the deviation.'),
+    Q('a19', 'Theory', 'For an ideal capacitor the current compared with the voltage:', ['leads by 90°', 'lags by 90°', 'is in phase', 'lags by 45°'],
+      'Current is proportional to dV ÷ dt, so it is ahead of the voltage by a quarter of a cycle.',
+      'ICE: current leads in a capacitor.'),
+    Q('a20', 'Theory', 'An ideal capacitor is measured at twice the test frequency. Its reactance becomes:', ['half as large (and the capacitance reading is unchanged)', 'twice as large', 'unchanged', 'four times as large'],
+      'X = 1 ÷ ωC, so doubling ω halves it; the meter converts it back to the same C.',
+      'X is proportional to 1 ÷ f.'),
+
+    /* ---------- numerical ---------- */
+    N('n1', 'Theory', 'Ω', 62.8, 0.004, 'Find the reactance of an ideal 10 mH inductor at 1 kHz.', 'X = 2π f L.', 'X = 2π × 1000 × 0.010 = 62.8 Ω.'),
+    N('n2', 'Theory', 'Ω', 1592, 0.004, 'Find the magnitude of the reactance of a 100 nF capacitor at 1 kHz.', '|X| = 1 ÷ (2π f C).', '|X| = 1 ÷ (2π × 1000 × 10⁻⁷) = 1592 Ω.'),
+    N('n3', 'Theory', 'Ω', 64.6, 0.004, 'A coil has R = 15 Ω and X = 62.8 Ω. Find |Z|.', '|Z| = √(R² + X²).', '|Z| = √(225 + 3944) = 64.6 Ω.'),
+    N('n4', 'Theory', '°', 76.6, 0.004, 'Find the phase angle of the coil in the last question (R = 15 Ω, X = 62.8 Ω).', 'θ = tan⁻¹ (X ÷ R).', 'θ = tan⁻¹ (62.8 ÷ 15) = 76.6°.'),
+    N('n5', 'Theory', '', 4.19, 0.004, 'Find the Q of the same coil (R = 15 Ω, X = 62.8 Ω).', 'Q = X ÷ R.', 'Q = 62.8 ÷ 15 = 4.19.'),
+    N('n6', 'Theory', 'mH', 10.0, 0.005, 'At 2 kHz an inductor has X = 125.7 Ω. Find its inductance.', 'L = X ÷ (2π f).', 'L = 125.7 ÷ (2π × 2000) = 0.0100 H = 10 mH.'),
+    N('n7', 'Theory', 'nF', 200, 0.005, 'At 1 kHz a capacitor has |X| = 796 Ω. Find its capacitance.', 'C = 1 ÷ (2π f |X|).', 'C = 1 ÷ (6283 × 796) = 2.00 × 10⁻⁷ F = 200 nF.'),
+    N('n8', 'Theory', '', 0.00628, 0.01, 'A capacitor has a series resistance R = 0.5 Ω and |X| = 79.6 Ω. Find D.', 'D = R ÷ |X|.', 'D = 0.5 ÷ 79.6 = 0.00628.'),
+    N('n9', 'Theory', 'Ω', 634, 0.005, 'A coil has Rs = 6.28 Ω and Q = 10. Find the equivalent parallel resistance.', 'Rp = Rs (1 + Q²).', 'Rp = 6.28 × 101 = 634 Ω.'),
+    N('n10', 'Theory', 'mH', 20, 0.005, 'A coil has Ls = 10 mH and Q = 1. Find the parallel inductance.', 'Lp = Ls (1 + 1 ÷ Q²).', 'Lp = 10 × 2 = 20 mH.'),
+    N('n11', 'Theory', 'mH', 50, 0.005, 'A lossy coil has Ls = 10 mH and Q = 0.5. Find Lp.', 'Lp = Ls (1 + 1 ÷ Q²).', 'Lp = 10 × (1 + 4) = 50 mH.'),
+    N('n12', 'Theory', 'Ω', 6.28, 0.005, 'A 10 mH coil has Q = 10 at 1 kHz. Find its series resistance.', 'Rs = ω Ls ÷ Q.', 'Rs = 62.8 ÷ 10 = 6.28 Ω.'),
+    N('n13', 'Theory', 'MHz', 1.59, 0.005, 'A 1 mH coil has a winding capacitance of 10 pF. Find its self-resonant frequency.', 'f₀ = 1 ÷ (2π √(L C)).', 'f₀ = 1 ÷ (2π √(10⁻³ × 10⁻¹¹)) = 1.59 MHz.'),
+    N('n14', 'Theory', 'MHz', 11.25, 0.005, 'A 100 nF ceramic capacitor has an ESL of 2 nH. Find its self-resonant frequency.', 'f₀ = 1 ÷ (2π √(L C)).', 'f₀ = 1 ÷ (2π √(2 × 10⁻⁹ × 10⁻⁷)) = 11.25 MHz.'),
+    N('n15', 'Theory', 'µF', 4.88, 0.005, 'A 4.7 µF capacitor with ESL = 20 nH is measured at 100 kHz (ESR ignored). Find the reading, C ÷ (1 − ω² L C).', 'ω = 6.283 × 10⁵ rad/s.', 'ω² L C = 3.948 × 10¹¹ × 2 × 10⁻⁸ × 4.7 × 10⁻⁶ = 0.0371; C_meas = 4.7 ÷ 0.9629 = 4.88 µF.'),
+    N('n16', 'Theory', '%', 3.9, 0.02, 'By what percentage does the reading in the last question exceed the true 4.7 µF?', '(4.88 − 4.7) ÷ 4.7.', '(4.88 − 4.70) ÷ 4.70 = 3.9 %.'),
+    N('n17', 'Theory', 'mH', 11.3, 0.005, 'A 10 mH coil with a winding capacitance of 30 pF is measured at 100 kHz (resistance ignored). Find the reading, L ÷ (1 − ω² L C).', 'ω² L C = 3.948 × 10¹¹ × 0.01 × 3 × 10⁻¹¹.', 'ω² L C = 0.1184, so L_meas = 10 ÷ 0.8816 = 11.3 mH.'),
+    N('n18', 'Theory', '%', 14, 0.01, 'A 100 nF capacitor is measured as 86 nF. By what percentage is it below the nominal value?', '(100 − 86) ÷ 100.', '14 ÷ 100 = 14 %: outside a 10 % tolerance.'),
+    N('n19', 'Theory', 'kHz', 29, 0.005, 'A coil has a self-resonant frequency of 290 kHz. What is the highest test frequency that keeps the error below about 1 %?', 'f₀ ÷ 10.', '290 ÷ 10 = 29 kHz.'),
+    N('n20', 'Theory', 'nF', 101, 0.005, 'A capacitor has Cp = 100 nF and D = 0.1. Find the series capacitance, Cs = Cp (1 + D²).', 'Cp (1 + D²).', 'Cs = 100 × 1.01 = 101 nF.'),
+
+    /* ---------- tasks ---------- */
+    T('t1', 'Practical', 'In panel 1 choose the <b>10 kΩ resistor</b> and the test frequency <b>1 kHz</b>. What is the phase angle?', ld(),
+      'A pure resistor.',
+      function () { var s = S(); if (s.c1 !== 0) return no('Choose the 10 kΩ resistor.'); if (s.f1 !== 2) return no('The frequency is ' + fn(s.f1) + '; choose 1 kHz.'); return yes('|Z| = 10 kΩ at 0.0°: a resistor has no reactance. Its reading does not change with frequency.'); }),
+    T('t2', 'Practical', 'In panel 1 choose the <b>100 nF ceramic capacitor</b> at <b>1 kHz</b>.', ld(),
+      'Its impedance is about 1.6 kΩ.',
+      function () { var s = S(); if (s.c1 !== 1) return no('Choose the 100 nF capacitor.'); if (s.f1 !== 2) return no('The frequency is ' + fn(s.f1) + '; choose 1 kHz.'); return yes('Cp = 100 nF, |Z| = 1.59 kΩ at −90°, D = 0.00003. The meter picks the parallel model because |Z| is above 1 kΩ.'); }),
+    T('t3', 'Practical', 'In panel 1 choose the <b>4.7 µF electrolytic capacitor</b> at <b>120 Hz</b>. Read the dissipation factor.', ld(),
+      'D = ω C R.',
+      function () { var s = S(); if (s.c1 !== 2) return no('Choose the 4.7 µF electrolytic capacitor.'); if (s.f1 !== 1) return no('The frequency is ' + fn(s.f1) + '; choose 120 Hz.'); return yes('Cs = 4.70 µF and D = 0.0043, from an ESR of 1.2 Ω against |X| = 282 Ω. The series model is used because |Z| is below 1 kΩ.'); }),
+    T('t4', 'Practical', 'In panel 1 choose the <b>10 mH coil</b> at <b>1 kHz</b>. Read the Q.', ld(),
+      'Q = ωL ÷ R.',
+      function () { var s = S(); if (s.c1 !== 3) return no('Choose the 10 mH coil.'); if (s.f1 !== 2) return no('The frequency is ' + fn(s.f1) + '; choose 1 kHz.'); return yes('Ls = 10.0 mH, Q = 4.19 (X = 62.8 Ω against 15 Ω of winding resistance), phase 76.6°.'); }),
+    T('t5', 'Practical', 'In panel 1 choose the <b>1 mH coil</b> at <b>100 kHz</b>.', ld(),
+      'A higher frequency raises the Q.',
+      function () { var s = S(); if (s.c1 !== 4) return no('Choose the 1 mH coil.'); if (s.f1 !== 4) return no('The frequency is ' + fn(s.f1) + '; choose 100 kHz.'); return yes('Ls = 1.004 mH, Q = 313 and |Z| = 631 Ω: the coil is nearly an ideal inductor at this frequency, and its own capacitance (10 pF) shifts the reading by only 0.4 %.'); }),
+    T('t6', 'Practical', 'In panel 2 set Ls = <b>10 mH</b>, <b>Q = 1</b> and the test frequency <b>1 kHz</b>.', ld(),
+      'Q is on a log scale: 1 is at the 0 mark.',
+      function () { var s = S(); if (s.Ls !== 10) return no('Ls is ' + s.Ls + ' mH; set 10.'); if (Math.abs(s.lq) > 0.03) return no('Q is ' + Math.pow(10, s.lq).toFixed(2) + '; set 1.'); if (s.f2 !== 2) return no('The frequency is ' + fn(s.f2) + '; choose 1 kHz.'); return yes('Rs = 62.8 Ω, Rp = 126 Ω, Lp = 20 mH: for Q = 1 the parallel inductance is twice the series one.'); }),
+    T('t7', 'Practical', 'In panel 2 keep Ls = 10 mH at 1 kHz and raise the quality factor to <b>Q = 10</b>.', ld({ Ls: 10, f2: 2 }),
+      'A good coil.',
+      function () { var s = S(); if (s.Ls !== 10) return no('Keep Ls at 10 mH.'); if (s.f2 !== 2) return no('Choose 1 kHz.'); if (Math.abs(s.lq - 1) > 0.03) return no('Q is ' + Math.pow(10, s.lq).toFixed(1) + '; set 10.'); return yes('Rs = 6.28 Ω, Rp = 634 Ω and Lp = 10.1 mH: the two inductances differ by only 1 %.'); }),
+    T('t8', 'Practical', 'In panel 2 set Ls = <b>50 mH</b>, <b>Q = 0.1</b> and the frequency <b>100 Hz</b> (a very lossy coil).', ld(),
+      'Q is at the lowest end.',
+      function () { var s = S(); if (s.Ls !== 50) return no('Ls is ' + s.Ls + ' mH; set 50.'); if (Math.abs(s.lq + 1) > 0.03) return no('Q is ' + Math.pow(10, s.lq).toFixed(2) + '; set 0.1.'); if (s.f2 !== 0) return no('The frequency is ' + fn(s.f2) + '; choose 100 Hz.'); return yes('Rs = 314 Ω, Rp = 317 Ω and Lp = 5.05 H: for such a lossy coil the series and parallel inductances differ by a factor of 100.'); }),
+    T('t9', 'Practical', 'In panel 3 choose the <b>4.7 µF electrolytic capacitor</b> and set the test frequency to <b>100 kHz</b>.', ld(),
+      'ESL = 20 nH.',
+      function () { var s = S(); if (s.c3 !== 0) return no('Choose the electrolytic capacitor.'); if (Math.abs(s.lf3 - 5) > 0.04) return no('The frequency is ' + LM.fHz(Math.pow(10, s.lf3)) + '; set 100 kHz.'); return yes('The reading is 4.88 µF, 3.9 % too large, because the ESL of 20 nH has a reactance of 0.0126 Ω against |X| of 0.34 Ω.'); }),
+    T('t10', 'Practical', 'In panel 3 choose the <b>100 nF ceramic capacitor</b> and set the test frequency to <b>10 MHz</b>.', ld(),
+      'The capacitor is near its self-resonance at 11 MHz.',
+      function () { var s = S(); if (s.c3 !== 1) return no('Choose the ceramic capacitor.'); if (Math.abs(s.lf3 - 7) > 0.04) return no('The frequency is ' + LM.fHz(Math.pow(10, s.lf3)) + '; set 10 MHz.'); return yes('The meter reads 475 nF, 4.8 times the true 100 nF: at 10 MHz the capacitor is close to its self-resonance (11.3 MHz).'); }),
+    T('t11', 'Practical', 'In panel 3 choose the <b>10 mH coil</b> and set the test frequency to <b>100 kHz</b>.', ld(),
+      'Self-resonance at 291 kHz.',
+      function () { var s = S(); if (s.c3 !== 2) return no('Choose the 10 mH coil.'); if (Math.abs(s.lf3 - 5) > 0.04) return no('The frequency is ' + LM.fHz(Math.pow(10, s.lf3)) + '; set 100 kHz.'); return yes('The reading is 11.3 mH, +13 % too large: 100 kHz is only a third of the self-resonance of the coil (291 kHz).'); }),
+    T('t12', 'Practical', 'In panel 3 choose the <b>1 mH coil</b> and set the test frequency to <b>1 MHz</b>.', ld(),
+      'Self-resonance at 1.59 MHz.',
+      function () { var s = S(); if (s.c3 !== 3) return no('Choose the 1 mH coil.'); if (Math.abs(s.lf3 - 6) > 0.04) return no('The frequency is ' + LM.fHz(Math.pow(10, s.lf3)) + '; set 1 MHz.'); return yes('The reading is 1.65 mH, 65 % too large: 1 MHz is more than half of the self-resonance (1.59 MHz).'); }),
+    T('t13', 'Practical', 'In panel 4 test the <b>100 nF capacitor, 10 %</b> at <b>1 kHz</b>.', ld(),
+      'See whether the green band includes the measured value.',
+      function () { var s = S(); if (s.pt !== 2) return no('Choose the 100 nF capacitor.'); if (s.f4 !== 2) return no('The frequency is ' + fn(s.f4) + '; choose 1 kHz.'); return yes('86.0 nF: 14 % below nominal, outside the ± 10 % band. FAIL.'); }),
+    T('t14', 'Practical', 'In panel 4 test the <b>1 kΩ resistor, 1 %</b>.', ld(),
+      'A tight tolerance.',
+      function () { var s = S(); if (s.pt !== 1) return no('Choose the 1 kΩ, 1 % resistor.'); return yes('1.013 kΩ: 1.3 % high, outside the ± 1 % band. FAIL. The meter\'s own accuracy (about 0.5 %) is only just good enough for a 1 % part.'); }),
+    T('t15', 'Practical', 'In panel 4 test the <b>22 mH inductor, 5 %</b> at <b>100 kHz</b>. Is the part really bad?', ld(),
+      'Compare with the reading at 1 kHz.',
+      function () { var s = S(); if (s.pt !== 5) return no('Choose the 22 mH inductor.'); if (s.f4 !== 4) return no('The frequency is ' + fn(s.f4) + '; choose 100 kHz.'); return yes('26.8 mH: +22 % from nominal, FAIL. But the part is good: at 1 kHz it reads 21.2 mH (−3.6 %), inside the band. The 100 kHz test frequency is too near its self-resonance.'); })
+  ];
+  window.LCRP = P;
+})();
+
+</script>
+<script>
+(function () {
+  var A = window.Atlas;
+  A.top('lcr1', [['simulate', 'Simulate'], ['theory', 'Theory'], ['formulae', 'Formulae'], ['practice', 'Practice']]);
+  A.quiz(document.getElementById('quiz'), { module: 'lcr1', problems: window.LCRP });
+})();
+</script>
+</body></html>
