@@ -1,0 +1,697 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Spring–mass system</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="atlas.css">
+<style>
+.top { margin: 22px 0 18px; }
+.kicker { margin: 0 0 4px; font: 600 12px/1.4 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--disc); }
+h1 { margin: 0; font-family: var(--font-display); font-stretch: 85%; font-weight: 700; font-size: clamp(30px, 4.6vw, 46px); line-height: 1.05; letter-spacing: -0.01em; text-wrap: balance; }
+.lede { margin: 8px 0 0; max-width: 66ch; color: var(--ink-2); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 980px) {
+  .layout { grid-template-columns: 330px minmax(0, 1fr); align-items: start; }
+  .controls { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto; }
+}
+.stack { display: grid; gap: 16px; min-width: 0; }
+.duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.duo > * { min-width: 0; }
+.field { display: grid; gap: 6px; margin-bottom: 18px; }
+.field > label, .field > .lab { font-weight: 500; font-size: 14px; }
+.field .seg { width: 100%; }
+.field .seg button { flex: 1 1 0; }
+.hint { font-size: 12.5px; color: var(--ink-2); margin: 0; }
+select { width: 100%; font: 500 14px/1.3 var(--font-body); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.vrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; }
+.num { display: inline-flex; align-items: baseline; gap: 6px; }
+.num input { width: 70px; text-align: right; font: 500 14px/1.2 var(--font-mono); padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.slider { -webkit-appearance: none; appearance: none; grid-column: 1 / -1; width: 100%; height: 26px; background: transparent; margin: 0; cursor: pointer; display: block; }
+.slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; border-radius: 4px; }
+.vpre { display: flex; flex-wrap: wrap; gap: 6px; }
+.pb { flex: 1 1 52px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 4px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px/1.2 var(--font-body); }
+.pb small { font: 500 11px var(--font-mono); color: var(--ink-2); }
+.pb[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pb:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.togs { display: flex; flex-wrap: wrap; gap: 6px; }
+.togs .btn { flex: 1 1 130px; }
+.playrow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; }
+
+.stage { background: radial-gradient(ellipse 70% 95% at 50% 42%, #1c2d38 0, #070C10 100%); border-radius: 10px; border: 1px solid #1c2a33; overflow: hidden; }
+.stage svg, .plot svg { display: block; }
+.stage text, .plot text { font-family: var(--font-mono); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0 0 10px; }
+.chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; font: 500 12.5px/1.6 var(--font-mono); background: var(--panel-2); white-space: nowrap; }
+.chip b { font-weight: 600; color: var(--disc); }
+.kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 0 24px; margin: 10px 0 0; }
+.kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.kv dt { color: var(--ink-2); }
+.kv dd { margin: 0; font: 500 14px var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.sub-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 10px; }
+.sub-tools .field { margin: 0; flex: 1 1 200px; }
+.sub-tools .field.sm { flex: 0 1 120px; }
+.exp { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.exp li { padding-top: 14px; border-top: 1px solid var(--line); }
+.exp li:first-child { padding-top: 0; border-top: 0; }
+.exp p { margin: 0 0 4px; }
+.tablewrap table { min-width: 520px; }
+.tablewrap table.fsheet { min-width: 0; }
+tr.pick td { cursor: default; }
+tr.hl td { background: var(--accent-soft); }
+.theory .eq { overflow-x: auto; }
+.theory h3 small { font: 400 13px var(--font-body); color: var(--ink-2); }
+.warn { color: var(--vr); }
+.trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; }
+.trio > * { min-width: 0; }
+.cv { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: pan-y; }
+.cvwrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.cvwrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; font-size: 13px; color: var(--ink-2); align-items: center; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.legend .wheel { width: 90px; height: 12px; border-radius: 6px; display: inline-block; vertical-align: -2px; margin: 0 6px; background: linear-gradient(90deg, hsl(0,80%,60%), hsl(60,80%,55%), hsl(120,70%,50%), hsl(180,75%,50%), hsl(240,80%,65%), hsl(300,75%,60%), hsl(360,80%,60%)); }
+.eqline { margin: 12px 0 0; padding: 10px 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; font: 500 14px/1.6 var(--font-mono); text-align: center; overflow-x: auto; }
+.eqline b { color: var(--disc); }
+.mini { font-size: 12.5px; color: var(--ink-2); margin: 6px 0 0; text-align: center; }
+.mseg { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; width: 100%; }
+.mseg button { flex: 1 1 34px; font: 500 12px/1.2 var(--font-body); padding: 8px 4px; min-height: 36px; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; margin: 0 -1px -1px 0; }
+.mseg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.mseg button:focus-visible { outline: 2px solid var(--disc); outline-offset: -2px; }
+.tabrow { margin-bottom: 12px; }
+.trans td, .trans th { white-space: nowrap; }
+@media (max-width: 640px) { .fsheet td:last-child { white-space: normal; overflow-wrap: anywhere; } .fsheet td:first-child { width: 38%; } }
+
+.scene { width: 100%; display: block; border-radius: 10px; touch-action: pan-y; cursor: grab; }
+.scenewrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.scenewrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.ebar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); margin: 10px 0 4px; font: 600 12px/26px var(--font-mono); color: #07121a; }
+.ebar > div { white-space: nowrap; overflow: hidden; text-align: center; transition: none; }
+.lisgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start; }
+.lisgrid > * { min-width: 0; }
+.pillrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.pillrow .btn { padding: 6px 10px; min-height: 34px; font-size: 12.5px; }
+.state { margin: 6px 0 0; padding: 6px 10px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--line); font-size: 13px; }
+.medgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.medgrid .pb { flex: none; min-height: 52px; }
+.medgrid .pb[disabled] { opacity: 0.4; cursor: not-allowed; }
+.seg button[disabled] { opacity: 0.4; cursor: not-allowed; }
+.explain { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid var(--disc); background: var(--panel-2); border-radius: 0 8px 8px 0; font-size: 14px; }
+.sptab tr.sel td { background: var(--accent-soft); font-weight: 600; }
+.sptab { min-width: 640px; }
+.sptab td, .sptab th { text-align: left; vertical-align: top; }
+.sptab td:nth-child(3) { font-family: var(--font-mono); white-space: nowrap; }
+.sptab td:nth-child(1) { white-space: nowrap; }
+.sptab td:nth-child(2), .sptab td:nth-child(4) { white-space: normal; }
+
+.chk { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); color: var(--ink); }
+.phbox { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; margin: 0 0 10px; font: 500 13px/1.3 var(--font-mono); }
+.phbox > div { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); }
+.phbox > span { align-self: center; color: var(--ink-2); font-weight: 600; }
+.phbox b { display: block; font-size: 15px; }
+.phbox small { display: block; font: 500 11px var(--font-body); color: var(--ink-2); }
+.pb1 { border-left: 4px solid #FFB347 !important; } .pb2 { border-left: 4px solid #4FD1E0 !important; } .pb3 { border-left: 4px solid #FF86B4 !important; } .pb4 { border-left: 4px solid var(--disc) !important; }
+.phgrid { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 700px) { .phgrid { grid-template-columns: minmax(0, 1fr); } }
+.d3 { touch-action: pan-y; cursor: grab; }
+.togs .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pre { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.pre .btn { padding: 5px 10px; min-height: 32px; font-size: 12.5px; }
+
+.wsel { display: flex; flex-wrap: wrap; gap: 6px; }
+.wsel button { flex: 1 1 60px; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px var(--font-body); }
+.wsel button i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.wsel button.off i { opacity: 0.25; }
+.wsel button.off { color: var(--ink-2); font-weight: 500; }
+.wsel button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.wsel button:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.swrow { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.swrow input { width: 18px; height: 18px; accent-color: var(--disc); }
+.wlist { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font: 500 13px/1.5 var(--font-mono); }
+.wlist li { display: flex; gap: 8px; align-items: baseline; }
+.wlist i { flex: none; width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.wlist li.off { opacity: 0.4; }
+.cohgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px 18px; margin: 12px 0 0; }
+.cohgrid .field { margin: 0; }
+.bar2 { display: grid; gap: 6px; margin: 12px 0 0; font: 500 12.5px var(--font-mono); }
+.bar2 > div { display: grid; grid-template-columns: 150px minmax(0, 1fr) 70px; gap: 8px; align-items: center; }
+.bar2 .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.bar2 .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.bar2 .tr u { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ink); }
+@media (max-width: 520px) { .bar2 > div { grid-template-columns: 110px minmax(0, 1fr) 56px; } }
+
+details.grp { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 10px; }
+details.grp > summary { cursor: pointer; font: 600 12px var(--font-display); font-stretch: 90%; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); list-style: none; display: flex; justify-content: space-between; padding: 4px 0 10px; }
+details.grp > summary::after { content: '+'; font-weight: 700; }
+details.grp[open] > summary::after { content: '−'; }
+details.grp > summary::-webkit-details-marker { display: none; }
+.swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1px solid #0003; }
+.vb { display: grid; gap: 8px; margin: 6px 0 0; font: 500 13px var(--font-mono); }
+.vb > div { display: grid; grid-template-columns: 190px minmax(0, 1fr) 62px; gap: 8px; align-items: center; }
+.vb .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.vb .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.vb > div.tot { padding-top: 8px; border-top: 1px solid var(--line); font-weight: 600; }
+@media (max-width: 560px) { .vb > div { grid-template-columns: 120px minmax(0, 1fr) 54px; font-size: 12px; } }
+.mdl { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 0 0 10px; }
+.mdl .field { margin: 0; flex: 1 1 220px; }
+.phgrid.pg2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 700px) { .phgrid.pg2 { grid-template-columns: minmax(0, 1fr); } }
+
+.stages { margin: 0 0 16px; }
+.dsteps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.dstep { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: start; }
+.dn { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--disc); color: #fff; font: 700 13px var(--font-body); margin-top: 2px; }
+.dstep p { margin: 0 0 4px; }
+.dstep .eqline { text-align: left; margin: 6px 0 0; font-size: 13.5px; }
+.live { color: var(--disc); font-weight: 600; }
+.ok { color: var(--ok); font-weight: 600; }
+.predict { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.predict input { width: 110px; font: 500 14px/1.2 var(--font-mono); padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.sgn { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 8px 0 0; font-size: 13px; color: var(--ink-2); }
+.sgn b { color: var(--ink); }
+
+.brow { display: grid; grid-template-columns: 22px 1fr; gap: 6px 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.brow:first-child { border-top: 0; }
+.dotb { width: 18px; height: 18px; border-radius: 50%; display: inline-block; box-shadow: 0 0 8px currentColor; }
+.brow .num { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.brow .num input[type=text] { width: 86px; }
+.brow .rm { margin-left: auto; min-width: 32px; padding: 2px 8px; }
+.brow .slider { grid-column: 1 / -1; }
+.cvwrap canvas { touch-action: none; cursor: grab; }
+table.mini { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.mini th, table.mini td { padding: 6px 8px; border-top: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.mini th:first-child, table.mini td:first-child { text-align: left; }
+table.mini th { font: 600 11.5px var(--font-body); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); border-top: 0; }
+table.mini.lc th { text-transform: none; letter-spacing: 0; font-size: 12px; }
+table.mini td.mono { font-family: var(--font-mono); }
+.tw { overflow-x: auto; }
+.subh { margin: 14px 0 6px; font: 600 12px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.subh:first-child { margin-top: 0; }
+.gtools { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 10px; }
+.gtools .mseg { width: auto; flex: 1 1 260px; }
+.gtools select { width: auto; min-width: 110px; }
+.tmrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin: 6px 0 0; font-size: 14px; }
+.tmrow input { width: 80px; font: 500 14px var(--font-mono); padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.pre { margin: 0 0 14px; }
+@media (max-width: 560px) { table.mini { font-size: 11.5px; } table.mini th, table.mini td { padding: 5px 4px; white-space: normal; } }
+
+.cs { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line); padding: 0; cursor: pointer; position: relative; box-shadow: inset 0 -4px 6px rgba(0,0,0,.28), inset 0 3px 4px rgba(255,255,255,.35); }
+.cs[aria-pressed="true"] { border-color: var(--ink); outline: 2px solid var(--disc); outline-offset: 1px; }
+.cs:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.cs.nonec { background: repeating-linear-gradient(45deg, transparent 0 4px, var(--line) 4px 5px); box-shadow: none; }
+.bandrow { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 6px 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.bandrow:first-child { border-top: 0; }
+.bandrow > b { font-size: 13px; font-weight: 600; }
+.bandrow > b small { display: block; font: 500 11.5px var(--font-mono); color: var(--ink-2); }
+.swlist { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 560px) { .bandrow { grid-template-columns: minmax(0, 1fr); } }
+.inrow { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; margin: 0 0 12px; }
+.inrow .field { margin: 0; flex: 1 1 150px; }
+.inrow input[type=text] { width: 100%; font: 500 15px/1.2 var(--font-mono); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.bigval { font: 700 clamp(26px, 5vw, 38px)/1.1 var(--font-display); font-stretch: 85%; letter-spacing: -0.01em; }
+.bigval small { font: 500 clamp(14px, 2.4vw, 18px) var(--font-mono); color: var(--ink-2); margin-left: 8px; }
+.resrow { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: baseline; margin: 12px 0 4px; }
+.good { color: var(--ok); font-weight: 600; } .bad { color: var(--vr); font-weight: 600; }
+.stage svg text { font-family: var(--font-mono); }
+.stage > svg { max-width: 900px; margin: 0 auto; }
+.stage .key { color: #c6d6dd; }
+.explain:empty { display: none; }
+.kv.txt { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+.kv.txt > div { flex-direction: column; align-items: flex-start; gap: 2px; }
+.kv.txt dd { text-align: left; font: 400 14px/1.4 var(--font-body); }
+#btab th:nth-child(2), #btab td:nth-child(2), #btab th:nth-child(3), #btab td:nth-child(3) { text-align: left; }
+.key { margin: 10px 14px 12px; padding-left: 22px; font-size: 13.5px; color: var(--ink-2); } .key li { margin: 2px 0; } .key li::marker { color: var(--disc); font-weight: 700; }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); }
+
+.ctls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 10px 22px; margin: 0 0 10px; }
+.three { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 10px; margin: 10px 0; }
+.three > div { padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }
+.three small { display: block; font: 600 11px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.three b { display: block; font: 600 17px var(--font-display); font-stretch: 90%; margin-top: 2px; }
+.three i { display: block; font-style: normal; font-size: 12.5px; color: var(--ink-2); margin-top: 2px; }
+.sky { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: manipulation; }
+.tgl { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.cvwrap.scrollx { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.stage + .stage { margin-top: 10px; }
+.scrollnote { display: none; margin: 6px 0 0; }
+.tw { overflow-x: auto; }
+@media (max-width: 760px) {
+  #cv1, #cv2, #cv3, #cv4, #cv5, #cv6 { width: 760px; max-width: none; }
+  .scrollnote { display: block; }
+}
+.insp { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
+.insp .irow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.insp .ilab { font: 600 13px var(--font-body); color: var(--ink); min-width: 160px; }
+.insp .ifld { display: inline-flex; align-items: center; gap: 6px; font: 500 12.5px var(--font-body); color: var(--ink-2); }
+.insp .ifld input[type=text] { font: 500 13px var(--font-mono, monospace); padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.insp input.slider { flex: 1 1 160px; max-width: 300px; }
+.insp .btn:disabled { opacity: 0.45; cursor: default; }
+.insp { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
+.insp .irow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.insp .ilab { font: 600 13px var(--font-body); color: var(--ink); min-width: 160px; }
+.insp .ifld { display: inline-flex; align-items: center; gap: 6px; font: 500 12.5px var(--font-body); color: var(--ink-2); }
+.insp .ifld input[type=text] { font: 500 13px var(--font-mono, monospace); padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.insp input.slider { flex: 1 1 160px; max-width: 300px; }
+.insp .btn:disabled { opacity: 0.45; cursor: default; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="simulate" class="at-sec" style="margin-top:0">
+  <header class="top">
+    <p class="kicker">Practical · Oscillations</p>
+    <h1>Spring–mass system</h1>
+    <p class="lede">A mass on a spring stretches in proportion to its weight and, when disturbed, oscillates with a period that depends on the mass and the spring constant. Four panels show Hooke's law, the oscillation, the experiment that finds k from T² against m, and springs in series and in parallel.</p>
+  </header>
+
+  <div class="stack" style="margin-top:16px">
+
+    <section class="panel" aria-labelledby="h-1">
+      <div class="ph"><h2 id="h-1" class="eyebrow">1 · Hooke's law: extension under a load</h2></div>
+      <div class="gtools"><div class="mseg" id="pk1" style="flex:1 1 520px"></div></div>
+      <div class="ctls" id="p1sl"></div>
+      <div class="three" id="p1big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv1" aria-label="A spring hung from a support with a mass and the extension measured on a scale"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="pv1"></dl>
+      <p class="explain" id="px1"></p>
+    </section>
+    <section class="panel" aria-labelledby="h-2">
+      <div class="ph"><h2 id="h-2" class="eyebrow">2 · The oscillation</h2></div>
+      <div class="gtools"><div class="mseg" id="pk2" style="flex:1 1 520px"></div></div>
+      <div class="ctls" id="p2sl"></div>
+      <div class="three" id="p2big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv2" aria-label="Displacement against time of a mass on a spring"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="pv2"></dl>
+      <p class="explain" id="px2"></p>
+    </section>
+    <section class="panel" aria-labelledby="h-3">
+      <div class="ph"><h2 id="h-3" class="eyebrow">3 · The experiment: T² against m</h2></div>
+      <div class="gtools"><div class="mseg" id="pk3" style="flex:1 1 520px"></div></div>
+      <div class="ctls" id="p3sl"></div>
+      <div class="three" id="p3big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv3" aria-label="Graph of the square of the period against the mass with the best line"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="pv3"></dl>
+      <p class="explain" id="px3"></p>
+    </section>
+    <section class="panel" aria-labelledby="h-4">
+      <div class="ph"><h2 id="h-4" class="eyebrow">4 · Two springs: in series and in parallel</h2></div>
+      <div class="gtools"><div class="mseg" id="pk4" style="flex:1 1 520px"></div></div>
+      <div class="gtools"><div class="mseg" id="pk4b" style="flex:1 1 520px"></div></div>
+      <div class="ctls" id="p4sl"></div>
+      <div class="three" id="p4big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv4" aria-label="Bar chart of the spring constants of two springs and their combinations"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="pv4"></dl>
+      <p class="explain" id="px4"></p>
+    </section>
+
+  </div>
+</section>
+
+<section id="theory" class="at-sec">
+  <div class="at-sec-h"><h2>Theory</h2><span>Hooke's law, the period, the experiment and its errors</span></div>
+  <div class="panel theory"><div class="col">
+    <div class="callout" style="margin-top:0"><b>How to read this section.</b> It goes with the four panels above. The spring constants (10, 25 and 60 N/m), the spring masses (20, 30 and 40 g), the masses used and the stopwatch errors are examples of mine, not measurements.</div>
+
+    <h3>1. Hooke's law (panel 1)</h3>
+    <p>Hang a mass m from a spring. The spring stretches until the upward force it exerts balances the weight. Within the <b>elastic limit</b> the force is proportional to the extension:</p>
+    <div class="eq key">F = k x,  so  m g = k x<span class="why">The spring constant k, in N/m, is the force needed to stretch the spring by 1 m.</span></div>
+    <p>A graph of F against x is a straight line of slope k. The energy stored in the stretched spring is ½ k x².</p>
+
+    <h3>2. Simple harmonic motion (panel 2)</h3>
+    <p>If the mass is pulled down a further distance y and released, the net force is −k y, always towards the rest position and proportional to the displacement. This is <b>simple harmonic motion</b>, with</p>
+    <div class="eq key">T = 2π √(m ÷ k)<span class="why">From m a = −k y, the angular frequency is ω = √(k ÷ m) and T = 2π ÷ ω.</span></div>
+    <p>The period does not depend on the amplitude, or on g. If the spring has a mass m<sub>s</sub>, about <b>one third</b> of it moves with the hanging mass, so</p>
+    <div class="eq key">T = 2π √((m + m<sub>s</sub> ÷ 3) ÷ k)</div>
+
+    <h3>3. The experiment (panel 3)</h3>
+    <ol>
+      <li>Hang the spring from a rigid support, with a pointer and a scale if the extension is wanted.</li>
+      <li>Hang a mass of 50 g and pull it down about 2 cm. Release it so that it moves up and down only, not sideways.</li>
+      <li>Start the stopwatch when the mass passes the middle point going one way, count the oscillations and stop after 20. Divide the time by 20 to find T.</li>
+      <li>Repeat with 100, 150, 200 and 250 g, and calculate T² each time.</li>
+      <li>Plot T² against m. The slope is 4π² ÷ k, so k = 4π² ÷ slope. The line does not pass through the origin: the intercept comes from the mass of the spring.</li>
+    </ol>
+    <p>Counting 20 oscillations makes the reaction-time error of the stopwatch (about 0.1 to 0.2 s) a small fraction of the time measured.</p>
+
+    <h3>4. Springs in series and in parallel (panel 4)</h3>
+    <p>In series the same force acts on both springs and the extensions add: 1 ÷ k = 1 ÷ k1 + 1 ÷ k2. In parallel the extension is the same and the forces add: k = k1 + k2.</p>
+
+    <h3>5. Sources of error and precautions</h3>
+    <ul>
+      <li><b>Reaction time</b> in starting and stopping the stopwatch: time 20 oscillations or more, and start when the mass passes the middle.</li>
+      <li><b>Large amplitude</b> goes beyond the elastic limit and makes the mass swing sideways: keep it to a few centimetres.</li>
+      <li><b>The mass of the spring</b> is why the line has an intercept; plotting T² against m and using the slope removes its effect.</li>
+      <li><b>Overloading</b> the spring stretches it permanently.</li>
+      <li><b>The support</b> must be rigid, or its motion adds to the period.</li>
+    </ul>
+  </div></div>
+</section>
+
+<section id="formulae" class="at-sec">
+  <div class="at-sec-h"><h2>Formulae</h2><span>Everything from the theory, ready for use</span></div>
+  <div class="panel"><div class="col">
+    <div class="tw">
+      <table class="fsheet">
+        <thead><tr><th>Quantity</th><th>Formula</th></tr></thead>
+        <tbody>
+          <tr class="grp"><td colspan="2">Statics</td></tr>
+          <tr><td>Hooke's law</td><td>F = k x,  k = F ÷ x</td></tr>
+          <tr><td>Extension under a mass</td><td>x = m g ÷ k</td></tr>
+          <tr><td>Energy stored</td><td>U = ½ k x²</td></tr>
+          <tr class="grp"><td colspan="2">Oscillation</td></tr>
+          <tr><td>Period</td><td>T = 2π √(m ÷ k)</td></tr>
+          <tr><td>Period with the spring mass</td><td>T = 2π √((m + m<sub>s</sub> ÷ 3) ÷ k)</td></tr>
+          <tr><td>Frequency and angular frequency</td><td>f = 1 ÷ T,  ω = √(k ÷ m) = 2π ÷ T</td></tr>
+          <tr><td>Greatest speed</td><td>v = A ω</td></tr>
+          <tr class="grp"><td colspan="2">Experiment and combinations</td></tr>
+          <tr><td>T² against m</td><td>T² = (4π² ÷ k) m + constant,  slope = 4π² ÷ k</td></tr>
+          <tr><td>Series</td><td>1 ÷ k = 1 ÷ k1 + 1 ÷ k2</td></tr>
+          <tr><td>Parallel</td><td>k = k1 + k2</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div></div>
+</section>
+
+<section id="practice" class="at-sec">
+  <div class="at-sec-h"><h2>Practice</h2><span>Work them out, click the answer, or set the panels above</span></div>
+  <div class="panel"><div id="quiz"></div></div>
+</section>
+
+<section id="credits" class="at-sec">
+  <div class="at-sec-h"><h2>Credits and sources</h2><span>What is used, where it comes from, and what is mine</span></div>
+  <div class="panel"><div class="col">
+    <ul>
+      <li><b>Physics.</b> Hooke's law, the period of a mass on a spring, the correction of one third of the spring mass, the T² against m experiment and the rules for springs in series and parallel are the standard treatment in school and college practical courses.</li>
+      <li><b>Model values that I chose.</b> The three springs (10, 25 and 60 N/m, with masses of 20, 30 and 40 g), the masses of 50 to 250 g, the stopwatch errors of +0.1, −0.1, +0.1, 0 and −0.1 s on the time of 20 oscillations, and the pairs of springs are my own examples. g is taken as 9.8 m/s².</li>
+      <li><b>Limits of the model.</b> The spring is ideal and linear, there is no damping, and the amplitude does not change; the correction of one third of the spring mass is the standard approximation for a uniform spring.</li>
+    </ul>
+  </div></div>
+</section>
+
+</div>
+<script src="atlas.js"></script>
+<script>
+/* model.js: the models of the Spring–mass system page */
+(function (root) {
+  'use strict';
+  var SM = {};
+  SM.G = 9.8;
+  SM.SP = [{ n: 'Soft spring', k: 10, ms: 0.020 }, { n: 'Medium spring', k: 25, ms: 0.030 }, { n: 'Stiff spring', k: 60, ms: 0.040 }];   /* k in N/m, mass of the spring in kg: my examples */
+  SM.MS = [50, 100, 150, 200, 250];                       /* the hanging masses of the experiment, g */
+  SM.DEV = [0.1, -0.1, 0.1, 0, -0.1];                     /* stopwatch error in the time of 20 oscillations, s */
+  SM.PAIRS = [[0, 1], [0, 2], [1, 2], [1, 1]];            /* pairs of springs for panel 4 */
+  SM.r = function (v, d) { var m = Math.pow(10, d == null ? 4 : d); return Math.round(v * m) / m; };
+  SM.x = function (k, m) { return m * SM.G / k; };          /* static extension, m in kg, result in m */
+  SM.T = function (k, m, ms) { return 2 * Math.PI * Math.sqrt((m + (ms || 0) / 3) / k); };
+  SM.kser = function (a, b) { return a * b / (a + b); };
+  SM.kpar = function (a, b) { return a + b; };
+  SM.obs = function (i, j) {                              /* spring i, mass index j: time of 20 oscillations, period, T squared */
+    var o = SM.SP[i], T = SM.T(o.k, SM.MS[j] / 1000, o.ms), t20 = SM.r(Math.round(20 * T * 10) / 10 + SM.DEV[j], 1), Tm = t20 / 20;
+    return { m: SM.MS[j], t20: t20, T: Tm, T2: Tm * Tm };
+  };
+  SM.fit = function (i, n) {                              /* least-squares line of T^2 against m (kg), first n points */
+    var sx = 0, sy = 0, sxx = 0, sxy = 0, j, p, x, y;
+    for (j = 0; j < n; j++) { p = SM.obs(i, j); x = p.m / 1000; y = p.T2; sx += x; sy += y; sxx += x * x; sxy += x * y; }
+    var sl = (n * sxy - sx * sy) / (n * sxx - sx * sx), ic = (sy - sl * sx) / n;
+    return { slope: sl, icpt: ic, k: 4 * Math.PI * Math.PI / sl };
+  };
+  root.SM = SM;
+  if (typeof module !== 'undefined') module.exports = SM;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* ui.js: the four panels of the Spring–mass system page */
+(function () {
+  'use strict';
+  var M = window.SM, PI = Math.PI;
+  var $ = function (id) { return document.getElementById(id); };
+  var FONT = '"IBM Plex Mono", ui-monospace, monospace', GRID = 'rgba(160,190,205,0.16)', TXT = 'rgba(190,210,220,0.9)', BG = '#070C10';
+  var C1 = '#FF86B4', C2 = '#8CAEFF', C3 = '#6FD07E', CM = '#FFB347', METAL = '#9FB0BC';
+  var START = { sp1: 1, m1: 100, sp2: 1, m2: 100, A2: 2, sp3: 1, n3: 5, pr4: 0, m4: 100, cb4: 'ser' };
+  function copy(o) { return JSON.parse(JSON.stringify(o)); }
+  var s = copy(START), panels = [], sliders = [];
+  function slider(host, o) {
+    var id = 'sl' + sliders.length, w = document.createElement('div'); w.className = 'field'; w.style.margin = '0';
+    var l = document.createElement('label'); l.setAttribute('for', id);
+    var i = document.createElement('input'); i.type = 'range'; i.className = 'slider'; i.id = id; i.style.gridColumn = 'auto';
+    i.min = o.min; i.max = o.max; i.step = o.step;
+    i.addEventListener('input', function () { o.set(+i.value); draw(); });
+    w.appendChild(l); w.appendChild(i); host.appendChild(w);
+    sliders.push({ sync: function () { var v = o.get(); i.value = v; l.innerHTML = o.label + ': <b>' + o.fmt(v) + '</b>'; } });
+  }
+  function mseg(host, items, get, set, label) {
+    host.setAttribute('role', 'group'); host.setAttribute('aria-label', label);
+    var bs = items.map(function (it) { var b = document.createElement('button'); b.type = 'button'; b.textContent = it[1]; b.addEventListener('click', function () { set(it[0]); draw(); }); host.appendChild(b); return [it[0], b]; });
+    panels.push(function () { bs.forEach(function (x) { x[1].setAttribute('aria-pressed', String(get() === x[0])); }); });
+  }
+  function cv(id, w, h) { var c = $(id), d = Math.min(2, window.devicePixelRatio || 1); c.width = Math.round(w * d); c.height = Math.round(h * d); var x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); return { c: c, x: x, w: w, h: h }; }
+  function txt(x, str, px, py, col, al, size, bold) { x.font = (bold ? '600 ' : '500 ') + (size || 11) + 'px ' + FONT; x.fillStyle = col || TXT; x.textAlign = al || 'left'; x.textBaseline = 'middle'; x.fillText(str, px, py); }
+  function boxes(host, arr) { host.innerHTML = arr.map(function (b) { return '<div><small>' + b[0] + '</small><b>' + b[1] + '</b><i>' + b[2] + '</i></div>'; }).join(''); }
+  function kv(host, rows) { host.innerHTML = rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join(''); }
+  function rnd(v, d) { var m = Math.pow(10, d || 2); return Math.round(v * m) / m; }
+  function line(x, a, b, c, d, col, w) { x.strokeStyle = col; x.lineWidth = w || 1; x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); }
+  function arrow(x, a, b, c, d, col, w) {
+    var L = Math.hypot(c - a, d - b); if (L < 2) return; line(x, a, b, c, d, col, w || 2.5);
+    var t = Math.atan2(d - b, c - a), k = Math.min(10, L * 0.4); x.fillStyle = col; x.beginPath(); x.moveTo(c, d); x.lineTo(c - k * Math.cos(t - 0.4), d - k * Math.sin(t - 0.4)); x.lineTo(c - k * Math.cos(t + 0.4), d - k * Math.sin(t + 0.4)); x.closePath(); x.fill();
+  }
+  function arc(x, cx, cy, r, a0, a1, col) { x.strokeStyle = col; x.lineWidth = 1.5; x.beginPath(); x.arc(cx, cy, r, -M.rad(a1), -M.rad(a0)); x.stroke(); }
+  function f1(v) { return rnd(v, 2).toFixed(2); }
+
+  function f2(v, d) { return rnd(v, d == null ? 2 : d).toFixed(d == null ? 2 : d); }
+  function springPath(x, cx, y0, y1, n, amp, col) {
+    x.strokeStyle = col; x.lineWidth = 2.2; x.beginPath(); x.moveTo(cx, y0); x.lineTo(cx, y0 + 8);
+    var i, a = y0 + 8, b = y1 - 8; for (i = 0; i < n * 2; i++) { var yy = a + (b - a) * (i + 0.5) / (n * 2); x.lineTo(cx + (i % 2 ? amp : -amp), yy); }
+    x.lineTo(cx, b); x.lineTo(cx, y1); x.stroke();
+  }
+
+  /* ---------- panel 1: Hooke's law ---------- */
+  function draw1() {
+    var C = cv('cv1', 700, 340), x = C.x, o = M.SP[s.sp1], m = s.m1 / 1000, ext = M.x(o.k, m) * 100, PXC = 6, top = 36, nat = 70, cx = 200, i;
+    x.fillStyle = BG; x.fillRect(0, 0, 700, 340);
+    txt(x, 'a spring hung from a fixed support, loaded with a mass: ' + o.n.toLowerCase(), 10, 14, '#fff', 'left', 12, true);
+    x.fillStyle = METAL; x.fillRect(cx - 50, top - 10, 100, 10);
+    var yEnd = top + nat + PXC * ext; springPath(x, cx, top, yEnd, 14, 16, C2);
+    x.fillStyle = C1; x.fillRect(cx - 24, yEnd, 48, 26); txt(x, s.m1 + ' g', cx, yEnd + 13, '#0b1216', 'center', 12, true);
+    x.setLineDash([4, 4]); line(x, cx + 30, top + nat, 540, top + nat, 'rgba(255,255,255,0.5)', 1); x.setLineDash([]);
+    txt(x, 'natural length', 300, top + nat - 10, 'rgba(255,255,255,0.65)', 'left', 10);
+    line(x, cx + 80, top + nat, cx + 80, yEnd, CM, 2); line(x, cx + 74, top + nat, cx + 86, top + nat, CM, 2); line(x, cx + 74, yEnd, cx + 86, yEnd, CM, 2);
+    txt(x, 'x = ' + f2(ext) + ' cm', cx + 92, (top + nat + yEnd) / 2, CM, 'left', 12, true);
+    for (i = 0; i <= 30; i++) { var yy = top + nat + PXC * i, big = i % 5 === 0; line(x, 560, yy, 560 + (big ? 14 : 8), yy, TXT, 1); if (big) txt(x, String(i), 580, yy, TXT, 'left', 10); }
+    txt(x, 'scale, cm', 560, top + nat - 16, TXT, 'left', 10);
+    txt(x, 'weight mg = ' + f2(m * M.G, 3) + ' N pulls down; the spring pulls up with kx', 10, 326, 'rgba(190,210,220,0.7)', 'left', 10);
+  }
+  function text1() {
+    var o = M.SP[s.sp1], m = s.m1 / 1000, F = m * M.G, ext = M.x(o.k, m);
+    boxes($('p1big'), [['Weight (the force F)', f2(F, 3) + ' N', 'F = m g = ' + m + ' × 9.8'], ['Extension x', f2(ext * 100) + ' cm', 'x = F ÷ k = ' + f2(F, 3) + ' ÷ ' + o.k], ['Spring constant k', o.k + ' N/m', 'k = F ÷ x: the slope of the force against extension']]);
+    kv($('pv1'), [['Spring', o.n], ['Mass hung', s.m1 + ' g'], ['F ÷ x', f2(F / ext, 1) + ' N/m'], ['Energy stored, ½ k x²', f2(0.5 * o.k * ext * ext * 1000, 1) + ' mJ']]);
+    $('px1').innerHTML = '<b>Hooke\'s law</b>: within the elastic limit the extension of a spring is proportional to the load, F = k x. The constant k is the force needed for unit extension; a stiff spring has a large k. Double the mass and the extension doubles; a stiffer spring stretches less for the same mass.';
+  }
+
+  /* ---------- panel 2: oscillation ---------- */
+  function draw2() {
+    var W = 700, H = 320, C = cv('cv2', W, H), x = C.x, o = M.SP[s.sp2], m = s.m2 / 1000, T = M.T(o.k, m, o.ms), L = 70, Tp = 40, pw = 600, ph = 220, i;
+    var X = function (t) { return L + pw * t / (3 * T); }, Y = function (v) { return Tp + ph / 2 - (ph / 2 - 10) * v / 5; };
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    txt(x, 'displacement against time for three oscillations', 10, 14, '#fff', 'left', 12, true);
+    [-4, -2, 0, 2, 4].forEach(function (v) { line(x, L, Y(v), L + pw, Y(v), v === 0 ? 'rgba(255,255,255,0.4)' : GRID, 1); txt(x, String(v), L - 8, Y(v), TXT, 'right', 10); });
+    for (i = 0; i <= 3; i++) { line(x, X(i * T), Tp, X(i * T), Tp + ph, GRID, 1); txt(x, f2(i * T) + ' s', X(i * T), Tp + ph + 14, TXT, 'center', 10); }
+    txt(x, 'x, cm', L - 40, Tp + ph / 2, TXT, 'center', 11); txt(x, 'time, s', L + pw / 2, Tp + ph + 32, TXT, 'center', 11);
+    x.strokeStyle = C2; x.lineWidth = 2.6; x.beginPath(); for (i = 0; i <= 300; i++) { var t = 3 * T * i / 300, v = s.A2 * Math.cos(2 * PI * t / T); if (i === 0) x.moveTo(X(t), Y(v)); else x.lineTo(X(t), Y(v)); } x.stroke();
+    line(x, X(0), Y(0) + 0, X(T), Y(0), CM, 2); line(x, X(0), Tp + ph + 4, X(T), Tp + ph + 4, CM, 3); txt(x, 'one period T = ' + f2(T, 3) + ' s', (X(0) + X(T)) / 2, Tp + ph - 8, CM, 'center', 11, true);
+  }
+  function text2() {
+    var o = M.SP[s.sp2], m = s.m2 / 1000, T = M.T(o.k, m, o.ms), T0 = M.T(o.k, m, 0);
+    boxes($('p2big'), [['Period T', f2(T, 3) + ' s', 'T = 2π √((m + m_s ÷ 3) ÷ k)'], ['Frequency f', f2(1 / T) + ' Hz', 'f = 1 ÷ T;  ω = ' + f2(2 * PI / T) + ' rad/s'], ['Without the spring mass', f2(T0, 3) + ' s', 'T = 2π √(m ÷ k): ' + f2(100 * (T - T0) / T, 1) + ' % too small']]);
+    kv($('pv2'), [['Spring', o.n + ', k = ' + o.k + ' N/m, mass ' + (o.ms * 1000) + ' g'], ['Mass hung', s.m2 + ' g'], ['Amplitude', s.A2 + ' cm  (the period does not depend on it)'], ['Greatest speed, A ω', f2(s.A2 / 100 * 2 * PI / T, 3) + ' m/s']]);
+    $('px2').innerHTML = 'Pull the mass down a little and let go: it moves in <b>simple harmonic motion</b>, because the net force is −k x. The period depends on the mass and the spring constant but <b>not on the amplitude</b>. The spring itself moves too, and about <b>one third of its mass</b> must be added to the hanging mass.';
+  }
+
+  /* ---------- panel 3: the experiment, T squared against m ---------- */
+  function draw3() {
+    var W = 700, H = 340, C = cv('cv3', W, H), x = C.x, o = M.SP[s.sp3], L = 70, Tp = 38, pw = 590, ph = 240, j, p, f = M.fit(s.sp3, s.n3), ymax = [1.2, 0.5, 0.2][s.sp3], yt = [0, 0.3, 0.6, 0.9, 1.2];
+    var X = function (m) { return L + pw * m / 300; }, Y = function (v) { return Tp + ph - ph * v / ymax; };
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    txt(x, 'T² against m for the ' + o.n.toLowerCase() + ' (' + s.n3 + ' points)', 10, 14, '#fff', 'left', 12, true);
+    [0, 1, 2, 3, 4].forEach(function (q) { var v = ymax * q / 4; line(x, L, Y(v), L + pw, Y(v), GRID, 1); txt(x, String(rnd(v, 3)), L - 8, Y(v), TXT, 'right', 10); });
+    [0, 50, 100, 150, 200, 250, 300].forEach(function (v) { line(x, X(v), Tp, X(v), Tp + ph, GRID, 1); txt(x, String(v), X(v), Tp + ph + 14, TXT, 'center', 10); });
+    txt(x, 'm, g', L + pw / 2, Tp + ph + 32, TXT, 'center', 11); txt(x, 'T², s²', 24, Tp - 10, TXT, 'center', 11);
+    x.strokeStyle = C3; x.lineWidth = 2; x.beginPath(); x.moveTo(X(0), Y(f.icpt)); x.lineTo(X(300), Y(f.icpt + f.slope * 0.3)); x.stroke();
+    for (j = 0; j < s.n3; j++) { p = M.obs(s.sp3, j); x.fillStyle = '#fff'; x.beginPath(); x.arc(X(p.m), Y(p.T2), 5, 0, 2 * PI); x.fill(); }
+    txt(x, 'intercept ' + f2(f.icpt, 3) + ' s² (the spring mass adds to m)', L + 8, Tp + 14, C3, 'left', 11, true);
+  }
+  function text3() {
+    var o = M.SP[s.sp3], f = M.fit(s.sp3, s.n3), rows = [], j, p;
+    for (j = 0; j < s.n3; j++) { p = M.obs(s.sp3, j); rows.push(['m = ' + p.m + ' g', '20 oscillations in ' + f2(p.t20, 1) + ' s, T = ' + f2(p.T, 3) + ' s, T² = ' + f2(p.T2, 3) + ' s²']); }
+    boxes($('p3big'), [['Slope of T² against m', f2(f.slope, 3) + ' s²/kg', 'slope = 4π² ÷ k'], ['Spring constant k found', f2(f.k, 1) + ' N/m', 'k = 4π² ÷ slope; the spring has k = ' + o.k + ' N/m'], ['Difference', f2(100 * Math.abs(f.k - o.k) / o.k, 1) + ' %', '|k found − k| ÷ k × 100']]);
+    kv($('pv3'), rows);
+    $('px3').innerHTML = 'Hang a mass, pull it down a few centimetres and time <b>20 oscillations</b> with a stopwatch, then T = t ÷ 20. Repeat for several masses and plot T² against m: a straight line of slope 4π² ÷ k. With only two points a small timing error changes the slope a lot; more points give a better line.';
+  }
+
+  /* ---------- panel 4: two springs ---------- */
+  function draw4() {
+    var W = 700, H = 320, C = cv('cv4', W, H), x = C.x, pr = M.PAIRS[s.pr4], a = M.SP[pr[0]].k, b = M.SP[pr[1]].k, ks = [a, b, M.kser(a, b), M.kpar(a, b)], names = ['first spring', 'second spring', 'in series', 'in parallel'], i;
+    var L = 70, Tp = 40, ph = 220, pw = 590, K = ph / 100, sel = s.cb4 === 'ser' ? 2 : 3;
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    txt(x, 'spring constant of the combination, N/m', 10, 14, '#fff', 'left', 12, true);
+    [0, 20, 40, 60, 80, 100].forEach(function (v) { var y = Tp + ph - K * v; line(x, L, y, L + pw, y, GRID, 1); txt(x, String(v), L - 8, y, TXT, 'right', 10); });
+    ks.forEach(function (v, i) { var bx = L + 40 + i * 140; x.fillStyle = i === sel ? C3 : 'rgba(140,174,255,0.55)'; x.fillRect(bx, Tp + ph - K * v, 90, K * v); txt(x, f2(v, 1), bx + 45, Tp + ph - K * v - 10, '#fff', 'center', 12, true); txt(x, names[i], bx + 45, Tp + ph + 14, i === sel ? C3 : TXT, 'center', 11, i === sel); });
+  }
+  function text4() {
+    var pr = M.PAIRS[s.pr4], a = M.SP[pr[0]], b = M.SP[pr[1]], k = s.cb4 === 'ser' ? M.kser(a.k, b.k) : M.kpar(a.k, b.k), m = s.m4 / 1000, ms = s.cb4 === 'ser' ? (a.ms + b.ms) : (a.ms + b.ms), T = M.T(k, m, ms);
+    boxes($('p4big'), [['Combined k', f2(k, 2) + ' N/m', s.cb4 === 'ser' ? 'series: 1 ÷ k = 1 ÷ k1 + 1 ÷ k2' : 'parallel: k = k1 + k2'], ['Period with ' + s.m4 + ' g', f2(T, 3) + ' s', 'T = 2π √(m ÷ k), spring masses included'], ['Compared with the first spring alone', f2(k / a.k, 2) + ' × stiffer', 'k ÷ k1']]);
+    kv($('pv4'), [['Springs', a.n + ' (' + a.k + ' N/m) and ' + b.n.toLowerCase() + ' (' + b.k + ' N/m)'], ['In series', f2(M.kser(a.k, b.k), 2) + ' N/m: softer than either'], ['In parallel', f2(M.kpar(a.k, b.k), 2) + ' N/m: stiffer than either'], ['Extension of the series pair under the same load', 'the two extensions add']]);
+    $('px4').innerHTML = 'In <b>series</b> the same force pulls on both springs and the extensions add, so the combination is softer: 1 ÷ k = 1 ÷ k1 + 1 ÷ k2. In <b>parallel</b> the extension is the same and the forces add, so the combination is stiffer: k = k1 + k2. Two identical springs in series give k ÷ 2 and in parallel 2k.';
+  }
+
+  function draw() { sliders.forEach(function (r) { r.sync(); }); panels.forEach(function (p) { p(); }); draw1(); text1(); draw2(); text2(); draw3(); text3(); draw4(); text4(); }
+  function build() {
+    var spr = M.SP.map(function (o, i) { return [i, o.n]; });
+    mseg($('pk1'), spr, function () { return s.sp1; }, function (v) { s.sp1 = v; }, 'Spring');
+    slider($('p1sl'), { label: 'Mass hung', min: 20, max: 300, step: 10, get: function () { return s.m1; }, set: function (v) { s.m1 = v; }, fmt: function (v) { return v + ' g'; } });
+    mseg($('pk2'), spr, function () { return s.sp2; }, function (v) { s.sp2 = v; }, 'Spring');
+    slider($('p2sl'), { label: 'Mass hung', min: 20, max: 300, step: 10, get: function () { return s.m2; }, set: function (v) { s.m2 = v; }, fmt: function (v) { return v + ' g'; } });
+    slider($('p2sl'), { label: 'Amplitude', min: 1, max: 5, step: 1, get: function () { return s.A2; }, set: function (v) { s.A2 = v; }, fmt: function (v) { return v + ' cm'; } });
+    mseg($('pk3'), spr, function () { return s.sp3; }, function (v) { s.sp3 = v; }, 'Spring');
+    slider($('p3sl'), { label: 'Number of masses used', min: 2, max: 5, step: 1, get: function () { return s.n3; }, set: function (v) { s.n3 = v; }, fmt: function (v) { return v + ' (50 g to ' + (v * 50) + ' g)'; } });
+    mseg($('pk4'), M.PAIRS.map(function (p, i) { return [i, M.SP[p[0]].k + ' and ' + M.SP[p[1]].k + ' N/m']; }), function () { return s.pr4; }, function (v) { s.pr4 = v; }, 'Pair of springs');
+    mseg($('pk4b'), [['ser', 'In series'], ['par', 'In parallel']], function () { return s.cb4; }, function (v) { s.cb4 = v; }, 'How the springs are joined');
+    slider($('p4sl'), { label: 'Mass hung', min: 20, max: 300, step: 10, get: function () { return s.m4; }, set: function (v) { s.m4 = v; }, fmt: function (v) { return v + ' g'; } });
+    draw();
+  }
+  window.SPR = { set: function (o) { Object.keys(o).forEach(function (k) { s[k] = o[k]; }); draw(); }, reset: function () { s = copy(START); draw(); }, snap: function () { return copy(s); }, M: M };
+  build();
+})();
+
+</script>
+<script>
+/* problems.js: practice problems of the Spring–mass system page (mcq, num, task) */
+(function () {
+  'use strict';
+  var SPR = window.SPR, M = SPR.M;
+  function Q(id, group, q, opts, explain, hint) { return { id: id, group: group, kind: 'mcq', q: q, options: opts, answer: 0, explain: explain, hint: hint }; }
+  function N(id, group, unit, answer, rel, q, hint, explain) { return { id: id, group: group, kind: 'num', unit: unit, answer: answer, rel: rel, abs: 0, q: q, hint: hint, explain: explain }; }
+  function T(id, group, q, setup, hint, check) { return { id: id, group: group, kind: 'task', q: q, setupLabel: 'Set up the panels', setup: setup, hint: hint, check: check }; }
+  function no(m) { return { ok: false, msg: m }; }
+  function yes(m) { return { ok: true, msg: m }; }
+  function ld(o) { return function () { SPR.reset(); if (o) SPR.set(o); }; }
+  function S() { return SPR.snap(); }
+
+  var P = [
+    Q('a1', 'Theory', 'Hooke\'s law states that, within the elastic limit, the extension of a spring is:', ['proportional to the force applied', 'proportional to the square of the force', 'inversely proportional to the force', 'independent of the force'],
+      'F = k x: the force and the extension are in a constant ratio.', 'A straight line through the origin.'),
+    Q('a2', 'Theory', 'The spring constant k has the unit:', ['N/m', 'N m', 'kg/s', 'N s'],
+      'k = F ÷ x, so its unit is newton per metre.', 'Force over length.'),
+    Q('a3', 'Theory', 'The period of a mass m on a spring of constant k is:', ['2π √(m ÷ k)', '2π √(k ÷ m)', '2π m ÷ k', '(1 ÷ 2π) √(m ÷ k)'],
+      'From m a = −k y, ω = √(k ÷ m) and T = 2π ÷ ω.', 'Heavier mass, longer period.'),
+    Q('a4', 'Theory', 'If the mass on a spring is made four times larger, the period becomes:', ['twice as large', 'four times as large', 'half as large', 'unchanged'],
+      'T is proportional to √m, so four times the mass doubles T.', 'The square root.'),
+    Q('a5', 'Theory', 'The period of a mass on a spring does <b>not</b> depend on:', ['the amplitude', 'the mass', 'the spring constant', 'the mass of the spring'],
+      'For simple harmonic motion T is the same for every amplitude (within the elastic limit).', 'Isochronous.'),
+    Q('a6', 'Theory', 'The slope of a graph of T² against m is:', ['4π² ÷ k', 'k ÷ 4π²', '2π ÷ k', 'k'],
+      'T² = (4π² ÷ k) m + constant, so the slope is 4π² ÷ k.', 'Square the period formula.'),
+    Q('a7', 'Theory', 'The graph of T² against m does not pass through the origin because:', ['the spring itself has mass and moves', 'the stopwatch is slow', 'Hooke\'s law fails', 'g changes'],
+      'About one third of the spring mass moves with the load, so T² is not zero at m = 0.', 'Add m_s ÷ 3 to m.'),
+    Q('a8', 'Theory', 'The fraction of the mass of the spring that must be added to the hanging mass is:', ['one third', 'one half', 'the whole', 'one tenth'],
+      'The spring moves less near the support, and the effective mass is m_s ÷ 3.', 'A standard result for a uniform spring.'),
+    Q('a9', 'Theory', 'Two springs of constants k1 and k2 are joined in <b>parallel</b>. The combined constant is:', ['k1 + k2', 'k1 k2 ÷ (k1 + k2)', '(k1 + k2) ÷ 2', '√(k1 k2)'],
+      'The extension is the same and the forces add, so k = k1 + k2.', 'Stiffer than either.'),
+    Q('a10', 'Theory', 'Two springs of constants k1 and k2 are joined in <b>series</b>. The combined constant is:', ['k1 k2 ÷ (k1 + k2)', 'k1 + k2', 'k1 − k2', 'larger than either'],
+      '1 ÷ k = 1 ÷ k1 + 1 ÷ k2, which is smaller than either.', 'Softer than either.'),
+    Q('a11', 'Theory', 'In the experiment the time of 20 oscillations is measured, not of one, to:', ['make the reaction-time error a small fraction of the time', 'make the amplitude larger', 'change the period', 'avoid damping'],
+      'A reaction-time error of 0.2 s is 10 % of a 2 s period, but only 0.5 % of a 40 s time.', 'Same error, longer time.'),
+    Q('a12', 'Theory', 'The stopwatch is best started when the mass passes:', ['the middle (rest) position', 'the highest point', 'the lowest point', 'any point at random'],
+      'The mass moves fastest at the middle, so the position of the moment is sharp; at the ends it is almost still and the moment is hard to judge.', 'Where is the speed greatest?'),
+    Q('a13', 'Theory', 'The mass should be set oscillating with:', ['a small vertical displacement of a few centimetres', 'a large swing in any direction', 'a twist only', 'no displacement at all'],
+      'A small vertical motion keeps within the elastic limit and avoids swinging sideways.', 'Keep it simple.'),
+    Q('a14', 'Theory', 'If the spring is overloaded and stretched beyond its elastic limit:', ['it does not return to its original length and Hooke\'s law fails', 'its period becomes zero', 'k becomes smaller everywhere', 'nothing changes'],
+      'Beyond the limit the extension is no longer proportional to the load and part of it is permanent.', 'Elastic limit.'),
+    Q('a15', 'Theory', 'With only two points on the T² against m graph, the value of k is:', ['very sensitive to a small timing error', 'exact', 'always too large', 'independent of the points'],
+      'A small error in one point changes the slope of the line through two points by a large amount; more points average this out.', 'See panel 3.'),
+    Q('a16', 'Theory', 'In panel 1, doubling the mass hung on the same spring makes the extension:', ['double', 'four times as large', 'half', 'unchanged'],
+      'x = m g ÷ k is proportional to m.', 'Hooke\'s law.'),
+    Q('a17', 'Theory', 'In panel 2, increasing the amplitude from 2 cm to 5 cm makes the period:', ['stay the same', 'increase by 2.5 times', 'decrease', 'become zero'],
+      'The period of simple harmonic motion does not depend on the amplitude.', 'Look at the time axis.'),
+    Q('a18', 'Theory', 'In panel 4, two identical springs of k each in series give:', ['k ÷ 2', '2k', 'k', 'k²'],
+      '1 ÷ K = 2 ÷ k, so K = k ÷ 2.', 'Series: softer.'),
+    Q('a19', 'Theory', 'In panel 4 the period of a mass on springs in parallel, compared with series (same springs and mass), is:', ['shorter', 'longer', 'the same', 'zero'],
+      'The parallel combination is stiffer, so T = 2π √(m ÷ k) is smaller.', 'Larger k, shorter T.'),
+    Q('a20', 'Theory', 'Taking the spring mass into account (as in panel 2) makes the period, compared with ignoring it:', ['slightly longer', 'slightly shorter', 'the same', 'zero'],
+      'The effective mass is larger by m_s ÷ 3, so T is larger.', 'More mass, longer T.'),
+
+    N('n1', 'Theory', 'N/m', 20, 0.01, 'A force of 2 N stretches a spring by 0.1 m. Find k.', 'k = F ÷ x.', 'k = 2 ÷ 0.1 = 20 N/m.'),
+    N('n2', 'Theory', 'cm', 5.88, 0.01, 'A 150 g mass hangs from a spring of k = 25 N/m. Find the extension (g = 9.8 m/s²).', 'x = m g ÷ k.', 'x = 0.15 × 9.8 ÷ 25 = 0.0588 m = 5.88 cm.'),
+    N('n3', 'Theory', 's', 0.6283, 0.01, 'Find the period of a 100 g mass on a spring of k = 10 N/m (ignore the spring mass).', 'T = 2π √(m ÷ k).', 'T = 2π √(0.1 ÷ 10) = 2π × 0.1 = 0.6283 s.'),
+    N('n4', 'Theory', 'N/m', 15.79, 0.01, 'A 100 g mass oscillates on a spring with a period of 0.5 s. Find k.', 'k = 4π² m ÷ T².', 'k = 39.48 × 0.1 ÷ 0.25 = 15.79 N/m.'),
+    N('n5', 'Theory', 'Hz', 2.517, 0.01, 'Find the frequency of a 100 g mass on a spring of k = 25 N/m.', 'f = (1 ÷ 2π) √(k ÷ m).', 'f = √250 ÷ 2π = 15.81 ÷ 6.283 = 2.517 Hz.'),
+    N('n6', 'Theory', 'N/m', 35, 0.01, 'Springs of 10 N/m and 25 N/m are joined in parallel. Find k.', 'Add.', 'k = 10 + 25 = 35 N/m.'),
+    N('n7', 'Theory', 'N/m', 7.143, 0.01, 'Springs of 10 N/m and 25 N/m are joined in series. Find k.', 'k1 k2 ÷ (k1 + k2).', 'k = 250 ÷ 35 = 7.143 N/m.'),
+    N('n8', 'Theory', 'g', 50, 0.01, 'A spring of k = 10 N/m is stretched by 4.9 cm by a mass. Find the mass (g = 9.8 m/s²).', 'm = k x ÷ g.', 'm = 10 × 0.049 ÷ 9.8 = 0.05 kg = 50 g.'),
+    N('n9', 'Theory', 's', 1, 0.01, 'A mass on a spring has T = 0.5 s. What is T if the mass is made four times larger?', 'T goes as √m.', 'T = 0.5 × 2 = 1.0 s.'),
+    N('n10', 'Theory', 's²/kg', 1.974, 0.01, 'Find the slope of the T² against m graph for a spring of k = 20 N/m.', 'slope = 4π² ÷ k.', 'slope = 39.48 ÷ 20 = 1.974 s²/kg.'),
+    N('n11', 'Theory', 'N/m', 15.79, 0.01, 'The slope of a T² against m graph is 2.5 s²/kg. Find k.', 'k = 4π² ÷ slope.', 'k = 39.48 ÷ 2.5 = 15.79 N/m.'),
+    N('n12', 'Theory', 's', 12.57, 0.01, 'The period is 0.628 s. How long do 20 oscillations take?', 'Multiply by 20.', 't = 20 × 0.6283 = 12.57 s.'),
+    N('n13', 'Theory', 's', 0.5759, 0.01, 'A 200 g mass hangs from a spring of k = 25 N/m and mass 30 g. Find T, including one third of the spring mass.', 'm + m_s ÷ 3 = 0.21 kg.', 'T = 2π √(0.21 ÷ 25) = 2π × 0.09165 = 0.5759 s.'),
+    N('n14', 'Theory', 'mJ', 5, 0.01, 'Find the energy stored in a spring of k = 25 N/m stretched by 2 cm.', 'U = ½ k x².', 'U = 0.5 × 25 × 0.0004 = 0.005 J = 5 mJ.'),
+    N('n15', 'Theory', 'm/s', 0.3162, 0.01, 'A 100 g mass oscillates on a spring of k = 25 N/m with an amplitude of 2 cm. Find the greatest speed.', 'v = A ω.', 'ω = √(25 ÷ 0.1) = 15.81 rad/s; v = 0.02 × 15.81 = 0.3162 m/s.'),
+    N('n16', 'Theory', 's', 0.6283, 0.01, 'Two identical springs of 20 N/m are joined in series and carry 100 g. Find T (ignore the spring mass).', 'k = 10 N/m.', 'T = 2π √(0.1 ÷ 10) = 0.6283 s.'),
+    N('n17', 'Theory', '%', 4.65, 0.02, 'A 100 g mass hangs on a spring of mass 30 g. By what percentage is T too small if the spring mass is ignored?', 'Compare √(0.1) and √(0.11).', 'T ratio = √(0.1 ÷ 0.11) = 0.9535, so 4.65 % too small.'),
+    N('n18', 'Theory', 'cm', 4.9, 0.01, 'A spring of k = 60 N/m carries 300 g. Find the extension.', 'x = m g ÷ k.', 'x = 0.3 × 9.8 ÷ 60 = 0.049 m = 4.9 cm.'),
+    N('n19', 'Theory', 'g', 633.3, 0.01, 'A spring of k = 25 N/m has a period of 1 s with a mass m. Find m (ignore the spring mass).', 'm = k T² ÷ 4π².', 'm = 25 ÷ 39.48 = 0.6333 kg = 633.3 g.'),
+    N('n20', 'Theory', 's', 0.3359, 0.01, 'A 100 g mass hangs on springs of 10 and 25 N/m joined in parallel. Find T (ignore the spring masses).', 'k = 35 N/m.', 'T = 2π √(0.1 ÷ 35) = 0.3359 s.'),
+
+    T('t1', 'Practical', 'In panel 1 choose the medium spring and hang 150 g (extension 5.88 cm).', ld(), 'Medium spring, 150 g.',
+      function () { var s = S(); if (s.sp1 !== 1) return no('Choose the medium spring.'); if (s.m1 !== 150) return no('The mass is ' + s.m1 + ' g; set 150 g.'); return yes('x = 0.15 × 9.8 ÷ 25 = 5.88 cm.'); }),
+    T('t2', 'Practical', 'In panel 1 find a spring and mass that stretch the spring by about 19.6 cm: the soft spring with 200 g.', ld(), 'Soft spring.',
+      function () { var s = S(), x = M.x(M.SP[s.sp1].k, s.m1 / 1000) * 100; if (Math.abs(x - 19.6) > 0.3) return no('The extension is ' + x.toFixed(1) + ' cm.'); return yes('x = 0.2 × 9.8 ÷ 10 = 19.6 cm.'); }),
+    T('t3', 'Practical', 'In panel 2 choose the soft spring with 100 g.', ld(), 'T is about 0.64 s.',
+      function () { var s = S(); if (s.sp2 !== 0) return no('Choose the soft spring.'); if (s.m2 !== 100) return no('Set the mass to 100 g.'); return yes('T = 2π √(0.1067 ÷ 10) = 0.649 s with the spring-mass correction.'); }),
+    T('t4', 'Practical', 'In panel 2 choose a spring and a mass so that the period is between 0.95 s and 1.05 s.', ld(), 'A soft spring and a large mass.',
+      function () { var s = S(), o = M.SP[s.sp2], T = M.T(o.k, s.m2 / 1000, o.ms); if (T < 0.95 || T > 1.05) return no('T is ' + T.toFixed(2) + ' s.'); return yes('T = ' + T.toFixed(3) + ' s.'); }),
+    T('t5', 'Practical', 'In panel 2 set the amplitude to 5 cm and see that the period is the same as at 2 cm.', ld(), 'Amplitude slider.',
+      function () { var s = S(); if (s.A2 !== 5) return no('The amplitude is ' + s.A2 + ' cm; set 5 cm.'); var o = M.SP[s.sp2]; return yes('T = ' + M.T(o.k, s.m2 / 1000, o.ms).toFixed(3) + ' s at 5 cm, exactly as at 2 cm.'); }),
+    T('t6', 'Practical', 'In panel 3 choose the stiff spring and use all five masses.', ld(), 'Stiff spring.',
+      function () { var s = S(); if (s.sp3 !== 2) return no('Choose the stiff spring.'); if (s.n3 !== 5) return no('Use all five masses.'); var f = M.fit(2, 5); return yes('k found = ' + f.k.toFixed(1) + ' N/m for a spring of 60 N/m.'); }),
+    T('t7', 'Practical', 'In panel 3 choose the soft spring and use only the first three masses.', ld(), 'Soft spring, three points.',
+      function () { var s = S(); if (s.sp3 !== 0) return no('Choose the soft spring.'); if (s.n3 !== 3) return no('Use three masses.'); var f = M.fit(0, 3); return yes('k found = ' + f.k.toFixed(2) + ' N/m for a spring of 10 N/m.'); }),
+    T('t8', 'Practical', 'In panel 3 choose the medium spring and use four masses.', ld(), 'Medium spring, four points.',
+      function () { var s = S(); if (s.sp3 !== 1) return no('Choose the medium spring.'); if (s.n3 !== 4) return no('Use four masses.'); var f = M.fit(1, 4); return yes('k found = ' + f.k.toFixed(2) + ' N/m for a spring of 25 N/m.'); }),
+    T('t9', 'Practical', 'In panel 4 join the 10 and 25 N/m springs in parallel.', ld(), 'Press In parallel.',
+      function () { var s = S(); if (s.pr4 !== 0) return no('Choose the pair of 10 and 25 N/m.'); if (s.cb4 !== 'par') return no('Choose In parallel.'); return yes('k = 10 + 25 = 35 N/m.'); }),
+    T('t10', 'Practical', 'In panel 4 choose two identical 25 N/m springs in series.', ld(), 'The last pair.',
+      function () { var s = S(); if (s.pr4 !== 3) return no('Choose the pair of 25 and 25 N/m.'); if (s.cb4 !== 'ser') return no('Choose In series.'); return yes('k = 25 ÷ 2 = 12.5 N/m, half of one spring.'); }),
+    T('t11', 'Practical', 'In panel 4 make the combination as stiff as possible (k = 85 N/m).', ld(), '25 and 60 N/m in parallel.',
+      function () { var s = S(), p = M.PAIRS[s.pr4], k = s.cb4 === 'ser' ? M.kser(M.SP[p[0]].k, M.SP[p[1]].k) : M.kpar(M.SP[p[0]].k, M.SP[p[1]].k); if (k < 84.9) return no('k is ' + k.toFixed(1) + ' N/m; a stiffer one exists.'); return yes('25 + 60 = 85 N/m, the stiffest combination.'); }),
+    T('t12', 'Practical', 'In panel 4 use the 10 and 25 N/m springs in series with 250 g hung.', ld(), 'Series, 250 g.',
+      function () { var s = S(); if (s.pr4 !== 0 || s.cb4 !== 'ser') return no('Choose the 10 and 25 N/m pair in series.'); if (s.m4 !== 250) return no('The mass is ' + s.m4 + ' g; set 250 g.'); return yes('k = 7.14 N/m, T = ' + M.T(M.kser(10, 25), 0.25, 0.05).toFixed(2) + ' s.'); }),
+    T('t13', 'Practical', 'In panel 1 choose the stiff spring with 300 g (extension 4.9 cm).', ld(), 'Stiff spring.',
+      function () { var s = S(); if (s.sp1 !== 2) return no('Choose the stiff spring.'); if (s.m1 !== 300) return no('Set 300 g.'); return yes('x = 0.3 × 9.8 ÷ 60 = 4.9 cm.'); }),
+    T('t14', 'Practical', 'In panel 2 choose the medium spring and 250 g.', ld(), 'T is about 1 s.',
+      function () { var s = S(); if (s.sp2 !== 1) return no('Choose the medium spring.'); if (s.m2 !== 250) return no('Set 250 g.'); return yes('T = ' + M.T(25, 0.25, 0.03).toFixed(3) + ' s.'); }),
+    T('t15', 'Practical', 'In panel 4 join the 10 and 60 N/m springs in series.', ld(), 'Second pair, series.',
+      function () { var s = S(); if (s.pr4 !== 1) return no('Choose the pair of 10 and 60 N/m.'); if (s.cb4 !== 'ser') return no('Choose In series.'); return yes('k = 600 ÷ 70 = 8.57 N/m: softer than the soft spring alone.'); })
+  ];
+  window.SPRP = P;
+})();
+
+</script>
+<script>
+(function () {
+  var A = window.Atlas;
+  A.top('spr1', [['simulate', 'Simulate'], ['theory', 'Theory'], ['formulae', 'Formulae'], ['practice', 'Practice']]);
+  A.quiz(document.getElementById('quiz'), { module: 'spr1', problems: window.SPRP });
+})();
+</script>
+</body></html>
