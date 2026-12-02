@@ -1,0 +1,690 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Boyle’s law</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="atlas.css">
+<style>
+.top { margin: 22px 0 18px; }
+.kicker { margin: 0 0 4px; font: 600 12px/1.4 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--disc); }
+h1 { margin: 0; font-family: var(--font-display); font-stretch: 85%; font-weight: 700; font-size: clamp(30px, 4.6vw, 46px); line-height: 1.05; letter-spacing: -0.01em; text-wrap: balance; }
+.lede { margin: 8px 0 0; max-width: 66ch; color: var(--ink-2); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 980px) {
+  .layout { grid-template-columns: 330px minmax(0, 1fr); align-items: start; }
+  .controls { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto; }
+}
+.stack { display: grid; gap: 16px; min-width: 0; }
+.duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.duo > * { min-width: 0; }
+.field { display: grid; gap: 6px; margin-bottom: 18px; }
+.field > label, .field > .lab { font-weight: 500; font-size: 14px; }
+.field .seg { width: 100%; }
+.field .seg button { flex: 1 1 0; }
+.hint { font-size: 12.5px; color: var(--ink-2); margin: 0; }
+select { width: 100%; font: 500 14px/1.3 var(--font-body); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.vrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; }
+.num { display: inline-flex; align-items: baseline; gap: 6px; }
+.num input { width: 70px; text-align: right; font: 500 14px/1.2 var(--font-mono); padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.slider { -webkit-appearance: none; appearance: none; grid-column: 1 / -1; width: 100%; height: 26px; background: transparent; margin: 0; cursor: pointer; display: block; }
+.slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; border-radius: 4px; }
+.vpre { display: flex; flex-wrap: wrap; gap: 6px; }
+.pb { flex: 1 1 52px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 4px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px/1.2 var(--font-body); }
+.pb small { font: 500 11px var(--font-mono); color: var(--ink-2); }
+.pb[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pb:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.togs { display: flex; flex-wrap: wrap; gap: 6px; }
+.togs .btn { flex: 1 1 130px; }
+.playrow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; }
+
+.stage { background: radial-gradient(ellipse 70% 95% at 50% 42%, #1c2d38 0, #070C10 100%); border-radius: 10px; border: 1px solid #1c2a33; overflow: hidden; }
+.stage svg, .plot svg { display: block; }
+.stage text, .plot text { font-family: var(--font-mono); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0 0 10px; }
+.chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; font: 500 12.5px/1.6 var(--font-mono); background: var(--panel-2); white-space: nowrap; }
+.chip b { font-weight: 600; color: var(--disc); }
+.kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 0 24px; margin: 10px 0 0; }
+.kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.kv dt { color: var(--ink-2); }
+.kv dd { margin: 0; font: 500 14px var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.sub-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 10px; }
+.sub-tools .field { margin: 0; flex: 1 1 200px; }
+.sub-tools .field.sm { flex: 0 1 120px; }
+.exp { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.exp li { padding-top: 14px; border-top: 1px solid var(--line); }
+.exp li:first-child { padding-top: 0; border-top: 0; }
+.exp p { margin: 0 0 4px; }
+.tablewrap table { min-width: 520px; }
+.tablewrap table.fsheet { min-width: 0; }
+tr.pick td { cursor: default; }
+tr.hl td { background: var(--accent-soft); }
+.theory .eq { overflow-x: auto; }
+.theory h3 small { font: 400 13px var(--font-body); color: var(--ink-2); }
+.warn { color: var(--vr); }
+.trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; }
+.trio > * { min-width: 0; }
+.cv { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: pan-y; }
+.cvwrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.cvwrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; font-size: 13px; color: var(--ink-2); align-items: center; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.legend .wheel { width: 90px; height: 12px; border-radius: 6px; display: inline-block; vertical-align: -2px; margin: 0 6px; background: linear-gradient(90deg, hsl(0,80%,60%), hsl(60,80%,55%), hsl(120,70%,50%), hsl(180,75%,50%), hsl(240,80%,65%), hsl(300,75%,60%), hsl(360,80%,60%)); }
+.eqline { margin: 12px 0 0; padding: 10px 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; font: 500 14px/1.6 var(--font-mono); text-align: center; overflow-x: auto; }
+.eqline b { color: var(--disc); }
+.mini { font-size: 12.5px; color: var(--ink-2); margin: 6px 0 0; text-align: center; }
+.mseg { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; width: 100%; }
+.mseg button { flex: 1 1 34px; font: 500 12px/1.2 var(--font-body); padding: 8px 4px; min-height: 36px; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; margin: 0 -1px -1px 0; }
+.mseg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.mseg button:focus-visible { outline: 2px solid var(--disc); outline-offset: -2px; }
+.tabrow { margin-bottom: 12px; }
+.trans td, .trans th { white-space: nowrap; }
+@media (max-width: 640px) { .fsheet td:last-child { white-space: normal; overflow-wrap: anywhere; } .fsheet td:first-child { width: 38%; } }
+
+.scene { width: 100%; display: block; border-radius: 10px; touch-action: pan-y; cursor: grab; }
+.scenewrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.scenewrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.ebar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); margin: 10px 0 4px; font: 600 12px/26px var(--font-mono); color: #07121a; }
+.ebar > div { white-space: nowrap; overflow: hidden; text-align: center; transition: none; }
+.lisgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start; }
+.lisgrid > * { min-width: 0; }
+.pillrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.pillrow .btn { padding: 6px 10px; min-height: 34px; font-size: 12.5px; }
+.state { margin: 6px 0 0; padding: 6px 10px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--line); font-size: 13px; }
+.medgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.medgrid .pb { flex: none; min-height: 52px; }
+.medgrid .pb[disabled] { opacity: 0.4; cursor: not-allowed; }
+.seg button[disabled] { opacity: 0.4; cursor: not-allowed; }
+.explain { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid var(--disc); background: var(--panel-2); border-radius: 0 8px 8px 0; font-size: 14px; }
+.sptab tr.sel td { background: var(--accent-soft); font-weight: 600; }
+.sptab { min-width: 640px; }
+.sptab td, .sptab th { text-align: left; vertical-align: top; }
+.sptab td:nth-child(3) { font-family: var(--font-mono); white-space: nowrap; }
+.sptab td:nth-child(1) { white-space: nowrap; }
+.sptab td:nth-child(2), .sptab td:nth-child(4) { white-space: normal; }
+
+.chk { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); color: var(--ink); }
+.phbox { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; margin: 0 0 10px; font: 500 13px/1.3 var(--font-mono); }
+.phbox > div { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); }
+.phbox > span { align-self: center; color: var(--ink-2); font-weight: 600; }
+.phbox b { display: block; font-size: 15px; }
+.phbox small { display: block; font: 500 11px var(--font-body); color: var(--ink-2); }
+.pb1 { border-left: 4px solid #FFB347 !important; } .pb2 { border-left: 4px solid #4FD1E0 !important; } .pb3 { border-left: 4px solid #FF86B4 !important; } .pb4 { border-left: 4px solid var(--disc) !important; }
+.phgrid { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 700px) { .phgrid { grid-template-columns: minmax(0, 1fr); } }
+.d3 { touch-action: pan-y; cursor: grab; }
+.togs .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pre { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.pre .btn { padding: 5px 10px; min-height: 32px; font-size: 12.5px; }
+
+.wsel { display: flex; flex-wrap: wrap; gap: 6px; }
+.wsel button { flex: 1 1 60px; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px var(--font-body); }
+.wsel button i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.wsel button.off i { opacity: 0.25; }
+.wsel button.off { color: var(--ink-2); font-weight: 500; }
+.wsel button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.wsel button:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.swrow { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.swrow input { width: 18px; height: 18px; accent-color: var(--disc); }
+.wlist { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font: 500 13px/1.5 var(--font-mono); }
+.wlist li { display: flex; gap: 8px; align-items: baseline; }
+.wlist i { flex: none; width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.wlist li.off { opacity: 0.4; }
+.cohgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px 18px; margin: 12px 0 0; }
+.cohgrid .field { margin: 0; }
+.bar2 { display: grid; gap: 6px; margin: 12px 0 0; font: 500 12.5px var(--font-mono); }
+.bar2 > div { display: grid; grid-template-columns: 150px minmax(0, 1fr) 70px; gap: 8px; align-items: center; }
+.bar2 .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.bar2 .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.bar2 .tr u { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ink); }
+@media (max-width: 520px) { .bar2 > div { grid-template-columns: 110px minmax(0, 1fr) 56px; } }
+
+details.grp { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 10px; }
+details.grp > summary { cursor: pointer; font: 600 12px var(--font-display); font-stretch: 90%; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); list-style: none; display: flex; justify-content: space-between; padding: 4px 0 10px; }
+details.grp > summary::after { content: '+'; font-weight: 700; }
+details.grp[open] > summary::after { content: '−'; }
+details.grp > summary::-webkit-details-marker { display: none; }
+.swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1px solid #0003; }
+.vb { display: grid; gap: 8px; margin: 6px 0 0; font: 500 13px var(--font-mono); }
+.vb > div { display: grid; grid-template-columns: 190px minmax(0, 1fr) 62px; gap: 8px; align-items: center; }
+.vb .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.vb .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.vb > div.tot { padding-top: 8px; border-top: 1px solid var(--line); font-weight: 600; }
+@media (max-width: 560px) { .vb > div { grid-template-columns: 120px minmax(0, 1fr) 54px; font-size: 12px; } }
+.mdl { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 0 0 10px; }
+.mdl .field { margin: 0; flex: 1 1 220px; }
+.phgrid.pg2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 700px) { .phgrid.pg2 { grid-template-columns: minmax(0, 1fr); } }
+
+.stages { margin: 0 0 16px; }
+.dsteps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.dstep { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: start; }
+.dn { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--disc); color: #fff; font: 700 13px var(--font-body); margin-top: 2px; }
+.dstep p { margin: 0 0 4px; }
+.dstep .eqline { text-align: left; margin: 6px 0 0; font-size: 13.5px; }
+.live { color: var(--disc); font-weight: 600; }
+.ok { color: var(--ok); font-weight: 600; }
+.predict { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.predict input { width: 110px; font: 500 14px/1.2 var(--font-mono); padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.sgn { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 8px 0 0; font-size: 13px; color: var(--ink-2); }
+.sgn b { color: var(--ink); }
+
+.brow { display: grid; grid-template-columns: 22px 1fr; gap: 6px 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.brow:first-child { border-top: 0; }
+.dotb { width: 18px; height: 18px; border-radius: 50%; display: inline-block; box-shadow: 0 0 8px currentColor; }
+.brow .num { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.brow .num input[type=text] { width: 86px; }
+.brow .rm { margin-left: auto; min-width: 32px; padding: 2px 8px; }
+.brow .slider { grid-column: 1 / -1; }
+.cvwrap canvas { touch-action: none; cursor: grab; }
+table.mini { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.mini th, table.mini td { padding: 6px 8px; border-top: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.mini th:first-child, table.mini td:first-child { text-align: left; }
+table.mini th { font: 600 11.5px var(--font-body); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); border-top: 0; }
+table.mini.lc th { text-transform: none; letter-spacing: 0; font-size: 12px; }
+table.mini td.mono { font-family: var(--font-mono); }
+.tw { overflow-x: auto; }
+.subh { margin: 14px 0 6px; font: 600 12px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.subh:first-child { margin-top: 0; }
+.gtools { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 10px; }
+.gtools .mseg { width: auto; flex: 1 1 260px; }
+.gtools select { width: auto; min-width: 110px; }
+.tmrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin: 6px 0 0; font-size: 14px; }
+.tmrow input { width: 80px; font: 500 14px var(--font-mono); padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.pre { margin: 0 0 14px; }
+@media (max-width: 560px) { table.mini { font-size: 11.5px; } table.mini th, table.mini td { padding: 5px 4px; white-space: normal; } }
+
+.cs { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line); padding: 0; cursor: pointer; position: relative; box-shadow: inset 0 -4px 6px rgba(0,0,0,.28), inset 0 3px 4px rgba(255,255,255,.35); }
+.cs[aria-pressed="true"] { border-color: var(--ink); outline: 2px solid var(--disc); outline-offset: 1px; }
+.cs:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.cs.nonec { background: repeating-linear-gradient(45deg, transparent 0 4px, var(--line) 4px 5px); box-shadow: none; }
+.bandrow { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 6px 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.bandrow:first-child { border-top: 0; }
+.bandrow > b { font-size: 13px; font-weight: 600; }
+.bandrow > b small { display: block; font: 500 11.5px var(--font-mono); color: var(--ink-2); }
+.swlist { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 560px) { .bandrow { grid-template-columns: minmax(0, 1fr); } }
+.inrow { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; margin: 0 0 12px; }
+.inrow .field { margin: 0; flex: 1 1 150px; }
+.inrow input[type=text] { width: 100%; font: 500 15px/1.2 var(--font-mono); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.bigval { font: 700 clamp(26px, 5vw, 38px)/1.1 var(--font-display); font-stretch: 85%; letter-spacing: -0.01em; }
+.bigval small { font: 500 clamp(14px, 2.4vw, 18px) var(--font-mono); color: var(--ink-2); margin-left: 8px; }
+.resrow { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: baseline; margin: 12px 0 4px; }
+.good { color: var(--ok); font-weight: 600; } .bad { color: var(--vr); font-weight: 600; }
+.stage svg text { font-family: var(--font-mono); }
+.stage > svg { max-width: 900px; margin: 0 auto; }
+.stage .key { color: #c6d6dd; }
+.explain:empty { display: none; }
+.kv.txt { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+.kv.txt > div { flex-direction: column; align-items: flex-start; gap: 2px; }
+.kv.txt dd { text-align: left; font: 400 14px/1.4 var(--font-body); }
+#btab th:nth-child(2), #btab td:nth-child(2), #btab th:nth-child(3), #btab td:nth-child(3) { text-align: left; }
+.key { margin: 10px 14px 12px; padding-left: 22px; font-size: 13.5px; color: var(--ink-2); } .key li { margin: 2px 0; } .key li::marker { color: var(--disc); font-weight: 700; }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); }
+
+.ctls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 10px 22px; margin: 0 0 10px; }
+.three { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 10px; margin: 10px 0; }
+.three > div { padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }
+.three small { display: block; font: 600 11px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.three b { display: block; font: 600 17px var(--font-display); font-stretch: 90%; margin-top: 2px; }
+.three i { display: block; font-style: normal; font-size: 12.5px; color: var(--ink-2); margin-top: 2px; }
+.sky { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: manipulation; }
+.tgl { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.cvwrap.scrollx { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.stage + .stage { margin-top: 10px; }
+.scrollnote { display: none; margin: 6px 0 0; }
+.tw { overflow-x: auto; }
+@media (max-width: 760px) {
+  #cv1, #cv2, #cv3, #cv4, #cv5, #cv6 { width: 760px; max-width: none; }
+  .scrollnote { display: block; }
+}
+.insp { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
+.insp .irow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.insp .ilab { font: 600 13px var(--font-body); color: var(--ink); min-width: 160px; }
+.insp .ifld { display: inline-flex; align-items: center; gap: 6px; font: 500 12.5px var(--font-body); color: var(--ink-2); }
+.insp .ifld input[type=text] { font: 500 13px var(--font-mono, monospace); padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.insp input.slider { flex: 1 1 160px; max-width: 300px; }
+.insp .btn:disabled { opacity: 0.45; cursor: default; }
+.insp { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
+.insp .irow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.insp .ilab { font: 600 13px var(--font-body); color: var(--ink); min-width: 160px; }
+.insp .ifld { display: inline-flex; align-items: center; gap: 6px; font: 500 12.5px var(--font-body); color: var(--ink-2); }
+.insp .ifld input[type=text] { font: 500 13px var(--font-mono, monospace); padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.insp input.slider { flex: 1 1 160px; max-width: 300px; }
+.insp .btn:disabled { opacity: 0.45; cursor: default; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="simulate" class="at-sec" style="margin-top:0">
+  <header class="top">
+    <p class="kicker">Practical · Heat and gases</p>
+    <h1>Boyle’s law</h1>
+    <p class="lede">For a fixed mass of gas at constant temperature the pressure is inversely proportional to the volume. Four panels show the gas in a cylinder, the isotherms, the syringe experiment and the graphs that test the law, and the traditional J-tube with mercury.</p>
+  </header>
+
+  <div class="stack" style="margin-top:16px">
+
+    <section class="panel" aria-labelledby="h-1">
+      <div class="ph"><h2 id="h-1" class="eyebrow">1 · A gas in a cylinder: P V is constant</h2></div>
+      <div class="ctls" id="p1sl"></div>
+      <div class="three" id="p1big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv1" aria-label="A cylinder with a piston, molecules and a pressure gauge"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="pv1"></dl>
+      <p class="explain" id="px1"></p>
+    </section>
+    <section class="panel" aria-labelledby="h-2">
+      <div class="ph"><h2 id="h-2" class="eyebrow">2 · Isotherms at three temperatures</h2></div>
+      <div class="gtools"><div class="mseg" id="pk2" style="flex:1 1 520px"></div></div>
+      <div class="ctls" id="p2sl"></div>
+      <div class="three" id="p2big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv2" aria-label="Graph of pressure against volume at three temperatures"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="pv2"></dl>
+      <p class="explain" id="px2"></p>
+    </section>
+    <section class="panel" aria-labelledby="h-3">
+      <div class="ph"><h2 id="h-3" class="eyebrow">3 · The experiment: a syringe and a pressure gauge</h2></div>
+      <div class="gtools"><div class="mseg" id="pk3" style="flex:1 1 520px"></div></div>
+      <div class="gtools"><div class="mseg" id="pk3b" style="flex:1 1 520px"></div></div>
+      <div class="ctls" id="p3sl"></div>
+      <div class="three" id="p3big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv3" aria-label="Graph of the readings of the syringe experiment"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="pv3"></dl>
+      <p class="explain" id="px3"></p>
+    </section>
+    <section class="panel" aria-labelledby="h-4">
+      <div class="ph"><h2 id="h-4" class="eyebrow">4 · The J-tube with mercury</h2></div>
+      <div class="ctls" id="p4sl"></div>
+      <div class="three" id="p4big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv4" aria-label="A J-tube with trapped air and mercury levels in the two limbs"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="pv4"></dl>
+      <p class="explain" id="px4"></p>
+    </section>
+
+  </div>
+</section>
+
+<section id="theory" class="at-sec">
+  <div class="at-sec-h"><h2>Theory</h2><span>The law, the experiment and the graphs that test it</span></div>
+  <div class="panel theory"><div class="col">
+    <div class="callout" style="margin-top:0"><b>How to read this section.</b> It goes with the four panels above. The constant (P V = 5000 kPa cm³ at 300 K), the syringe readings, the gauge errors and the 2 cm³ of air in the pipe are examples of mine, not measurements.</div>
+
+    <h3>1. The law (panel 1)</h3>
+    <p><b>Boyle's law</b>: for a fixed mass of gas at constant temperature, the pressure is inversely proportional to the volume.</p>
+    <div class="eq key">P V = constant,  or  P1 V1 = P2 V2<span class="why">Shown by Robert Boyle in 1662 with air trapped by mercury in a J-tube.</span></div>
+    <p>The molecules of the gas move at random and strike the walls. In a smaller volume they strike the walls more often, so the pressure rises. The law holds well for a real gas at low pressure and well above its liquefying temperature.</p>
+
+    <h3>2. Isotherms (panel 2)</h3>
+    <p>A curve of P against V at one temperature is an <b>isotherm</b>, a rectangular hyperbola. For n moles of an ideal gas P V = n R T, so the constant is proportional to the absolute temperature, and a hotter gas has a higher isotherm. Boyle's law gives one curve only; the temperature must be the same for every reading.</p>
+
+    <h3>3. The syringe experiment (panel 3)</h3>
+    <ol>
+      <li>Draw some air into a clean syringe and join it to a pressure gauge by a short pipe. Note the volume.</li>
+      <li>Push the piston in a little at a time, <b>slowly</b>, and wait a moment each time for the temperature to return to that of the room.</li>
+      <li>Read the volume and the pressure at six positions.</li>
+      <li>Calculate P V for each, and plot P against V, P against 1 ÷ V and P V against V.</li>
+    </ol>
+    <p>Three tests: P V is constant within the scatter; the graph of P against 1 ÷ V is a straight line through the origin; the graph of P V against V is a horizontal line. A line that does not pass through the origin shows air in the pipe, whose volume is not on the syringe scale: then P (V + V<sub>d</sub>) is the constant, and the graph of 1 ÷ P against V is a straight line that cuts the V axis at −V<sub>d</sub>.</p>
+
+    <h3>4. The J-tube (panel 4)</h3>
+    <p>Air is trapped in the closed limb by mercury. When the mercury in the open limb stands h cm above that in the closed limb, the pressure of the air is P = P0 + h (in cm of mercury), where P0 = 76 cm Hg is the atmospheric pressure. If h is negative the open limb is lower. For a tube of constant bore the volume is proportional to the length l of the air column, so P l is constant.</p>
+
+    <h3>5. Sources of error and precautions</h3>
+    <ul>
+      <li><b>Changing temperature:</b> compress slowly, and do not hold the syringe in the hand. Fast compression heats the gas and P V rises.</li>
+      <li><b>Leaks</b> at the piston or the joints change the mass of gas: check the seal with the gauge at a fixed volume.</li>
+      <li><b>Air in the pipe</b> to the gauge: keep the pipe short, and allow for it as above.</li>
+      <li><b>Friction of the piston</b> makes the pressure of the gas differ from that of the gauge reading when the piston is moving: read when it is at rest.</li>
+      <li><b>Parallax</b> in reading the scale and the gauge.</li>
+    </ul>
+  </div></div>
+</section>
+
+<section id="formulae" class="at-sec">
+  <div class="at-sec-h"><h2>Formulae</h2><span>Everything from the theory, ready for use</span></div>
+  <div class="panel"><div class="col">
+    <div class="tw">
+      <table class="fsheet">
+        <thead><tr><th>Quantity</th><th>Formula</th></tr></thead>
+        <tbody>
+          <tr class="grp"><td colspan="2">The law</td></tr>
+          <tr><td>Boyle's law</td><td>P V = constant,  P1 V1 = P2 V2</td></tr>
+          <tr><td>Ideal gas</td><td>P V = n R T,  R = 8.314 J/(mol K)</td></tr>
+          <tr><td>Density</td><td>ρ is proportional to P at constant T</td></tr>
+          <tr class="grp"><td colspan="2">Graphs</td></tr>
+          <tr><td>P against 1 ÷ V</td><td>a straight line through the origin; slope = P V</td></tr>
+          <tr><td>With air in the pipe</td><td>P (V + V<sub>d</sub>) = constant;  1 ÷ P against V cuts the V axis at −V<sub>d</sub></td></tr>
+          <tr class="grp"><td colspan="2">The J-tube</td></tr>
+          <tr><td>Pressure of the trapped air</td><td>P = P0 + h  (cm Hg)</td></tr>
+          <tr><td>Length of the air column</td><td>P l = P0 l0</td></tr>
+          <tr><td>Units</td><td>1 atm = 76 cm Hg = 101.3 kPa</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div></div>
+</section>
+
+<section id="practice" class="at-sec">
+  <div class="at-sec-h"><h2>Practice</h2><span>Work them out, click the answer, or set the panels above</span></div>
+  <div class="panel"><div id="quiz"></div></div>
+</section>
+
+<section id="credits" class="at-sec">
+  <div class="at-sec-h"><h2>Credits and sources</h2><span>What is used, where it comes from, and what is mine</span></div>
+  <div class="panel"><div class="col">
+    <ul>
+      <li><b>Physics.</b> Boyle's law, the ideal gas law, the syringe and gauge experiment with its graphs, the correction for air in the pipe, and the J-tube are the standard treatment in school and college practical courses.</li>
+      <li><b>Model values that I chose.</b> The constant P V = 5000 kPa cm³ at 300 K, the three temperatures, the syringe volumes of 60 to 20 cm³, the gauge errors of ±0.2 to 0.3 kPa, the 2 cm³ of air in the pipe, the J-tube length of 20 cm at 76 cm Hg and the 30 molecules drawn are my own examples.</li>
+      <li><b>Limits of the model.</b> The gas is ideal and its temperature is exactly constant, there is no leak, and the drawings of the molecules show only that the density changes, not their motion.</li>
+    </ul>
+  </div></div>
+</section>
+
+</div>
+<script src="atlas.js"></script>
+<script>
+/* model.js: the models of the Boyle's law page */
+(function (root) {
+  'use strict';
+  var BM = {};
+  BM.K0 = 5000;                                           /* P V at 300 K: 100 kPa in 50 cm3 (my example) */
+  BM.VS = [60, 50, 40, 30, 25, 20];                       /* syringe readings of the experiment, cm3 */
+  BM.DEV = [0.2, -0.3, 0.2, -0.2, 0.3, -0.2];             /* gauge reading error, kPa */
+  BM.PA = 76; BM.L0 = 20;                                 /* atmosphere in cm of mercury, length of the trapped air at h = 0 in the J-tube, cm */
+  BM.r = function (v, d) { var m = Math.pow(10, d == null ? 4 : d); return Math.round(v * m) / m; };
+  BM.k = function (T) { return BM.K0 * T / 300; };        /* the constant P V at temperature T (K) */
+  BM.P = function (V, T) { return BM.k(T) / V; };         /* kPa for V in cm3 */
+  BM.obs = function (j, dv) { var V = BM.VS[j], P = BM.r(BM.k(300) / (V + dv), 1) + BM.DEV[j]; return { V: V, P: BM.r(P, 1), inv: 1 / V, prod: BM.r(P * V, 0) }; };
+  BM.fit = function (n, dv) {                            /* line of P against 1/V through the first n points */
+    var sx = 0, sy = 0, sxx = 0, sxy = 0, j, p;
+    for (j = 0; j < n; j++) { p = BM.obs(j, dv); sx += p.inv; sy += p.P; sxx += p.inv * p.inv; sxy += p.inv * p.P; }
+    var sl = (n * sxy - sx * sy) / (n * sxx - sx * sx); return { slope: sl, icpt: (sy - sl * sx) / n };
+  };
+  BM.len = function (h) { return BM.L0 * BM.PA / (BM.PA + h); };   /* trapped air column in the J-tube, cm, for a difference of level h (cm Hg) */
+  root.BM = BM;
+  if (typeof module !== 'undefined') module.exports = BM;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* ui.js: the four panels of the Boyle’s law page */
+(function () {
+  'use strict';
+  var M = window.BM, PI = Math.PI;
+  var $ = function (id) { return document.getElementById(id); };
+  var FONT = '"IBM Plex Mono", ui-monospace, monospace', GRID = 'rgba(160,190,205,0.16)', TXT = 'rgba(190,210,220,0.9)', BG = '#070C10';
+  var C1 = '#FF86B4', C2 = '#8CAEFF', C3 = '#6FD07E', CM = '#FFB347', METAL = '#9FB0BC';
+  var START = { V1: 50, V2: 50, T2: 300, pl3: 'pv', dv3: 0, n3: 6, h4: 10 };
+  function copy(o) { return JSON.parse(JSON.stringify(o)); }
+  var s = copy(START), panels = [], sliders = [];
+  function slider(host, o) {
+    var id = 'sl' + sliders.length, w = document.createElement('div'); w.className = 'field'; w.style.margin = '0';
+    var l = document.createElement('label'); l.setAttribute('for', id);
+    var i = document.createElement('input'); i.type = 'range'; i.className = 'slider'; i.id = id; i.style.gridColumn = 'auto';
+    i.min = o.min; i.max = o.max; i.step = o.step;
+    i.addEventListener('input', function () { o.set(+i.value); draw(); });
+    w.appendChild(l); w.appendChild(i); host.appendChild(w);
+    sliders.push({ sync: function () { var v = o.get(); i.value = v; l.innerHTML = o.label + ': <b>' + o.fmt(v) + '</b>'; } });
+  }
+  function mseg(host, items, get, set, label) {
+    host.setAttribute('role', 'group'); host.setAttribute('aria-label', label);
+    var bs = items.map(function (it) { var b = document.createElement('button'); b.type = 'button'; b.textContent = it[1]; b.addEventListener('click', function () { set(it[0]); draw(); }); host.appendChild(b); return [it[0], b]; });
+    panels.push(function () { bs.forEach(function (x) { x[1].setAttribute('aria-pressed', String(get() === x[0])); }); });
+  }
+  function cv(id, w, h) { var c = $(id), d = Math.min(2, window.devicePixelRatio || 1); c.width = Math.round(w * d); c.height = Math.round(h * d); var x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); return { c: c, x: x, w: w, h: h }; }
+  function txt(x, str, px, py, col, al, size, bold) { x.font = (bold ? '600 ' : '500 ') + (size || 11) + 'px ' + FONT; x.fillStyle = col || TXT; x.textAlign = al || 'left'; x.textBaseline = 'middle'; x.fillText(str, px, py); }
+  function boxes(host, arr) { host.innerHTML = arr.map(function (b) { return '<div><small>' + b[0] + '</small><b>' + b[1] + '</b><i>' + b[2] + '</i></div>'; }).join(''); }
+  function kv(host, rows) { host.innerHTML = rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join(''); }
+  function rnd(v, d) { var m = Math.pow(10, d || 2); return Math.round(v * m) / m; }
+  function line(x, a, b, c, d, col, w) { x.strokeStyle = col; x.lineWidth = w || 1; x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); }
+  function arrow(x, a, b, c, d, col, w) {
+    var L = Math.hypot(c - a, d - b); if (L < 2) return; line(x, a, b, c, d, col, w || 2.5);
+    var t = Math.atan2(d - b, c - a), k = Math.min(10, L * 0.4); x.fillStyle = col; x.beginPath(); x.moveTo(c, d); x.lineTo(c - k * Math.cos(t - 0.4), d - k * Math.sin(t - 0.4)); x.lineTo(c - k * Math.cos(t + 0.4), d - k * Math.sin(t + 0.4)); x.closePath(); x.fill();
+  }
+  function arc(x, cx, cy, r, a0, a1, col) { x.strokeStyle = col; x.lineWidth = 1.5; x.beginPath(); x.arc(cx, cy, r, -M.rad(a1), -M.rad(a0)); x.stroke(); }
+  function f1(v) { return rnd(v, 2).toFixed(2); }
+
+  function f2(v, d) { return rnd(v, d == null ? 2 : d).toFixed(d == null ? 2 : d); }
+  function dots(x, x0, y0, w, h, n, col) { for (var i = 0; i < n; i++) { var u = (i * 0.6180339887) % 1, v = (i * 0.7548776662 + 0.31) % 1; x.fillStyle = col; x.beginPath(); x.arc(x0 + 8 + u * (w - 16), y0 + 8 + v * (h - 16), 3, 0, 2 * PI); x.fill(); } }
+  function gauge(x, cx, cy, P, pmax, label) {
+    var a0 = PI * 0.8, a1 = PI * 2.2, i; x.strokeStyle = 'rgba(160,190,205,0.6)'; x.lineWidth = 2; x.beginPath(); x.arc(cx, cy, 52, a0, a1); x.stroke();
+    for (i = 0; i <= 6; i++) { var a = a0 + (a1 - a0) * i / 6; line(x, cx + 46 * Math.cos(a), cy + 46 * Math.sin(a), cx + 52 * Math.cos(a), cy + 52 * Math.sin(a), TXT, 1.5); txt(x, String(Math.round(pmax * i / 6)), cx + 36 * Math.cos(a), cy + 36 * Math.sin(a), TXT, 'center', 9); }
+    var an = a0 + (a1 - a0) * Math.min(1, P / pmax); line(x, cx, cy, cx + 44 * Math.cos(an), cy + 44 * Math.sin(an), CM, 3); x.fillStyle = CM; x.beginPath(); x.arc(cx, cy, 5, 0, 2 * PI); x.fill();
+    txt(x, f2(P, 1) + ' kPa', cx, cy + 70, CM, 'center', 13, true); txt(x, label, cx, cy + 92, TXT, 'center', 10);
+  }
+
+  /* ---------- panel 1: the cylinder ---------- */
+  function draw1() {
+    var C = cv('cv1', 700, 300), x = C.x, V = s.V1, P = M.P(V, 300), len = V * 2.4, x0 = 60, y0 = 70, h = 130;
+    x.fillStyle = BG; x.fillRect(0, 0, 700, 300);
+    txt(x, 'a fixed amount of gas in a cylinder, at constant temperature', 10, 14, '#fff', 'left', 12, true);
+    x.fillStyle = 'rgba(120,170,200,0.12)'; x.fillRect(x0, y0, len, h); x.strokeStyle = METAL; x.lineWidth = 3; x.strokeRect(x0, y0, 240, h);
+    x.fillStyle = BG; x.fillRect(x0 + len + 1, y0 - 1, 242 - len, h + 2); x.strokeStyle = METAL; x.lineWidth = 3; x.beginPath(); x.moveTo(x0, y0); x.lineTo(x0 + 240, y0); x.moveTo(x0, y0 + h); x.lineTo(x0 + 240, y0 + h); x.stroke(); line(x, x0, y0, x0, y0 + h, METAL, 3);
+    x.fillStyle = C2; x.fillRect(x0 + len, y0 + 2, 12, h - 4); line(x, x0 + len + 12, y0 + h / 2, x0 + 280, y0 + h / 2, METAL, 5); x.fillStyle = METAL; x.fillRect(x0 + 280, y0 + h / 2 - 22, 10, 44);
+    dots(x, x0, y0, len, h, 30, C1);
+    line(x, x0, y0 + h + 22, x0 + len, y0 + h + 22, C3, 2); txt(x, 'V = ' + V + ' cm³', x0 + len / 2, y0 + h + 40, C3, 'center', 12, true);
+    gauge(x, 540, 150, P, 300, 'pressure gauge');
+    txt(x, 'the same 30 molecules in less volume strike the walls more often: the pressure rises', 10, 288, 'rgba(190,210,220,0.7)', 'left', 10);
+  }
+  function text1() {
+    var V = s.V1, P = M.P(V, 300);
+    boxes($('p1big'), [['Volume V', V + ' cm³', 'read from the scale on the cylinder'], ['Pressure P', f2(P, 1) + ' kPa', 'P = constant ÷ V'], ['Product P × V', f2(P * V, 0) + ' kPa cm³', 'the same for every volume at one temperature']]);
+    kv($('pv1'), [['P × V', f2(P * V, 0) + ' kPa cm³ = ' + f2(P * V / 1000, 2) + ' J'], ['Volume halved', V >= 40 ? 'pressure ' + f2(2 * P, 1) + ' kPa' : 'pressure doubles'], ['1 ÷ V', f2(1 / V, 4) + ' cm⁻³'], ['P ÷ (1 ÷ V)', f2(P * V, 0) + ' kPa cm³ (the slope of P against 1 ÷ V)']]);
+    $('px1').innerHTML = '<b>Boyle\'s law</b>: for a fixed mass of gas at constant temperature, the pressure is inversely proportional to the volume, P V = constant. Push the piston in and the same molecules have less room, hit the walls more often, and the pressure rises in the same proportion.';
+  }
+
+  /* ---------- panel 2: isotherms ---------- */
+  function draw2() {
+    var W = 700, H = 340, C = cv('cv2', W, H), x = C.x, L = 70, Tp = 38, pw = 590, ph = 240, i, TT = [270, 300, 360], cols = [C2, C3, C1];
+    var X = function (v) { return L + pw * (v - 20) / 80; }, Y = function (p) { return Tp + ph - ph * p / 320; };
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    txt(x, 'isotherms: pressure against volume at three temperatures', 10, 14, '#fff', 'left', 12, true);
+    [0, 80, 160, 240, 320].forEach(function (p) { line(x, L, Y(p), L + pw, Y(p), GRID, 1); txt(x, String(p), L - 8, Y(p), TXT, 'right', 10); });
+    [20, 40, 60, 80, 100].forEach(function (v) { line(x, X(v), Tp, X(v), Tp + ph, GRID, 1); txt(x, String(v), X(v), Tp + ph + 14, TXT, 'center', 10); });
+    txt(x, 'V, cm³', L + pw / 2, Tp + ph + 32, TXT, 'center', 11); txt(x, 'P, kPa', 34, Tp - 8, TXT, 'center', 11);
+    TT.forEach(function (T, k) { var sel = T === s.T2; x.strokeStyle = sel ? cols[k] : 'rgba(160,190,205,0.45)'; x.lineWidth = sel ? 3 : 1.4; x.beginPath(); for (i = 0; i <= 80; i++) { var v = 20 + i, y = Y(M.P(v, T)); if (i === 0) x.moveTo(X(v), y); else x.lineTo(X(v), y); } x.stroke(); txt(x, T + ' K', X(96), Y(M.P(96, T)) - 8, sel ? cols[k] : TXT, 'right', 10, sel); });
+    x.fillStyle = '#fff'; x.beginPath(); x.arc(X(s.V2), Y(M.P(s.V2, s.T2)), 6, 0, 2 * PI); x.fill();
+  }
+  function text2() {
+    var P = M.P(s.V2, s.T2), k = M.k(s.T2);
+    boxes($('p2big'), [['Pressure at V = ' + s.V2 + ' cm³', f2(P, 1) + ' kPa', 'P = k ÷ V with k = ' + f2(k, 0) + ' kPa cm³'], ['Constant P V', f2(k, 0) + ' kPa cm³', 'proportional to the absolute temperature T'], ['At 300 K the constant is', f2(M.k(300), 0) + ' kPa cm³', 'higher T, higher curve']]);
+    kv($('pv2'), [['Temperature', s.T2 + ' K = ' + (s.T2 - 273) + ' °C'], ['P V ÷ T', f2(k / s.T2, 3) + ' kPa cm³/K (the same on every curve)'], ['Shape of a curve', 'a rectangular hyperbola'], ['P at half the volume', f2(2 * P, 1) + ' kPa']]);
+    $('px2').innerHTML = 'Each curve is an <b>isotherm</b>, a hyperbola for which P V is constant. A hotter gas has a higher curve, because the constant is proportional to the absolute temperature (P V = n R T). Boyle\'s law holds only on <b>one curve</b>: the temperature must not change while the volume is changed.';
+  }
+
+  /* ---------- panel 3: the experiment ---------- */
+  function draw3() {
+    var W = 700, H = 340, C = cv('cv3', W, H), x = C.x, L = 70, Tp = 38, pw = 590, ph = 240, j, p, m = s.pl3, f = M.fit(s.n3, s.dv3), i;
+    var xmax = m === 'inv' ? 0.06 : 70, ymin = m === 'prod' ? 4000 : 0, ymax = m === 'prod' ? 5400 : 300;
+    var X = function (u) { return L + pw * u / xmax; }, Y = function (v) { return Tp + ph - ph * (v - ymin) / (ymax - ymin); };
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    txt(x, m === 'pv' ? 'pressure against volume' : m === 'inv' ? 'pressure against 1 ÷ V' : 'the product P × V against V', 10, 14, '#fff', 'left', 12, true);
+    for (i = 0; i <= 4; i++) { var yv = ymin + (ymax - ymin) * i / 4; line(x, L, Y(yv), L + pw, Y(yv), GRID, 1); txt(x, String(Math.round(yv)), L - 8, Y(yv), TXT, 'right', 10); }
+    for (i = 0; i <= 5; i++) { var xv = xmax * i / 5; line(x, X(xv), Tp, X(xv), Tp + ph, GRID, 1); txt(x, m === 'inv' ? f2(xv, 3) : String(Math.round(xv)), X(xv), Tp + ph + 14, TXT, 'center', 10); }
+    txt(x, m === 'inv' ? '1 ÷ V, cm⁻³' : 'V, cm³', L + pw / 2, Tp + ph + 32, TXT, 'center', 11); txt(x, m === 'prod' ? 'P V, kPa cm³' : 'P, kPa', 40, Tp - 8, TXT, 'center', 11);
+    if (m === 'inv') { x.strokeStyle = C3; x.lineWidth = 2; x.beginPath(); x.moveTo(X(0), Y(f.icpt)); x.lineTo(X(xmax), Y(f.icpt + f.slope * xmax)); x.stroke(); }
+    for (j = 0; j < s.n3; j++) { p = M.obs(j, s.dv3); x.fillStyle = '#fff'; x.beginPath(); x.arc(X(m === 'inv' ? p.inv : p.V), Y(m === 'pv' ? p.P : m === 'inv' ? p.P : p.prod), 5, 0, 2 * PI); x.fill(); }
+    if (m === 'pv') txt(x, 'the points lie on a curve: hard to judge by eye', L + 10, Tp + 16, CM, 'left', 11, true);
+    if (m === 'inv') txt(x, s.dv3 ? 'line misses the origin: ' + f2(f.icpt, 1) + ' kPa at 1 ÷ V = 0 (air in the tube)' : 'a straight line through the origin: Boyle\'s law', L + 10, Tp + 16, C3, 'left', 11, true);
+    if (m === 'prod') txt(x, s.dv3 ? 'P V is not constant: it falls as V falls (dead volume)' : 'P V is constant within the scatter of the gauge', L + 10, Tp + 16, s.dv3 ? C1 : C3, 'left', 11, true);
+  }
+  function text3() {
+    var rows = [], j, p, lo = 1e9, hi = 0, f = M.fit(s.n3, s.dv3);
+    for (j = 0; j < s.n3; j++) { p = M.obs(j, s.dv3); rows.push(['V = ' + p.V + ' cm³', 'P = ' + f2(p.P, 1) + ' kPa, 1 ÷ V = ' + f2(p.inv, 4) + ', P V = ' + f2(p.prod, 0)]); lo = Math.min(lo, p.prod); hi = Math.max(hi, p.prod); }
+    boxes($('p3big'), [['P V: least and greatest', f2(lo, 0) + ' to ' + f2(hi, 0), 'spread ' + f2(100 * (hi - lo) / lo, 1) + ' % of the least'], ['Slope of P against 1 ÷ V', f2(f.slope, 0) + ' kPa cm³', 'the constant of the gas'], ['Intercept', f2(f.icpt, 1) + ' kPa', s.dv3 ? 'not zero: the volume of the pipe to the gauge is not counted' : 'about zero, as Boyle\'s law requires']]);
+    kv($('pv3'), rows.concat([['Air in the pipe to the gauge', s.dv3 ? s.dv3 + ' cm³ not read on the syringe scale' : 'none']]));
+    $('px3').innerHTML = 'Draw air into a syringe, join it to a pressure gauge, and read the volume and pressure as the piston is pushed in <b>slowly</b> (so that the temperature stays the same). A graph of P against V is a curve; <b>P against 1 ÷ V is a straight line through the origin</b>, which is a much better test. Air trapped in the pipe to the gauge adds a volume that the syringe scale does not show.';
+  }
+
+  /* ---------- panel 4: the J-tube ---------- */
+  function draw4() {
+    var C = cv('cv4', 700, 340), x = C.x, h = s.h4, l = M.len(h), K = 2.2, yb = 325, xc = 170, xo = 270, ytop = 30;
+    x.fillStyle = BG; x.fillRect(0, 0, 700, 340);
+    txt(x, 'air trapped by mercury in a J-tube (atmospheric pressure 76 cm of mercury)', 10, 14, '#fff', 'left', 12, true);
+    var yHg1 = yb - K * 50, yAirTop = yHg1 - K * l;
+    var yHg2 = yHg1 - K * h;                                   /* level in the open limb */
+    x.strokeStyle = METAL; x.lineWidth = 3; x.beginPath(); x.moveTo(xc, ytop + 10); x.lineTo(xc, yb); x.lineTo(xo, yb); x.lineTo(xo, ytop - 6); x.stroke(); line(x, xc - 14, ytop + 10, xc + 14, ytop + 10, METAL, 3);
+    x.fillStyle = 'rgba(180,190,200,0.55)'; x.fillRect(xc + 1, yHg1, 0, 0); x.fillRect(xc + 3, yHg1, xo - xc - 6, yb - yHg1 - 2); x.fillRect(xo - 12, Math.max(yHg2, ytop), 9, yb - Math.max(yHg2, ytop) - 2);
+    x.fillStyle = 'rgba(255,134,180,0.35)'; x.fillRect(xc + 3, yAirTop, 12, yHg1 - yAirTop); txt(x, 'trapped air', xc - 12, (yAirTop + yHg1) / 2 - 8, C1, 'right', 11, true); txt(x, 'l = ' + f2(l, 2) + ' cm', xc - 12, (yAirTop + yHg1) / 2 + 8, C1, 'right', 11, true);
+    x.setLineDash([4, 4]); line(x, xc - 4, yHg1, xo + 60, yHg1, 'rgba(255,255,255,0.5)', 1); line(x, xo - 14, yHg2, xo + 60, yHg2, 'rgba(255,255,255,0.5)', 1); x.setLineDash([]);
+    var xh = xo + 50; line(x, xh, yHg1, xh, yHg2, CM, 2); line(x, xh - 5, yHg1, xh + 5, yHg1, CM, 2); line(x, xh - 5, yHg2, xh + 5, yHg2, CM, 2);
+    txt(x, 'h = ' + h + ' cm', xh + 10, (yHg1 + yHg2) / 2, CM, 'left', 12, true);
+    txt(x, 'open limb', xo + 12, ytop + 12, TXT, 'left', 10); txt(x, 'closed limb', xc - 14, ytop + 12, TXT, 'right', 10);
+    txt(x, 'P = 76 + h = ' + (76 + h) + ' cm Hg', 480, 90, C3, 'left', 14, true);
+    txt(x, 'l = 20 × 76 ÷ P = ' + f2(l, 2) + ' cm', 480, 116, C1, 'left', 13, true);
+    txt(x, 'open limb ' + (h >= 0 ? 'higher' : 'lower') + ' than closed', 480, 146, TXT, 'left', 11);
+  }
+  function text4() {
+    var h = s.h4, P = M.PA + h, l = M.len(h);
+    boxes($('p4big'), [['Pressure of the trapped air', P + ' cm Hg', 'P = P0 + h, with P0 = 76 cm Hg'], ['Length of the air column', f2(l, 2) + ' cm', 'l = 20 × 76 ÷ P (the tube has a constant bore)'], ['P × l', f2(P * l, 0) + ' cm Hg cm', 'constant: Boyle\'s law (V is proportional to l)']]);
+    kv($('pv4'), [['Atmospheric pressure', '76 cm Hg = 101.3 kPa'], ['Gauge excess, h', h + ' cm Hg = ' + f2(h * 1.3332, 1) + ' kPa'], ['Pressure in kPa', f2(P * 1.3332, 1) + ' kPa'], ['Level of mercury', h > 0 ? 'higher in the open limb: pressure above atmospheric' : h < 0 ? 'lower in the open limb: pressure below atmospheric' : 'level in both limbs']]);
+    $('px4').innerHTML = 'In the traditional apparatus the air is trapped by mercury in a <b>J-tube</b>. Raising the open limb compresses the air: its pressure is the atmospheric pressure plus the difference of the mercury levels, P = P0 + h. Since the tube has a constant bore the volume is proportional to the length l, and Boyle\'s law says P l is constant. A negative h (open limb lower) expands the air.';
+  }
+
+  function draw() { sliders.forEach(function (r) { r.sync(); }); panels.forEach(function (p) { p(); }); draw1(); text1(); draw2(); text2(); draw3(); text3(); draw4(); text4(); }
+  function build() {
+    slider($('p1sl'), { label: 'Volume of the gas, V', min: 20, max: 100, step: 5, get: function () { return s.V1; }, set: function (v) { s.V1 = v; }, fmt: function (v) { return v + ' cm³'; } });
+    mseg($('pk2'), [[270, '270 K (−3 °C)'], [300, '300 K (27 °C)'], [360, '360 K (87 °C)']], function () { return s.T2; }, function (v) { s.T2 = v; }, 'Temperature');
+    slider($('p2sl'), { label: 'Volume of the gas, V', min: 20, max: 100, step: 5, get: function () { return s.V2; }, set: function (v) { s.V2 = v; }, fmt: function (v) { return v + ' cm³'; } });
+    mseg($('pk3'), [['pv', 'P against V'], ['inv', 'P against 1 ÷ V'], ['prod', 'P × V against V']], function () { return s.pl3; }, function (v) { s.pl3 = v; }, 'Graph');
+    mseg($('pk3b'), [[0, 'Pipe to the gauge: no air'], [2, 'Pipe to the gauge: 2 cm³ of air']], function () { return s.dv3; }, function (v) { s.dv3 = v; }, 'Dead volume');
+    slider($('p3sl'), { label: 'Number of readings', min: 3, max: 6, step: 1, get: function () { return s.n3; }, set: function (v) { s.n3 = v; }, fmt: function (v) { return String(v); } });
+    slider($('p4sl'), { label: 'Difference of the mercury levels, h', min: -40, max: 80, step: 2, get: function () { return s.h4; }, set: function (v) { s.h4 = v; }, fmt: function (v) { return v + ' cm'; } });
+    draw();
+  }
+  window.BOY = { set: function (o) { Object.keys(o).forEach(function (k) { s[k] = o[k]; }); draw(); }, reset: function () { s = copy(START); draw(); }, snap: function () { return copy(s); }, M: M };
+  build();
+})();
+
+</script>
+<script>
+/* problems.js: practice problems of the Boyle's law page (mcq, num, task) */
+(function () {
+  'use strict';
+  var BOY = window.BOY, M = BOY.M;
+  function Q(id, group, q, opts, explain, hint) { return { id: id, group: group, kind: 'mcq', q: q, options: opts, answer: 0, explain: explain, hint: hint }; }
+  function N(id, group, unit, answer, rel, q, hint, explain) { return { id: id, group: group, kind: 'num', unit: unit, answer: answer, rel: rel, abs: 0, q: q, hint: hint, explain: explain }; }
+  function T(id, group, q, setup, hint, check) { return { id: id, group: group, kind: 'task', q: q, setupLabel: 'Set up the panels', setup: setup, hint: hint, check: check }; }
+  function no(m) { return { ok: false, msg: m }; }
+  function yes(m) { return { ok: true, msg: m }; }
+  function ld(o) { return function () { BOY.reset(); if (o) BOY.set(o); }; }
+  function S() { return BOY.snap(); }
+
+  var P = [
+    Q('a1', 'Theory', 'Boyle\'s law states that for a fixed mass of gas at constant temperature:', ['the pressure is inversely proportional to the volume', 'the pressure is proportional to the volume', 'the volume is proportional to the temperature', 'the pressure does not depend on the volume'],
+      'P V is constant, so P ∝ 1 ÷ V.', 'Squeeze it and the pressure goes up.'),
+    Q('a2', 'Theory', 'The graph of P against V for a gas at constant temperature is:', ['a rectangular hyperbola', 'a straight line through the origin', 'a straight line with a negative slope', 'a circle'],
+      'P = k ÷ V is a hyperbola.', 'Called an isotherm.'),
+    Q('a3', 'Theory', 'The graph of P against 1 ÷ V is:', ['a straight line through the origin', 'a hyperbola', 'a parabola', 'a horizontal line'],
+      'P = k × (1 ÷ V), a straight line whose slope is k.', 'Plot the reciprocal.'),
+    Q('a4', 'Theory', 'The graph of P V against V (constant temperature) is:', ['a horizontal line', 'a straight line through the origin', 'a hyperbola', 'a falling line'],
+      'P V is constant.', 'The product does not change.'),
+    Q('a5', 'Theory', 'If the volume of a gas is halved at constant temperature, the pressure:', ['doubles', 'halves', 'does not change', 'becomes four times as great'],
+      'P V is constant.', 'Inverse proportion.'),
+    Q('a6', 'Theory', 'Boyle\'s law is true for an ideal gas only if:', ['the temperature and the mass of the gas are fixed', 'the pressure is fixed', 'the volume is fixed', 'the gas is a liquid'],
+      'P V = n R T: the product is constant only for fixed n and T.', 'Two quantities must stay the same.'),
+    Q('a7', 'Theory', 'A hotter gas has an isotherm that lies:', ['higher on the P–V graph', 'lower on the P–V graph', 'in the same place', 'as a straight line'],
+      'P V = n R T is larger at a higher temperature.', 'The constant is proportional to T.'),
+    Q('a8', 'Theory', 'A bubble rises from the bottom of a lake to the surface. Its volume:', ['increases, because the pressure on it decreases', 'decreases', 'does not change', 'becomes zero'],
+      'The pressure falls on the way up, so by Boyle\'s law the volume rises.', 'Compare the pressures.'),
+    Q('a9', 'Theory', 'In the J-tube the pressure of the trapped air is the atmospheric pressure plus:', ['the difference in mercury levels (open limb higher)', 'the length of the air column', 'the density of the air', 'nothing'],
+      'P = P0 + h, with h in cm of mercury.', 'The mercury pushes on the air.'),
+    Q('a10', 'Theory', 'The unit of P V is:', ['joule', 'newton', 'watt', 'pascal'],
+      'Pressure × volume is (force ÷ area) × (area × length) = force × length = energy.', 'Work.'),
+    Q('a11', 'Theory', 'In the syringe experiment the piston is pushed in slowly so that:', ['the temperature stays the same', 'the gas escapes', 'the pressure stays the same', 'the volume stays the same'],
+      'Fast compression heats the gas, and then P V is not constant.', 'Isothermal.'),
+    Q('a12', 'Theory', 'Holding the syringe in the hand during the experiment would:', ['warm the gas and spoil the constant temperature', 'cool the gas', 'make no difference', 'increase the volume of the pipe'],
+      'The hand is warmer than the room, so the temperature rises.', 'Heat from the hand.'),
+    Q('a13', 'Theory', 'Air trapped in the pipe between the syringe and the gauge makes the graph of P against 1 ÷ V:', ['a line that does not pass through the origin', 'a horizontal line', 'a circle', 'steeper but through the origin'],
+      'The true volume is V + V_d, so P is not proportional to 1 ÷ V.', 'See panel 3.'),
+    Q('a14', 'Theory', 'With air in the pipe, P V as the volume is made smaller:', ['seems to fall', 'seems to rise', 'is exactly constant', 'is zero'],
+      'P V = k V ÷ (V + V_d), which is smaller when V is smaller.', 'The unseen volume matters more at small V.'),
+    Q('a15', 'Theory', 'A leak in the syringe during the experiment would:', ['lower the pressure at each volume, so P V falls', 'raise the pressure', 'change nothing', 'make the gas hotter'],
+      'Gas escapes, so the mass of the gas is not constant and P V decreases.', 'Less gas, less pressure.'),
+    Q('a16', 'Theory', 'In panel 1 the product P × V:', ['is the same at every volume', 'increases as V increases', 'decreases as V increases', 'is zero'],
+      'That is Boyle\'s law.', 'Look at the third box.'),
+    Q('a17', 'Theory', 'In panel 2 the curve for 360 K compared with 300 K is:', ['higher at every volume', 'lower at every volume', 'identical', 'a straight line'],
+      'The constant is proportional to T.', 'P V ÷ T is the same.'),
+    Q('a18', 'Theory', 'In panel 3 the least reliable graph for judging Boyle\'s law by eye is:', ['P against V', 'P against 1 ÷ V', 'P V against V', 'they are all equally good'],
+      'A curve is hard to compare with a hyperbola; a straight line or a flat line is easy to judge.', 'A curved line.'),
+    Q('a19', 'Theory', 'In panel 4, raising the open limb makes the trapped air:', ['shorter, at higher pressure', 'longer, at lower pressure', 'unchanged', 'hotter, with the same volume'],
+      'The pressure is P0 + h, which rises, so the volume falls.', 'h increases.'),
+    Q('a20', 'Theory', 'In panel 4, when the levels of mercury are equal (h = 0), the pressure of the trapped air is:', ['atmospheric', 'zero', 'twice atmospheric', 'half atmospheric'],
+      'P = P0 + 0.', 'No difference of levels.'),
+
+    N('n1', 'Theory', 'kPa', 200, 0.01, 'A gas at 100 kPa is compressed from 50 cm³ to 25 cm³ at constant temperature. Find the new pressure.', 'P1 V1 = P2 V2.', 'P2 = 100 × 50 ÷ 25 = 200 kPa.'),
+    N('n2', 'Theory', 'cm³', 20, 0.01, 'A gas at 100 kPa and 50 cm³ is compressed at constant temperature until the pressure is 250 kPa. Find the volume.', 'V2 = P1 V1 ÷ P2.', 'V2 = 100 × 50 ÷ 250 = 20 cm³.'),
+    N('n3', 'Theory', 'cm³', 300, 0.01, 'A gas has a volume of 600 cm³ at 1.5 atm. Find its volume at 3 atm, same temperature.', 'Pressure doubles.', 'V2 = 1.5 × 600 ÷ 3 = 300 cm³.'),
+    N('n4', 'Theory', 'J', 4.8, 0.01, 'The pressure of a gas is 80 kPa when its volume is 60 cm³. Find P V in joules.', 'Convert: 1 kPa cm³ = 10⁻³ J.', 'P V = 80 × 10³ × 60 × 10⁻⁶ = 4.8 J.'),
+    N('n5', 'Theory', 'kPa cm³', 6000, 0.01, 'A gas has a pressure of 150 kPa at 40 cm³. Find the slope of the graph of P against 1 ÷ V.', 'The slope is P V.', 'slope = 150 × 40 = 6000 kPa cm³.'),
+    N('n6', 'Theory', 'cm Hg', 106, 0.01, 'In a J-tube the mercury in the open limb is 30 cm above that in the closed limb (P0 = 76 cm Hg). Find the pressure of the trapped air.', 'P = P0 + h.', 'P = 76 + 30 = 106 cm Hg.'),
+    N('n7', 'Theory', 'cm', 14.34, 0.01, 'The air column is 20 cm long when the levels are equal. Find its length when h = 30 cm (P0 = 76 cm Hg).', 'l = 20 × 76 ÷ P.', 'l = 1520 ÷ 106 = 14.34 cm.'),
+    N('n8', 'Theory', 'cm', 19, 0.01, 'The air column (20 cm at 76 cm Hg) is 16 cm long. Find h.', 'P = 1520 ÷ l.', 'P = 1520 ÷ 16 = 95 cm Hg; h = 95 − 76 = 19 cm.'),
+    N('n9', 'Theory', 'cm³', 6, 0.01, 'A bubble of 2 cm³ rises from a depth where the pressure is 3 atm to the surface (1 atm). Find its volume at the surface (constant temperature).', 'V2 = P1 V1 ÷ P2.', 'V2 = 3 × 2 ÷ 1 = 6 cm³.'),
+    N('n10', 'Theory', 'kPa cm³', 6000, 0.01, 'P V is 5000 kPa cm³ at 300 K for a fixed mass of gas. Find P V at 360 K.', 'P V is proportional to T.', 'P V = 5000 × 360 ÷ 300 = 6000 kPa cm³.'),
+    N('n11', 'Theory', '%', 11.1, 0.02, 'The volume of a gas is decreased by 10 % at constant temperature. By what per cent does the pressure rise?', 'P2 = P1 ÷ 0.9.', '1 ÷ 0.9 = 1.111: a rise of 11.1 %.'),
+    N('n12', 'Theory', 'kPa cm³', 4687.5, 0.01, 'A syringe reading of 30 cm³ has 2 cm³ of air in the pipe, and P (V + 2) = 5000 kPa cm³. Find the product of P and the reading, P × 30.', 'P = 5000 ÷ 32.', 'P = 156.25 kPa; P × 30 = 4687.5 kPa cm³.'),
+    N('n13', 'Theory', 'cm³', 12, 0.01, 'Readings P = 100 kPa at V = 48 cm³ and P = 125 kPa at V = 36 cm³ are made with air of volume V_d in the pipe. Find V_d.', 'P (V + V_d) is the same for both.', '100 (48 + d) = 125 (36 + d) gives 4800 + 100 d = 4500 + 125 d, so d = 12 cm³.'),
+    N('n14', 'Theory', 'kPa', 405.3, 0.01, 'Air at 101.325 kPa and 40 cm³ is compressed to 10 cm³ at constant temperature. Find the pressure.', 'Volume is divided by 4.', 'P = 4 × 101.325 = 405.3 kPa.'),
+    N('n15', 'Theory', 'mmol', 2.005, 0.01, 'How many millimoles of gas are there at 100 kPa, 50 cm³ and 300 K? (R = 8.314 J/(mol K))', 'n = P V ÷ (R T).', 'n = 100 × 10³ × 50 × 10⁻⁶ ÷ (8.314 × 300) = 2.005 × 10⁻³ mol.'),
+    N('n16', 'Theory', 'kg/m³', 2.4, 0.01, 'The density of air at 100 kPa is 1.2 kg/m³. Find its density at 200 kPa (same temperature).', 'Density is proportional to pressure.', 'ρ2 = 1.2 × 2 = 2.4 kg/m³.'),
+    N('n17', 'Theory', 'kPa', 250, 0.01, 'P V = 5000 kPa cm³. Find P at V = 20 cm³.', 'P = k ÷ V.', 'P = 5000 ÷ 20 = 250 kPa.'),
+    N('n18', 'Theory', 'cm³', 400, 0.01, 'A gas has a volume of 100 cm³ at 2 atm. Find its volume at 0.5 atm.', 'The pressure is quartered.', 'V2 = 2 × 100 ÷ 0.5 = 400 cm³.'),
+    N('n19', 'Theory', 'cm', 76, 0.01, 'In the J-tube the 20 cm air column (at 76 cm Hg) is compressed to 10 cm. Find h.', 'P = 1520 ÷ 10.', 'P = 152 cm Hg; h = 152 − 76 = 76 cm.'),
+    N('n20', 'Theory', '', 4, 0.01, 'The pressure on a gas is changed from 1 atm to 4 atm at constant temperature. Find V1 ÷ V2.', 'V is inversely proportional to P.', 'V1 ÷ V2 = P2 ÷ P1 = 4.'),
+
+    T('t1', 'Practical', 'In panel 1 compress the gas to 25 cm³ (pressure 200 kPa).', ld(), 'Volume slider.',
+      function () { var s = S(); if (s.V1 !== 25) return no('V is ' + s.V1 + ' cm³; set 25.'); return yes('P = 5000 ÷ 25 = 200 kPa.'); }),
+    T('t2', 'Practical', 'In panel 1 expand the gas to 100 cm³ (pressure 50 kPa).', ld(), 'Right end.',
+      function () { var s = S(); if (s.V1 !== 100) return no('V is ' + s.V1 + ' cm³; set 100.'); return yes('P = 5000 ÷ 100 = 50 kPa.'); }),
+    T('t3', 'Practical', 'In panel 1 set the volume so that the pressure is 125 kPa.', ld(), 'V = 5000 ÷ 125.',
+      function () { var s = S(), p = M.P(s.V1, 300); if (Math.abs(p - 125) > 0.5) return no('P is ' + p.toFixed(1) + ' kPa.'); return yes('V = 40 cm³ gives P = 125 kPa.'); }),
+    T('t4', 'Practical', 'In panel 2 choose 360 K and a volume of 50 cm³ (pressure 120 kPa).', ld(), 'Hot curve.',
+      function () { var s = S(); if (s.T2 !== 360) return no('Choose 360 K.'); if (s.V2 !== 50) return no('Set the volume to 50 cm³.'); return yes('P = 6000 ÷ 50 = 120 kPa.'); }),
+    T('t5', 'Practical', 'In panel 2 choose 270 K and a volume of 30 cm³ (pressure 150 kPa).', ld(), 'Cold curve.',
+      function () { var s = S(); if (s.T2 !== 270) return no('Choose 270 K.'); if (s.V2 !== 30) return no('Set the volume to 30 cm³.'); return yes('P = 4500 ÷ 30 = 150 kPa.'); }),
+    T('t6', 'Practical', 'In panel 2 set 300 K and compress the gas to 20 cm³ (pressure 250 kPa).', ld(), '300 K, smallest volume.',
+      function () { var s = S(); if (s.T2 !== 300) return no('Choose 300 K.'); if (s.V2 !== 20) return no('Set the volume to 20 cm³.'); return yes('P = 5000 ÷ 20 = 250 kPa.'); }),
+    T('t7', 'Practical', 'In panel 3 plot P against 1 ÷ V with no air in the pipe: a straight line through the origin.', ld(), 'Second graph button.',
+      function () { var s = S(); if (s.pl3 !== 'inv') return no('Choose P against 1 ÷ V.'); if (s.dv3 !== 0) return no('Choose no air in the pipe.'); return yes('The intercept is ' + M.fit(s.n3, 0).icpt.toFixed(1) + ' kPa, about zero.'); }),
+    T('t8', 'Practical', 'In panel 3 plot P × V against V with no air in the pipe: the points are level.', ld(), 'Third graph button.',
+      function () { var s = S(); if (s.pl3 !== 'prod') return no('Choose P × V against V.'); if (s.dv3 !== 0) return no('Choose no air in the pipe.'); return yes('P V stays within a fraction of a per cent of 5000.'); }),
+    T('t9', 'Practical', 'In panel 3 put 2 cm³ of air in the pipe and plot P against 1 ÷ V to see the line miss the origin.', ld(), 'Dead volume button.',
+      function () { var s = S(); if (s.pl3 !== 'inv') return no('Choose P against 1 ÷ V.'); if (s.dv3 !== 2) return no('Choose 2 cm³ of air in the pipe.'); return yes('The intercept is ' + M.fit(s.n3, 2).icpt.toFixed(1) + ' kPa instead of zero.'); }),
+    T('t10', 'Practical', 'In panel 3 plot P against 1 ÷ V using only three readings.', ld({ pl3: 'pv' }), 'Number of readings slider.',
+      function () { var s = S(); if (s.pl3 !== 'inv') return no('Choose P against 1 ÷ V.'); if (s.n3 !== 3) return no('Use three readings.'); return yes('The slope is ' + M.fit(3, s.dv3).slope.toFixed(0) + ' kPa cm³.'); }),
+    T('t11', 'Practical', 'In panel 4 raise the open limb by 30 cm (P = 106 cm Hg).', ld(), 'h = 30.',
+      function () { var s = S(); if (s.h4 !== 30) return no('h is ' + s.h4 + ' cm; set 30.'); return yes('l = ' + M.len(30).toFixed(2) + ' cm.'); }),
+    T('t12', 'Practical', 'In panel 4 lower the open limb by 38 cm so that the pressure is 38 cm Hg.', ld(), 'h = −38.',
+      function () { var s = S(); if (s.h4 !== -38) return no('h is ' + s.h4 + ' cm; set −38.'); return yes('P = 38 cm Hg and the air column expands to ' + M.len(-38).toFixed(1) + ' cm.'); }),
+    T('t13', 'Practical', 'In panel 4 compress the air to 10 cm (h = 76 cm).', ld(), 'h = 76.',
+      function () { var s = S(); if (s.h4 !== 76) return no('h is ' + s.h4 + ' cm; set 76.'); return yes('P = 152 cm Hg and l = 10 cm.'); }),
+    T('t14', 'Practical', 'In panel 4 bring the two mercury levels together (h = 0).', ld(), 'The pressure equals the atmosphere.',
+      function () { var s = S(); if (s.h4 !== 0) return no('h is ' + s.h4 + ' cm; set 0.'); return yes('P = 76 cm Hg, the atmospheric pressure, and l = 20 cm.'); }),
+    T('t15', 'Practical', 'In panel 2 choose 300 K and a volume of 40 cm³ (pressure 125 kPa).', ld(), '300 K.',
+      function () { var s = S(); if (s.T2 !== 300) return no('Choose 300 K.'); if (s.V2 !== 40) return no('Set the volume to 40 cm³.'); return yes('P = 5000 ÷ 40 = 125 kPa.'); })
+  ];
+  window.BOYP = P;
+})();
+
+</script>
+<script>
+(function () {
+  var A = window.Atlas;
+  A.top('boy1', [['simulate', 'Simulate'], ['theory', 'Theory'], ['formulae', 'Formulae'], ['practice', 'Practice']]);
+  A.quiz(document.getElementById('quiz'), { module: 'boy1', problems: window.BOYP });
+})();
+</script>
+</body></html>
