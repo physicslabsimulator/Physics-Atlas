@@ -1,0 +1,692 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wheatstone bridge</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="atlas.css">
+<style>
+.top { margin: 22px 0 18px; }
+.kicker { margin: 0 0 4px; font: 600 12px/1.4 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--disc); }
+h1 { margin: 0; font-family: var(--font-display); font-stretch: 85%; font-weight: 700; font-size: clamp(30px, 4.6vw, 46px); line-height: 1.05; letter-spacing: -0.01em; text-wrap: balance; }
+.lede { margin: 8px 0 0; max-width: 66ch; color: var(--ink-2); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 980px) {
+  .layout { grid-template-columns: 330px minmax(0, 1fr); align-items: start; }
+  .controls { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto; }
+}
+.stack { display: grid; gap: 16px; min-width: 0; }
+.duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.duo > * { min-width: 0; }
+.field { display: grid; gap: 6px; margin-bottom: 18px; }
+.field > label, .field > .lab { font-weight: 500; font-size: 14px; }
+.field .seg { width: 100%; }
+.field .seg button { flex: 1 1 0; }
+.hint { font-size: 12.5px; color: var(--ink-2); margin: 0; }
+select { width: 100%; font: 500 14px/1.3 var(--font-body); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.vrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; }
+.num { display: inline-flex; align-items: baseline; gap: 6px; }
+.num input { width: 70px; text-align: right; font: 500 14px/1.2 var(--font-mono); padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.slider { -webkit-appearance: none; appearance: none; grid-column: 1 / -1; width: 100%; height: 26px; background: transparent; margin: 0; cursor: pointer; display: block; }
+.slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; border-radius: 4px; }
+.vpre { display: flex; flex-wrap: wrap; gap: 6px; }
+.pb { flex: 1 1 52px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 4px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px/1.2 var(--font-body); }
+.pb small { font: 500 11px var(--font-mono); color: var(--ink-2); }
+.pb[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pb:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.togs { display: flex; flex-wrap: wrap; gap: 6px; }
+.togs .btn { flex: 1 1 130px; }
+.playrow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; }
+
+.stage { background: radial-gradient(ellipse 70% 95% at 50% 42%, #1c2d38 0, #070C10 100%); border-radius: 10px; border: 1px solid #1c2a33; overflow: hidden; }
+.stage svg, .plot svg { display: block; }
+.stage text, .plot text { font-family: var(--font-mono); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0 0 10px; }
+.chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; font: 500 12.5px/1.6 var(--font-mono); background: var(--panel-2); white-space: nowrap; }
+.chip b { font-weight: 600; color: var(--disc); }
+.kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 0 24px; margin: 10px 0 0; }
+.kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.kv dt { color: var(--ink-2); }
+.kv dd { margin: 0; font: 500 14px var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.sub-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 10px; }
+.sub-tools .field { margin: 0; flex: 1 1 200px; }
+.sub-tools .field.sm { flex: 0 1 120px; }
+.exp { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.exp li { padding-top: 14px; border-top: 1px solid var(--line); }
+.exp li:first-child { padding-top: 0; border-top: 0; }
+.exp p { margin: 0 0 4px; }
+.tablewrap table { min-width: 520px; }
+.tablewrap table.fsheet { min-width: 0; }
+tr.pick td { cursor: default; }
+tr.hl td { background: var(--accent-soft); }
+.theory .eq { overflow-x: auto; }
+.theory h3 small { font: 400 13px var(--font-body); color: var(--ink-2); }
+.warn { color: var(--vr); }
+.trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; }
+.trio > * { min-width: 0; }
+.cv { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: pan-y; }
+.cvwrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.cvwrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; font-size: 13px; color: var(--ink-2); align-items: center; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.legend .wheel { width: 90px; height: 12px; border-radius: 6px; display: inline-block; vertical-align: -2px; margin: 0 6px; background: linear-gradient(90deg, hsl(0,80%,60%), hsl(60,80%,55%), hsl(120,70%,50%), hsl(180,75%,50%), hsl(240,80%,65%), hsl(300,75%,60%), hsl(360,80%,60%)); }
+.eqline { margin: 12px 0 0; padding: 10px 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; font: 500 14px/1.6 var(--font-mono); text-align: center; overflow-x: auto; }
+.eqline b { color: var(--disc); }
+.mini { font-size: 12.5px; color: var(--ink-2); margin: 6px 0 0; text-align: center; }
+.mseg { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; width: 100%; }
+.mseg button { flex: 1 1 34px; font: 500 12px/1.2 var(--font-body); padding: 8px 4px; min-height: 36px; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; margin: 0 -1px -1px 0; }
+.mseg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.mseg button:focus-visible { outline: 2px solid var(--disc); outline-offset: -2px; }
+.tabrow { margin-bottom: 12px; }
+.trans td, .trans th { white-space: nowrap; }
+@media (max-width: 640px) { .fsheet td:last-child { white-space: normal; overflow-wrap: anywhere; } .fsheet td:first-child { width: 38%; } }
+
+.scene { width: 100%; display: block; border-radius: 10px; touch-action: pan-y; cursor: grab; }
+.scenewrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.scenewrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.ebar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); margin: 10px 0 4px; font: 600 12px/26px var(--font-mono); color: #07121a; }
+.ebar > div { white-space: nowrap; overflow: hidden; text-align: center; transition: none; }
+.lisgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start; }
+.lisgrid > * { min-width: 0; }
+.pillrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.pillrow .btn { padding: 6px 10px; min-height: 34px; font-size: 12.5px; }
+.state { margin: 6px 0 0; padding: 6px 10px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--line); font-size: 13px; }
+.medgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.medgrid .pb { flex: none; min-height: 52px; }
+.medgrid .pb[disabled] { opacity: 0.4; cursor: not-allowed; }
+.seg button[disabled] { opacity: 0.4; cursor: not-allowed; }
+.explain { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid var(--disc); background: var(--panel-2); border-radius: 0 8px 8px 0; font-size: 14px; }
+.sptab tr.sel td { background: var(--accent-soft); font-weight: 600; }
+.sptab { min-width: 640px; }
+.sptab td, .sptab th { text-align: left; vertical-align: top; }
+.sptab td:nth-child(3) { font-family: var(--font-mono); white-space: nowrap; }
+.sptab td:nth-child(1) { white-space: nowrap; }
+.sptab td:nth-child(2), .sptab td:nth-child(4) { white-space: normal; }
+
+.chk { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); color: var(--ink); }
+.phbox { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; margin: 0 0 10px; font: 500 13px/1.3 var(--font-mono); }
+.phbox > div { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); }
+.phbox > span { align-self: center; color: var(--ink-2); font-weight: 600; }
+.phbox b { display: block; font-size: 15px; }
+.phbox small { display: block; font: 500 11px var(--font-body); color: var(--ink-2); }
+.pb1 { border-left: 4px solid #FFB347 !important; } .pb2 { border-left: 4px solid #4FD1E0 !important; } .pb3 { border-left: 4px solid #FF86B4 !important; } .pb4 { border-left: 4px solid var(--disc) !important; }
+.phgrid { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 700px) { .phgrid { grid-template-columns: minmax(0, 1fr); } }
+.d3 { touch-action: pan-y; cursor: grab; }
+.togs .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pre { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.pre .btn { padding: 5px 10px; min-height: 32px; font-size: 12.5px; }
+
+.wsel { display: flex; flex-wrap: wrap; gap: 6px; }
+.wsel button { flex: 1 1 60px; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px var(--font-body); }
+.wsel button i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.wsel button.off i { opacity: 0.25; }
+.wsel button.off { color: var(--ink-2); font-weight: 500; }
+.wsel button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.wsel button:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.swrow { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.swrow input { width: 18px; height: 18px; accent-color: var(--disc); }
+.wlist { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font: 500 13px/1.5 var(--font-mono); }
+.wlist li { display: flex; gap: 8px; align-items: baseline; }
+.wlist i { flex: none; width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.wlist li.off { opacity: 0.4; }
+.cohgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px 18px; margin: 12px 0 0; }
+.cohgrid .field { margin: 0; }
+.bar2 { display: grid; gap: 6px; margin: 12px 0 0; font: 500 12.5px var(--font-mono); }
+.bar2 > div { display: grid; grid-template-columns: 150px minmax(0, 1fr) 70px; gap: 8px; align-items: center; }
+.bar2 .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.bar2 .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.bar2 .tr u { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ink); }
+@media (max-width: 520px) { .bar2 > div { grid-template-columns: 110px minmax(0, 1fr) 56px; } }
+
+details.grp { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 10px; }
+details.grp > summary { cursor: pointer; font: 600 12px var(--font-display); font-stretch: 90%; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); list-style: none; display: flex; justify-content: space-between; padding: 4px 0 10px; }
+details.grp > summary::after { content: '+'; font-weight: 700; }
+details.grp[open] > summary::after { content: '−'; }
+details.grp > summary::-webkit-details-marker { display: none; }
+.swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1px solid #0003; }
+.vb { display: grid; gap: 8px; margin: 6px 0 0; font: 500 13px var(--font-mono); }
+.vb > div { display: grid; grid-template-columns: 190px minmax(0, 1fr) 62px; gap: 8px; align-items: center; }
+.vb .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.vb .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.vb > div.tot { padding-top: 8px; border-top: 1px solid var(--line); font-weight: 600; }
+@media (max-width: 560px) { .vb > div { grid-template-columns: 120px minmax(0, 1fr) 54px; font-size: 12px; } }
+.mdl { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 0 0 10px; }
+.mdl .field { margin: 0; flex: 1 1 220px; }
+.phgrid.pg2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 700px) { .phgrid.pg2 { grid-template-columns: minmax(0, 1fr); } }
+
+.stages { margin: 0 0 16px; }
+.dsteps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.dstep { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: start; }
+.dn { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--disc); color: #fff; font: 700 13px var(--font-body); margin-top: 2px; }
+.dstep p { margin: 0 0 4px; }
+.dstep .eqline { text-align: left; margin: 6px 0 0; font-size: 13.5px; }
+.live { color: var(--disc); font-weight: 600; }
+.ok { color: var(--ok); font-weight: 600; }
+.predict { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.predict input { width: 110px; font: 500 14px/1.2 var(--font-mono); padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.sgn { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 8px 0 0; font-size: 13px; color: var(--ink-2); }
+.sgn b { color: var(--ink); }
+
+.brow { display: grid; grid-template-columns: 22px 1fr; gap: 6px 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.brow:first-child { border-top: 0; }
+.dotb { width: 18px; height: 18px; border-radius: 50%; display: inline-block; box-shadow: 0 0 8px currentColor; }
+.brow .num { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.brow .num input[type=text] { width: 86px; }
+.brow .rm { margin-left: auto; min-width: 32px; padding: 2px 8px; }
+.brow .slider { grid-column: 1 / -1; }
+.cvwrap canvas { touch-action: none; cursor: grab; }
+table.mini { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.mini th, table.mini td { padding: 6px 8px; border-top: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.mini th:first-child, table.mini td:first-child { text-align: left; }
+table.mini th { font: 600 11.5px var(--font-body); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); border-top: 0; }
+table.mini.lc th { text-transform: none; letter-spacing: 0; font-size: 12px; }
+table.mini td.mono { font-family: var(--font-mono); }
+.tw { overflow-x: auto; }
+.subh { margin: 14px 0 6px; font: 600 12px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.subh:first-child { margin-top: 0; }
+.gtools { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 10px; }
+.gtools .mseg { width: auto; flex: 1 1 260px; }
+.gtools select { width: auto; min-width: 110px; }
+.tmrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin: 6px 0 0; font-size: 14px; }
+.tmrow input { width: 80px; font: 500 14px var(--font-mono); padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.pre { margin: 0 0 14px; }
+@media (max-width: 560px) { table.mini { font-size: 11.5px; } table.mini th, table.mini td { padding: 5px 4px; white-space: normal; } }
+
+.cs { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line); padding: 0; cursor: pointer; position: relative; box-shadow: inset 0 -4px 6px rgba(0,0,0,.28), inset 0 3px 4px rgba(255,255,255,.35); }
+.cs[aria-pressed="true"] { border-color: var(--ink); outline: 2px solid var(--disc); outline-offset: 1px; }
+.cs:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.cs.nonec { background: repeating-linear-gradient(45deg, transparent 0 4px, var(--line) 4px 5px); box-shadow: none; }
+.bandrow { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 6px 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.bandrow:first-child { border-top: 0; }
+.bandrow > b { font-size: 13px; font-weight: 600; }
+.bandrow > b small { display: block; font: 500 11.5px var(--font-mono); color: var(--ink-2); }
+.swlist { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 560px) { .bandrow { grid-template-columns: minmax(0, 1fr); } }
+.inrow { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; margin: 0 0 12px; }
+.inrow .field { margin: 0; flex: 1 1 150px; }
+.inrow input[type=text] { width: 100%; font: 500 15px/1.2 var(--font-mono); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.bigval { font: 700 clamp(26px, 5vw, 38px)/1.1 var(--font-display); font-stretch: 85%; letter-spacing: -0.01em; }
+.bigval small { font: 500 clamp(14px, 2.4vw, 18px) var(--font-mono); color: var(--ink-2); margin-left: 8px; }
+.resrow { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: baseline; margin: 12px 0 4px; }
+.good { color: var(--ok); font-weight: 600; } .bad { color: var(--vr); font-weight: 600; }
+.stage svg text { font-family: var(--font-mono); }
+.stage > svg { max-width: 900px; margin: 0 auto; }
+.stage .key { color: #c6d6dd; }
+.explain:empty { display: none; }
+.kv.txt { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+.kv.txt > div { flex-direction: column; align-items: flex-start; gap: 2px; }
+.kv.txt dd { text-align: left; font: 400 14px/1.4 var(--font-body); }
+#btab th:nth-child(2), #btab td:nth-child(2), #btab th:nth-child(3), #btab td:nth-child(3) { text-align: left; }
+.key { margin: 10px 14px 12px; padding-left: 22px; font-size: 13.5px; color: var(--ink-2); } .key li { margin: 2px 0; } .key li::marker { color: var(--disc); font-weight: 700; }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); }
+
+.ctls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 10px 22px; margin: 0 0 10px; }
+.three { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 10px; margin: 10px 0; }
+.three > div { padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }
+.three small { display: block; font: 600 11px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.three b { display: block; font: 600 17px var(--font-display); font-stretch: 90%; margin-top: 2px; }
+.three i { display: block; font-style: normal; font-size: 12.5px; color: var(--ink-2); margin-top: 2px; }
+.sky { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: manipulation; }
+.tgl { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.cvwrap.scrollx { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.stage + .stage { margin-top: 10px; }
+.scrollnote { display: none; margin: 6px 0 0; }
+.tw { overflow-x: auto; }
+@media (max-width: 760px) {
+  #cv1, #cv2, #cv3, #cv4, #cv5, #cv6 { width: 760px; max-width: none; }
+  .scrollnote { display: block; }
+}
+.insp { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
+.insp .irow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.insp .ilab { font: 600 13px var(--font-body); color: var(--ink); min-width: 160px; }
+.insp .ifld { display: inline-flex; align-items: center; gap: 6px; font: 500 12.5px var(--font-body); color: var(--ink-2); }
+.insp .ifld input[type=text] { font: 500 13px var(--font-mono, monospace); padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.insp input.slider { flex: 1 1 160px; max-width: 300px; }
+.insp .btn:disabled { opacity: 0.45; cursor: default; }
+.insp { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
+.insp .irow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.insp .ilab { font: 600 13px var(--font-body); color: var(--ink); min-width: 160px; }
+.insp .ifld { display: inline-flex; align-items: center; gap: 6px; font: 500 12.5px var(--font-body); color: var(--ink-2); }
+.insp .ifld input[type=text] { font: 500 13px var(--font-mono, monospace); padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.insp input.slider { flex: 1 1 160px; max-width: 300px; }
+.insp .btn:disabled { opacity: 0.45; cursor: default; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="simulate" class="at-sec" style="margin-top:0">
+  <header class="top">
+    <p class="kicker">Practical · Current electricity</p>
+    <h1>Wheatstone bridge</h1>
+    <p class="lede">Four resistors form a diamond with a battery across one diagonal and a galvanometer across the other. When the galvanometer shows no current the resistances satisfy P ÷ Q = R ÷ S, which gives an unknown resistance from three known ones. Four panels show the bridge, the galvanometer current against R, the experiment with a graph, and how the arms affect sensitivity.</p>
+  </header>
+
+  <div class="stack" style="margin-top:16px">
+
+    <section class="panel" aria-labelledby="h-1">
+      <div class="ph"><h2 id="h-1" class="eyebrow">1 · The bridge</h2></div>
+      <div class="gtools"><div class="mseg" id="pk1" style="flex:1 1 520px"></div></div>
+      <div class="gtools"><div class="mseg" id="pk1b" style="flex:1 1 520px"></div></div>
+      <div class="ctls" id="p1sl"></div>
+      <div class="three" id="p1big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv1" aria-label="A Wheatstone bridge with four resistors, a battery and a galvanometer"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="pv1"></dl>
+      <p class="explain" id="px1"></p>
+    </section>
+    <section class="panel" aria-labelledby="h-2">
+      <div class="ph"><h2 id="h-2" class="eyebrow">2 · Galvanometer current against R</h2></div>
+      <div class="gtools"><div class="mseg" id="pk2" style="flex:1 1 520px"></div></div>
+      <div class="gtools"><div class="mseg" id="pk2b" style="flex:1 1 520px"></div></div>
+      <div class="ctls" id="p2sl"></div>
+      <div class="three" id="p2big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv2" aria-label="Graph of the galvanometer current against the resistance box setting"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="pv2"></dl>
+      <p class="explain" id="px2"></p>
+    </section>
+    <section class="panel" aria-labelledby="h-3">
+      <div class="ph"><h2 id="h-3" class="eyebrow">3 · The experiment</h2></div>
+      <div class="gtools"><div class="mseg" id="pk3" style="flex:1 1 520px"></div></div>
+      <div class="gtools"><div class="mseg" id="pk3b" style="flex:1 1 520px"></div></div>
+      <div class="ctls" id="p3sl"></div>
+      <div class="three" id="p3big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv3" aria-label="Graph of R at balance against P over Q"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="pv3"></dl>
+      <p class="explain" id="px3"></p>
+    </section>
+    <section class="panel" aria-labelledby="h-4">
+      <div class="ph"><h2 id="h-4" class="eyebrow">4 · How sensitive is the bridge?</h2></div>
+      <div class="gtools"><div class="mseg" id="pk4" style="flex:1 1 520px"></div></div>
+      <div class="ctls" id="p4sl"></div>
+      <div class="three" id="p4big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv4" aria-label="Bars of the galvanometer current for a small imbalance with different ratio arms"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="pv4"></dl>
+      <p class="explain" id="px4"></p>
+    </section>
+
+  </div>
+</section>
+
+<section id="theory" class="at-sec">
+  <div class="at-sec-h"><h2>Theory</h2><span>The balance condition and the experiment</span></div>
+  <div class="panel theory"><div class="col">
+    <div class="callout" style="margin-top:0"><b>How to read this section.</b> It goes with the four panels above. The unknown resistances (30, 45 and 62 Ω), the ratio arms, the 3 V battery, the 100 Ω galvanometer and the reading errors of a few tenths of an ohm are examples of mine, not measurements.</div>
+
+    <h3>1. The balance condition (panels 1 and 2)</h3>
+    <p>Let the arms be P and Q (from A to B and from B to C), and R and S (from A to D and from D to C). The battery is connected between A and C and the galvanometer between B and D. With A at the battery voltage V and C at zero, the potentials of B and D are</p>
+    <div class="eq key">V_B = V Q ÷ (P + Q),   V_D = V S ÷ (R + S)</div>
+    <p>and the galvanometer current is zero when V_B = V_D, that is</p>
+    <div class="eq key">P ÷ Q = R ÷ S,   so   S = Q R ÷ P<span class="why">The battery voltage cancels: the balance does not depend on it.</span></div>
+
+    <h3>2. The experiment (panel 3)</h3>
+    <ol>
+      <li>Connect the unknown resistance S in one arm, a resistance box R in the arm next to it, and two resistance boxes P and Q as the ratio arms. Put a key in the battery circuit and a high resistance in series with the galvanometer to protect it.</li>
+      <li>Set P and Q, close the key and adjust R until the galvanometer shows no deflection. Then open the key and read R.</li>
+      <li>Repeat for other ratios P : Q. Calculate S = Q R ÷ P each time and take the mean, or plot R against P ÷ Q: the slope is S.</li>
+    </ol>
+
+    <h3>3. Sensitivity, errors and precautions (panel 4)</h3>
+    <ul>
+      <li>The bridge is most sensitive when P, Q, R and S are all of the same order. Use ratios near 1 where possible.</li>
+      <li>Close the battery key before the galvanometer key and keep the current small, so that the resistors do not heat up and change their resistance.</li>
+      <li>Use the shunt or protecting resistance in the galvanometer branch until near the balance.</li>
+      <li>Clean connections: a loose contact adds an unknown resistance.</li>
+      <li>Interchanging R and S (or P and Q) and taking the mean removes errors in the arms.</li>
+    </ul>
+  </div></div>
+</section>
+
+<section id="formulae" class="at-sec">
+  <div class="at-sec-h"><h2>Formulae</h2><span>Everything from the theory, ready for use</span></div>
+  <div class="panel"><div class="col">
+    <div class="tw">
+      <table class="fsheet">
+        <thead><tr><th>Quantity</th><th>Formula</th></tr></thead>
+        <tbody>
+          <tr class="grp"><td colspan="2">The bridge</td></tr>
+          <tr><td>Potentials</td><td>V_B = V Q ÷ (P + Q),   V_D = V S ÷ (R + S)</td></tr>
+          <tr><td>Balance</td><td>P ÷ Q = R ÷ S</td></tr>
+          <tr><td>Unknown resistance</td><td>S = Q R ÷ P</td></tr>
+          <tr><td>R at balance</td><td>R = S P ÷ Q</td></tr>
+          <tr><td>Galvanometer current</td><td>I_g = (V_B − V_D) ÷ [G + P Q ÷ (P + Q) + R S ÷ (R + S)]</td></tr>
+          <tr class="grp"><td colspan="2">The graph</td></tr>
+          <tr><td>R against P ÷ Q</td><td>straight line through the origin, slope S</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div></div>
+</section>
+
+<section id="practice" class="at-sec">
+  <div class="at-sec-h"><h2>Practice</h2><span>Work them out, click the answer, or set the panels above</span></div>
+  <div class="panel"><div id="quiz"></div></div>
+</section>
+
+<section id="credits" class="at-sec">
+  <div class="at-sec-h"><h2>Credits and sources</h2><span>What is used, where it comes from, and what is mine</span></div>
+  <div class="panel"><div class="col">
+    <ul>
+      <li><b>Physics.</b> The balance condition of the Wheatstone bridge, the null method and the graph of R against P ÷ Q are the standard treatment in school and college practical courses.</li>
+      <li><b>Model values that I chose.</b> The unknown resistances of 30, 45 and 62 Ω, the ratio arms (100 : 100, 10 : 100 and 100 : 10 for the panels, and six other ratios for the experiment), the 3 V battery, the 100 Ω galvanometer and the reading errors in R (+0.2, −0.3, +0.3, −0.2, +0.2 and −0.3 Ω) are my own examples.</li>
+      <li><b>Limits of the model.</b> The battery has no internal resistance, the resistors do not heat, and the balance point is found exactly apart from the stated errors.</li>
+    </ul>
+  </div></div>
+</section>
+
+</div>
+<script src="atlas.js"></script>
+<script>
+/* model.js: the models of the Wheatstone bridge page */
+(function (root) {
+  'use strict';
+  var WB = {};
+  WB.V = 3; WB.G = 100;                                   /* battery EMF (V) and galvanometer resistance (ohm): my examples */
+  WB.SU = [30, 45, 62];                                   /* unknown resistances S, ohm */
+  WB.RT = [[100, 100], [10, 100], [100, 10]];             /* ratio arms (P, Q), ohm */
+  WB.PQ = [[100, 100], [100, 200], [200, 100], [50, 100], [100, 50], [150, 100]];   /* ratio arms used for the six readings */
+  WB.DR = [0.2, -0.3, 0.3, -0.2, 0.2, -0.3];              /* reading errors in R at balance, ohm */
+  WB.r = function (v, d) { var m = Math.pow(10, d == null ? 4 : d); return Math.round(v * m) / m; };
+  WB.par = function (a, b) { return a * b / (a + b); };
+  WB.vb = function (P, Q) { return WB.V * Q / (P + Q); };       /* potential of B, with A at V and C at 0 */
+  WB.vd = function (R, S) { return WB.V * S / (R + S); };
+  WB.ig = function (P, Q, R, S) {                          /* galvanometer current, A, positive from B to D */
+    return (WB.vb(P, Q) - WB.vd(R, S)) / (WB.G + WB.par(P, Q) + WB.par(R, S));
+  };
+  WB.bal = function (P, Q, S) { return S * P / Q; };       /* R at balance */
+  WB.obs = function (si, j) {
+    var S = WB.SU[si], P = WB.PQ[j][0], Q = WB.PQ[j][1], R = WB.r(WB.bal(P, Q, S) + WB.DR[j], 1);
+    return { P: P, Q: Q, R: R, S: WB.r(Q * R / P, 2), x: P / Q };
+  };
+  WB.lin = function (xs, ys) { var n = xs.length, sx = 0, sy = 0, sxx = 0, sxy = 0, i; for (i = 0; i < n; i++) { sx += xs[i]; sy += ys[i]; sxx += xs[i] * xs[i]; sxy += xs[i] * ys[i]; } var sl = (n * sxy - sx * sy) / (n * sxx - sx * sx); return { slope: sl, icpt: (sy - sl * sx) / n }; };
+  WB.fit = function (si, n) {
+    var xs = [], ys = [], Ss = [], j, o; for (j = 0; j < n; j++) { o = WB.obs(si, j); xs.push(o.x); ys.push(o.R); Ss.push(o.S); }
+    var l = WB.lin(xs, ys), mean = Ss.reduce(function (a, b) { return a + b; }, 0) / n;
+    return { slope: l.slope, icpt: l.icpt, mean: mean };
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = WB; else root.WB = WB;
+})(typeof window !== 'undefined' ? window : this);
+
+</script>
+<script>
+/* ui.js: the four panels of the Convex lens: u-v method page */
+(function () {
+  'use strict';
+  var M = window.WB, PI = Math.PI;
+  var $ = function (id) { return document.getElementById(id); };
+  var FONT = '"IBM Plex Mono", ui-monospace, monospace', GRID = 'rgba(160,190,205,0.16)', TXT = 'rgba(190,210,220,0.9)', BG = '#070C10';
+  var C1 = '#FF86B4', C2 = '#8CAEFF', C3 = '#6FD07E', CM = '#FFB347', METAL = '#9FB0BC';
+  var START = { s1: 1, q1: 0, R1: 30, s2: 1, q2: 0, R2: 30, s3: 1, m3: 'g', n3: 6, x4: 100 };
+  function copy(o) { return JSON.parse(JSON.stringify(o)); }
+  var s = copy(START), panels = [], sliders = [];
+  function slider(host, o) {
+    var id = 'sl' + sliders.length, w = document.createElement('div'); w.className = 'field'; w.style.margin = '0';
+    var l = document.createElement('label'); l.setAttribute('for', id);
+    var i = document.createElement('input'); i.type = 'range'; i.className = 'slider'; i.id = id; i.style.gridColumn = 'auto';
+    i.min = o.min; i.max = o.max; i.step = o.step;
+    i.addEventListener('input', function () { o.set(+i.value); draw(); });
+    w.appendChild(l); w.appendChild(i); host.appendChild(w);
+    sliders.push({ sync: function () { var v = o.get(); i.value = v; l.innerHTML = o.label + ': <b>' + o.fmt(v) + '</b>'; } });
+  }
+  function mseg(host, items, get, set, label) {
+    host.setAttribute('role', 'group'); host.setAttribute('aria-label', label);
+    var bs = items.map(function (it) { var b = document.createElement('button'); b.type = 'button'; b.textContent = it[1]; b.addEventListener('click', function () { set(it[0]); draw(); }); host.appendChild(b); return [it[0], b]; });
+    panels.push(function () { bs.forEach(function (x) { x[1].setAttribute('aria-pressed', String(get() === x[0])); }); });
+  }
+  function cv(id, w, h) { var c = $(id), d = Math.min(2, window.devicePixelRatio || 1); c.width = Math.round(w * d); c.height = Math.round(h * d); var x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); return { c: c, x: x, w: w, h: h }; }
+  function txt(x, str, px, py, col, al, size, bold) { x.font = (bold ? '600 ' : '500 ') + (size || 11) + 'px ' + FONT; x.fillStyle = col || TXT; x.textAlign = al || 'left'; x.textBaseline = 'middle'; x.fillText(str, px, py); }
+  function boxes(host, arr) { host.innerHTML = arr.map(function (b) { return '<div><small>' + b[0] + '</small><b>' + b[1] + '</b><i>' + b[2] + '</i></div>'; }).join(''); }
+  function kv(host, rows) { host.innerHTML = rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join(''); }
+  function rnd(v, d) { var m = Math.pow(10, d || 2); return Math.round(v * m) / m; }
+  function line(x, a, b, c, d, col, w) { x.strokeStyle = col; x.lineWidth = w || 1; x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); }
+  function arrow(x, a, b, c, d, col, w) {
+    var L = Math.hypot(c - a, d - b); if (L < 2) return; line(x, a, b, c, d, col, w || 2.5);
+    var t = Math.atan2(d - b, c - a), k = Math.min(10, L * 0.4); x.fillStyle = col; x.beginPath(); x.moveTo(c, d); x.lineTo(c - k * Math.cos(t - 0.4), d - k * Math.sin(t - 0.4)); x.lineTo(c - k * Math.cos(t + 0.4), d - k * Math.sin(t + 0.4)); x.closePath(); x.fill();
+  }
+  function f1(v) { return rnd(v, 2).toFixed(2); }
+
+  function f2(v, d) { return rnd(v, d == null ? 2 : d).toFixed(d == null ? 2 : d); }
+  var SS = M.SU.map(function (S, i) { return [i, 'Unknown resistance ' + (i + 1)]; }), QS = M.RT.map(function (p, i) { return [i, 'P = ' + p[0] + ' Ω, Q = ' + p[1] + ' Ω']; });
+  function axes(x, L, Tp, pw, ph, xmin, xmax, ymin, ymax, xt, yt, xl, yl, xd, yd) {
+    var X = function (u) { return L + pw * (u - xmin) / (xmax - xmin); }, Y = function (v) { return Tp + ph - ph * (v - ymin) / (ymax - ymin); }, i;
+    for (i = 0; i <= yt; i++) { var yv = ymin + (ymax - ymin) * i / yt; line(x, L, Y(yv), L + pw, Y(yv), GRID, 1); txt(x, f2(yv, yd || 0), L - 8, Y(yv), TXT, 'right', 10); }
+    for (i = 0; i <= xt; i++) { var xv = xmin + (xmax - xmin) * i / xt; line(x, X(xv), Tp, X(xv), Tp + ph, GRID, 1); txt(x, f2(xv, xd || 0), X(xv), Tp + ph + 14, TXT, 'center', 10); }
+    txt(x, xl, L + pw / 2, Tp + ph + 32, TXT, 'center', 11); txt(x, yl, 40, Tp - 22, TXT, 'center', 11);
+    return { X: X, Y: Y };
+  }
+
+
+
+
+
+  function rd(S) { return S; }
+  /* ---------- panel 1: the bridge ---------- */
+  function draw1() {
+    var W = 700, H = 340, C = cv('cv1', W, H), x = C.x, S = M.SU[s.s1], P = M.RT[s.q1][0], Q = M.RT[s.q1][1], R = s.R1, ig = M.ig(P, Q, R, S), bal = Math.abs(ig) < 5e-6;
+    var A = [120, 170], B = [350, 62], Cc = [580, 170], D = [350, 278];
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    txt(x, 'Wheatstone bridge: balanced when P ÷ Q = R ÷ S', 10, 14, '#fff', 'left', 12, true);
+    function res(p1, p2, name, val, col) { var mx = (p1[0] + p2[0]) / 2, my = (p1[1] + p2[1]) / 2; line(x, p1[0], p1[1], p2[0], p2[1], METAL, 2); x.fillStyle = BG; x.fillRect(mx - 28, my - 11, 56, 22); x.strokeStyle = col; x.lineWidth = 2; x.strokeRect(mx - 28, my - 11, 56, 22); txt(x, name + ' ' + val, mx, my, col, 'center', 11, true); }
+    res(A, B, 'P', P, C1); res(B, Cc, 'Q', Q, C1); res(A, D, 'R', R, C3); res(D, Cc, 'S', '?', CM);
+    line(x, B[0], B[1], D[0], D[1], METAL, 2); x.fillStyle = BG; x.beginPath(); x.arc(350, 170, 30, 0, 2 * PI); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 2; x.beginPath(); x.arc(350, 170, 30, 0, 2 * PI); x.stroke(); txt(x, 'G', 350, 186, '#fff', 'center', 12, true);
+    var ang = Math.max(-1, Math.min(1, ig / 0.0015)) * 1.0; x.strokeStyle = bal ? C3 : CM; x.lineWidth = 3; x.beginPath(); x.moveTo(350, 170); x.lineTo(350 + 24 * Math.sin(ang), 170 - 24 * Math.cos(ang)); x.stroke();
+    [['A', A, -14, 0], ['B', B, 0, -16], ['C', Cc, 14, 0], ['D', D, 0, 16]].forEach(function (n) { x.fillStyle = '#fff'; x.beginPath(); x.arc(n[1][0], n[1][1], 4, 0, 2 * PI); x.fill(); txt(x, n[0], n[1][0] + n[2], n[1][1] + n[3], '#fff', 'center', 12, true); });
+    line(x, A[0], A[1], 60, A[1], METAL, 2); line(x, 60, A[1], 60, 318, METAL, 2); line(x, 60, 318, 320, 318, METAL, 2); line(x, 380, 318, 640, 318, METAL, 2); line(x, 640, 318, 640, Cc[1], METAL, 2); line(x, 640, Cc[1], Cc[0], Cc[1], METAL, 2);
+    line(x, 320, 306, 320, 330, C2, 3); line(x, 340, 312, 340, 324, C2, 3); line(x, 360, 306, 360, 330, C2, 3); line(x, 380, 312, 380, 324, C2, 3); txt(x, M.V + ' V', 350, 340 - 6, C2, 'center', 11, true);
+    txt(x, bal ? 'balanced: Ig = 0' : 'Ig = ' + f2(ig * 1000, 3) + ' mA (' + (ig > 0 ? 'B to D' : 'D to B') + ')', 10, 36, bal ? C3 : CM, 'left', 12, true);
+  }
+  function text1() {
+    var S = M.SU[s.s1], P = M.RT[s.q1][0], Q = M.RT[s.q1][1], R = s.R1, ig = M.ig(P, Q, R, S), Rb = M.bal(P, Q, S);
+    boxes($('p1big'), [['P ÷ Q', f2(P / Q, 3), 'R ÷ S = ' + f2(R / S, 3)], ['Galvanometer current', f2(ig * 1000, 3) + ' mA', Math.abs(ig) < 5e-6 ? 'the bridge is balanced' : 'not balanced'], ['Balance would need', f2(Rb, 1) + ' Ω', 'R = S P ÷ Q']]);
+    kv($('pv1'), [['Battery', M.V + ' V, galvanometer ' + M.G + ' Ω'], ['Potential of B', f2(M.vb(P, Q), 3) + ' V'], ['Potential of D', f2(M.vd(R, S), 3) + ' V'], ['Balance', 'V(B) = V(D) when P ÷ Q = R ÷ S']]);
+    $('px1').innerHTML = 'The ratio arms P and Q form one potential divider from A to C and R with the unknown S form the other. The galvanometer joins their mid-points B and D. When the two dividers divide the battery voltage in the same ratio, B and D are at the same potential and the galvanometer shows <b>no current</b>, whatever the battery voltage. Then P ÷ Q = R ÷ S and the unknown is <b>S = Q R ÷ P</b>.';
+  }
+
+  /* ---------- panel 2: Ig against R ---------- */
+  function draw2() {
+    var W = 700, H = 340, C = cv('cv2', W, H), x = C.x, S = M.SU[s.s2], P = M.RT[s.q2][0], Q = M.RT[s.q2][1], A, i, Rb = M.bal(P, Q, S), top = M.ig(P, Q, 1, S) * 1000, bot = M.ig(P, Q, 700, S) * 1000, ymax = Math.ceil(Math.max(Math.abs(top), Math.abs(bot)) * 10) / 10 + 0.1;
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    txt(x, 'galvanometer current against R (P = ' + P + ' Ω, Q = ' + Q + ' Ω)', 10, 14, '#fff', 'left', 12, true);
+    A = axes(x, 80, 56, 580, 224, 0, 700, -ymax, ymax, 7, 4, 'R, Ω', 'Ig, mA', 0, 2);
+    line(x, A.X(0), A.Y(0), A.X(700), A.Y(0), 'rgba(255,255,255,0.4)', 1.4);
+    x.strokeStyle = C2; x.lineWidth = 3; x.beginPath(); for (i = 0; i <= 350; i++) { var R = 1 + i * 2, v = M.ig(P, Q, R, S) * 1000; if (i === 0) x.moveTo(A.X(R), A.Y(v)); else x.lineTo(A.X(R), A.Y(v)); } x.stroke();
+    x.fillStyle = CM; x.beginPath(); x.arc(A.X(Rb), A.Y(0), 5, 0, 2 * PI); x.fill(); txt(x, 'balance, R = ' + f2(Rb, 1) + ' Ω', A.X(Rb) + 8, A.Y(0) - 14, CM, 'left', 10, true);
+    x.fillStyle = '#fff'; x.beginPath(); x.arc(A.X(s.R2), A.Y(M.ig(P, Q, s.R2, S) * 1000), 6, 0, 2 * PI); x.fill();
+  }
+  function text2() {
+    var S = M.SU[s.s2], P = M.RT[s.q2][0], Q = M.RT[s.q2][1], R = s.R2, ig = M.ig(P, Q, R, S), Rb = M.bal(P, Q, S);
+    boxes($('p2big'), [['R', R + ' Ω', 'balance at ' + f2(Rb, 1) + ' Ω'], ['Ig', f2(ig * 1000, 3) + ' mA', ig > 0 ? 'B to D' : ig < 0 ? 'D to B' : 'zero'], ['Sign changes at', f2(Rb, 1) + ' Ω', 'R = S P ÷ Q']]);
+    kv($('pv2'), [['Unknown S', f2(S, 0) + ' Ω (hidden in the experiment)'], ['Ratio arms', 'P ÷ Q = ' + f2(P / Q, 3)], ['R below the balance', 'current one way'], ['R above the balance', 'current the other way']]);
+    $('px2').innerHTML = 'The galvanometer current is zero at one value of R only, and changes direction on either side of it. That is why the bridge is a <b>null method</b>: only the position of the zero is needed, and the galvanometer needs no calibration. The curve is steepest near the balance when the resistances of the arms are comparable to each other.';
+  }
+
+  /* ---------- panel 3: the experiment ---------- */
+  function rows3() { var r = [], j; for (j = 0; j < s.n3; j++) r.push(M.obs(s.s3, j)); return r; }
+  function draw3() {
+    var W = 700, H = 340, C = cv('cv3', W, H), x = C.x, r = rows3(), ft = M.fit(s.s3, s.n3), S = M.SU[s.s3], A, g = s.m3 === 'g';
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    if (g) {
+      txt(x, 'R at balance against P ÷ Q: a straight line through the origin of slope S', 10, 14, '#fff', 'left', 12, true);
+      A = axes(x, 80, 56, 580, 224, 0, 2.5, 0, 150, 5, 5, 'P ÷ Q', 'R, Ω', 1, 0);
+      x.strokeStyle = C3; x.lineWidth = 2.4; x.beginPath(); x.moveTo(A.X(0), A.Y(ft.icpt)); x.lineTo(A.X(2.5), A.Y(ft.icpt + ft.slope * 2.5)); x.stroke();
+      r.forEach(function (o) { x.fillStyle = '#fff'; x.beginPath(); x.arc(A.X(o.x), A.Y(o.R), 5, 0, 2 * PI); x.fill(); });
+      txt(x, 'slope = ' + f2(ft.slope, 2) + ' Ω', A.X(1.2), A.Y(ft.icpt + ft.slope * 1.2) + 26, CM, 'left', 11, true);
+    } else {
+      txt(x, 'the unknown resistance found from each reading, S = Q R ÷ P', 10, 14, '#fff', 'left', 12, true);
+      var lo = S * 0.94, hi = S * 1.06; A = axes(x, 80, 56, 580, 224, 0, 7, lo, hi, 7, 4, 'reading', 'S, Ω', 0, 1);
+      x.setLineDash([5, 4]); line(x, A.X(0), A.Y(S), A.X(7), A.Y(S), CM, 1.2); x.setLineDash([]); txt(x, 'true: ' + S + ' Ω', A.X(7) - 4, A.Y(S) - 14, CM, 'right', 10, true);
+      r.forEach(function (o, j) { x.fillStyle = '#fff'; x.beginPath(); x.arc(A.X(j + 1), A.Y(Math.max(lo, Math.min(hi, o.S))), 6, 0, 2 * PI); x.fill(); txt(x, f2(o.S, 2), A.X(j + 1), A.Y(o.S) - 14, TXT, 'center', 10); });
+    }
+  }
+  function text3() {
+    var S = M.SU[s.s3], r = rows3(), ft = M.fit(s.s3, s.n3), g = s.m3 === 'g', v = g ? ft.slope : ft.mean;
+    boxes($('p3big'), [['Mean of Q R ÷ P', f2(ft.mean, 2) + ' Ω', 'from ' + s.n3 + ' readings'], ['From the slope', f2(ft.slope, 2) + ' Ω', 'slope of R against P ÷ Q'], ['Difference from S', f2(Math.abs(v - S) / S * 100, 2) + ' %', 'the resistance is ' + S + ' Ω']]);
+    kv($('pv3'), r.map(function (o, j) { return ['Reading ' + (j + 1), 'P = ' + o.P + ' Ω, Q = ' + o.Q + ' Ω: balanced at R = ' + f2(o.R, 1) + ' Ω, S = ' + f2(o.S, 2) + ' Ω']; }));
+    $('px3').innerHTML = 'Connect the unknown resistance in the fourth arm, choose the ratio arms P and Q from the resistance boxes, and vary R until the galvanometer shows no deflection. Then S = Q R ÷ P. Repeat for different ratios P : Q. A graph of R against P ÷ Q is a straight line through the origin whose slope is S, and its mean is a better value than any single reading.';
+  }
+
+  /* ---------- panel 4: sensitivity ---------- */
+  function draw4() {
+    var W = 700, H = 320, C = cv('cv4', W, H), x = C.x, S = 45, P = s.x4, Q = s.x4, R = M.bal(P, Q, S) + 2, ig = M.ig(P, Q, R, S) * 1000, base = 270;
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    txt(x, 'the current for R 2 Ω off balance, with S = 45 Ω and P = Q = ' + P + ' Ω', 10, 14, '#fff', 'left', 12, true);
+    line(x, 60, base, 640, base, GRID, 1.2);
+    [10, 50, 100, 1000].forEach(function (p, k) { var v = Math.abs(M.ig(p, p, 47, S)) * 1000, hh = v * 600, sel = p === P, bx = 130 + k * 150; x.fillStyle = sel ? CM : 'rgba(140,174,255,0.5)'; x.fillRect(bx - 26, base - hh, 52, hh); txt(x, 'P = Q = ' + p, bx, base + 16, sel ? '#fff' : TXT, 'center', 11, sel); txt(x, f2(v, 3) + ' mA', bx, base - hh - 12, '#fff', 'center', 11, sel); });
+  }
+  function text4() {
+    var S = 45, P = s.x4, R = M.bal(P, P, S) + 2, ig = M.ig(P, P, R, S);
+    boxes($('p4big'), [['R − R(balance)', '2 Ω', 'R = ' + f2(R, 1) + ' Ω'], ['Galvanometer current', f2(Math.abs(ig) * 1000, 3) + ' mA', 'for this imbalance'], ['Smallest R change seen', f2(5e-6 / Math.abs(ig) * 2, 4) + ' Ω', 'if the galvanometer detects 5 μA']]);
+    kv($('pv4'), [['Best arrangement', 'all four arms of the same order of size'], ['Too small P, Q', 'the battery current is large and the arm resistances heat'], ['Too large P, Q', 'the galvanometer current is small and the zero is hard to find'], ['Precision', 'greatest when P = Q (R ≈ S)']]);
+    $('px4').innerHTML = 'How sharply the galvanometer responds to a small imbalance depends on the sizes of the arms. If P and Q are very large or very small compared with S, a change of R makes only a small current. The bridge is most sensitive, and S most precisely found, when all four resistances are of the same order, so that R is near S and P near Q.';
+  }
+
+  function draw() { sliders.forEach(function (r) { r.sync(); }); panels.forEach(function (p) { p(); }); draw1(); text1(); draw2(); text2(); draw3(); text3(); draw4(); text4(); }
+  function build() {
+    mseg($('pk1'), SS, function () { return s.s1; }, function (v) { s.s1 = v; }, 'Unknown resistance');
+    mseg($('pk1b'), QS, function () { return s.q1; }, function (v) { s.q1 = v; }, 'Ratio arms');
+    slider($('p1sl'), { label: 'Resistance box, R', min: 1, max: 700, step: 1, get: function () { return s.R1; }, set: function (v) { s.R1 = v; }, fmt: function (v) { return v + ' Ω'; } });
+    mseg($('pk2'), SS, function () { return s.s2; }, function (v) { s.s2 = v; }, 'Unknown resistance');
+    mseg($('pk2b'), QS, function () { return s.q2; }, function (v) { s.q2 = v; }, 'Ratio arms');
+    slider($('p2sl'), { label: 'Resistance box, R', min: 1, max: 700, step: 1, get: function () { return s.R2; }, set: function (v) { s.R2 = v; }, fmt: function (v) { return v + ' Ω'; } });
+    mseg($('pk3'), SS, function () { return s.s3; }, function (v) { s.s3 = v; }, 'Unknown resistance');
+    mseg($('pk3b'), [['g', 'Graph of R against P ÷ Q'], ['dot', 'S from each reading']], function () { return s.m3; }, function (v) { s.m3 = v; }, 'Graph');
+    slider($('p3sl'), { label: 'Number of readings', min: 3, max: 6, step: 1, get: function () { return s.n3; }, set: function (v) { s.n3 = v; }, fmt: function (v) { return String(v); } });
+    mseg($('pk4'), [[10, 'P = Q = 10 Ω'], [50, 'P = Q = 50 Ω'], [100, 'P = Q = 100 Ω'], [1000, 'P = Q = 1000 Ω']], function () { return s.x4; }, function (v) { s.x4 = v; }, 'Ratio arms');
+    draw();
+  }
+  window.WBR = { set: function (o) { Object.keys(o).forEach(function (k) { s[k] = o[k]; }); draw(); }, reset: function () { s = copy(START); draw(); }, snap: function () { return copy(s); }, M: M };
+  build();
+})();
+
+</script>
+<script>
+/* problems.js: practice problems of the Wheatstone bridge page (mcq, num, task) */
+(function () {
+  'use strict';
+  var WBR = window.WBR, M = WBR.M;
+  function Q(id, group, q, opts, explain, hint) { return { id: id, group: group, kind: 'mcq', q: q, options: opts, answer: 0, explain: explain, hint: hint }; }
+  function N(id, group, unit, answer, rel, q, hint, explain) { return { id: id, group: group, kind: 'num', unit: unit, answer: answer, rel: rel, abs: 0, q: q, hint: hint, explain: explain }; }
+  function T(id, group, q, setup, hint, check) { return { id: id, group: group, kind: 'task', q: q, setupLabel: 'Set up the panels', setup: setup, hint: hint, check: check }; }
+  function no(m) { return { ok: false, msg: m }; }
+  function yes(m) { return { ok: true, msg: m }; }
+  function ld(o) { return function () { WBR.reset(); if (o) WBR.set(o); }; }
+  function S() { return WBR.snap(); }
+  function near(a, b) { return Math.abs(a - b) < 0.001; }
+  var P = [
+    Q('a1', 'Theory', "A Wheatstone bridge is balanced when the galvanometer shows:", ["no current", "maximum current", "a current equal to that in P", "a current equal to that in S"],
+      "At balance B and D are at the same potential.", "Null."),
+    Q('a2', 'Theory', "The balance condition is:", ["P ÷ Q = R ÷ S", "P Q = R S", "P + Q = R + S", "P − Q = R − S"],
+      "The two potential dividers divide the voltage in the same ratio.", "Ratios."),
+    Q('a3', 'Theory', "The unknown resistance S is found from:", ["S = Q R ÷ P", "S = P R ÷ Q", "S = P Q ÷ R", "S = P + Q + R"],
+      "S = R Q ÷ P from P ÷ Q = R ÷ S.", "Rearrange."),
+    Q('a4', 'Theory', "The balance of the bridge:", ["does not depend on the battery EMF", "depends on the battery EMF", "depends on the galvanometer reading only", "needs a known battery resistance"],
+      "The battery voltage cancels from V_B = V_D.", "Cancel V."),
+    Q('a5', 'Theory', "The bridge is called a null method because:", ["only the zero of the galvanometer is needed", "it uses nulls", "the answer is zero", "the battery is null"],
+      "The galvanometer does not have to be calibrated.", "Zero reading."),
+    Q('a6', 'Theory', "The most sensitive bridge has:", ["all four arms of the same order", "P and Q very large", "P and Q very small", "R much larger than S"],
+      "The galvanometer current for a small imbalance is greatest then.", "Comparable resistances."),
+    Q('a7', 'Theory', "With P = Q the unknown resistance equals:", ["R", "R ÷ 2", "2 R", "R²"],
+      "S = Q R ÷ P = R.", "P ÷ Q = 1."),
+    Q('a8', 'Theory', "The battery key is closed before the galvanometer key so that:", ["the galvanometer is not damaged by a surge", "the battery lasts longer", "the resistors cool", "R is larger"],
+      "The galvanometer branch is connected after the currents have settled.", "Protect the galvanometer."),
+    Q('a9', 'Theory', "A high resistance is put in series with the galvanometer at first to:", ["protect it from a large current when away from balance", "raise the sensitivity", "reduce the battery current", "increase P"],
+      "It is shorted out near the balance.", "Protection."),
+    Q('a10', 'Theory', "When the current is kept small the resistors do not:", ["heat and change their resistance", "bend", "rust", "grow"],
+      "Resistance depends on temperature.", "Heating."),
+    Q('a11', 'Theory', "In panel 2 the galvanometer current is zero:", ["at one value of R only", "for all R", "only at R = 0", "only for large R"],
+      "R = S P ÷ Q is the only value.", "Look at the graph."),
+    Q('a12', 'Theory', "As R is increased past the balance value the galvanometer current:", ["reverses", "stays the same", "doubles", "becomes infinite"],
+      "The potential of D passes that of B.", "Sign change."),
+    Q('a13', 'Theory', "The graph of R against P ÷ Q is:", ["a straight line through the origin", "a parabola", "a hyperbola", "a horizontal line"],
+      "R = S (P ÷ Q).", "Proportional."),
+    Q('a14', 'Theory', "The slope of that graph is:", ["S", "1 ÷ S", "S²", "Q"],
+      "R = S × (P ÷ Q).", "The unknown."),
+    Q('a15', 'Theory', "If P = 100 Ω and Q = 10 Ω, the box R at balance is:", ["10 times S", "S ÷ 10", "S", "100 S"],
+      "R = S P ÷ Q.", "Ratio 10."),
+    Q('a16', 'Theory', "A loose contact in one arm:", ["adds an unknown resistance and spoils the result", "has no effect", "improves the balance", "changes V"],
+      "It is part of the arm resistance.", "Clean connections."),
+    Q('a17', 'Theory', "Interchanging R and S and taking the mean helps to remove:", ["errors in the arms P and Q", "the battery error", "the galvanometer error", "the scale error of the wire"],
+      "The two readings give S = Q R ÷ P and S = P R′ ÷ Q: the geometric mean is free of the ratio error.", "Swap."),
+    Q('a18', 'Theory', "If the battery voltage is doubled, the balance position:", ["is unchanged", "moves", "doubles", "vanishes"],
+      "V cancels in the balance condition.", "Independent."),
+    Q('a19', 'Theory', "The Wheatstone bridge is more precise than an ammeter–voltmeter method because:", ["it compares resistances with known ones by a null reading", "it uses a stronger battery", "it uses a longer wire", "it uses a smaller R"],
+      "No meter readings with their calibration errors are needed.", "Null method."),
+    Q('a20', 'Theory', "A bridge of P = 10 Ω, Q = 100 Ω balances at R = 5 Ω. Then S is:", ["50 Ω", "0.5 Ω", "5 Ω", "500 Ω"],
+      "S = Q R ÷ P = 100 × 5 ÷ 10.", "Use the formula."),
+
+    N('n1', 'Theory', "Ω", 47, 0.01, "P = Q = 100 Ω and the bridge balances at R = 47 Ω. Find S.", "S = Q R ÷ P.", "S = 47 Ω."),
+    N('n2', 'Theory', "Ω", 50, 0.01, "P = 10 Ω, Q = 100 Ω and the bridge balances at R = 5 Ω. Find S.", "S = Q R ÷ P.", "S = 100 × 5 ÷ 10 = 50 Ω."),
+    N('n3', 'Theory', "Ω", 450, 0.01, "P = 100 Ω, Q = 10 Ω and S = 45 Ω. Find R at balance.", "R = S P ÷ Q.", "R = 45 × 100 ÷ 10 = 450 Ω."),
+    N('n4', 'Theory', "Ω", 30, 0.01, "P = 200 Ω, Q = 100 Ω and the bridge balances at R = 60 Ω. Find S.", "S = Q R ÷ P.", "S = 100 × 60 ÷ 200 = 30 Ω."),
+    N('n5', 'Theory', "Ω", 62, 0.01, "P = Q and S = 62 Ω. Find R at balance.", "R = S.", "R = 62 Ω."),
+    N('n6', 'Theory', "V", 1.5, 0.01, "The battery is 3 V and P = Q = 100 Ω. Find the potential of B (C at zero).", "V_B = V Q ÷ (P + Q).", "V_B = 3 × 100 ÷ 200 = 1.5 V."),
+    N('n7', 'Theory', "V", 1.2857, 0.01, "The battery is 3 V, R = 20 Ω and S = 15 Ω. Find the potential of D.", "V_D = V S ÷ (R + S).", "V_D = 3 × 15 ÷ 35 = 1.2857 V."),
+    N('n8', 'Theory', "V", 0.2143, 0.01, "V_B = 1.5 V and V_D = 1.2857 V. Find V_B − V_D.", "Subtract.", "1.5 − 1.2857 = 0.2143 V."),
+    N('n9', 'Theory', "Ω", 58.57, 0.01, "P = Q = 100 Ω and R = 20 Ω, S = 15 Ω. Find the resistance between B and D with the galvanometer removed.", "P Q ÷ (P + Q) + R S ÷ (R + S).", "50 + 8.571 = 58.57 Ω."),
+    N('n10', 'Theory', "mA", 1.3514, 0.01, "With the galvanometer of 100 Ω, V_B − V_D = 0.2143 V and the resistance between B and D is 58.57 Ω. Find the galvanometer current.", "I = V ÷ (G + R_BD).", "I = 0.2143 ÷ 158.57 = 1.3514 mA."),
+    N('n11', 'Theory', "Ω", 45.03, 0.01, "Three readings give S = 44.8, 45.1 and 45.2 Ω. Find the mean.", "Add and divide by 3.", "Mean = 135.1 ÷ 3 = 45.03 Ω."),
+    N('n12', 'Theory', "Ω", 45.2, 0.01, "The graph of R against P ÷ Q has a slope of 45.2 Ω. Find S.", "Slope = S.", "S = 45.2 Ω."),
+    N('n13', 'Theory', "mA", 0, 0.01, "The bridge is balanced. Find the galvanometer current.", "Balanced.", "0 mA."),
+    N('n14', 'Theory', "%", 1.11, 0.01, "P = Q and R = 45 Ω with an error of 0.5 Ω. Find the percentage error in S.", "δR ÷ R × 100.", "0.5 ÷ 45 × 100 = 1.11 %."),
+    N('n15', 'Theory', "Ω", 45, 0.01, "P = 100 Ω, Q = 10 Ω and the bridge balances at R = 450 Ω. Find S.", "S = Q R ÷ P.", "S = 10 × 450 ÷ 100 = 45 Ω."),
+    N('n16', 'Theory', "Ω", 45, 0.01, "P = 100 Ω, Q = 200 Ω and the bridge balances at R = 22.5 Ω. Find S.", "S = Q R ÷ P.", "S = 200 × 22.5 ÷ 100 = 45 Ω."),
+    N('n17', 'Theory', "V", 1.5, 0.01, "At balance P = Q = 100 Ω and R = S = 45 Ω with a 3 V battery. Find the p.d. across S.", "V S ÷ (R + S).", "V = 3 × 45 ÷ 90 = 1.5 V."),
+    N('n18', 'Theory', "mA", 15, 0.01, "At balance P = Q = 100 Ω and the battery is 3 V. Find the current through P.", "I = V ÷ (P + Q).", "I = 3 ÷ 200 = 15 mA."),
+    N('n19', 'Theory', "mA", 48.33, 0.01, "At balance P = Q = 100 Ω and R = S = 45 Ω with a 3 V battery (no internal resistance). Find the total battery current.", "The two arms are in parallel.", "I = 15 mA + 33.33 mA = 48.33 mA."),
+    N('n20', 'Theory', "", 0.5, 0.01, "R = 30 Ω and S = 60 Ω at balance. Find P ÷ Q.", "P ÷ Q = R ÷ S.", "30 ÷ 60 = 0.5."),
+
+    T('t1', 'Practical', "In panel 1 choose unknown 1 with P = Q = 100 Ω and balance the bridge (R = 30 Ω).", ld(), "Unknown 1, first ratio, R = 30.",
+      function () { var s = S(); if (s.s1 !== 0 || s.q1 !== 0) return no('Choose unknown 1 and P = Q = 100 Ω.'); if (s.R1 !== 30) return no('R is ' + s.R1 + ' Ω; the bridge balances at 30 Ω.'); return yes('Ig = 0: S = Q R ÷ P = 30 Ω.'); }),
+    T('t2', 'Practical', "In panel 1 choose unknown 2 with P = Q = 100 Ω and balance the bridge.", ld(), "S = 45.",
+      function () { var s = S(); if (s.s1 !== 1 || s.q1 !== 0) return no('Choose unknown 2 and P = Q = 100 Ω.'); if (s.R1 !== 45) return no('R is ' + s.R1 + ' Ω; the bridge balances at 45 Ω.'); return yes('Balanced at R = 45 Ω.'); }),
+    T('t3', 'Practical', "In panel 1 choose unknown 3 with P = 10 Ω and Q = 100 Ω and balance the bridge (about 6 Ω).", ld(), "R = S P ÷ Q = 6.2.",
+      function () { var s = S(); if (s.s1 !== 2 || s.q1 !== 1) return no('Choose unknown 3 and P = 10 Ω, Q = 100 Ω.'); if (Math.abs(s.R1 - 6.2) > 0.6) return no('R is ' + s.R1 + ' Ω; the balance is at 6.2 Ω.'); return yes('Close to the balance at R = 6.2 Ω.'); }),
+    T('t4', 'Practical', "In panel 1 choose unknown 1 with P = 100 Ω and Q = 10 Ω and balance the bridge (R = 300 Ω).", ld(), "R = 10 S.",
+      function () { var s = S(); if (s.s1 !== 0 || s.q1 !== 2) return no('Choose unknown 1 and P = 100 Ω, Q = 10 Ω.'); if (s.R1 !== 300) return no('R is ' + s.R1 + ' Ω; the balance is at 300 Ω.'); return yes('Balanced: S = Q R ÷ P = 10 × 300 ÷ 100 = 30 Ω.'); }),
+    T('t5', 'Practical', "In panel 1 choose unknown 2 with P = Q = 100 Ω and set R = 100 Ω to see an unbalanced bridge.", ld(), "R far from 45.",
+      function () { var s = S(); if (s.s1 !== 1 || s.q1 !== 0) return no('Choose unknown 2 and P = Q = 100 Ω.'); if (s.R1 !== 100) return no('R is ' + s.R1 + ' Ω; set 100.'); return yes('Ig = ' + (M.ig(100, 100, 100, 45) * 1000).toFixed(3) + ' mA, from B to D.'); }),
+    T('t6', 'Practical', "In panel 2 choose unknown 1 with P = Q = 100 Ω and set R = 30 Ω, the null point.", ld(), "Unknown 1, R = 30.",
+      function () { var s = S(); if (s.s2 !== 0 || s.q2 !== 0) return no('Choose unknown 1 and P = Q = 100 Ω.'); if (s.R2 !== 30) return no('R is ' + s.R2 + ' Ω; set 30.'); return yes('The current is zero at the balance.'); }),
+    T('t7', 'Practical', "In panel 2 choose unknown 3 with P = Q = 100 Ω and set R = 62 Ω.", ld(), "Unknown 3.",
+      function () { var s = S(); if (s.s2 !== 2 || s.q2 !== 0) return no('Choose unknown 3 and P = Q = 100 Ω.'); if (s.R2 !== 62) return no('R is ' + s.R2 + ' Ω; set 62.'); return yes('The current is zero.'); }),
+    T('t8', 'Practical', "In panel 2 choose unknown 2 with P = 100 Ω and Q = 10 Ω and set R = 450 Ω.", ld(), "R = 10 S.",
+      function () { var s = S(); if (s.s2 !== 1 || s.q2 !== 2) return no('Choose unknown 2 and P = 100 Ω, Q = 10 Ω.'); if (s.R2 !== 450) return no('R is ' + s.R2 + ' Ω; set 450.'); return yes('Balanced at R = 450 Ω.'); }),
+    T('t9', 'Practical', "In panel 3 choose S from each reading.", ld(), "Second button.",
+      function () { var s = S(); if (s.m3 !== 'dot') return no('Choose S from each reading.'); var f = M.fit(s.s3, s.n3); return yes('The mean is S = ' + f.mean.toFixed(2) + ' Ω.'); }),
+    T('t10', 'Practical', "In panel 3 use only three readings.", ld(), "Reduce the number of readings.",
+      function () { var s = S(); if (s.n3 !== 3) return no('You are using ' + s.n3 + ' readings; use 3.'); var f = M.fit(s.s3, 3); return yes('Three readings give a slope of ' + f.slope.toFixed(2) + ' Ω.'); }),
+    T('t11', 'Practical', "In panel 3 choose unknown 3.", ld(), "Third button.",
+      function () { var s = S(); if (s.s3 !== 2) return no('Choose unknown 3.'); var f = M.fit(2, s.n3); return yes('The slope gives S = ' + f.slope.toFixed(2) + ' Ω.'); }),
+    T('t12', 'Practical', "In panel 3 choose unknown 1 and S from each reading.", ld(), "Unknown 1, second graph.",
+      function () { var s = S(); if (s.s3 !== 0) return no('Choose unknown 1.'); if (s.m3 !== 'dot') return no('Choose S from each reading.'); return yes('The readings scatter about 30 Ω.'); }),
+    T('t13', 'Practical', "In panel 4 choose P = Q = 10 Ω.", ld(), "First button.",
+      function () { var s = S(); if (s.x4 !== 10) return no('Choose P = Q = 10 Ω.'); return yes('A current of ' + (Math.abs(M.ig(10, 10, 47, 45)) * 1000).toFixed(3) + ' mA for a 2 Ω imbalance.'); }),
+    T('t14', 'Practical', "In panel 4 choose P = Q = 1000 Ω.", ld(), "Last button.",
+      function () { var s = S(); if (s.x4 !== 1000) return no('Choose P = Q = 1000 Ω.'); return yes('A current of only ' + (Math.abs(M.ig(1000, 1000, 47, 45)) * 1000).toFixed(4) + ' mA: the bridge is less sensitive.'); }),
+    T('t15', 'Practical', "In panel 4 choose P = Q = 50 Ω.", ld(), "Second button.",
+      function () { var s = S(); if (s.x4 !== 50) return no('Choose P = Q = 50 Ω.'); return yes('A current of ' + (Math.abs(M.ig(50, 50, 47, 45)) * 1000).toFixed(3) + ' mA.'); })
+  ];
+  window.WBP = P;
+})();
+
+</script>
+<script>
+(function () {
+  var A = window.Atlas;
+  A.top('wb1', [['simulate', 'Simulate'], ['theory', 'Theory'], ['formulae', 'Formulae'], ['practice', 'Practice']]);
+  A.quiz(document.getElementById('quiz'), { module: 'wb1', problems: window.WBP });
+})();
+</script>
+</body></html>
