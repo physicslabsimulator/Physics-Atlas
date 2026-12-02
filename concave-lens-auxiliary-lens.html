@@ -1,0 +1,697 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Concave lens: auxiliary lens</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="atlas.css">
+<style>
+.top { margin: 22px 0 18px; }
+.kicker { margin: 0 0 4px; font: 600 12px/1.4 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--disc); }
+h1 { margin: 0; font-family: var(--font-display); font-stretch: 85%; font-weight: 700; font-size: clamp(30px, 4.6vw, 46px); line-height: 1.05; letter-spacing: -0.01em; text-wrap: balance; }
+.lede { margin: 8px 0 0; max-width: 66ch; color: var(--ink-2); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 980px) {
+  .layout { grid-template-columns: 330px minmax(0, 1fr); align-items: start; }
+  .controls { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto; }
+}
+.stack { display: grid; gap: 16px; min-width: 0; }
+.duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.duo > * { min-width: 0; }
+.field { display: grid; gap: 6px; margin-bottom: 18px; }
+.field > label, .field > .lab { font-weight: 500; font-size: 14px; }
+.field .seg { width: 100%; }
+.field .seg button { flex: 1 1 0; }
+.hint { font-size: 12.5px; color: var(--ink-2); margin: 0; }
+select { width: 100%; font: 500 14px/1.3 var(--font-body); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.vrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; }
+.num { display: inline-flex; align-items: baseline; gap: 6px; }
+.num input { width: 70px; text-align: right; font: 500 14px/1.2 var(--font-mono); padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.slider { -webkit-appearance: none; appearance: none; grid-column: 1 / -1; width: 100%; height: 26px; background: transparent; margin: 0; cursor: pointer; display: block; }
+.slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; border-radius: 4px; }
+.vpre { display: flex; flex-wrap: wrap; gap: 6px; }
+.pb { flex: 1 1 52px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 4px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px/1.2 var(--font-body); }
+.pb small { font: 500 11px var(--font-mono); color: var(--ink-2); }
+.pb[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pb:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.togs { display: flex; flex-wrap: wrap; gap: 6px; }
+.togs .btn { flex: 1 1 130px; }
+.playrow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; }
+
+.stage { background: radial-gradient(ellipse 70% 95% at 50% 42%, #1c2d38 0, #070C10 100%); border-radius: 10px; border: 1px solid #1c2a33; overflow: hidden; }
+.stage svg, .plot svg { display: block; }
+.stage text, .plot text { font-family: var(--font-mono); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0 0 10px; }
+.chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; font: 500 12.5px/1.6 var(--font-mono); background: var(--panel-2); white-space: nowrap; }
+.chip b { font-weight: 600; color: var(--disc); }
+.kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 0 24px; margin: 10px 0 0; }
+.kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.kv dt { color: var(--ink-2); }
+.kv dd { margin: 0; font: 500 14px var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.sub-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 10px; }
+.sub-tools .field { margin: 0; flex: 1 1 200px; }
+.sub-tools .field.sm { flex: 0 1 120px; }
+.exp { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.exp li { padding-top: 14px; border-top: 1px solid var(--line); }
+.exp li:first-child { padding-top: 0; border-top: 0; }
+.exp p { margin: 0 0 4px; }
+.tablewrap table { min-width: 520px; }
+.tablewrap table.fsheet { min-width: 0; }
+tr.pick td { cursor: default; }
+tr.hl td { background: var(--accent-soft); }
+.theory .eq { overflow-x: auto; }
+.theory h3 small { font: 400 13px var(--font-body); color: var(--ink-2); }
+.warn { color: var(--vr); }
+.trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; }
+.trio > * { min-width: 0; }
+.cv { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: pan-y; }
+.cvwrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.cvwrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; font-size: 13px; color: var(--ink-2); align-items: center; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.legend .wheel { width: 90px; height: 12px; border-radius: 6px; display: inline-block; vertical-align: -2px; margin: 0 6px; background: linear-gradient(90deg, hsl(0,80%,60%), hsl(60,80%,55%), hsl(120,70%,50%), hsl(180,75%,50%), hsl(240,80%,65%), hsl(300,75%,60%), hsl(360,80%,60%)); }
+.eqline { margin: 12px 0 0; padding: 10px 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; font: 500 14px/1.6 var(--font-mono); text-align: center; overflow-x: auto; }
+.eqline b { color: var(--disc); }
+.mini { font-size: 12.5px; color: var(--ink-2); margin: 6px 0 0; text-align: center; }
+.mseg { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; width: 100%; }
+.mseg button { flex: 1 1 34px; font: 500 12px/1.2 var(--font-body); padding: 8px 4px; min-height: 36px; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; margin: 0 -1px -1px 0; }
+.mseg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.mseg button:focus-visible { outline: 2px solid var(--disc); outline-offset: -2px; }
+.tabrow { margin-bottom: 12px; }
+.trans td, .trans th { white-space: nowrap; }
+@media (max-width: 640px) { .fsheet td:last-child { white-space: normal; overflow-wrap: anywhere; } .fsheet td:first-child { width: 38%; } }
+
+.scene { width: 100%; display: block; border-radius: 10px; touch-action: pan-y; cursor: grab; }
+.scenewrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.scenewrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.ebar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); margin: 10px 0 4px; font: 600 12px/26px var(--font-mono); color: #07121a; }
+.ebar > div { white-space: nowrap; overflow: hidden; text-align: center; transition: none; }
+.lisgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start; }
+.lisgrid > * { min-width: 0; }
+.pillrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.pillrow .btn { padding: 6px 10px; min-height: 34px; font-size: 12.5px; }
+.state { margin: 6px 0 0; padding: 6px 10px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--line); font-size: 13px; }
+.medgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.medgrid .pb { flex: none; min-height: 52px; }
+.medgrid .pb[disabled] { opacity: 0.4; cursor: not-allowed; }
+.seg button[disabled] { opacity: 0.4; cursor: not-allowed; }
+.explain { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid var(--disc); background: var(--panel-2); border-radius: 0 8px 8px 0; font-size: 14px; }
+.sptab tr.sel td { background: var(--accent-soft); font-weight: 600; }
+.sptab { min-width: 640px; }
+.sptab td, .sptab th { text-align: left; vertical-align: top; }
+.sptab td:nth-child(3) { font-family: var(--font-mono); white-space: nowrap; }
+.sptab td:nth-child(1) { white-space: nowrap; }
+.sptab td:nth-child(2), .sptab td:nth-child(4) { white-space: normal; }
+
+.chk { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); color: var(--ink); }
+.phbox { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; margin: 0 0 10px; font: 500 13px/1.3 var(--font-mono); }
+.phbox > div { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); }
+.phbox > span { align-self: center; color: var(--ink-2); font-weight: 600; }
+.phbox b { display: block; font-size: 15px; }
+.phbox small { display: block; font: 500 11px var(--font-body); color: var(--ink-2); }
+.pb1 { border-left: 4px solid #FFB347 !important; } .pb2 { border-left: 4px solid #4FD1E0 !important; } .pb3 { border-left: 4px solid #FF86B4 !important; } .pb4 { border-left: 4px solid var(--disc) !important; }
+.phgrid { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 700px) { .phgrid { grid-template-columns: minmax(0, 1fr); } }
+.d3 { touch-action: pan-y; cursor: grab; }
+.togs .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pre { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.pre .btn { padding: 5px 10px; min-height: 32px; font-size: 12.5px; }
+
+.wsel { display: flex; flex-wrap: wrap; gap: 6px; }
+.wsel button { flex: 1 1 60px; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px var(--font-body); }
+.wsel button i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.wsel button.off i { opacity: 0.25; }
+.wsel button.off { color: var(--ink-2); font-weight: 500; }
+.wsel button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.wsel button:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.swrow { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.swrow input { width: 18px; height: 18px; accent-color: var(--disc); }
+.wlist { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font: 500 13px/1.5 var(--font-mono); }
+.wlist li { display: flex; gap: 8px; align-items: baseline; }
+.wlist i { flex: none; width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.wlist li.off { opacity: 0.4; }
+.cohgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px 18px; margin: 12px 0 0; }
+.cohgrid .field { margin: 0; }
+.bar2 { display: grid; gap: 6px; margin: 12px 0 0; font: 500 12.5px var(--font-mono); }
+.bar2 > div { display: grid; grid-template-columns: 150px minmax(0, 1fr) 70px; gap: 8px; align-items: center; }
+.bar2 .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.bar2 .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.bar2 .tr u { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ink); }
+@media (max-width: 520px) { .bar2 > div { grid-template-columns: 110px minmax(0, 1fr) 56px; } }
+
+details.grp { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 10px; }
+details.grp > summary { cursor: pointer; font: 600 12px var(--font-display); font-stretch: 90%; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); list-style: none; display: flex; justify-content: space-between; padding: 4px 0 10px; }
+details.grp > summary::after { content: '+'; font-weight: 700; }
+details.grp[open] > summary::after { content: '−'; }
+details.grp > summary::-webkit-details-marker { display: none; }
+.swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1px solid #0003; }
+.vb { display: grid; gap: 8px; margin: 6px 0 0; font: 500 13px var(--font-mono); }
+.vb > div { display: grid; grid-template-columns: 190px minmax(0, 1fr) 62px; gap: 8px; align-items: center; }
+.vb .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.vb .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.vb > div.tot { padding-top: 8px; border-top: 1px solid var(--line); font-weight: 600; }
+@media (max-width: 560px) { .vb > div { grid-template-columns: 120px minmax(0, 1fr) 54px; font-size: 12px; } }
+.mdl { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 0 0 10px; }
+.mdl .field { margin: 0; flex: 1 1 220px; }
+.phgrid.pg2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 700px) { .phgrid.pg2 { grid-template-columns: minmax(0, 1fr); } }
+
+.stages { margin: 0 0 16px; }
+.dsteps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.dstep { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: start; }
+.dn { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--disc); color: #fff; font: 700 13px var(--font-body); margin-top: 2px; }
+.dstep p { margin: 0 0 4px; }
+.dstep .eqline { text-align: left; margin: 6px 0 0; font-size: 13.5px; }
+.live { color: var(--disc); font-weight: 600; }
+.ok { color: var(--ok); font-weight: 600; }
+.predict { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.predict input { width: 110px; font: 500 14px/1.2 var(--font-mono); padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.sgn { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 8px 0 0; font-size: 13px; color: var(--ink-2); }
+.sgn b { color: var(--ink); }
+
+.brow { display: grid; grid-template-columns: 22px 1fr; gap: 6px 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.brow:first-child { border-top: 0; }
+.dotb { width: 18px; height: 18px; border-radius: 50%; display: inline-block; box-shadow: 0 0 8px currentColor; }
+.brow .num { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.brow .num input[type=text] { width: 86px; }
+.brow .rm { margin-left: auto; min-width: 32px; padding: 2px 8px; }
+.brow .slider { grid-column: 1 / -1; }
+.cvwrap canvas { touch-action: none; cursor: grab; }
+table.mini { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.mini th, table.mini td { padding: 6px 8px; border-top: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.mini th:first-child, table.mini td:first-child { text-align: left; }
+table.mini th { font: 600 11.5px var(--font-body); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); border-top: 0; }
+table.mini.lc th { text-transform: none; letter-spacing: 0; font-size: 12px; }
+table.mini td.mono { font-family: var(--font-mono); }
+.tw { overflow-x: auto; }
+.subh { margin: 14px 0 6px; font: 600 12px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.subh:first-child { margin-top: 0; }
+.gtools { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 10px; }
+.gtools .mseg { width: auto; flex: 1 1 260px; }
+.gtools select { width: auto; min-width: 110px; }
+.tmrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin: 6px 0 0; font-size: 14px; }
+.tmrow input { width: 80px; font: 500 14px var(--font-mono); padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.pre { margin: 0 0 14px; }
+@media (max-width: 560px) { table.mini { font-size: 11.5px; } table.mini th, table.mini td { padding: 5px 4px; white-space: normal; } }
+
+.cs { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line); padding: 0; cursor: pointer; position: relative; box-shadow: inset 0 -4px 6px rgba(0,0,0,.28), inset 0 3px 4px rgba(255,255,255,.35); }
+.cs[aria-pressed="true"] { border-color: var(--ink); outline: 2px solid var(--disc); outline-offset: 1px; }
+.cs:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.cs.nonec { background: repeating-linear-gradient(45deg, transparent 0 4px, var(--line) 4px 5px); box-shadow: none; }
+.bandrow { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 6px 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.bandrow:first-child { border-top: 0; }
+.bandrow > b { font-size: 13px; font-weight: 600; }
+.bandrow > b small { display: block; font: 500 11.5px var(--font-mono); color: var(--ink-2); }
+.swlist { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 560px) { .bandrow { grid-template-columns: minmax(0, 1fr); } }
+.inrow { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; margin: 0 0 12px; }
+.inrow .field { margin: 0; flex: 1 1 150px; }
+.inrow input[type=text] { width: 100%; font: 500 15px/1.2 var(--font-mono); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.bigval { font: 700 clamp(26px, 5vw, 38px)/1.1 var(--font-display); font-stretch: 85%; letter-spacing: -0.01em; }
+.bigval small { font: 500 clamp(14px, 2.4vw, 18px) var(--font-mono); color: var(--ink-2); margin-left: 8px; }
+.resrow { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: baseline; margin: 12px 0 4px; }
+.good { color: var(--ok); font-weight: 600; } .bad { color: var(--vr); font-weight: 600; }
+.stage svg text { font-family: var(--font-mono); }
+.stage > svg { max-width: 900px; margin: 0 auto; }
+.stage .key { color: #c6d6dd; }
+.explain:empty { display: none; }
+.kv.txt { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+.kv.txt > div { flex-direction: column; align-items: flex-start; gap: 2px; }
+.kv.txt dd { text-align: left; font: 400 14px/1.4 var(--font-body); }
+#btab th:nth-child(2), #btab td:nth-child(2), #btab th:nth-child(3), #btab td:nth-child(3) { text-align: left; }
+.key { margin: 10px 14px 12px; padding-left: 22px; font-size: 13.5px; color: var(--ink-2); } .key li { margin: 2px 0; } .key li::marker { color: var(--disc); font-weight: 700; }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); }
+
+.ctls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 10px 22px; margin: 0 0 10px; }
+.three { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 10px; margin: 10px 0; }
+.three > div { padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }
+.three small { display: block; font: 600 11px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.three b { display: block; font: 600 17px var(--font-display); font-stretch: 90%; margin-top: 2px; }
+.three i { display: block; font-style: normal; font-size: 12.5px; color: var(--ink-2); margin-top: 2px; }
+.sky { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: manipulation; }
+.tgl { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.cvwrap.scrollx { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.stage + .stage { margin-top: 10px; }
+.scrollnote { display: none; margin: 6px 0 0; }
+.tw { overflow-x: auto; }
+@media (max-width: 760px) {
+  #cv1, #cv2, #cv3, #cv4, #cv5, #cv6 { width: 760px; max-width: none; }
+  .scrollnote { display: block; }
+}
+.insp { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
+.insp .irow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.insp .ilab { font: 600 13px var(--font-body); color: var(--ink); min-width: 160px; }
+.insp .ifld { display: inline-flex; align-items: center; gap: 6px; font: 500 12.5px var(--font-body); color: var(--ink-2); }
+.insp .ifld input[type=text] { font: 500 13px var(--font-mono, monospace); padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.insp input.slider { flex: 1 1 160px; max-width: 300px; }
+.insp .btn:disabled { opacity: 0.45; cursor: default; }
+.insp { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
+.insp .irow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.insp .ilab { font: 600 13px var(--font-body); color: var(--ink); min-width: 160px; }
+.insp .ifld { display: inline-flex; align-items: center; gap: 6px; font: 500 12.5px var(--font-body); color: var(--ink-2); }
+.insp .ifld input[type=text] { font: 500 13px var(--font-mono, monospace); padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.insp input.slider { flex: 1 1 160px; max-width: 300px; }
+.insp .btn:disabled { opacity: 0.45; cursor: default; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="simulate" class="at-sec" style="margin-top:0">
+  <header class="top">
+    <p class="kicker">Practical · Ray optics</p>
+    <h1>Concave lens: using an auxiliary convex lens</h1>
+    <p class="lede">A concave lens cannot form a real image by itself. A convex lens of shorter focal length placed in contact with it gives a pair that is still convex, and the focal length of the pair, F, can be measured on the bench. From F and the focal length of the convex lens the focal length of the concave lens follows. Four panels show the pair, how F depends on the convex lens, the experiment, and how the powers add.</p>
+  </header>
+
+  <div class="stack" style="margin-top:16px">
+
+    <section class="panel" aria-labelledby="h-1">
+      <div class="ph"><h2 id="h-1" class="eyebrow">1 · The two lenses in contact</h2></div>
+      <div class="gtools"><div class="mseg" id="pk1" style="flex:1 1 520px"></div></div>
+      <div class="gtools"><div class="mseg" id="pk1b" style="flex:1 1 520px"></div></div>
+      <div class="ctls" id="p1sl"></div>
+      <div class="three" id="p1big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv1" aria-label="Ray diagram for a convex and a concave lens in contact forming a real image"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="pv1"></dl>
+      <p class="explain" id="px1"></p>
+    </section>
+    <section class="panel" aria-labelledby="h-2">
+      <div class="ph"><h2 id="h-2" class="eyebrow">2 · F against f′</h2></div>
+      <div class="gtools"><div class="mseg" id="pk2" style="flex:1 1 520px"></div></div>
+      <div class="ctls" id="p2sl"></div>
+      <div class="three" id="p2big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv2" aria-label="Graph of the combined focal length against the focal length of the convex lens"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="pv2"></dl>
+      <p class="explain" id="px2"></p>
+    </section>
+    <section class="panel" aria-labelledby="h-3">
+      <div class="ph"><h2 id="h-3" class="eyebrow">3 · The experiment</h2></div>
+      <div class="gtools"><div class="mseg" id="pk3" style="flex:1 1 520px"></div></div>
+      <div class="gtools"><div class="mseg" id="pk3c" style="flex:1 1 520px"></div></div>
+      <div class="gtools"><div class="mseg" id="pk3b" style="flex:1 1 520px"></div></div>
+      <div class="ctls" id="p3sl"></div>
+      <div class="three" id="p3big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv3" aria-label="Graph from the readings with the combination"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="pv3"></dl>
+      <p class="explain" id="px3"></p>
+    </section>
+    <section class="panel" aria-labelledby="h-4">
+      <div class="ph"><h2 id="h-4" class="eyebrow">4 · The powers add</h2></div>
+      <div class="gtools"><div class="mseg" id="pk4" style="flex:1 1 520px"></div></div>
+      <div class="ctls" id="p4sl"></div>
+      <div class="three" id="p4big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv4" aria-label="Bars showing the powers of the two lenses and of the combination"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="pv4"></dl>
+      <p class="explain" id="px4"></p>
+    </section>
+
+  </div>
+</section>
+
+<section id="theory" class="at-sec">
+  <div class="at-sec-h"><h2>Theory</h2><span>A concave and a convex lens in contact</span></div>
+  <div class="panel theory"><div class="col">
+    <div class="callout" style="margin-top:0"><b>How to read this section.</b> It goes with the four panels above. The concave lenses (20, 25 and 30 cm), the convex lenses (8, 10 and 12 cm), the object distances (1.3 F to 3 F) and the reading errors of a few tenths of a centimetre are examples of mine, not measurements. A concave lens has a negative focal length, written here as −|f|.</div>
+
+    <h3>1. Why an auxiliary lens? (panel 1)</h3>
+    <p>A concave lens gives only virtual images of real objects, so u and v cannot be measured on a screen. A convex lens of focal length f′ <b>smaller</b> than |f| is placed in contact with it. For thin lenses in contact the powers add:</p>
+    <div class="eq key">1 ÷ F = 1 ÷ f′ + 1 ÷ f = 1 ÷ f′ − 1 ÷ |f|<span class="why">f is negative for the concave lens.</span></div>
+    <p>The pair is convex (F positive) only if f′ &lt; |f|; then it forms a real image.</p>
+
+    <h3>2. The experiment (panel 3)</h3>
+    <ol>
+      <li>Find f′ of the convex lens alone with the u–v method.</li>
+      <li>Hold the concave lens against it, so that they touch on one axis, and find F of the pair by several (u, v) readings, from F = u v ÷ (u + v) or from the intercept of a graph of 1 ÷ v against 1 ÷ u.</li>
+      <li>Calculate the concave lens from</li>
+    </ol>
+    <div class="eq key">|f| = F f′ ÷ (F − f′),   f = −|f|</div>
+
+    <h3>3. Errors and precautions</h3>
+    <ul>
+      <li>Choose f′ clearly less than |f| (the pair must still be convex), but not so short that F is very close to f′: the result depends on F − f′.</li>
+      <li>Keep the two lenses touching, with the same axis, and use a small aperture.</li>
+      <li>Find f′ and F carefully; an error in f′ appears in the result with the sign of the difference.</li>
+      <li>Take the sharp-image position from both sides and use the mean of several readings.</li>
+    </ul>
+  </div></div>
+</section>
+
+<section id="formulae" class="at-sec">
+  <div class="at-sec-h"><h2>Formulae</h2><span>Everything from the theory, ready for use</span></div>
+  <div class="panel"><div class="col">
+    <div class="tw">
+      <table class="fsheet">
+        <thead><tr><th>Quantity</th><th>Formula</th></tr></thead>
+        <tbody>
+          <tr class="grp"><td colspan="2">Lenses in contact</td></tr>
+          <tr><td>Combination</td><td>1 ÷ F = 1 ÷ f′ + 1 ÷ f   (f negative for a concave lens)</td></tr>
+          <tr><td>Combination</td><td>F = f′ |f| ÷ (|f| − f′)</td></tr>
+          <tr><td>Concave lens</td><td>|f| = F f′ ÷ (F − f′)</td></tr>
+          <tr><td>Power</td><td>P = 1 ÷ f (f in metres), P = P1 + P2</td></tr>
+          <tr class="grp"><td colspan="2">Finding F</td></tr>
+          <tr><td>From a reading</td><td>F = u v ÷ (u + v)</td></tr>
+          <tr><td>From the graph</td><td>intercept of 1 ÷ v against 1 ÷ u is 1 ÷ F</td></tr>
+          <tr><td>Condition</td><td>f′ &lt; |f| for a convex pair</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div></div>
+</section>
+
+<section id="practice" class="at-sec">
+  <div class="at-sec-h"><h2>Practice</h2><span>Work them out, click the answer, or set the panels above</span></div>
+  <div class="panel"><div id="quiz"></div></div>
+</section>
+
+<section id="credits" class="at-sec">
+  <div class="at-sec-h"><h2>Credits and sources</h2><span>What is used, where it comes from, and what is mine</span></div>
+  <div class="panel"><div class="col">
+    <ul>
+      <li><b>Physics.</b> The formula for two thin lenses in contact, the sign of the focal length of a concave lens, and the use of an auxiliary convex lens to find the focal length of a concave lens are the standard treatment in school and college practical courses.</li>
+      <li><b>Model values that I chose.</b> The concave lenses of 20, 25 and 30 cm, the convex lenses of 8, 10 and 12 cm, the object distances of 1.3, 1.5, 1.8, 2, 2.5 and 3 times F, and the reading errors in v (+0.3, −0.3, +0.2, −0.2, +0.3 and −0.2 cm) are my own examples.</li>
+      <li><b>Limits of the model.</b> The lenses are thin and perfect, they are in perfect contact, and the focal length of the convex lens is known exactly.</li>
+    </ul>
+  </div></div>
+</section>
+
+</div>
+<script src="atlas.js"></script>
+<script>
+/* model.js: the models of the Concave lens: using an auxiliary convex lens page */
+(function (root) {
+  'use strict';
+  var LC = {};
+  LC.FC = [20, 25, 30];                                   /* focal lengths (magnitudes) of the concave lens under test, cm: my examples */
+  LC.FA = [8, 10, 12];                                    /* focal lengths of the auxiliary convex lens, cm */
+  LC.UF = [1.3, 1.5, 1.8, 2, 2.5, 3];                     /* object distances in units of F */
+  LC.DEV = [0.3, -0.3, 0.2, -0.2, 0.3, -0.2];             /* reading errors in v, cm */
+  LC.r = function (v, d) { var m = Math.pow(10, d == null ? 4 : d); return Math.round(v * m) / m; };
+  LC.F = function (fc, fa) { return fa * fc / (fc - fa); };      /* convex + concave in contact: 1/F = 1/fa - 1/fc, needs fa < fc */
+  LC.v = function (u, F) { return u * F / (u - F); };
+  LC.fcOf = function (F, fa) { return F * fa / (F - fa); };      /* magnitude of the concave focal length from 1/fc = 1/fa - 1/F */
+  LC.obs = function (ci, ai, j) {
+    var F = LC.F(LC.FC[ci], LC.FA[ai]), u = LC.r(F * LC.UF[j], 1), v = LC.r(LC.v(u, F) + LC.DEV[j], 1), Fi = u * v / (u + v);
+    return { u: u, v: v, F: LC.r(Fi, 2), f: LC.r(LC.fcOf(Fi, LC.FA[ai]), 1) };
+  };
+  LC.lin = function (xs, ys) { var n = xs.length, sx = 0, sy = 0, sxx = 0, sxy = 0, i; for (i = 0; i < n; i++) { sx += xs[i]; sy += ys[i]; sxx += xs[i] * xs[i]; sxy += xs[i] * ys[i]; } var sl = (n * sxy - sx * sy) / (n * sxx - sx * sx); return { slope: sl, icpt: (sy - sl * sx) / n }; };
+  LC.fit = function (ci, ai, n) {
+    var xs = [], ys = [], Fs = [], j, o, fa = LC.FA[ai]; for (j = 0; j < n; j++) { o = LC.obs(ci, ai, j); xs.push(1 / o.u); ys.push(1 / o.v); Fs.push(o.F); }
+    var l = LC.lin(xs, ys), meanF = Fs.reduce(function (a, b) { return a + b; }, 0) / n, Fint = 1 / l.icpt;
+    return { slope: l.slope, icpt: l.icpt, Fint: Fint, F: meanF, f: LC.fcOf(meanF, fa), fint: LC.fcOf(Fint, fa) };
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = LC; else root.LC = LC;
+})(typeof window !== 'undefined' ? window : this);
+
+</script>
+<script>
+/* ui.js: the four panels of the Convex lens: u-v method page */
+(function () {
+  'use strict';
+  var M = window.LC, PI = Math.PI;
+  var $ = function (id) { return document.getElementById(id); };
+  var FONT = '"IBM Plex Mono", ui-monospace, monospace', GRID = 'rgba(160,190,205,0.16)', TXT = 'rgba(190,210,220,0.9)', BG = '#070C10';
+  var C1 = '#FF86B4', C2 = '#8CAEFF', C3 = '#6FD07E', CM = '#FFB347', METAL = '#9FB0BC';
+  var START = { c1: 1, a1: 1, u1: 40, c2: 1, fa2: 10, c3: 1, a3: 1, m3: 'inv', n3: 6, x4: 25 };
+  function copy(o) { return JSON.parse(JSON.stringify(o)); }
+  var s = copy(START), panels = [], sliders = [];
+  function slider(host, o) {
+    var id = 'sl' + sliders.length, w = document.createElement('div'); w.className = 'field'; w.style.margin = '0';
+    var l = document.createElement('label'); l.setAttribute('for', id);
+    var i = document.createElement('input'); i.type = 'range'; i.className = 'slider'; i.id = id; i.style.gridColumn = 'auto';
+    i.min = o.min; i.max = o.max; i.step = o.step;
+    i.addEventListener('input', function () { o.set(+i.value); draw(); });
+    w.appendChild(l); w.appendChild(i); host.appendChild(w);
+    sliders.push({ sync: function () { var v = o.get(); i.value = v; l.innerHTML = o.label + ': <b>' + o.fmt(v) + '</b>'; } });
+  }
+  function mseg(host, items, get, set, label) {
+    host.setAttribute('role', 'group'); host.setAttribute('aria-label', label);
+    var bs = items.map(function (it) { var b = document.createElement('button'); b.type = 'button'; b.textContent = it[1]; b.addEventListener('click', function () { set(it[0]); draw(); }); host.appendChild(b); return [it[0], b]; });
+    panels.push(function () { bs.forEach(function (x) { x[1].setAttribute('aria-pressed', String(get() === x[0])); }); });
+  }
+  function cv(id, w, h) { var c = $(id), d = Math.min(2, window.devicePixelRatio || 1); c.width = Math.round(w * d); c.height = Math.round(h * d); var x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); return { c: c, x: x, w: w, h: h }; }
+  function txt(x, str, px, py, col, al, size, bold) { x.font = (bold ? '600 ' : '500 ') + (size || 11) + 'px ' + FONT; x.fillStyle = col || TXT; x.textAlign = al || 'left'; x.textBaseline = 'middle'; x.fillText(str, px, py); }
+  function boxes(host, arr) { host.innerHTML = arr.map(function (b) { return '<div><small>' + b[0] + '</small><b>' + b[1] + '</b><i>' + b[2] + '</i></div>'; }).join(''); }
+  function kv(host, rows) { host.innerHTML = rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join(''); }
+  function rnd(v, d) { var m = Math.pow(10, d || 2); return Math.round(v * m) / m; }
+  function line(x, a, b, c, d, col, w) { x.strokeStyle = col; x.lineWidth = w || 1; x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); }
+  function arrow(x, a, b, c, d, col, w) {
+    var L = Math.hypot(c - a, d - b); if (L < 2) return; line(x, a, b, c, d, col, w || 2.5);
+    var t = Math.atan2(d - b, c - a), k = Math.min(10, L * 0.4); x.fillStyle = col; x.beginPath(); x.moveTo(c, d); x.lineTo(c - k * Math.cos(t - 0.4), d - k * Math.sin(t - 0.4)); x.lineTo(c - k * Math.cos(t + 0.4), d - k * Math.sin(t + 0.4)); x.closePath(); x.fill();
+  }
+  function f1(v) { return rnd(v, 2).toFixed(2); }
+
+  function f2(v, d) { return rnd(v, d == null ? 2 : d).toFixed(d == null ? 2 : d); }
+  var TS = M.FC.map(function (f, i) { return [i, 'Concave lens, ' + f + ' cm']; }), AS = M.FA.map(function (f, i) { return [i, 'Auxiliary convex lens, ' + f + ' cm']; });
+  function axes(x, L, Tp, pw, ph, xmin, xmax, ymin, ymax, xt, yt, xl, yl, xd, yd) {
+    var X = function (u) { return L + pw * (u - xmin) / (xmax - xmin); }, Y = function (v) { return Tp + ph - ph * (v - ymin) / (ymax - ymin); }, i;
+    for (i = 0; i <= yt; i++) { var yv = ymin + (ymax - ymin) * i / yt; line(x, L, Y(yv), L + pw, Y(yv), GRID, 1); txt(x, f2(yv, yd || 0), L - 8, Y(yv), TXT, 'right', 10); }
+    for (i = 0; i <= xt; i++) { var xv = xmin + (xmax - xmin) * i / xt; line(x, X(xv), Tp, X(xv), Tp + ph, GRID, 1); txt(x, f2(xv, xd || 0), X(xv), Tp + ph + 14, TXT, 'center', 10); }
+    txt(x, xl, L + pw / 2, Tp + ph + 32, TXT, 'center', 11); txt(x, yl, 40, Tp - 22, TXT, 'center', 11);
+    return { X: X, Y: Y };
+  }
+
+
+  function nature(u, f) { return u > f + 1e-9 ? 'real, inverted' : Math.abs(u - f) < 1e-9 ? 'at infinity' : 'virtual, upright, magnified'; }
+  function vtxt(u, f) { return Math.abs(u - f) < 1e-9 ? '∞' : f2(M.v(u, f), 1) + ' cm'; }
+
+  /* ray diagram shared by panels 1 and 4 */
+  function rays(id, f, u, title) {
+    var W = 700, H = 320, C = cv(id, W, H), x = C.x, ya = 175, xl = 330, K = 5, h = 46, xo = xl - K * u, v = Math.abs(u - f) < 1e-9 ? null : M.v(u, f), i;
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    txt(x, title, 10, 14, '#fff', 'left', 12, true);
+    line(x, 10, ya, W - 10, ya, GRID, 1.2);
+    x.strokeStyle = C2; x.lineWidth = 3; x.beginPath(); x.moveTo(xl, ya - 100); x.quadraticCurveTo(xl + 16, ya, xl, ya + 100); x.quadraticCurveTo(xl - 16, ya, xl, ya - 100); x.stroke();
+    [[-1, 'F'], [1, 'F']].forEach(function (p) { var px = xl + p[0] * K * f; x.fillStyle = CM; x.beginPath(); x.arc(px, ya, 3.5, 0, 2 * PI); x.fill(); txt(x, p[1], px, ya + 14, CM, 'center', 10, true); });
+    [[-2, '2F'], [2, '2F']].forEach(function (p) { var px = xl + p[0] * K * f; if (px > 8 && px < W - 8) { x.fillStyle = TXT; x.beginPath(); x.arc(px, ya, 2.5, 0, 2 * PI); x.fill(); txt(x, p[1], px, ya + 14, TXT, 'center', 10); } });
+    arrow(x, xo, ya, xo, ya - h, C1, 3); txt(x, 'object', xo, ya + 28, C1, 'center', 10, true);
+    var tipx = xo, tipy = ya - h, d1x = K * f, d1y = h;       /* ray 1: parallel, then through the far focus */
+    var s1 = (W - 10 - xl) / d1x;
+    line(x, tipx, tipy, xl, tipy, C3, 1.6); line(x, xl, tipy, xl + d1x * s1, tipy + d1y * s1, C3, 1.6);
+    var dx = xl - tipx, dy = ya - tipy, s2 = (W - 10 - tipx) / dx; line(x, tipx, tipy, W - 10, tipy + dy * s2, C3, 1.6);   /* ray 2 through the centre */
+    if (v !== null) {
+      var xi = xl + K * v, yi = ya + h * v / u;
+      if (v > 0 && xi < W - 14) { arrow(x, xi, ya, xi, yi, CM, 3); txt(x, 'real image', xi, ya - Math.sign(yi - ya) * 0 + (yi > ya ? -14 : 14), CM, 'center', 10, true); }
+      else if (v < 0 && xi > 12) { x.setLineDash([5, 4]); line(x, xl, tipy, xi, yi, 'rgba(111,208,126,0.8)', 1.4); line(x, xl, ya, xi, yi, 'rgba(111,208,126,0.8)', 1.4); x.setLineDash([]); arrow(x, xi, ya, xi, yi, CM, 3); txt(x, 'virtual image', xi, ya + 16, CM, 'center', 10, true); }
+      else txt(x, 'the image forms beyond the right edge', W - 14, 40, CM, 'right', 11, true);
+    } else txt(x, 'rays emerge parallel: the image is at infinity', W - 14, 40, CM, 'right', 11, true);
+    line(x, xo, ya + 40, xl, ya + 40, TXT, 1); txt(x, 'u = ' + f2(u, 1) + ' cm', (xo + xl) / 2, ya + 54, TXT, 'center', 11, true);
+  }
+
+
+
+  /* ---------- panel 1 ---------- */
+  function draw1() { var fc = M.FC[s.c1], fa = M.FA[s.a1], F = M.F(fc, fa); rays('cv1', F, s.u1, 'the convex and concave lenses in contact act as one convex lens of F = ' + f2(F, 2) + ' cm'); }
+  function text1() {
+    var fc = M.FC[s.c1], fa = M.FA[s.a1], F = M.F(fc, fa), u = s.u1;
+    boxes($('p1big'), [['Combined focal length F', f2(F, 2) + ' cm', '1 ÷ F = 1 ÷ f′ − 1 ÷ |f|'], ['Image distance v', vtxt(u, F), nature(u, F)], ['Concave lens alone', 'virtual image only', 'it never makes a real image']]);
+    kv($('pv1'), [['Concave lens', '|f| = ' + fc + ' cm, power −' + f2(100 / fc, 2) + ' D'], ['Auxiliary convex lens', 'f′ = ' + fa + ' cm, power +' + f2(100 / fa, 2) + ' D'], ['Combination', 'F = ' + f2(F, 2) + ' cm, power +' + f2(100 / F, 2) + ' D'], ['Condition', 'f′ must be less than |f|, so the pair is convex']]);
+    $('px1').innerHTML = 'A concave lens forms only a virtual image, which cannot be put on a screen. A convex <b>auxiliary lens</b> of shorter focal length, put in contact with it, makes a pair that is still convex and gives a real image. The focal length of the combination, F, is found from the readings, and then the concave lens follows from 1 ÷ F = 1 ÷ f′ + 1 ÷ f with f negative.';
+  }
+
+  /* ---------- panel 2: F against f' ---------- */
+  function draw2() {
+    var W = 700, H = 340, C = cv('cv2', W, H), x = C.x, fc = M.FC[s.c2], fa = s.fa2, A, i;
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    txt(x, 'F of the combination against f′ of the convex lens (concave lens of ' + fc + ' cm)', 10, 14, '#fff', 'left', 12, true);
+    A = axes(x, 70, 56, 590, 224, 0, 40, 0, 100, 8, 5, 'f′ of the convex lens, cm', 'F, cm', 0, 0);
+    line(x, A.X(fc), A.Y(0), A.X(fc), A.Y(100), 'rgba(255,179,71,0.5)', 1.2); txt(x, 'f′ = |f|: F → ∞', A.X(fc) + 4, A.Y(100) + 10, CM, 'left', 10);
+    x.strokeStyle = C2; x.lineWidth = 3; x.beginPath(); var first = true; for (i = 0; i <= 300; i++) { var a = 1 + i * (fc - 1.5) / 300, F = M.F(fc, a); if (F > 100) continue; if (first) { x.moveTo(A.X(a), A.Y(F)); first = false; } else x.lineTo(A.X(a), A.Y(F)); } x.stroke();
+    if (fa < fc) { var Fp = M.F(fc, fa); if (Fp <= 100) { x.fillStyle = '#fff'; x.beginPath(); x.arc(A.X(fa), A.Y(Fp), 6, 0, 2 * PI); x.fill(); } }
+  }
+  function text2() {
+    var fc = M.FC[s.c2], fa = s.fa2, g = fa < fc, F = M.F(fc, fa);
+    boxes($('p2big'), [['f′ (convex)', fa + ' cm', 'power +' + f2(100 / fa, 2) + ' D'], ['F (combination)', g ? f2(F, 2) + ' cm' : 'no real image', g ? 'convex, F = f′ |f| ÷ (|f| − f′)' : (fa === fc ? 'the pair is a plane plate: no focus' : 'the pair is concave')], ['Net power', (g ? '+' : '') + f2(100 / fa - 100 / fc, 2) + ' D', 'P = P1 + P2']]);
+    kv($('pv2'), [['Concave lens', '|f| = ' + fc + ' cm'], ['Needed', 'f′ less than ' + fc + ' cm'], ['Nearer f′ is to |f|', 'the longer F becomes'], ['Recovering |f|', '|f| = F f′ ÷ (F − f′)']]);
+    $('px2').innerHTML = 'The power of the pair is the sum of a positive power 1 ÷ f′ and a negative power −1 ÷ |f|. The pair is convex only while the convex lens is the stronger. As f′ approaches |f| the net power falls to zero and F grows without limit; for f′ greater than |f| the pair is concave and no real image can be formed. The lens under test is found from <b>|f| = F f′ ÷ (F − f′)</b>.';
+  }
+
+  /* ---------- panel 3: the experiment ---------- */
+  function rows3() { var r = [], j; for (j = 0; j < s.n3; j++) r.push(M.obs(s.c3, s.a3, j)); return r; }
+  function draw3() {
+    var W = 700, H = 340, C = cv('cv3', W, H), x = C.x, r = rows3(), ft = M.fit(s.c3, s.a3, s.n3), f = M.FC[s.c3], A, inv = s.m3 === 'inv';
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    if (inv) {
+      txt(x, '1 ÷ v against 1 ÷ u for the combination: intercept 1 ÷ F', 10, 14, '#fff', 'left', 12, true);
+      A = axes(x, 70, 56, 590, 224, 0, 0.12, 0, 0.12, 6, 6, '1 ÷ u, cm⁻¹', '1 ÷ v, cm⁻¹', 3, 3);
+      x.strokeStyle = C3; x.lineWidth = 2.4; x.beginPath(); x.moveTo(A.X(0), A.Y(ft.icpt)); x.lineTo(A.X(ft.icpt / -ft.slope), A.Y(0)); x.stroke();
+      x.fillStyle = CM; x.beginPath(); x.arc(A.X(0), A.Y(ft.icpt), 5, 0, 2 * PI); x.fill(); txt(x, 'intercept ' + f2(ft.icpt, 4) + ' = 1 ÷ F', A.X(0) + 10, A.Y(ft.icpt) - 10, CM, 'left', 10, true);
+      r.forEach(function (o) { x.fillStyle = '#fff'; x.beginPath(); x.arc(A.X(1 / o.u), A.Y(1 / o.v), 5, 0, 2 * PI); x.fill(); });
+    } else {
+      txt(x, 'the focal length of the concave lens found from each reading', 10, 14, '#fff', 'left', 12, true);
+      var lo = f * 0.8, hi = f * 1.2; A = axes(x, 70, 56, 590, 224, 0, 7, lo, hi, 7, 4, 'reading', '|f|, cm', 0, 0);
+      x.setLineDash([5, 4]); line(x, A.X(0), A.Y(f), A.X(7), A.Y(f), CM, 1.2); x.setLineDash([]); txt(x, 'lens: ' + f + ' cm', A.X(7) - 4, A.Y(f) - 14, CM, 'right', 10, true);
+      r.forEach(function (o, j) { x.fillStyle = '#fff'; x.beginPath(); x.arc(A.X(j + 1), A.Y(Math.max(lo, Math.min(hi, o.f))), 6, 0, 2 * PI); x.fill(); txt(x, f2(o.f, 1), A.X(j + 1), A.Y(o.f) - 14, TXT, 'center', 10); });
+    }
+  }
+  function text3() {
+    var f = M.FC[s.c3], fa = M.FA[s.a3], r = rows3(), ft = M.fit(s.c3, s.a3, s.n3), inv = s.m3 === 'inv', fv = inv ? ft.fint : ft.f;
+    boxes($('p3big'), [['F of the combination', f2(inv ? ft.Fint : ft.F, 2) + ' cm', inv ? 'from the intercept' : 'mean of u v ÷ (u + v)'], ['|f| of the concave lens', f2(fv, 1) + ' cm', '|f| = F f′ ÷ (F − f′), f′ = ' + fa + ' cm'], ['Difference from the lens', f2(Math.abs(fv - f) / f * 100, 1) + ' %', 'the lens is −' + f + ' cm']]);
+    kv($('pv3'), r.map(function (o, j) { return ['Reading ' + (j + 1), 'u = ' + f2(o.u, 1) + ', v = ' + f2(o.v, 1) + ' cm, F = ' + f2(o.F, 2) + ' cm, |f| = ' + f2(o.f, 1) + ' cm']; }));
+    $('px3').innerHTML = 'First find f′ of the convex lens alone (the u–v method). Then put the concave lens in contact with it, find F of the pair from several (u, v) readings, and calculate |f| = F f′ ÷ (F − f′); the focal length of the concave lens is −|f|. The result depends on F − f′, so take care with F.';
+  }
+
+  /* ---------- panel 4: the powers ---------- */
+  function draw4() {
+    var W = 700, H = 320, C = cv('cv4', W, H), x = C.x, fa = 10, fc = s.x4, F = fa * fc / (fc - fa), p1 = -100 / fc, p2 = 100 / fa, p3 = 100 / F, base = 190, sc = 14;
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    txt(x, 'the powers add: a concave lens of ' + fc + ' cm with a convex lens of ' + fa + ' cm', 10, 14, '#fff', 'left', 12, true);
+    line(x, 60, base, 640, base, GRID, 1.2); txt(x, '0 D', 52, base, TXT, 'right', 10);
+    [['concave lens', p1, C2, 130], ['convex lens', p2, C1, 290], ['combination', p3, CM, 480]].forEach(function (b) { var hh = b[1] * sc; x.fillStyle = b[2]; x.fillRect(b[3] - 24, hh >= 0 ? base - hh : base, 48, Math.abs(hh)); txt(x, b[0], b[3], 300, TXT, 'center', 11); txt(x, (b[1] > 0 ? '+' : '') + f2(b[1], 2) + ' D', b[3], hh >= 0 ? base - hh - 12 : base - hh + 12, '#fff', 'center', 11, true); });
+    txt(x, '+', 210, base - 40, '#fff', 'center', 22, true); txt(x, '=', 385, base - 40, '#fff', 'center', 22, true);
+  }
+  function text4() {
+    var fa = 10, fc = s.x4, F = fa * fc / (fc - fa);
+    boxes($('p4big'), [['Power of the concave lens', '−' + f2(100 / fc, 2) + ' D', 'f = −' + fc + ' cm'], ['Power of the convex lens', '+' + f2(100 / fa, 2) + ' D', 'f′ = ' + fa + ' cm'], ['Power of the combination', '+' + f2(100 / F, 2) + ' D', 'F = ' + f2(F, 2) + ' cm']]);
+    kv($('pv4'), [['Powers', 'P = P1 + P2, with a negative P for a concave lens'], ['Focal lengths', '1 ÷ F = 1 ÷ f′ − 1 ÷ |f|'], ['Here', 'the pair is ' + f2(F / fa, 2) + ' times as long as f′']]);
+    $('px4').innerHTML = 'A concave lens has a negative power. In contact with a stronger convex lens it takes some of the power away, so the pair is weaker than the convex lens alone and its focal length F is longer than f′ (but still positive). The weaker the concave lens, the less it takes away.';
+  }
+
+  function draw() { sliders.forEach(function (r) { r.sync(); }); panels.forEach(function (p) { p(); }); draw1(); text1(); draw2(); text2(); draw3(); text3(); draw4(); text4(); }
+  function build() {
+    mseg($('pk1'), TS, function () { return s.c1; }, function (v) { s.c1 = v; }, 'Concave lens');
+    mseg($('pk1b'), AS, function () { return s.a1; }, function (v) { s.a1 = v; }, 'Auxiliary lens');
+    slider($('p1sl'), { label: 'Object distance, u', min: 8, max: 90, step: 1, get: function () { return s.u1; }, set: function (v) { s.u1 = v; }, fmt: function (v) { return v + ' cm'; } });
+    mseg($('pk2'), TS, function () { return s.c2; }, function (v) { s.c2 = v; }, 'Concave lens');
+    slider($('p2sl'), { label: 'Focal length of the convex lens, f′', min: 5, max: 40, step: 1, get: function () { return s.fa2; }, set: function (v) { s.fa2 = v; }, fmt: function (v) { return v + ' cm'; } });
+    mseg($('pk3'), TS, function () { return s.c3; }, function (v) { s.c3 = v; }, 'Concave lens');
+    mseg($('pk3c'), AS, function () { return s.a3; }, function (v) { s.a3 = v; }, 'Auxiliary lens');
+    mseg($('pk3b'), [['inv', 'Graph of 1 ÷ v against 1 ÷ u'], ['dot', '|f| from each reading']], function () { return s.m3; }, function (v) { s.m3 = v; }, 'Graph');
+    slider($('p3sl'), { label: 'Number of readings', min: 3, max: 6, step: 1, get: function () { return s.n3; }, set: function (v) { s.n3 = v; }, fmt: function (v) { return String(v); } });
+    mseg($('pk4'), [[20, 'Concave lens 20 cm'], [25, 'Concave lens 25 cm'], [30, 'Concave lens 30 cm'], [40, 'Concave lens 40 cm']], function () { return s.x4; }, function (v) { s.x4 = v; }, 'Concave lens');
+    draw();
+  }
+  window.CX = { set: function (o) { Object.keys(o).forEach(function (k) { s[k] = o[k]; }); draw(); }, reset: function () { s = copy(START); draw(); }, snap: function () { return copy(s); }, M: M };
+  build();
+})();
+
+</script>
+<script>
+/* problems.js: practice problems of the Concave lens: auxiliary lens page (mcq, num, task) */
+(function () {
+  'use strict';
+  var CX = window.CX, M = CX.M;
+  function Q(id, group, q, opts, explain, hint) { return { id: id, group: group, kind: 'mcq', q: q, options: opts, answer: 0, explain: explain, hint: hint }; }
+  function N(id, group, unit, answer, rel, q, hint, explain) { return { id: id, group: group, kind: 'num', unit: unit, answer: answer, rel: rel, abs: 0, q: q, hint: hint, explain: explain }; }
+  function T(id, group, q, setup, hint, check) { return { id: id, group: group, kind: 'task', q: q, setupLabel: 'Set up the panels', setup: setup, hint: hint, check: check }; }
+  function no(m) { return { ok: false, msg: m }; }
+  function yes(m) { return { ok: true, msg: m }; }
+  function ld(o) { return function () { CX.reset(); if (o) CX.set(o); }; }
+  function S() { return CX.snap(); }
+  var P = [
+    Q('a1', 'Theory', "A concave lens alone cannot be used with a screen because it forms:", ["only a virtual image of a real object", "a real inverted image", "no image at all", "a real image beyond 2f"],
+      "Rays leaving a concave lens diverge.", "Diverging lens."),
+    Q('a2', 'Theory', "In the experiment the auxiliary lens is:", ["a convex lens of shorter focal length than the concave lens", "a concave lens", "a plane mirror", "a convex lens of longer focal length"],
+      "The pair must be convex, so the convex lens must be stronger.", "Stronger convex."),
+    Q('a3', 'Theory', "For the pair to be convex we need:", ["f′ < |f|", "f′ > |f|", "f′ = |f|", "any f′"],
+      "The positive power 1 ÷ f′ must exceed the negative power 1 ÷ |f|.", "Compare the powers."),
+    Q('a4', 'Theory', "The focal length of the pair is:", ["1 ÷ F = 1 ÷ f′ − 1 ÷ |f|", "1 ÷ F = 1 ÷ f′ + 1 ÷ |f|", "F = f′ − |f|", "F = f′ + |f|"],
+      "The concave lens has a negative power.", "Powers add."),
+    Q('a5', 'Theory', "The focal length of the concave lens is found from:", ["|f| = F f′ ÷ (F − f′)", "|f| = F f′ ÷ (F + f′)", "|f| = F − f′", "|f| = F + f′"],
+      "Solve 1 ÷ F = 1 ÷ f′ − 1 ÷ |f| for |f|.", "Rearrange."),
+    Q('a6', 'Theory', "The focal length of the pair is:", ["longer than f′", "shorter than f′", "equal to f′", "negative"],
+      "The concave lens takes away some of the power.", "Weaker than the convex lens alone."),
+    Q('a7', 'Theory', "The power of a concave lens of focal length 25 cm is:", ["−4 D", "+4 D", "−0.04 D", "+25 D"],
+      "P = 1 ÷ f with f = −0.25 m.", "Negative."),
+    Q('a8', 'Theory', "The sign of the focal length of a concave lens is:", ["negative", "positive", "zero", "depends on u"],
+      "A diverging lens has a virtual focus.", "Diverging."),
+    Q('a9', 'Theory', "Before putting the two lenses in contact you must find:", ["f′ of the convex lens alone", "the colour of the lens", "the thickness of the bench", "the mass of the lens"],
+      "f′ is needed in the formula.", "Known lens."),
+    Q('a10', 'Theory', "If f′ is only a little less than |f| then F is:", ["very long", "very short", "zero", "negative"],
+      "The net power is small.", "Net power."),
+    Q('a11', 'Theory', "If f′ = |f| the pair acts as:", ["a plane plate with no focus", "a strong lens", "a mirror", "a prism"],
+      "The powers cancel.", "Net power is zero."),
+    Q('a12', 'Theory', "If f′ is greater than |f| the pair is:", ["concave and gives no real image", "convex", "a plane plate", "a mirror"],
+      "The negative power is the larger.", "Diverging pair."),
+    Q('a13', 'Theory', "The power of the pair is:", ["the sum of the two powers", "the product", "the difference of the focal lengths", "the mean of the focal lengths"],
+      "For thin lenses in contact P = P1 + P2.", "Add."),
+    Q('a14', 'Theory', "A lens of +10 D is in contact with a lens of −4 D. The pair has a power of:", ["+6 D", "+14 D", "−6 D", "+2.5 D"],
+      "10 − 4 = 6.", "Add with signs."),
+    Q('a15', 'Theory', "The graph of 1 ÷ v against 1 ÷ u for the pair has an intercept of:", ["1 ÷ F", "1 ÷ f′", "1 ÷ |f|", "F"],
+      "The pair obeys the lens formula with focal length F.", "For the combination."),
+    Q('a16', 'Theory', "The lenses are kept touching because:", ["the thin-lens addition of powers assumes no gap", "the lens would break", "the image would be virtual", "the bench is short"],
+      "A gap changes the combination.", "Zero separation."),
+    Q('a17', 'Theory', "The error in |f| is large when:", ["F − f′ is small", "F − f′ is large", "u is large", "the bench is long"],
+      "|f| = F f′ ÷ (F − f′).", "Look at the denominator."),
+    Q('a18', 'Theory', "The mean of several readings is better than one because:", ["random errors average out", "the lens changes", "the object distance increases", "F becomes shorter"],
+      "Averaging reduces the random error.", "Repeat and average."),
+    Q('a19', 'Theory', "With the convex lens of 10 cm and a concave lens of 20 cm in contact, the pair has F of:", ["20 cm", "30 cm", "10 cm", "−20 cm"],
+      "1 ÷ F = 1 ÷ 10 − 1 ÷ 20 = 1 ÷ 20.", "Use the formula."),
+    Q('a20', 'Theory', "The concave lens is more weakly diverging if |f| is larger, and the pair then has:", ["a shorter F", "a longer F", "the same F", "a negative F"],
+      "A weaker concave lens takes away less power, so F is closer to f′.", "Look at panel 4."),
+
+    N('n1', 'Theory', "cm", 20, 0.01, "A concave lens of |f| = 20 cm is in contact with a convex lens of f′ = 10 cm. Find F.", "1 ÷ F = 1 ÷ f′ − 1 ÷ |f|.", "1 ÷ F = 1 ÷ 10 − 1 ÷ 20 = 1 ÷ 20, F = 20 cm."),
+    N('n2', 'Theory', "cm", 15, 0.01, "A concave lens of |f| = 30 cm is in contact with a convex lens of f′ = 10 cm. Find F.", "F = f′ |f| ÷ (|f| − f′).", "F = 300 ÷ 20 = 15 cm."),
+    N('n3', 'Theory', "cm", 20, 0.01, "F = 20 cm with a convex lens f′ = 10 cm. Find |f| of the concave lens.", "|f| = F f′ ÷ (F − f′).", "|f| = 200 ÷ 10 = 20 cm."),
+    N('n4', 'Theory', "cm", 30, 0.01, "F = 15 cm with a convex lens f′ = 10 cm. Find |f| of the concave lens.", "|f| = F f′ ÷ (F − f′).", "|f| = 150 ÷ 5 = 30 cm."),
+    N('n5', 'Theory', "D", 4, 0.01, "Find the magnitude of the power of a concave lens of |f| = 25 cm.", "P = 1 ÷ f in metres.", "P = 1 ÷ 0.25 = 4 D (negative: −4 D)."),
+    N('n6', 'Theory', "D", 10, 0.01, "Find the power of a convex lens of f′ = 10 cm.", "P = 1 ÷ f.", "P = 10 D."),
+    N('n7', 'Theory', "D", 6, 0.01, "Find the power of the pair of the two lenses in the last two questions.", "10 − 4.", "P = 10 − 4 = 6 D."),
+    N('n8', 'Theory', "cm", 16.67, 0.01, "Find the focal length of a pair of power 6 D.", "F = 1 ÷ P in metres.", "F = 1 ÷ 6 = 0.1667 m = 16.67 cm."),
+    N('n9', 'Theory', "cm", 40, 0.01, "The pair has F = 20 cm and the object is 40 cm away. Find the image distance.", "v = u F ÷ (u − F).", "v = 800 ÷ 20 = 40 cm."),
+    N('n10', 'Theory', "cm", 20, 0.01, "u = 30 cm and v = 60 cm for the pair. Find F.", "F = u v ÷ (u + v).", "F = 1800 ÷ 90 = 20 cm."),
+    N('n11', 'Theory', "cm", 30, 0.01, "F = 20 cm with a convex lens f′ = 12 cm. Find |f|.", "|f| = F f′ ÷ (F − f′).", "|f| = 240 ÷ 8 = 30 cm."),
+    N('n12', 'Theory', "cm", 25, 0.01, "F = 16.67 cm with f′ = 10 cm. Find |f|.", "|f| = F f′ ÷ (F − f′).", "|f| = 166.7 ÷ 6.67 = 25 cm."),
+    N('n13', 'Theory', "cm", 13.33, 0.01, "A concave lens of |f| = 20 cm and a convex lens f′ = 8 cm are in contact. Find F.", "F = f′ |f| ÷ (|f| − f′).", "F = 160 ÷ 12 = 13.33 cm."),
+    N('n14', 'Theory', "cm", 20, 0.01, "The intercept of the graph of 1 ÷ v against 1 ÷ u is 0.050 cm⁻¹. Find F.", "F = 1 ÷ intercept.", "F = 20 cm."),
+    N('n15', 'Theory', "cm", 30, 0.01, "A concave lens of |f| = 20 cm and a convex lens f′ = 12 cm are in contact. Find F.", "F = f′ |f| ÷ (|f| − f′).", "F = 240 ÷ 8 = 30 cm."),
+    N('n16', 'Theory', "cm", 22.5, 0.01, "The pair has F = 15 cm and the object is at 45 cm. Find v.", "v = u F ÷ (u − F).", "v = 675 ÷ 30 = 22.5 cm."),
+    N('n17', 'Theory', "cm", 20, 0.01, "Three readings give F = 19.9, 20.1 and 20.0 cm. Find the mean.", "Add and divide by 3.", "Mean = 20.0 cm."),
+    N('n18', 'Theory', "cm", 30, 0.01, "A convex lens of f′ = 15 cm is in contact with a concave lens of |f| = 30 cm. Find F.", "F = f′ |f| ÷ (|f| − f′).", "F = 450 ÷ 15 = 30 cm."),
+    N('n19', 'Theory', "D", 3.33, 0.01, "A convex lens of f′ = 15 cm is in contact with a concave lens of |f| = 30 cm. Find the power of the pair.", "6.67 − 3.33.", "P = 6.67 − 3.33 = 3.33 D."),
+    N('n20', 'Theory', "cm", 24, 0.01, "F = 12 cm with a convex lens f′ = 8 cm. Find |f|.", "|f| = F f′ ÷ (F − f′).", "|f| = 96 ÷ 4 = 24 cm."),
+
+    T('t1', 'Practical', "In panel 1 choose the 20 cm concave lens, the 10 cm convex lens and u = 30 cm.", ld(), "Lens 1, aux 2, slider 30.",
+      function () { var s = S(); if (s.c1 !== 0 || s.a1 !== 1) return no('Choose the 20 cm concave lens and the 10 cm convex lens.'); if (s.u1 !== 30) return no('u is ' + s.u1 + ' cm; set 30.'); return yes('F = 20 cm and v = ' + M.v(30, 20).toFixed(1) + ' cm.'); }),
+    T('t2', 'Practical', "In panel 1 choose the 30 cm concave lens and the 8 cm convex lens, with u = 30 cm.", ld(), "Third concave, first convex.",
+      function () { var s = S(); if (s.c1 !== 2 || s.a1 !== 0) return no('Choose the 30 cm concave lens and the 8 cm convex lens.'); if (s.u1 !== 30) return no('u is ' + s.u1 + ' cm; set 30.'); return yes('F = ' + M.F(30, 8).toFixed(2) + ' cm and v = ' + M.v(30, M.F(30, 8)).toFixed(1) + ' cm.'); }),
+    T('t3', 'Practical', "In panel 1 choose the 25 cm concave lens and the 12 cm convex lens and put the object inside F (virtual image).", ld(), "F = 23.1, so u < 23.",
+      function () { var s = S(); if (s.c1 !== 1 || s.a1 !== 2) return no('Choose the 25 cm concave lens and the 12 cm convex lens.'); if (s.u1 >= M.F(25, 12)) return no('u is ' + s.u1 + ' cm; it must be less than F = ' + M.F(25, 12).toFixed(1) + ' cm.'); return yes('The image is virtual and upright.'); }),
+    T('t4', 'Practical', "In panel 1 choose the 20 cm concave lens and the 8 cm convex lens and put the object at 2F (about 27 cm).", ld(), "F = 13.3, 2F = 26.7.",
+      function () { var s = S(); if (s.c1 !== 0 || s.a1 !== 0) return no('Choose the 20 cm concave lens and the 8 cm convex lens.'); if (Math.abs(s.u1 - 2 * M.F(20, 8)) > 1) return no('u is ' + s.u1 + ' cm; 2F is ' + (2 * M.F(20, 8)).toFixed(1) + ' cm.'); return yes('The image is real, inverted and the same size as the object.'); }),
+    T('t5', 'Practical', "In panel 1 choose the 30 cm concave lens and the 12 cm convex lens with u = 45 cm.", ld(), "Third lenses.",
+      function () { var s = S(); if (s.c1 !== 2 || s.a1 !== 2) return no('Choose the 30 cm concave lens and the 12 cm convex lens.'); if (s.u1 !== 45) return no('u is ' + s.u1 + ' cm; set 45.'); return yes('F = 20 cm and v = ' + M.v(45, 20).toFixed(1) + ' cm.'); }),
+    T('t6', 'Practical', "In panel 2 choose the 20 cm concave lens and set f′ = 10 cm.", ld(), "Slider to 10.",
+      function () { var s = S(); if (s.c2 !== 0) return no('Choose the 20 cm concave lens.'); if (s.fa2 !== 10) return no('f′ is ' + s.fa2 + ' cm; set 10.'); return yes('F = 20 cm.'); }),
+    T('t7', 'Practical', "In panel 2 choose the 30 cm concave lens and set f′ = 12 cm.", ld(), "Third concave.",
+      function () { var s = S(); if (s.c2 !== 2) return no('Choose the 30 cm concave lens.'); if (s.fa2 !== 12) return no('f′ is ' + s.fa2 + ' cm; set 12.'); return yes('F = 20 cm.'); }),
+    T('t8', 'Practical', "In panel 2 choose the 20 cm concave lens and set f′ to more than 20 cm to see that the pair is no longer convex.", ld(), "f′ greater than |f|.",
+      function () { var s = S(); if (s.c2 !== 0) return no('Choose the 20 cm concave lens.'); if (s.fa2 <= 20) return no('f′ is ' + s.fa2 + ' cm; it must be more than 20.'); return yes('The convex lens is the weaker, so the pair diverges and gives no real image.'); }),
+    T('t9', 'Practical', "In panel 3 choose |f| from each reading.", ld(), "Second button.",
+      function () { var s = S(); if (s.m3 !== 'dot') return no('Choose |f| from each reading.'); var f = M.fit(s.c3, s.a3, s.n3); return yes('The mean is |f| = ' + f.f.toFixed(1) + ' cm.'); }),
+    T('t10', 'Practical', "In panel 3 use only three readings.", ld(), "Reduce the number of readings.",
+      function () { var s = S(); if (s.n3 !== 3) return no('You are using ' + s.n3 + ' readings; use 3.'); var f = M.fit(s.c3, s.a3, 3); return yes('Three readings give |f| = ' + f.f.toFixed(1) + ' cm.'); }),
+    T('t11', 'Practical', "In panel 3 choose the 30 cm concave lens.", ld(), "Third concave.",
+      function () { var s = S(); if (s.c3 !== 2) return no('Choose the 30 cm concave lens.'); var f = M.fit(2, s.a3, s.n3); return yes('|f| = ' + f.f.toFixed(1) + ' cm.'); }),
+    T('t12', 'Practical', "In panel 3 choose the 8 cm convex lens and |f| from each reading.", ld(), "First convex, second graph.",
+      function () { var s = S(); if (s.a3 !== 0) return no('Choose the 8 cm convex lens.'); if (s.m3 !== 'dot') return no('Choose |f| from each reading.'); return yes('Each reading gives a value of |f| near the lens.'); }),
+    T('t13', 'Practical', "In panel 4 choose the 20 cm concave lens.", ld(), "First button.",
+      function () { var s = S(); if (s.x4 !== 20) return no('Choose the 20 cm concave lens.'); return yes('−5 D and +10 D give +5 D, F = 20 cm.'); }),
+    T('t14', 'Practical', "In panel 4 choose the 30 cm concave lens.", ld(), "Third button.",
+      function () { var s = S(); if (s.x4 !== 30) return no('Choose the 30 cm concave lens.'); return yes('−3.33 D and +10 D give +6.67 D, F = 15 cm.'); }),
+    T('t15', 'Practical', "In panel 4 choose the 40 cm concave lens.", ld(), "Last button.",
+      function () { var s = S(); if (s.x4 !== 40) return no('Choose the 40 cm concave lens.'); return yes('−2.5 D and +10 D give +7.5 D, F = 13.33 cm.'); })
+  ];
+  window.CXP = P;
+})();
+
+</script>
+<script>
+(function () {
+  var A = window.Atlas;
+  A.top('cx1', [['simulate', 'Simulate'], ['theory', 'Theory'], ['formulae', 'Formulae'], ['practice', 'Practice']]);
+  A.quiz(document.getElementById('quiz'), { module: 'cx1', problems: window.CXP });
+})();
+</script>
+</body></html>
