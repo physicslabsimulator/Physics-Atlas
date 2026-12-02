@@ -1,0 +1,808 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Multimeter</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="atlas.css">
+<style>
+.top { margin: 22px 0 18px; }
+.kicker { margin: 0 0 4px; font: 600 12px/1.4 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--disc); }
+h1 { margin: 0; font-family: var(--font-display); font-stretch: 85%; font-weight: 700; font-size: clamp(30px, 4.6vw, 46px); line-height: 1.05; letter-spacing: -0.01em; text-wrap: balance; }
+.lede { margin: 8px 0 0; max-width: 66ch; color: var(--ink-2); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 980px) {
+  .layout { grid-template-columns: 330px minmax(0, 1fr); align-items: start; }
+  .controls { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto; }
+}
+.stack { display: grid; gap: 16px; min-width: 0; }
+.duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.duo > * { min-width: 0; }
+.field { display: grid; gap: 6px; margin-bottom: 18px; }
+.field > label, .field > .lab { font-weight: 500; font-size: 14px; }
+.field .seg { width: 100%; }
+.field .seg button { flex: 1 1 0; }
+.hint { font-size: 12.5px; color: var(--ink-2); margin: 0; }
+select { width: 100%; font: 500 14px/1.3 var(--font-body); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.vrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; }
+.num { display: inline-flex; align-items: baseline; gap: 6px; }
+.num input { width: 70px; text-align: right; font: 500 14px/1.2 var(--font-mono); padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.slider { -webkit-appearance: none; appearance: none; grid-column: 1 / -1; width: 100%; height: 26px; background: transparent; margin: 0; cursor: pointer; display: block; }
+.slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; border-radius: 4px; }
+.vpre { display: flex; flex-wrap: wrap; gap: 6px; }
+.pb { flex: 1 1 52px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 4px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px/1.2 var(--font-body); }
+.pb small { font: 500 11px var(--font-mono); color: var(--ink-2); }
+.pb[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pb:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.togs { display: flex; flex-wrap: wrap; gap: 6px; }
+.togs .btn { flex: 1 1 130px; }
+.playrow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; }
+
+.stage { background: radial-gradient(ellipse 70% 95% at 50% 42%, #1c2d38 0, #070C10 100%); border-radius: 10px; border: 1px solid #1c2a33; overflow: hidden; }
+.stage svg, .plot svg { display: block; }
+.stage text, .plot text { font-family: var(--font-mono); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0 0 10px; }
+.chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; font: 500 12.5px/1.6 var(--font-mono); background: var(--panel-2); white-space: nowrap; }
+.chip b { font-weight: 600; color: var(--disc); }
+.kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 0 24px; margin: 10px 0 0; }
+.kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.kv dt { color: var(--ink-2); }
+.kv dd { margin: 0; font: 500 14px var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.sub-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 10px; }
+.sub-tools .field { margin: 0; flex: 1 1 200px; }
+.sub-tools .field.sm { flex: 0 1 120px; }
+.exp { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.exp li { padding-top: 14px; border-top: 1px solid var(--line); }
+.exp li:first-child { padding-top: 0; border-top: 0; }
+.exp p { margin: 0 0 4px; }
+.tablewrap table { min-width: 520px; }
+.tablewrap table.fsheet { min-width: 0; }
+tr.pick td { cursor: default; }
+tr.hl td { background: var(--accent-soft); }
+.theory .eq { overflow-x: auto; }
+.theory h3 small { font: 400 13px var(--font-body); color: var(--ink-2); }
+.warn { color: var(--vr); }
+.trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; }
+.trio > * { min-width: 0; }
+.cv { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: pan-y; }
+.cvwrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.cvwrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; font-size: 13px; color: var(--ink-2); align-items: center; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.legend .wheel { width: 90px; height: 12px; border-radius: 6px; display: inline-block; vertical-align: -2px; margin: 0 6px; background: linear-gradient(90deg, hsl(0,80%,60%), hsl(60,80%,55%), hsl(120,70%,50%), hsl(180,75%,50%), hsl(240,80%,65%), hsl(300,75%,60%), hsl(360,80%,60%)); }
+.eqline { margin: 12px 0 0; padding: 10px 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; font: 500 14px/1.6 var(--font-mono); text-align: center; overflow-x: auto; }
+.eqline b { color: var(--disc); }
+.mini { font-size: 12.5px; color: var(--ink-2); margin: 6px 0 0; text-align: center; }
+.mseg { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; width: 100%; }
+.mseg button { flex: 1 1 34px; font: 500 12px/1.2 var(--font-body); padding: 8px 4px; min-height: 36px; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; margin: 0 -1px -1px 0; }
+.mseg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.mseg button:focus-visible { outline: 2px solid var(--disc); outline-offset: -2px; }
+.tabrow { margin-bottom: 12px; }
+.trans td, .trans th { white-space: nowrap; }
+@media (max-width: 640px) { .fsheet td:last-child { white-space: normal; overflow-wrap: anywhere; } .fsheet td:first-child { width: 38%; } }
+
+.scene { width: 100%; display: block; border-radius: 10px; touch-action: pan-y; cursor: grab; }
+.scenewrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.scenewrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.ebar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); margin: 10px 0 4px; font: 600 12px/26px var(--font-mono); color: #07121a; }
+.ebar > div { white-space: nowrap; overflow: hidden; text-align: center; transition: none; }
+.lisgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start; }
+.lisgrid > * { min-width: 0; }
+.pillrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.pillrow .btn { padding: 6px 10px; min-height: 34px; font-size: 12.5px; }
+.state { margin: 6px 0 0; padding: 6px 10px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--line); font-size: 13px; }
+.medgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.medgrid .pb { flex: none; min-height: 52px; }
+.medgrid .pb[disabled] { opacity: 0.4; cursor: not-allowed; }
+.seg button[disabled] { opacity: 0.4; cursor: not-allowed; }
+.explain { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid var(--disc); background: var(--panel-2); border-radius: 0 8px 8px 0; font-size: 14px; }
+.sptab tr.sel td { background: var(--accent-soft); font-weight: 600; }
+.sptab { min-width: 640px; }
+.sptab td, .sptab th { text-align: left; vertical-align: top; }
+.sptab td:nth-child(3) { font-family: var(--font-mono); white-space: nowrap; }
+.sptab td:nth-child(1) { white-space: nowrap; }
+.sptab td:nth-child(2), .sptab td:nth-child(4) { white-space: normal; }
+
+.chk { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); color: var(--ink); }
+.phbox { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; margin: 0 0 10px; font: 500 13px/1.3 var(--font-mono); }
+.phbox > div { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); }
+.phbox > span { align-self: center; color: var(--ink-2); font-weight: 600; }
+.phbox b { display: block; font-size: 15px; }
+.phbox small { display: block; font: 500 11px var(--font-body); color: var(--ink-2); }
+.pb1 { border-left: 4px solid #FFB347 !important; } .pb2 { border-left: 4px solid #4FD1E0 !important; } .pb3 { border-left: 4px solid #FF86B4 !important; } .pb4 { border-left: 4px solid var(--disc) !important; }
+.phgrid { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 700px) { .phgrid { grid-template-columns: minmax(0, 1fr); } }
+.d3 { touch-action: pan-y; cursor: grab; }
+.togs .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pre { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.pre .btn { padding: 5px 10px; min-height: 32px; font-size: 12.5px; }
+
+.wsel { display: flex; flex-wrap: wrap; gap: 6px; }
+.wsel button { flex: 1 1 60px; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px var(--font-body); }
+.wsel button i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.wsel button.off i { opacity: 0.25; }
+.wsel button.off { color: var(--ink-2); font-weight: 500; }
+.wsel button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.wsel button:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.swrow { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.swrow input { width: 18px; height: 18px; accent-color: var(--disc); }
+.wlist { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font: 500 13px/1.5 var(--font-mono); }
+.wlist li { display: flex; gap: 8px; align-items: baseline; }
+.wlist i { flex: none; width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.wlist li.off { opacity: 0.4; }
+.cohgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px 18px; margin: 12px 0 0; }
+.cohgrid .field { margin: 0; }
+.bar2 { display: grid; gap: 6px; margin: 12px 0 0; font: 500 12.5px var(--font-mono); }
+.bar2 > div { display: grid; grid-template-columns: 150px minmax(0, 1fr) 70px; gap: 8px; align-items: center; }
+.bar2 .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.bar2 .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.bar2 .tr u { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ink); }
+@media (max-width: 520px) { .bar2 > div { grid-template-columns: 110px minmax(0, 1fr) 56px; } }
+
+details.grp { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 10px; }
+details.grp > summary { cursor: pointer; font: 600 12px var(--font-display); font-stretch: 90%; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); list-style: none; display: flex; justify-content: space-between; padding: 4px 0 10px; }
+details.grp > summary::after { content: '+'; font-weight: 700; }
+details.grp[open] > summary::after { content: '−'; }
+details.grp > summary::-webkit-details-marker { display: none; }
+.swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1px solid #0003; }
+.vb { display: grid; gap: 8px; margin: 6px 0 0; font: 500 13px var(--font-mono); }
+.vb > div { display: grid; grid-template-columns: 190px minmax(0, 1fr) 62px; gap: 8px; align-items: center; }
+.vb .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.vb .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.vb > div.tot { padding-top: 8px; border-top: 1px solid var(--line); font-weight: 600; }
+@media (max-width: 560px) { .vb > div { grid-template-columns: 120px minmax(0, 1fr) 54px; font-size: 12px; } }
+.mdl { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 0 0 10px; }
+.mdl .field { margin: 0; flex: 1 1 220px; }
+.phgrid.pg2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 700px) { .phgrid.pg2 { grid-template-columns: minmax(0, 1fr); } }
+
+.stages { margin: 0 0 16px; }
+.dsteps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.dstep { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: start; }
+.dn { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--disc); color: #fff; font: 700 13px var(--font-body); margin-top: 2px; }
+.dstep p { margin: 0 0 4px; }
+.dstep .eqline { text-align: left; margin: 6px 0 0; font-size: 13.5px; }
+.live { color: var(--disc); font-weight: 600; }
+.ok { color: var(--ok); font-weight: 600; }
+.predict { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.predict input { width: 110px; font: 500 14px/1.2 var(--font-mono); padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.sgn { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 8px 0 0; font-size: 13px; color: var(--ink-2); }
+.sgn b { color: var(--ink); }
+
+.brow { display: grid; grid-template-columns: 22px 1fr; gap: 6px 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.brow:first-child { border-top: 0; }
+.dotb { width: 18px; height: 18px; border-radius: 50%; display: inline-block; box-shadow: 0 0 8px currentColor; }
+.brow .num { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.brow .num input[type=text] { width: 86px; }
+.brow .rm { margin-left: auto; min-width: 32px; padding: 2px 8px; }
+.brow .slider { grid-column: 1 / -1; }
+.cvwrap canvas { touch-action: none; cursor: grab; }
+table.mini { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.mini th, table.mini td { padding: 6px 8px; border-top: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.mini th:first-child, table.mini td:first-child { text-align: left; }
+table.mini th { font: 600 11.5px var(--font-body); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); border-top: 0; }
+table.mini.lc th { text-transform: none; letter-spacing: 0; font-size: 12px; }
+table.mini td.mono { font-family: var(--font-mono); }
+.tw { overflow-x: auto; }
+.subh { margin: 14px 0 6px; font: 600 12px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.subh:first-child { margin-top: 0; }
+.gtools { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 10px; }
+.gtools .mseg { width: auto; flex: 1 1 260px; }
+.gtools select { width: auto; min-width: 110px; }
+.tmrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin: 6px 0 0; font-size: 14px; }
+.tmrow input { width: 80px; font: 500 14px var(--font-mono); padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.pre { margin: 0 0 14px; }
+@media (max-width: 560px) { table.mini { font-size: 11.5px; } table.mini th, table.mini td { padding: 5px 4px; white-space: normal; } }
+
+.cs { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line); padding: 0; cursor: pointer; position: relative; box-shadow: inset 0 -4px 6px rgba(0,0,0,.28), inset 0 3px 4px rgba(255,255,255,.35); }
+.cs[aria-pressed="true"] { border-color: var(--ink); outline: 2px solid var(--disc); outline-offset: 1px; }
+.cs:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.cs.nonec { background: repeating-linear-gradient(45deg, transparent 0 4px, var(--line) 4px 5px); box-shadow: none; }
+.bandrow { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 6px 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.bandrow:first-child { border-top: 0; }
+.bandrow > b { font-size: 13px; font-weight: 600; }
+.bandrow > b small { display: block; font: 500 11.5px var(--font-mono); color: var(--ink-2); }
+.swlist { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 560px) { .bandrow { grid-template-columns: minmax(0, 1fr); } }
+.inrow { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; margin: 0 0 12px; }
+.inrow .field { margin: 0; flex: 1 1 150px; }
+.inrow input[type=text] { width: 100%; font: 500 15px/1.2 var(--font-mono); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.bigval { font: 700 clamp(26px, 5vw, 38px)/1.1 var(--font-display); font-stretch: 85%; letter-spacing: -0.01em; }
+.bigval small { font: 500 clamp(14px, 2.4vw, 18px) var(--font-mono); color: var(--ink-2); margin-left: 8px; }
+.resrow { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: baseline; margin: 12px 0 4px; }
+.good { color: var(--ok); font-weight: 600; } .bad { color: var(--vr); font-weight: 600; }
+.stage svg text { font-family: var(--font-mono); }
+.stage > svg { max-width: 900px; margin: 0 auto; }
+.stage .key { color: #c6d6dd; }
+.explain:empty { display: none; }
+.kv.txt { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+.kv.txt > div { flex-direction: column; align-items: flex-start; gap: 2px; }
+.kv.txt dd { text-align: left; font: 400 14px/1.4 var(--font-body); }
+#btab th:nth-child(2), #btab td:nth-child(2), #btab th:nth-child(3), #btab td:nth-child(3) { text-align: left; }
+.key { margin: 10px 14px 12px; padding-left: 22px; font-size: 13.5px; color: var(--ink-2); } .key li { margin: 2px 0; } .key li::marker { color: var(--disc); font-weight: 700; }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); }
+
+.ctls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 10px 22px; margin: 0 0 10px; }
+.three { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 10px; margin: 10px 0; }
+.three > div { padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }
+.three small { display: block; font: 600 11px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.three b { display: block; font: 600 17px var(--font-display); font-stretch: 90%; margin-top: 2px; }
+.three i { display: block; font-style: normal; font-size: 12.5px; color: var(--ink-2); margin-top: 2px; }
+.sky { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: manipulation; }
+.tgl { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.cvwrap.scrollx { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.stage + .stage { margin-top: 10px; }
+.scrollnote { display: none; margin: 6px 0 0; }
+.tw { overflow-x: auto; }
+@media (max-width: 760px) {
+  #cv1, #cv2, #cv3, #cv4, #cv5, #cv6 { width: 760px; max-width: none; }
+  .scrollnote { display: block; }
+}
+.insp { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
+.insp .irow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.insp .ilab { font: 600 13px var(--font-body); color: var(--ink); min-width: 160px; }
+.insp .ifld { display: inline-flex; align-items: center; gap: 6px; font: 500 12.5px var(--font-body); color: var(--ink-2); }
+.insp .ifld input[type=text] { font: 500 13px var(--font-mono, monospace); padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.insp input.slider { flex: 1 1 160px; max-width: 300px; }
+.insp .btn:disabled { opacity: 0.45; cursor: default; }
+.insp { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
+.insp .irow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.insp .ilab { font: 600 13px var(--font-body); color: var(--ink); min-width: 160px; }
+.insp .ifld { display: inline-flex; align-items: center; gap: 6px; font: 500 12.5px var(--font-body); color: var(--ink-2); }
+.insp .ifld input[type=text] { font: 500 13px var(--font-mono, monospace); padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.insp input.slider { flex: 1 1 160px; max-width: 300px; }
+.insp .btn:disabled { opacity: 0.45; cursor: default; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="simulate" class="at-sec" style="margin-top:0">
+  <header class="top">
+    <p class="kicker">Practical · Measuring instruments</p>
+    <h1>Multimeter</h1>
+    <p class="lede">A digital multimeter measures voltage, current and resistance, and tests wires and diodes. Four panels show how to choose the function and range, how to connect it (and what happens if you do it wrongly), how to test components, and how accurate a reading is.</p>
+  </header>
+
+  <div class="stack" style="margin-top:16px">
+
+    <section class="panel" aria-labelledby="h-1">
+      <div class="ph"><h2 id="h-1" class="eyebrow">1 · Function, range and the display</h2></div>
+      <div class="gtools"><div class="mseg" id="dk1" style="flex:1 1 520px"></div></div>
+      <div class="ctls" id="d1sl"></div>
+      <div class="three" id="d1big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv1" aria-label="A digital multimeter showing a reading with its dial, range and test leads"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="dv1"></dl>
+      <p class="explain" id="dx1"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-2">
+      <div class="ph"><h2 id="h-2" class="eyebrow">2 · In a circuit: voltage, current and what the meter does to it</h2></div>
+      <div class="gtools"><div class="mseg" id="dk2" style="flex:1 1 520px"></div></div>
+      <div class="ctls" id="d2sl"></div>
+      <div class="three" id="d2big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv2" aria-label="A series circuit with a battery and two resistors and a meter connected in one of four ways"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="dv2"></dl>
+      <p class="explain" id="dx2"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-3">
+      <div class="ph"><h2 id="h-3" class="eyebrow">3 · Resistance, continuity and the diode test</h2></div>
+      <div class="gtools"><div class="mseg" id="dk3" style="flex:1 1 700px"></div></div>
+      <div class="gtools"><div class="mseg" id="dm3" style="flex:1 1 520px"></div></div>
+      <div class="ctls" id="d3sl"></div>
+      <div class="gtools"><div class="mseg" id="dp3" style="flex:1 1 420px"></div></div>
+      <div class="three" id="d3big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv3" aria-label="A meter reading a resistor, a wire, a diode or a broken wire"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="dv3"></dl>
+      <p class="explain" id="dx3"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-4">
+      <div class="ph"><h2 id="h-4" class="eyebrow">4 · Accuracy, and why the range matters</h2></div>
+      <div class="gtools"><div class="mseg" id="dk4" style="flex:1 1 520px"></div></div>
+      <div class="ctls" id="d4sl"></div>
+      <div class="three" id="d4big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv4" aria-label="Uncertainty of the reading as a percentage of the reading against the value, for each range of a multimeter"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="dv4"></dl>
+      <p class="explain" id="dx4"></p>
+    </section>
+
+  </div>
+</section>
+
+<section id="theory" class="at-sec">
+  <div class="at-sec-h"><h2>Theory</h2><span>Using a digital multimeter: ranges, connection, loading and safety</span></div>
+  <div class="panel theory"><div class="col">
+    <div class="callout" style="margin-top:0"><b>How to read this section.</b> It goes with the four panels. The meter in the panels is a typical 3½-digit hand-held meter; the figures for ranges and accuracy are my examples of such a meter, not those of a particular make. The inside of meters (the dual-slope converter, shunts, multipliers) is in the page <i>Meters</i> in the Electronics group.</div>
+
+    <h3>1. The meter and its parts</h3>
+    <p>A multimeter has a <b>display</b>, a <b>rotary switch</b> that selects the function (and usually the range), and <b>three sockets</b>. The black lead always goes in <b>COM</b>. The red lead goes in the <b>V Ω mA</b> socket for volts, resistance and small currents, and in the separate <b>10 A</b> socket for large currents. The 10 A socket has no fuse in many meters, or a large one; the mA socket has a small fuse (often 200 mA).</p>
+
+    <h3>2. The display and the range (panel 1)</h3>
+    <p>A 3½-digit meter counts from 0 to 1999. On a range of 200 mV one count is 0.1 mV, so the largest reading is 199.9 mV. On a 20 V range one count is 0.01 V. If the value is beyond the range, the display shows <b>OL</b> (overload; some meters show 1). If the range is much too high, only a few of the digits are used and the reading has few significant figures.</p>
+    <div class="eq key">resolution (one count) = full scale of the range ÷ 2000<span class="why">200 mV: 0.1 mV; 2 V: 1 mV; 20 V: 10 mV; 200 Ω: 0.1 Ω; 20 kΩ: 10 Ω. The 600 V and 10 A ranges have a coarser display.</span></div>
+    <p><b>Rule:</b> begin on the highest range (or auto-range) if the size is not known, and then go down to the lowest range that does not show OL.</p>
+
+    <h3>3. Accuracy</h3>
+    <p>The error of a digital meter is given in the form <b>± (a % of reading + b digits)</b>. For example, ± (0.5 % + 2) on a 20 V range, at 4.70 V: 0.5 % of 4.70 V is 0.0235 V and 2 digits are 0.02 V, so the error is ± 0.04 V (about 0.9 %). The digits part is fixed for the range, so it matters most for small readings on high ranges (panel 4).</p>
+
+    <h3>4. Measuring voltage and current (panel 2)</h3>
+    <ul>
+      <li><b>Voltage:</b> connect the meter <b>across</b> (in parallel with) the part. The meter should have a very large resistance (10 MΩ on a typical digital meter) so that it takes almost no current.</li>
+      <li><b>Current:</b> break the circuit and put the meter <b>in series</b>. The meter should have a very small resistance (the <b>burden</b>), and the current ranges have a small shunt resistor inside, about 0.2 V at full scale.</li>
+    </ul>
+    <p>Neither is perfect, so the meter changes the circuit it measures: the <b>loading error</b>.</p>
+    <div class="eq key">V<sub>meter</sub> = E R′ ÷ (R1 + R′),   R′ = R2 R<sub>in</sub> ÷ (R2 + R<sub>in</sub>)   (voltmeter across R2)<span class="why">For R2 much smaller than 10 MΩ the error is negligible. With R1 = 1 MΩ and R2 = 10 MΩ and E = 9 V the true voltage across R2 is 8.18 V, but the meter reads 7.50 V.</span></div>
+    <div class="eq key">I<sub>meter</sub> = E ÷ (R1 + R2 + R<sub>b</sub>)   (ammeter in series, burden R<sub>b</sub>)</div>
+    <p><b>Two mistakes to avoid.</b> Putting a current range <i>across</i> a part or a source makes a short circuit through the meter: the fuse blows (or the leads, or the source, are damaged). Putting a voltmeter in series with the circuit makes the meter read nearly the whole source voltage while the circuit current falls to almost zero.</p>
+
+    <h3>5. Resistance, continuity and the diode (panel 3)</h3>
+    <p>On the resistance ranges the meter drives a small current through the part and measures the voltage across it. Therefore:</p>
+    <ul>
+      <li>Switch off the power and take the part out of the circuit, or at least one end of it. Other parts in parallel make the reading too low (the 4.7 kΩ resistor with 10 kΩ across it reads 3.2 kΩ).</li>
+      <li>Do not hold both leads with the fingers on a high range: the body is a resistor of some hundreds of kΩ in parallel.</li>
+      <li>A broken resistor or wire reads OL on every range.</li>
+    </ul>
+    <p><b>Continuity</b> uses the lowest resistance range and a buzzer, which sounds below about 50 Ω. In the <b>diode test</b> the meter forces about 1 mA through the part and shows the voltage across it: about 0.6 V for a silicon diode with the red lead on the anode (forward), and OL with the leads reversed. A resistor in the diode test shows 1 mA × R, or OL if that is more than the test voltage (about 2 V or so).</p>
+
+    <h3>6. Safety</h3>
+    <ul>
+      <li>Never measure resistance, continuity or diodes in a live circuit.</li>
+      <li>Select the function <b>before</b> touching the circuit; do not change the switch on a live circuit with the leads connected.</li>
+      <li>Keep the leads in the sockets that match the function; go back to the V Ω mA socket and the voltage function after a current measurement.</li>
+      <li>Check the rating (CAT) of the meter for mains work; for school work stay with low voltages.</li>
+      <li>Keep fingers behind the guards on the probes.</li>
+    </ul>
+  </div></div>
+</section>
+
+<section id="formulae" class="at-sec">
+  <div class="at-sec-h"><h2>Formulae</h2><span>Everything from the theory, ready for use</span></div>
+  <div class="panel"><div class="col">
+    <div class="tw">
+      <table class="fsheet">
+        <thead><tr><th>Quantity</th><th>Formula</th></tr></thead>
+        <tbody>
+          <tr class="grp"><td colspan="2">The display</td></tr>
+          <tr><td>Resolution</td><td>one count = full scale ÷ 2000 (a 3½-digit meter counts to 1999)</td></tr>
+          <tr><td>Reading</td><td>counts × resolution</td></tr>
+          <tr><td>Best range</td><td>the lowest range that does not show OL</td></tr>
+          <tr class="grp"><td colspan="2">Accuracy</td></tr>
+          <tr><td>Error of a reading</td><td>± (a % of reading + b digits), one digit = one count</td></tr>
+          <tr><td>As a fraction of the reading</td><td>(a ÷ 100) + (b × resolution ÷ reading)</td></tr>
+          <tr class="grp"><td colspan="2">In a circuit</td></tr>
+          <tr><td>Voltage across R2</td><td>V = E R2 ÷ (R1 + R2)</td></tr>
+          <tr><td>With the voltmeter</td><td>R′ = R2 R<sub>in</sub> ÷ (R2 + R<sub>in</sub>);  V = E R′ ÷ (R1 + R′)</td></tr>
+          <tr><td>Current</td><td>I = E ÷ (R1 + R2);  with the ammeter I = E ÷ (R1 + R2 + R<sub>b</sub>)</td></tr>
+          <tr><td>Burden of a current range</td><td>R<sub>b</sub> = V<sub>drop</sub> ÷ full-scale current (about 0.2 V at full scale)</td></tr>
+          <tr class="grp"><td colspan="2">Resistance and diodes</td></tr>
+          <tr><td>In-circuit error</td><td>reading = R ∥ R<sub>other</sub> = R R<sub>other</sub> ÷ (R + R<sub>other</sub>)</td></tr>
+          <tr><td>Continuity</td><td>buzzer for R below about 50 Ω</td></tr>
+          <tr><td>Diode test</td><td>silicon, forward: about 0.6 V; reversed: OL</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div></div>
+</section>
+
+<section id="practice" class="at-sec">
+  <div class="at-sec-h"><h2>Practice</h2><span>Work them out, click the answer, or set the panels above</span></div>
+  <div class="panel"><div id="quiz"></div></div>
+</section>
+
+<section id="credits" class="at-sec">
+  <div class="at-sec-h"><h2>Credits and sources</h2><span>What is used, where it comes from, and what is mine</span></div>
+  <div class="panel"><div class="col">
+    <ul>
+      <li><b>Physics.</b> The potential divider, the loading of a circuit by a meter, parallel resistance, the display counts and the "± (% of reading + digits)" form of accuracy are standard.</li>
+      <li><b>From memory.</b> A 10 MΩ input resistance on the voltage ranges, a burden of about 0.2 V at full scale, a continuity threshold of about 50 Ω, a diode-test current of about 1 mA, a silicon diode drop of about 0.6 V and a 200 mA fuse are typical of hand-held meters; real meters differ.</li>
+      <li><b>Model values that I chose.</b> The list of ranges, the accuracy figures (0.5 % + 2, 1.0 % + 5, 1.0 % + 3, 0.8 % + 3), the 2 V open-circuit limit of the diode test, the list of resistor values in panel 2 and the starting values are my examples of a typical meter and not those of one make.</li>
+      <li><b>Limits of the model.</b> A real meter has an auto-range, hold, a changing input resistance on the lowest voltage range, a different behaviour for AC (true r.m.s. or average-responding), and noise in the last digit. The AC volts function in panel 1 is only an example of a range and accuracy.</li>
+    </ul>
+  </div></div>
+</section>
+
+</div>
+<script src="atlas.js"></script>
+<script>
+/* model.js: the models of the Multimeter page */
+(function (root) {
+  'use strict';
+  var DM = {};
+  DM.RIN = 10e6;                          /* input resistance on the voltage ranges, ohm */
+  function R(fs, res, sc, un, lab, mx, rb) { return { fs: fs, res: res, sc: sc, un: un, lab: lab, mx: mx || 1999, rb: rb || 0 }; }
+  DM.FN = {
+    dcv: { n: 'DC volts', sym: 'V=', unit: 'V', acc: [0.5, 2], rg: [R(0.2, 1e-4, 1e-3, 'mV', '200 mV'), R(2, 1e-3, 1, 'V', '2 V'), R(20, 1e-2, 1, 'V', '20 V'), R(200, 0.1, 1, 'V', '200 V'), R(600, 1, 1, 'V', '600 V', 600)] },
+    acv: { n: 'AC volts', sym: 'V~', unit: 'V', acc: [1.0, 5], rg: [R(2, 1e-3, 1, 'V', '2 V'), R(20, 1e-2, 1, 'V', '20 V'), R(200, 0.1, 1, 'V', '200 V'), R(600, 1, 1, 'V', '600 V', 600)] },
+    dca: { n: 'DC current', sym: 'A=', unit: 'A', acc: [1.0, 3], rg: [R(2e-4, 1e-7, 1e-6, 'µA', '200 µA', 1999, 1000), R(2e-3, 1e-6, 1e-3, 'mA', '2 mA', 1999, 100), R(2e-2, 1e-5, 1e-3, 'mA', '20 mA', 1999, 10), R(0.2, 1e-4, 1e-3, 'mA', '200 mA', 1999, 1), R(10, 1e-2, 1, 'A', '10 A', 1000, 0.01)] },
+    ohm: { n: 'Resistance', sym: 'Ω', unit: 'Ω', acc: [0.8, 3], rg: [R(200, 0.1, 1, 'Ω', '200 Ω'), R(2e3, 1, 1e3, 'kΩ', '2 kΩ'), R(2e4, 10, 1e3, 'kΩ', '20 kΩ'), R(2e5, 100, 1e3, 'kΩ', '200 kΩ'), R(2e6, 1e3, 1e6, 'MΩ', '2 MΩ'), R(2e7, 1e4, 1e6, 'MΩ', '20 MΩ')] }
+  };
+  DM.FNK = ['dcv', 'acv', 'dca', 'ohm'];
+  DM.r = function (v, d) { var m = Math.pow(10, d == null ? 6 : d); return Math.round(v * m) / m; };
+  DM.val = function (m, e) { return DM.r(m * Math.pow(10, e), 9); };
+  /* display of the true value v on range ri: counts, text, overload */
+  DM.show = function (fn, ri, v) {
+    var f = DM.FN[fn], g = f.rg[Math.min(ri, f.rg.length - 1)], c = Math.round(Math.abs(v) / g.res), dec = Math.max(0, Math.round(-Math.log10(g.res / g.sc) + 1e-9));
+    if (c > g.mx) return { ol: true, text: 'OL', unit: g.un, counts: c, g: g, v: null };
+    var vv = c * g.res; return { ol: false, text: (vv / g.sc).toFixed(dec), unit: g.un, counts: c, g: g, v: vv };
+  };
+  /* smallest range that does not overload */
+  DM.best = function (fn, v) { var f = DM.FN[fn], i; for (i = 0; i < f.rg.length; i++) { if (!DM.show(fn, i, v).ol) return i; } return f.rg.length - 1; };
+  /* accuracy: +/- (p % of reading + d digits), in the units of the quantity */
+  DM.acc = function (fn, ri, v) { var f = DM.FN[fn], g = f.rg[ri]; return f.acc[0] / 100 * Math.abs(v) + f.acc[1] * g.res; };
+  DM.accPct = function (fn, ri, v) { return 100 * DM.acc(fn, ri, v) / Math.abs(v); };
+  DM.eng = function (v, unit) { var a = Math.abs(v), pre = [[1e6, 'M'], [1e3, 'k'], [1, ''], [1e-3, 'm'], [1e-6, 'µ'], [1e-9, 'n']], i; for (i = 0; i < pre.length; i++) { if (a >= pre[i][0] * 0.9995) { var x = v / pre[i][0]; return parseFloat(x.toPrecision(3)) + ' ' + pre[i][1] + unit; } } return parseFloat(v.toPrecision(3)) + ' ' + unit; };
+  /* circuit of panel 2 */
+  DM.RS = [100, 470, 1e3, 4.7e3, 1e4, 4.7e4, 1e5, 4.7e5, 1e6, 4.7e6, 1e7];
+  DM.circuit = function (E, R1, R2, mode) {
+    var Vt = E * R2 / (R1 + R2), It = E / (R1 + R2), o = { Vt: Vt, It: It, mode: mode }, rp, ri, g, rb;
+    if (mode === 'v') { rp = R2 * DM.RIN / (R2 + DM.RIN); o.val = E * rp / (R1 + rp); o.true = Vt; o.fn = 'dcv'; }
+    else if (mode === 'a') { ri = DM.best('dca', It); g = DM.FN.dca.rg[ri]; rb = g.rb; o.rb = rb; o.val = E / (R1 + R2 + rb); o.true = It; o.fn = 'dca'; o.ri = ri; }
+    else if (mode === 'ap') { g = DM.FN.dca.rg[3]; rb = g.rb; o.rb = rb; o.val = E / (R1 + rb); o.true = It; o.fn = 'dca'; o.ri = 3; o.blown = o.val > 0.25; o.shorted = true; }
+    else { o.val = E * DM.RIN / (R1 + R2 + DM.RIN); o.true = Vt; o.fn = 'dcv'; o.iser = E / (R1 + R2 + DM.RIN); }
+    return o;
+  };
+  /* components of panel 3 */
+  DM.COMP = [
+    { n: '100 Ω resistor', R: 100 }, { n: '4.7 kΩ resistor', R: 4700 }, { n: '1 MΩ resistor', R: 1e6 }, { n: '4.7 kΩ resistor in a circuit, with 10 kΩ across it', R: 4700 * 10000 / 14700 },
+    { n: 'Wire', R: 0.3 }, { n: 'Silicon diode', diode: true }, { n: 'Broken wire (open circuit)', R: Infinity }
+  ];
+  root.DM = DM;
+  if (typeof module !== 'undefined') module.exports = DM;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* ui.js: the four panels of the Multimeter page */
+(function () {
+  'use strict';
+  var DM = window.DM, PI = Math.PI;
+  var $ = function (id) { return document.getElementById(id); };
+  var FONT = '"IBM Plex Mono", ui-monospace, monospace', GRID = 'rgba(160,190,205,0.16)', TXT = 'rgba(190,210,220,0.9)', BG = '#070C10';
+  var C1 = '#FF86B4', C2 = '#8CAEFF', C3 = '#6FD07E', CM = '#FFB347', LCD = '#B9C7A6', LCDI = '#1d2616';
+  var START = { fn1: 'dcv', ri1: 3, m1: 1.5, e1: 0, E2: 6, a2: 2, b2: 3, mo2: 'v', cp: 0, md3: 'ohm', rg3: 0, pol: 'fwd', fn4: 'dcv', m4: 3, e4: 0 };
+  function copy(o) { return JSON.parse(JSON.stringify(o)); }
+  var s = copy(START), panels = [], sliders = [];
+  function slider(host, o) {
+    var id = 'sl' + sliders.length, w = document.createElement('div'); w.className = 'field'; w.style.margin = '0';
+    var l = document.createElement('label'); l.setAttribute('for', id);
+    var i = document.createElement('input'); i.type = 'range'; i.className = 'slider'; i.id = id; i.style.gridColumn = 'auto';
+    i.min = o.min; i.max = o.max; i.step = o.step;
+    i.addEventListener('input', function () { o.set(+i.value); draw(); });
+    w.appendChild(l); w.appendChild(i); host.appendChild(w);
+    sliders.push({ sync: function () { var v = o.get(); i.value = v; l.innerHTML = o.label + ': <b>' + o.fmt(v) + '</b>'; } });
+  }
+  function mseg(host, items, get, set, label) {
+    host.setAttribute('role', 'group'); host.setAttribute('aria-label', label);
+    var bs = items.map(function (it) { var b = document.createElement('button'); b.type = 'button'; b.textContent = it[1]; b.addEventListener('click', function () { set(it[0]); draw(); }); host.appendChild(b); return [it[0], b]; });
+    panels.push(function () { bs.forEach(function (x) { x[1].setAttribute('aria-pressed', String(get() === x[0])); }); });
+  }
+  function cv(id, w, h) { var c = $(id), d = Math.min(2, window.devicePixelRatio || 1); c.width = Math.round(w * d); c.height = Math.round(h * d); var x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); return { c: c, x: x, w: w, h: h }; }
+  function txt(x, str, px, py, col, al, size, bold) { x.font = (bold ? '600 ' : '500 ') + (size || 11) + 'px ' + FONT; x.fillStyle = col || TXT; x.textAlign = al || 'left'; x.textBaseline = 'middle'; x.fillText(str, px, py); }
+  function boxes(host, arr) { host.innerHTML = arr.map(function (b) { return '<div><small>' + b[0] + '</small><b>' + b[1] + '</b><i>' + b[2] + '</i></div>'; }).join(''); }
+  function kv(host, rows) { host.innerHTML = rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join(''); }
+  function rnd(v, d) { var m = Math.pow(10, d || 2); return Math.round(v * m) / m; }
+  function line(x, a, b, c, d, col, w) { x.strokeStyle = col; x.lineWidth = w || 1; x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); }
+  function rrect(x, a, b, w, h, r, f, st) { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); if (f) { x.fillStyle = f; x.fill(); } if (st) { x.strokeStyle = st; x.lineWidth = 1.5; x.stroke(); } }
+  function eng(v, u) { return DM.eng(v, u); }
+  function valueOf(m, e) { return DM.val(m, e); }
+
+  /* ---- the meter: display, dial and jacks ---- */
+  function meter(x, ox, oy, fnKey, ri, shown, top) {
+    var f = DM.FN[fnKey], g = f.rg[Math.min(ri, f.rg.length - 1)], i;
+    rrect(x, ox, oy, 250, 322, 16, '#E5B93A', '#7a5f10');
+    rrect(x, ox + 16, oy + 16, 218, 74, 6, LCD, '#4c5a3d');
+    var big = shown.text.length > 6 ? 28 : 38; txt(x, shown.text, ox + 196, oy + 52, shown.ol ? '#6b1a1a' : LCDI, 'right', big, true); txt(x, shown.unit, ox + 226, oy + 28, LCDI, 'right', 12, true);
+    txt(x, f.sym, ox + 24, oy + 28, LCDI, 'left', 12, true); if (shown.extra) txt(x, shown.extra, ox + 24, oy + 76, LCDI, 'left', 10, true);
+    /* dial */
+    var cx = ox + 125, cy = oy + 160, r = 52; x.fillStyle = '#2b2b2b'; x.beginPath(); x.arc(cx, cy, r, 0, 2 * PI); x.fill();
+    var fns = DM.FNK, ang = function (k) { return -PI / 2 + (k - 1.5) * PI * 0.5; };
+    for (i = 0; i < fns.length; i++) { var a = ang(i); txt(x, DM.FN[fns[i]].sym, cx + (r + 18) * Math.cos(a), cy + (r + 16) * Math.sin(a), fns[i] === fnKey ? '#7a1010' : '#5c4a10', 'center', 11, fns[i] === fnKey); line(x, cx + (r - 2) * Math.cos(a), cy + (r - 2) * Math.sin(a), cx + (r + 5) * Math.cos(a), cy + (r + 5) * Math.sin(a), '#fff', 2); }
+    var pa = ang(fns.indexOf(fnKey)); line(x, cx, cy, cx + (r - 6) * Math.cos(pa), cy + (r - 6) * Math.sin(pa), CM, 5); x.fillStyle = '#555'; x.beginPath(); x.arc(cx, cy, 8, 0, 2 * PI); x.fill();
+    txt(x, shown.rlab || 'range ' + g.lab, cx, cy + r + 36, '#4a3a08', 'center', 11, true);
+  }
+  function jacks(x, ox, oy, bigA) {
+    var names = ['10 A', 'COM', 'V Ω mA'], xs = [ox + 40, ox + 125, ox + 210];
+    names.forEach(function (n, i) { x.fillStyle = '#111'; x.beginPath(); x.arc(xs[i], oy + 290, 11, 0, 2 * PI); x.fill(); x.strokeStyle = '#999'; x.lineWidth = 1.5; x.stroke(); txt(x, n, xs[i], oy + 270, '#4a3a08', 'center', 10, true); });
+    return xs;
+  }
+
+  /* ---------- panel 1 ---------- */
+  function cur1() { var f = DM.FN[s.fn1]; if (s.ri1 > f.rg.length - 1) s.ri1 = f.rg.length - 1; return f; }
+  function draw1() {
+    var f = cur1(), C = cv('cv1', 700, 400), x = C.x, v = valueOf(s.m1, s.e1), sh = DM.show(s.fn1, s.ri1, v), g = f.rg[s.ri1], xs;
+    x.fillStyle = BG; x.fillRect(0, 0, 700, 400);
+    var best = DM.best(s.fn1, v), lowd = !sh.ol && v / g.fs < 0.1 && s.ri1 > 0;
+    meter(x, 20, 12, s.fn1, s.ri1, { text: sh.text, unit: sh.unit, ol: sh.ol, extra: sh.ol ? 'over range' : lowd ? 'few digits' : '' });
+    xs = jacks(x, 20, 12); var bigA = s.fn1 === 'dca' && g.fs >= 10;
+    var redx = bigA ? xs[0] : xs[2]; x.strokeStyle = '#d33'; x.lineWidth = 4; x.beginPath(); x.moveTo(redx, 12 + 301); x.bezierCurveTo(redx, 12 + 372, 500, 12 + 372, 540, 300); x.stroke(); x.strokeStyle = '#ddd'; x.beginPath(); x.moveTo(xs[1], 12 + 301); x.bezierCurveTo(xs[1], 12 + 380, 560, 12 + 380, 600, 300); x.stroke(); txt(x, '+ red', 540, 282, '#d33', 'center', 10, true); txt(x, '− black', 600, 282, '#ddd', 'center', 10, true);
+    txt(x, 'red lead in the ' + (bigA ? '10 A' : 'V Ω mA') + ' jack, black lead in COM', 300, 36, '#fff', 'left', 12, true);
+    txt(x, 'true value: ' + eng(v, f.unit), 300, 70, TXT, 'left', 13, true);
+    txt(x, 'range ' + g.lab + ': ' + (sh.ol ? 'the value is beyond the range, so the display shows OL' : 'resolution ' + eng(g.res, f.unit) + ' (one count)'), 300, 100, sh.ol ? C1 : TXT, 'left', 11);
+    if (!sh.ol) txt(x, 'accuracy: ± (' + f.acc[0] + ' % of reading + ' + f.acc[1] + ' digits) = ± ' + eng(DM.acc(s.fn1, s.ri1, v), f.unit), 300, 124, TXT, 'left', 11);
+    txt(x, 'best range for this value: ' + f.rg[best].lab + (best === s.ri1 ? '  (selected)' : ''), 300, 150, best === s.ri1 ? C3 : CM, 'left', 12, true);
+    txt(x, 'rule: the lowest range that does not show OL', 300, 174, TXT, 'left', 11);
+    if (s.fn1 === 'dcv' || s.fn1 === 'acv' || s.fn1 === 'dca') txt(x, s.fn1 === 'dca' ? 'a current meter goes in SERIES with the circuit' : 'a voltmeter goes in PARALLEL with the part measured', 300, 200, C2, 'left', 11, true);
+    else txt(x, 'resistance: remove the power and take the part out of the circuit', 300, 200, C2, 'left', 11, true);
+  }
+  function text1() {
+    var f = cur1(), v = valueOf(s.m1, s.e1), sh = DM.show(s.fn1, s.ri1, v), g = f.rg[s.ri1], best = DM.best(s.fn1, v);
+    boxes($('d1big'), [['Display', sh.ol ? 'OL' : sh.text + ' ' + sh.unit, sh.ol ? 'the range is too low' : 'counts = ' + sh.counts], ['Uncertainty of the reading', sh.ol ? '—' : '± ' + eng(DM.acc(s.fn1, s.ri1, v), f.unit), sh.ol ? 'choose a higher range' : '± (' + f.acc[0] + ' % + ' + f.acc[1] + ' digits) = ' + DM.accPct(s.fn1, s.ri1, v).toFixed(2) + ' %'], ['Best range', f.rg[best].lab, 'the lowest one that does not overload']]);
+    kv($('dv1'), [['Function', f.n], ['Range', g.lab + ', one count = ' + eng(g.res, f.unit)], ['Largest reading', eng(g.mx * g.res, f.unit) + ' (a "3½-digit" display counts up to ' + g.mx + ')'], ['True value', eng(v, f.unit)]]);
+    $('dx1').innerHTML = 'A digital multimeter shows a number of <b>counts</b>; the <b>range</b> decides how much each count is worth. A range that is too low shows <b>OL</b> (overload); one that is too high leaves only a few digits, and the fixed error of "± some digits" then counts for more. So choose the <b>lowest range that does not overload</b>. The error is quoted as ± (a % of the reading + b digits).';
+  }
+
+  /* ---------- panel 2: in a circuit ---------- */
+  function circ2() { return DM.circuit(s.E2, DM.RS[s.a2], DM.RS[s.b2], s.mo2); }
+  function draw2() {
+    var o = circ2(), C = cv('cv2', 700, 320), x = C.x, R1 = DM.RS[s.a2], R2 = DM.RS[s.b2];
+    x.fillStyle = BG; x.fillRect(0, 0, 700, 320);
+    var L = 60, Rr = 640, T = 70, B = 250, i;
+    x.strokeStyle = '#B7C7D1'; x.lineWidth = 2.5; x.beginPath(); x.moveTo(L, T); x.lineTo(Rr, T); x.lineTo(Rr, B); x.lineTo(L, B); x.lineTo(L, T); x.stroke();
+    x.fillStyle = BG; x.fillRect(L - 14, 130, 28, 60); line(x, L - 14, 148, L + 14, 148, '#fff', 3); line(x, L - 8, 164, L + 8, 164, '#fff', 3); txt(x, 'E = ' + s.E2 + ' V', L + 22, 156, '#fff', 'left', 11, true);
+    var rbox = function (cx, cy, lab) { x.fillStyle = BG; x.fillRect(cx - 40, cy - 12, 80, 24); rrect(x, cx - 34, cy - 10, 68, 20, 3, null, C3); x.fillStyle = C3; txt(x, lab, cx, cy, C3, 'center', 11, true); };
+    rbox(260, T, 'R1 ' + eng(R1, 'Ω')); rbox(500, B, 'R2 ' + eng(R2, 'Ω'));
+    var mark = function (px, py, lab, col) { x.fillStyle = BG; x.beginPath(); x.arc(px, py, 20, 0, 2 * PI); x.fill(); x.strokeStyle = col; x.lineWidth = 2.5; x.stroke(); txt(x, lab, px, py, col, 'center', 15, true); };
+    if (s.mo2 === 'v') { x.strokeStyle = CM; x.lineWidth = 2; x.beginPath(); x.moveTo(440, B); x.lineTo(440, 300); x.lineTo(560, 300); x.lineTo(560, B); x.stroke(); mark(500, 300, 'V', CM); txt(x, 'in parallel with R2', 500, 272, CM, 'center', 10, true); }
+    else if (s.mo2 === 'a') { mark(Rr, 160, 'A', CM); txt(x, 'in series', Rr - 30, 190, CM, 'right', 10, true); }
+    else if (s.mo2 === 'ap') { x.strokeStyle = C1; x.lineWidth = 2; x.beginPath(); x.moveTo(440, B); x.lineTo(440, 300); x.lineTo(560, 300); x.lineTo(560, B); x.stroke(); mark(500, 300, 'A', C1); txt(x, 'across R2: a short circuit', 500, 272, C1, 'center', 10, true); }
+    else { mark(Rr, 160, 'V', C1); txt(x, 'voltmeter in series', Rr - 30, 190, C1, 'right', 10, true); }
+    var fnK = o.fn, ri = o.mode === 'a' ? o.ri : o.mode === 'ap' ? 3 : DM.best(fnK, o.val), sh = DM.show(fnK, ri, o.val), f = DM.FN[fnK];
+    txt(x, 'meter reads ' + (sh.ol ? 'OL' : sh.text + ' ' + sh.unit) + '  (range ' + f.rg[ri].lab + ')', 20, 20, '#fff', 'left', 13, true);
+    txt(x, o.mode === 'ap' ? (o.blown ? 'the 200 mA fuse blows: the current would be ' + eng(o.val, 'A') : 'R2 is shorted: the current rises from ' + eng(o.It, 'A') + ' to ' + eng(o.val, 'A')) : o.mode === 'v' ? 'true voltage across R2: ' + eng(o.Vt, 'V') : o.mode === 'a' ? 'true current without the meter: ' + eng(o.It, 'A') : 'circuit current is now only ' + eng(o.iser, 'A'), 20, 42, TXT, 'left', 12);
+  }
+  function text2() {
+    var o = circ2(), f = DM.FN[o.fn], ri = o.mode === 'a' ? o.ri : (o.mode === 'ap' ? 3 : DM.best(o.fn, o.val)), sh = DM.show(o.fn, ri, o.val), err = 100 * (o.val - o.true) / o.true, R1 = DM.RS[s.a2], R2 = DM.RS[s.b2];
+    boxes($('d2big'), [['Meter reading', sh.ol ? 'OL' : sh.text + ' ' + sh.unit, 'range ' + f.rg[ri].lab + (o.mode === 'a' ? ', burden ' + eng(o.rb, 'Ω') : '')], ['Without the meter', eng(o.true, o.fn === 'dca' ? 'A' : 'V'), o.fn === 'dca' ? 'I = E ÷ (R1 + R2)' : 'V = E R2 ÷ (R1 + R2)'], [o.mode === 'ap' ? 'Effect' : 'Error caused by the meter', o.mode === 'ap' ? (o.blown ? 'fuse blown' : 'R2 shorted') : o.mode === 'vs' ? 'wrong place' : (err >= 0 ? '+' : '−') + Math.abs(err).toFixed(Math.abs(err) < 1 ? 2 : 1) + ' %', o.mode === 'v' ? 'R2 ∥ 10 MΩ is less than R2' : o.mode === 'a' ? 'the burden adds to the resistance' : o.mode === 'ap' ? 'never connect a current range across a source' : 'it takes nearly all of E']]);
+    kv($('dv2'), [['Circuit', 'E = ' + s.E2 + ' V, R1 = ' + eng(R1, 'Ω') + ', R2 = ' + eng(R2, 'Ω')], ['Input resistance of the voltage ranges', '10 MΩ'], ['Burden of the current range used', o.rb != null ? eng(o.rb, 'Ω') + ' (a drop of at most 0.2 V at full scale)' : '—'], ['R2 compared with 10 MΩ', (100 * R2 / DM.RIN).toFixed(R2 / DM.RIN < 0.01 ? 2 : 1) + ' % of the meter\'s input resistance']]);
+    $('dx2').innerHTML = 'Connect the meter the right way: a voltmeter <b>across</b> the part, an ammeter <b>in series</b>. Even then the meter changes the circuit a little. The voltmeter has an input resistance of 10 MΩ, which in parallel with R2 lowers the total: the error is large when R2 is a sizeable fraction of 10 MΩ. The current ranges have a small <b>burden</b> resistance, which lowers the current slightly. Connecting an ammeter across a source or part (the pink meter in the panel) is a short circuit and blows the fuse; a voltmeter in series with the circuit shows nearly E and passes almost no current.';
+  }
+
+  /* ---------- panel 3: resistance, continuity, diode ---------- */
+  function res3() {
+    var c = DM.COMP[s.cp], md = s.md3, o = { c: c }, f = DM.FN.ohm, ri = md === 'ohm' ? s.rg3 : 0, v;
+    if (md === 'ohm') { if (c.diode) { o.sh = { ol: true, text: 'OL', unit: f.rg[ri].un }; o.note = 'a diode in the resistance mode: the test voltage is too small to switch it on, so it reads OL'; } else { var sh = DM.show('ohm', ri, c.R); if (!isFinite(c.R)) sh = { ol: true, text: 'OL', unit: f.rg[ri].un }; o.sh = sh; o.note = !isFinite(c.R) ? 'an open circuit reads OL on every range' : sh.ol ? 'the range is too low for this resistance' : 'reading ± ' + eng(DM.acc('ohm', ri, c.R), 'Ω'); } }
+    else if (md === 'cont') { var r = c.diode ? Infinity : c.R, beep = r < 50; o.beep = beep; o.sh = beep ? { ol: false, text: r.toFixed(1), unit: 'Ω' } : { ol: true, text: 'OL', unit: 'Ω' }; o.note = beep ? 'below about 50 Ω: the buzzer sounds' : 'no buzzer: the resistance is too high or the path is open'; }
+    else { if (c.diode) { var ok = s.pol === 'fwd'; o.sh = ok ? { ol: false, text: '0.620', unit: 'V' } : { ol: true, text: 'OL', unit: 'V' }; o.note = ok ? 'red lead on the anode: forward drop of silicon about 0.6 V' : 'red lead on the cathode: reverse biased, so OL'; } else { var rr = c.R; var vv = isFinite(rr) ? Math.min(2.8, 0.001 * rr) : 2.8; if (vv >= 2.0) o.sh = { ol: true, text: 'OL', unit: 'V' }; else o.sh = { ol: false, text: vv.toFixed(3), unit: 'V' }; o.note = 'the diode-test current is about 1 mA, so a resistor reads 1 mA × R'; } }
+    return o;
+  }
+  function draw3() {
+    var o = res3(), C = cv('cv3', 700, 345), x = C.x, c = o.c, f = DM.FN[s.md3 === 'diode' ? 'dcv' : 'ohm'];
+    x.fillStyle = BG; x.fillRect(0, 0, 700, 345);
+    meter(x, 20, 12, 'ohm', s.md3 === 'ohm' ? s.rg3 : 0, { rlab: s.md3 === 'ohm' ? null : s.md3 === 'cont' ? 'continuity' : 'diode test', text: o.sh.text, unit: o.sh.unit, ol: o.sh.ol, extra: s.md3 === 'cont' ? (o.beep ? '))) beep' : 'no beep') : s.md3 === 'diode' ? 'diode test' : '' });
+    txt(x, c.n, 300, 36, '#fff', 'left', 13, true);
+    /* component sketch */
+    var cy = 120; line(x, 300, cy, 360, cy, '#B7C7D1', 3); line(x, 540, cy, 600, cy, '#B7C7D1', 3);
+    if (c.diode) { x.fillStyle = '#B7C7D1'; x.beginPath(); x.moveTo(360, cy - 24); x.lineTo(360, cy + 24); x.lineTo(450, cy); x.closePath(); x.fill(); line(x, 450, cy - 24, 450, cy + 24, '#B7C7D1', 4); line(x, 450, cy, 600, cy, '#B7C7D1', 3); txt(x, 'anode', 330, cy + 40, TXT, 'center', 10); txt(x, 'cathode', 560, cy + 40, TXT, 'center', 10); txt(x, s.pol === 'fwd' ? 'red lead on the anode' : 'red lead on the cathode', 450, cy - 44, s.pol === 'fwd' ? C3 : C1, 'center', 11, true); }
+    else if (!isFinite(c.R)) { line(x, 360, cy, 420, cy, '#B7C7D1', 3); line(x, 480, cy, 540, cy, '#B7C7D1', 3); line(x, 420, cy, 440, cy - 14, '#B7C7D1', 3); txt(x, 'gap', 450, cy + 16, C1, 'center', 10, true); }
+    else if (c.R < 1) { line(x, 360, cy, 540, cy, '#B7C7D1', 4); }
+    else { rrect(x, 380, cy - 16, 140, 32, 5, '#7a5a2a', '#B7C7D1'); [0, 1, 2, 3].forEach(function (k) { x.fillStyle = ['#c33', '#c9c', '#a52', '#d4a017'][k]; x.fillRect(404 + k * 24, cy - 16, 8, 32); }); }
+    if (s.cp === 3) { x.strokeStyle = C1; x.lineWidth = 2; x.beginPath(); x.moveTo(380, cy - 16); x.lineTo(380, cy - 56); x.lineTo(520, cy - 56); x.lineTo(520, cy - 16); x.stroke(); txt(x, '10 kΩ across it', 450, cy - 70, C1, 'center', 10, true); }
+    var nt = o.note.split(': '); txt(x, nt[0] + (nt.length > 1 ? ':' : ''), 300, 196, o.beep ? C3 : TXT, 'left', 12); if (nt.length > 1) txt(x, nt.slice(1).join(': '), 300, 216, o.beep ? C3 : TXT, 'left', 12);
+    txt(x, s.md3 === 'ohm' ? 'mode: resistance, range ' + DM.FN.ohm.rg[s.rg3].lab : s.md3 === 'cont' ? 'mode: continuity buzzer' : 'mode: diode test', 300, 230, CM, 'left', 12, true);
+  }
+  function text3() {
+    var o = res3(), c = o.c, best = isFinite(c.R) && !c.diode ? DM.best('ohm', c.R) : null;
+    boxes($('d3big'), [['Display', o.sh.ol ? 'OL' : o.sh.text + ' ' + o.sh.unit, s.md3 === 'cont' ? (o.beep ? 'buzzer on' : 'silent') : s.md3 === 'diode' ? 'test current about 1 mA' : 'range ' + DM.FN.ohm.rg[s.rg3].lab], ['True value', c.diode ? 'diode' : isFinite(c.R) ? eng(c.R, 'Ω') : 'infinite', c.n], ['Best range', best != null && s.md3 === 'ohm' ? DM.FN.ohm.rg[best].lab : '—', best != null ? 'the lowest one that does not show OL' : 'resistance mode only, for a resistor']]);
+    kv($('dv3'), [['Component', c.n], ['Note', o.note], ['Before measuring', 'switch off the power and remove the part from the circuit, or other paths will give a wrong answer'], ['Test leads', 'the red lead is the positive one in the diode test']]);
+    $('dx3').innerHTML = 'For <b>resistance</b> the meter sends a small current through the part and measures the voltage; the part must be <b>out of the circuit</b>. A resistor left in a circuit has other paths in parallel with it (the fourth choice: 4.7 kΩ with a 10 kΩ across it reads 3.2 kΩ, not 4.7 kΩ). <b>Continuity</b> sounds a buzzer for a resistance below about 50 Ω. The <b>diode test</b> shows the forward voltage drop (about 0.6 V for silicon) with the red lead on the anode, and OL when reversed.';
+  }
+
+  /* ---------- panel 4: accuracy and the choice of range ---------- */
+  function draw4() {
+    var f = DM.FN[s.fn4], v = valueOf(s.m4, s.e4), W = 700, H = 360, C = cv('cv4', W, H), x = C.x, L = 70, T = 40, pw = 600, ph = 250, i, k;
+    var lo = Math.log10(f.rg[0].res * 5), hi = Math.log10(f.rg[f.rg.length - 1].fs * 1.2);
+    var X = function (lv) { return L + pw * (lv - lo) / (hi - lo); }, Y = function (lp) { return T + ph - ph * (lp + 1) / 5; };
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    txt(x, 'uncertainty of the reading, % of the reading, on each range (log scales)', 10, 14, '#fff', 'left', 12, true);
+    for (k = -1; k <= 3; k++) { line(x, L, Y(k), L + pw, Y(k), GRID, 1); txt(x, String(Math.pow(10, k)), L - 6, Y(k), TXT, 'right', 10); }
+    for (k = Math.ceil(lo); k <= hi; k++) { line(x, X(k), T, X(k), T + ph, GRID, 1); txt(x, DM.eng(Math.pow(10, k), f.unit).replace(' ', ''), X(k), T + ph + 12, TXT, 'center', 10); }
+    txt(x, 'the value being measured', L + pw / 2, T + ph + 30, TXT, 'center', 11); txt(x, '%', L - 40, T + ph / 2, TXT, 'center', 11);
+    var best = DM.best(s.fn4, v);
+    f.rg.forEach(function (g, ri) { var sel = ri === best; x.strokeStyle = sel ? C2 : 'rgba(160,190,205,0.5)'; x.lineWidth = sel ? 3 : 1.4; x.beginPath(); var st = false, vmax = g.mx * g.res; for (var j = 0; j <= 140; j++) { var lv = lo + (hi - lo) * j / 140, val = Math.pow(10, lv); if (val > vmax || val < g.res * 2) continue; var p = Math.log10(Math.max(0.1, Math.min(1000, DM.accPct(s.fn4, ri, val)))); if (!st) { x.moveTo(X(lv), Y(p)); st = true; } else x.lineTo(X(lv), Y(p)); } x.stroke(); txt(x, g.lab, X(Math.log10(vmax)) - 3, Y(Math.log10(Math.max(0.1, Math.min(1000, DM.accPct(s.fn4, ri, vmax))))) - 9, sel ? C2 : 'rgba(160,190,205,0.8)', 'right', 10, sel); });
+    var u = DM.accPct(s.fn4, best, v); x.fillStyle = '#fff'; x.beginPath(); x.arc(X(Math.log10(v)), Y(Math.log10(Math.max(0.1, Math.min(1000, u)))), 6, 0, 2 * PI); x.fill();
+    line(x, X(Math.log10(v)), T, X(Math.log10(v)), T + ph, 'rgba(255,255,255,0.35)', 1);
+  }
+  function text4() {
+    var f = DM.FN[s.fn4], v = valueOf(s.m4, s.e4), best = DM.best(s.fn4, v), sh = DM.show(s.fn4, best, v), u = DM.accPct(s.fn4, best, v), nx = Math.min(best + 1, f.rg.length - 1), un = DM.accPct(s.fn4, nx, v);
+    boxes($('d4big'), [['Best range', f.rg[best].lab, 'the lowest one with no overload'], ['Display', sh.text + ' ' + sh.unit, 'uncertainty ± ' + eng(DM.acc(s.fn4, best, v), f.unit)], ['Uncertainty of the reading', u.toFixed(u < 10 ? 2 : 1) + ' %', best === nx ? 'this is the highest range' : 'one range higher: ' + un.toFixed(un < 10 ? 2 : 1) + ' %']]);
+    kv($('dv4'), [['Function', f.n + ', error ± (' + f.acc[0] + ' % + ' + f.acc[1] + ' digits)'], ['Value measured', eng(v, f.unit)], ['One count on the best range', eng(f.rg[best].res, f.unit)], ['Digits used', sh.text.replace('.', '').length + ' of 4 (a 3½-digit display)']]);
+    $('dx4').innerHTML = 'Each range has its own curve. The "± some digits" part is a fixed amount, so on a range that is too high it is a big fraction of a small reading: the uncertainty climbs as the value falls to the left. A curve ends where that range overloads. The best range is the <b>lowest curve that is still present at the value</b>, which is the same as the lowest range that does not show OL.';
+  }
+
+  function draw() { sliders.forEach(function (r) { r.sync(); }); panels.forEach(function (p) { p(); }); cur1(); draw1(); text1(); draw2(); text2(); draw3(); text3(); draw4(); text4(); }
+  function build() {
+    mseg($('dk1'), DM.FNK.map(function (k) { return [k, DM.FN[k].n]; }), function () { return s.fn1; }, function (v) { s.fn1 = v; }, 'Function');
+    slider($('d1sl'), { label: 'Range', min: 0, max: 5, step: 1, get: function () { return Math.min(s.ri1, DM.FN[s.fn1].rg.length - 1); }, set: function (v) { s.ri1 = Math.min(v, DM.FN[s.fn1].rg.length - 1); }, fmt: function (v) { return DM.FN[s.fn1].rg[Math.min(v, DM.FN[s.fn1].rg.length - 1)].lab; } });
+    slider($('d1sl'), { label: 'Quantity: digits', min: 1, max: 9.9, step: 0.1, get: function () { return s.m1; }, set: function (v) { s.m1 = rnd(v, 1); }, fmt: function (v) { return v.toFixed(1); } });
+    slider($('d1sl'), { label: 'Quantity: power of ten', min: -7, max: 7, step: 1, get: function () { return s.e1; }, set: function (v) { s.e1 = v; }, fmt: function (v) { var f = DM.FN[s.fn1]; return '× 10' + sup(v) + ' ' + f.unit + '  = ' + eng(valueOf(s.m1, v), f.unit); } });
+    mseg($('dk2'), [['v', 'Voltmeter across R2'], ['a', 'Ammeter in series'], ['ap', 'Ammeter across R2 (wrong)'], ['vs', 'Voltmeter in series (wrong)']], function () { return s.mo2; }, function (v) { s.mo2 = v; }, 'How the meter is connected');
+    slider($('d2sl'), { label: 'Source voltage E', min: 1, max: 12, step: 0.5, get: function () { return s.E2; }, set: function (v) { s.E2 = v; }, fmt: function (v) { return v + ' V'; } });
+    slider($('d2sl'), { label: 'R1', min: 0, max: 10, step: 1, get: function () { return s.a2; }, set: function (v) { s.a2 = v; }, fmt: function (v) { return eng(DM.RS[v], 'Ω'); } });
+    slider($('d2sl'), { label: 'R2', min: 0, max: 10, step: 1, get: function () { return s.b2; }, set: function (v) { s.b2 = v; }, fmt: function (v) { return eng(DM.RS[v], 'Ω'); } });
+    mseg($('dk3'), DM.COMP.map(function (c, i) { return [i, c.n.replace(' in a circuit, with 10 kΩ across it', ' in circuit').replace(' (open circuit)', '')]; }), function () { return s.cp; }, function (v) { s.cp = v; }, 'Component');
+    mseg($('dm3'), [['ohm', 'Resistance'], ['cont', 'Continuity'], ['diode', 'Diode test']], function () { return s.md3; }, function (v) { s.md3 = v; }, 'Meter mode');
+    slider($('d3sl'), { label: 'Resistance range', min: 0, max: 5, step: 1, get: function () { return s.rg3; }, set: function (v) { s.rg3 = v; }, fmt: function (v) { return DM.FN.ohm.rg[v].lab; } });
+    mseg($('dp3'), [['fwd', 'Red lead on the anode'], ['rev', 'Red lead on the cathode']], function () { return s.pol; }, function (v) { s.pol = v; }, 'Polarity for the diode test');
+    mseg($('dk4'), DM.FNK.map(function (k) { return [k, DM.FN[k].n]; }), function () { return s.fn4; }, function (v) { s.fn4 = v; }, 'Function');
+    slider($('d4sl'), { label: 'Quantity: digits', min: 1, max: 9.9, step: 0.1, get: function () { return s.m4; }, set: function (v) { s.m4 = rnd(v, 1); }, fmt: function (v) { return v.toFixed(1); } });
+    slider($('d4sl'), { label: 'Quantity: power of ten', min: -7, max: 7, step: 1, get: function () { return s.e4; }, set: function (v) { s.e4 = v; }, fmt: function (v) { var f = DM.FN[s.fn4]; return '× 10' + sup(v) + ' ' + f.unit + '  = ' + eng(valueOf(s.m4, v), f.unit); } });
+    draw();
+  }
+  function sup(n) { var m = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻' }; return String(n).split('').map(function (c) { return m[c]; }).join(''); }
+  window.DMM = { set: function (o) { Object.keys(o).forEach(function (k) { s[k] = o[k]; }); draw(); }, reset: function () { s = copy(START); draw(); }, snap: function () { return copy(s); }, M: DM };
+  build();
+})();
+
+</script>
+<script>
+/* problems.js: practice problems of the Multimeter page (mcq, num, task) */
+(function () {
+  'use strict';
+  var D = window.DMM, DM = D.M;
+  function Q(id, group, q, opts, explain, hint) { return { id: id, group: group, kind: 'mcq', q: q, options: opts, answer: 0, explain: explain, hint: hint }; }
+  function N(id, group, unit, answer, rel, q, hint, explain) { return { id: id, group: group, kind: 'num', unit: unit, answer: answer, rel: rel, abs: 0, q: q, hint: hint, explain: explain }; }
+  function T(id, group, q, setup, hint, check) { return { id: id, group: group, kind: 'task', q: q, setupLabel: 'Set up the panels', setup: setup, hint: hint, check: check }; }
+  function no(m) { return { ok: false, msg: m }; }
+  function yes(m) { return { ok: true, msg: m }; }
+  function ld(o) { return function () { D.reset(); if (o) D.set(o); }; }
+  function S() { return D.snap(); }
+  function near(a, b, t) { return Math.abs(a - b) <= t; }
+  function q1(s, fn, ri, m, e) { if (s.fn1 !== fn) return 'Choose the function: ' + DM.FN[fn].n + '.'; if (s.ri1 !== ri) return 'The range is ' + DM.FN[fn].rg[Math.min(s.ri1, DM.FN[fn].rg.length - 1)].lab + '; choose ' + DM.FN[fn].rg[ri].lab + '.'; if (!near(s.m1, m, 0.06) || s.e1 !== e) return 'The quantity is ' + DM.eng(DM.val(s.m1, s.e1), DM.FN[fn].unit) + '; set ' + DM.eng(DM.val(m, e), DM.FN[fn].unit) + '.'; return null; }
+
+  var P = [
+    /* ---------- multiple choice ---------- */
+    Q('a1', 'Theory', 'To measure a voltage with a hand-held multimeter, the red lead goes in the:', ['V Ω mA socket, with the black lead in COM', '10 A socket, with the black lead in COM', 'COM socket, with the black lead in V Ω mA', 'either socket: it makes no difference'],
+      'Black is always in COM. For volts, resistance and small currents the red lead is in the V Ω mA socket; the 10 A socket is for large currents only.',
+      'The 10 A socket is a special case.'),
+    Q('a2', 'Theory', 'The display of a digital multimeter shows <b>OL</b>. This means that:', ['the value is beyond the selected range (overload)', 'the battery is low', 'the reading is zero', 'the meter is broken'],
+      'OL (or 1 on some meters) is shown when the number of counts would exceed the maximum of the range. Choose a higher range.',
+      'Think of the word overload.'),
+    Q('a3', 'Theory', 'A voltmeter is connected to the circuit:', ['in parallel with the part', 'in series with the part', 'in series with the source and the part', 'it can be connected in either way'],
+      'Voltage is measured between two points, so the meter is connected across them.',
+      'Voltage is a difference between two points.'),
+    Q('a4', 'Theory', 'A current range is connected to the circuit:', ['in series, after breaking the circuit', 'across the source', 'across the part', 'in parallel with the part'],
+      'The current to be measured must flow through the meter, so the circuit is broken and the meter put into the gap.',
+      'The same current must go through the meter.'),
+    Q('a5', 'Theory', 'A good voltmeter has:', ['a very large resistance, so that it takes almost no current', 'a very small resistance', 'zero resistance', 'a resistance equal to the circuit it measures'],
+      'The meter is in parallel with the part, so a large resistance disturbs the circuit least. A digital meter has 10 MΩ.',
+      'It should draw almost no current.'),
+    Q('a6', 'Theory', 'A good ammeter has:', ['a very small resistance, so that it hardly changes the current', 'a very large resistance', 'a resistance equal to that of the circuit', 'infinite resistance'],
+      'The meter is in series, so a small resistance (the burden) changes the current least.',
+      'It is in series with the circuit.'),
+    Q('a7', 'Theory', 'Before measuring a resistance in a circuit you should:', ['switch off the power and take the part out of the circuit', 'switch on the power', 'put the meter on the voltage range', 'connect the meter across the battery'],
+      'The meter supplies its own test current. A live circuit gives wrong readings (and may damage the meter), and other parts in parallel make the reading too low.',
+      'The meter has its own battery.'),
+    Q('a8', 'Theory', 'The best range for a quantity of unknown size is:', ['the lowest range that does not show OL', 'the highest range', 'the middle range', 'the range with the largest resolution'],
+      'The lowest range that does not overload gives the largest number of digits and the smallest error.',
+      'Use as many digits as you can.'),
+    Q('a9', 'Theory', 'A meter is specified as "± (0.5 % of reading + 2 digits)". The "2 digits" part means:', ['2 counts of the range, a fixed amount', '2 % of the reading', '2 % of full scale', 'the meter has 2 digits'],
+      'One digit is one count (the last displayed digit); on the 20 V range it is 0.01 V, so 2 digits = 0.02 V, whatever the reading.',
+      'It does not depend on the reading.'),
+    Q('a10', 'Theory', 'What happens if a current range is connected across a battery (not in series with a load)?', ['A large current flows through the meter and its fuse blows', 'Nothing: it measures the voltage', 'The display shows OL and no harm is done', 'The battery is charged'],
+      'The current range has a very small resistance, so the meter is a near short circuit across the battery.',
+      'The meter has almost no resistance on a current range.'),
+    Q('a11', 'Theory', 'A voltmeter is connected <b>in series</b> with a resistor and a battery. The meter reads:', ['almost the whole battery voltage, while the current is almost zero', 'zero', 'half the battery voltage', 'a very large current'],
+      'The meter has 10 MΩ, far more than the resistor, so almost all the voltage appears across it and the current is E ÷ 10 MΩ.',
+      'The meter resistance is much larger.'),
+    Q('a12', 'Theory', 'The buzzer of the continuity test sounds when the resistance is:', ['below about 50 Ω', 'above 1 MΩ', 'exactly zero only', 'between 1 kΩ and 10 kΩ'],
+      'The meter beeps for a low resistance, which means the path is complete.',
+      'It shows a closed path.'),
+    Q('a13', 'Theory', 'In the diode test the display for a good silicon diode with the red lead on the anode is about:', ['0.6 V', '0 V', '5 V', 'OL'],
+      'A forward-biased silicon diode conducts with a drop of about 0.6 V at the 1 mA test current.',
+      'The forward drop of silicon.'),
+    Q('a14', 'Theory', 'The leads on a good diode are reversed (red on the cathode). The display shows:', ['OL', '0.6 V', '0.0 V', '1.2 V'],
+      'A reverse-biased diode does not conduct, so the meter shows overload.',
+      'It blocks in the reverse direction.'),
+    Q('a15', 'Theory', 'The largest number that a "3½-digit" display can show is:', ['1999', '999', '9999', '19999'],
+      'It has three full digits (0 to 9) and a half digit that can only be 0 or 1, so 0 to 1999.',
+      'The leading half digit is 0 or 1.'),
+    Q('a16', 'Theory', 'A voltmeter of resistance 10 MΩ is put across a 10 MΩ resistor in a potential divider. The reading is:', ['lower than the true voltage across the resistor', 'higher than the true voltage', 'exactly the true voltage', 'zero'],
+      'The meter in parallel halves the resistance (to 5 MΩ), so the voltage across it falls: this is loading.',
+      'Parallel resistance is lower than either.'),
+    Q('a17', 'Theory', 'A resistor of 4.7 kΩ is measured while still in a circuit, where a 10 kΩ resistor is in parallel with it. The reading is:', ['about 3.2 kΩ, lower than the true value', 'exactly 4.7 kΩ', 'about 14.7 kΩ', 'OL'],
+      'The meter measures the parallel combination: 4.7 × 10 ÷ 14.7 = 3.2 kΩ.',
+      'Other parts are in parallel.'),
+    Q('a18', 'Theory', 'After measuring a current with the red lead in the mA or 10 A socket you should move it back before measuring voltage, because:', ['with the lead left there, measuring a voltage across a source is a short circuit', 'the display would be upside down', 'the leads get hot', 'the battery runs out'],
+      'The current sockets have a very low resistance, so using them across a voltage source makes a short circuit.',
+      'Look at the answer to question 10.'),
+    Q('a19', 'Theory', 'On the 20 MΩ range, holding both probes with the fingers makes the reading too:', ['low, because the body is in parallel with the resistor', 'high', 'unchanged', 'negative'],
+      'The body is a resistor of some hundreds of kΩ in parallel with the part, so the total is smaller.',
+      'It is another path for the test current.'),
+    Q('a20', 'Theory', 'Using a range much higher than necessary gives a larger percentage uncertainty because:', ['the "± digits" part is a fixed amount that is a bigger fraction of a small reading', 'the meter has a bigger resistance', 'the battery is weaker', 'the display is dimmer'],
+      'On a high range one count is larger, so the digits part of the error is a larger fraction of a small reading.',
+      'The digits part is fixed for each range.'),
+
+    /* ---------- numerical ---------- */
+    N('n1', 'Theory', 'V', 0.01, 0.01, 'A 3½-digit meter is on its 20 V range. What is the smallest change in voltage it can show (one count)?', 'Full scale ÷ 2000.', '20 V ÷ 2000 = 0.01 V.'),
+    N('n2', 'Theory', 'mV', 199.9, 0.003, 'What is the largest voltage that can be displayed on the 200 mV range of a 3½-digit meter?', 'Counts up to 1999; one count is 0.1 mV.', '1999 × 0.1 mV = 199.9 mV.'),
+    N('n3', 'Theory', 'V', 0.0435, 0.02, 'A meter is on its 20 V range with the accuracy ± (0.5 % of reading + 2 digits). It reads 4.70 V. Find the uncertainty.', '0.5 % of 4.70 V, plus 2 counts of 0.01 V.', '0.5 % of 4.70 = 0.0235 V; 2 digits = 0.02 V; total ± 0.0435 V.'),
+    N('n4', 'Theory', '%', 0.633, 0.02, 'The same accuracy, ± (0.5 % + 2 digits), on the 200 mV range (one digit = 0.1 mV) with a reading of 150.0 mV. Find the uncertainty as a percentage of the reading.', '0.5 % of 150 mV + 0.2 mV.', '0.75 mV + 0.2 mV = 0.95 mV; 0.95 ÷ 150 = 0.633 %.'),
+    N('n5', 'Theory', '%', 1.83, 0.02, 'Now the same 150 mV is measured on the 2 V range (one digit = 1 mV), with ± (0.5 % + 2 digits). Find the percentage uncertainty.', '0.5 % of 150 mV + 2 mV.', '0.75 mV + 2 mV = 2.75 mV; 2.75 ÷ 150 = 1.83 %: three times worse than on the correct range.'),
+    N('n6', 'Theory', 'kΩ', 33.0, 0.003, 'A resistor of 33 kΩ is measured on the 200 kΩ range (one count = 100 Ω). What does the display show, in kΩ?', 'Counts = 33000 ÷ 100.', '330 counts × 100 Ω = 33 000 Ω, shown as 33.0 kΩ.'),
+    N('n7', 'Theory', 'mA', 0.1, 0.01, 'A current of 45 mA is measured on the best range, 200 mA. What is the resolution (one count)?', '200 mA ÷ 2000.', '200 ÷ 2000 = 0.1 mA, so the display reads 45.0 mA.'),
+    N('n8', 'Theory', '%', 0.05, 0.05, 'A 9 V battery is across two 10 kΩ resistors in series. A voltmeter of 10 MΩ is put across the second. Find the error of its reading as a percentage (the magnitude).', 'R′ = 10 kΩ in parallel with 10 MΩ = 9.99 kΩ.', 'R′ = 9.990 kΩ; V = 9 × 9.990 ÷ 19.990 = 4.4978 V against 4.5 V: an error of 0.05 %.'),
+    N('n9', 'Theory', 'V', 7.5, 0.005, 'A 9 V battery is across R1 = 1 MΩ in series with R2 = 10 MΩ. A 10 MΩ voltmeter is connected across R2. What does it read?', 'R′ = 5 MΩ.', 'R′ = 10 × 10 ÷ 20 = 5 MΩ; V = 9 × 5 ÷ 6 = 7.50 V.'),
+    N('n10', 'Theory', '%', 8.33, 0.01, 'In the circuit of the last question the true voltage across R2 (without the meter) is 8.18 V. By what percentage does the reading (7.50 V) fall short of it?', '(8.18 − 7.50) ÷ 8.18.', '(8.182 − 7.500) ÷ 8.182 = 8.33 %.'),
+    N('n11', 'Theory', 'mA', 10.3, 0.005, 'A 6 V battery, R1 = 100 Ω and R2 = 470 Ω are in series. An ammeter on its 20 mA range (burden 10 Ω) is put in the circuit. What does it read?', 'I = E ÷ (R1 + R2 + burden).', 'I = 6 ÷ 580 = 10.34 mA (the true value without the meter is 6 ÷ 570 = 10.53 mA).'),
+    N('n12', 'Theory', '%', 1.72, 0.02, 'By what percentage does the ammeter reading (10.34 mA) fall short of the true current (10.53 mA)?', '(10.526 − 10.345) ÷ 10.526.', '0.181 ÷ 10.526 = 1.72 %. The error is the burden ÷ total resistance, 10 ÷ 580.'),
+    N('n13', 'Theory', 'V', 8.98, 0.003, 'By mistake a 10 MΩ voltmeter is connected <b>in series</b> with two 10 kΩ resistors and a 9 V battery. What does it read?', 'The meter takes nearly all of E.', 'V = 9 × 10 000 ÷ (10 000 + 20) = 8.98 V; the current is only 0.9 µA.'),
+    N('n14', 'Theory', 'kΩ', 3.20, 0.005, 'A 4.7 kΩ resistor is measured in a circuit where a 10 kΩ resistor is in parallel with it. Find the reading, in kΩ.', 'R = R₁ R₂ ÷ (R₁ + R₂).', '4.7 × 10 ÷ 14.7 = 3.197 kΩ.'),
+    N('n15', 'Theory', 'V', 0.1, 0.01, 'In the diode test the meter forces 1 mA through a 100 Ω resistor. What does it display?', 'V = I R.', 'V = 0.001 × 100 = 0.100 V.'),
+    N('n16', 'Theory', 'V', 0.1, 0.01, 'The 200 mA range of a meter has a burden of 1 Ω. What is the voltage across the meter when it carries 100 mA?', 'V = I R.', 'V = 0.1 × 1 = 0.1 V.'),
+    N('n17', 'Theory', 'Ω', 10, 0.01, 'The 20 mA range of a meter drops 0.2 V at full scale. Find its burden resistance.', 'R = V ÷ I.', 'R = 0.2 ÷ 0.02 = 10 Ω.'),
+    N('n18', 'Theory', '', 1234, 0.001, 'On the 20 V range the display reads 12.34 V. How many counts is that?', 'One count is 0.01 V.', '12.34 ÷ 0.01 = 1234 counts.'),
+    N('n19', 'Theory', 'MΩ', 0.909, 0.005, 'A 10 MΩ voltmeter is connected across a 1 MΩ resistor. What is the resistance of the pair?', 'R = R₁ R₂ ÷ (R₁ + R₂).', '1 × 10 ÷ 11 = 0.909 MΩ.'),
+    N('n20', 'Theory', 'V', 200, 0.001, 'A DC voltage of about 150 V is to be measured. Which range (in volts) of the meter in this page should be used?', 'The lowest one that does not overload.', 'The ranges are 0.2, 2, 20, 200 and 600 V; 150 V needs the 200 V range.'),
+
+    /* ---------- tasks ---------- */
+    T('t1', 'Practical', 'In panel 1 choose DC volts and the <b>20 V</b> range, and set the quantity to <b>4.7 V</b>. Read the display and its uncertainty.', ld(),
+      'Digits 4.7, power of ten 0.',
+      function () { var s = S(), m = q1(s, 'dcv', 2, 4.7, 0); if (m) return no(m); return yes('The display shows 4.70 V with an uncertainty of ± 0.0435 V (0.93 %).'); }),
+    T('t2', 'Practical', 'In panel 1 choose DC volts, and for a quantity of <b>0.35 V</b> find the best range.', ld(),
+      'The 200 mV range overloads.',
+      function () { var s = S(), m = q1(s, 'dcv', 1, 3.5, -1); if (m) return no(m); return yes('The 2 V range: the display shows 0.350 V. The 200 mV range would show OL.'); }),
+    T('t3', 'Practical', 'In panel 1 choose Resistance and the <b>200 kΩ</b> range, with a quantity of <b>33 kΩ</b>.', ld(),
+      'Digits 3.3, power of ten 4.',
+      function () { var s = S(), m = q1(s, 'ohm', 3, 3.3, 4); if (m) return no(m); return yes('The display shows 33.0 kΩ. The 20 kΩ range would show OL and the 2 MΩ range would show only 0.033 MΩ.'); }),
+    T('t4', 'Practical', 'In panel 1 choose DC current and the <b>200 mA</b> range, with a quantity of <b>45 mA</b>.', ld({ fn1: 'dca' }),
+      'Digits 4.5, power of ten −2 (amperes).',
+      function () { var s = S(), m = q1(s, 'dca', 3, 4.5, -2); if (m) return no(m); return yes('The display shows 45.0 mA, and the red lead stays in the V Ω mA socket (the 10 A socket is for larger currents).'); }),
+    T('t5', 'Practical', 'In panel 1 choose DC volts and the <b>200 mV</b> range, and set the quantity to <b>1.5 V</b>. What does the meter show?', ld(),
+      'The value is far beyond the range.',
+      function () { var s = S(), m = q1(s, 'dcv', 0, 1.5, 0); if (m) return no(m); return yes('OL: 1.5 V is beyond the 200 mV range, so the display cannot show it. Go up to a higher range (here the 2 V range).'); }),
+    T('t6', 'Practical', 'In panel 2 connect the voltmeter across R2 with <b>E = 9 V</b>, <b>R1 = 10 kΩ</b> and <b>R2 = 10 kΩ</b>.', ld(),
+      'Set the three sliders.',
+      function () { var s = S(); if (s.mo2 !== 'v') return no('Choose "Voltmeter across R2".'); if (s.E2 !== 9) return no('E is ' + s.E2 + ' V; set 9.'); if (s.a2 !== 4 || s.b2 !== 4) return no('Set R1 and R2 to 10 kΩ.'); return yes('The meter reads 4.50 V; the true value is 4.50 V (the error is only 0.05 %), because R2 is small compared with 10 MΩ.'); }),
+    T('t7', 'Practical', 'In panel 2 connect the voltmeter across R2 with <b>E = 9 V</b>, <b>R1 = 1 MΩ</b> and <b>R2 = 10 MΩ</b>.', ld(),
+      'A large R2 is a poor case for a voltmeter.',
+      function () { var s = S(); if (s.mo2 !== 'v') return no('Choose "Voltmeter across R2".'); if (s.E2 !== 9) return no('E is ' + s.E2 + ' V; set 9.'); if (s.a2 !== 8) return no('Set R1 to 1 MΩ.'); if (s.b2 !== 10) return no('Set R2 to 10 MΩ.'); return yes('The meter reads 7.50 V, but the true voltage across R2 is 8.18 V: loading by the meter has made an error of 8.3 %.'); }),
+    T('t8', 'Practical', 'In panel 2 put the ammeter <b>in series</b> with <b>E = 6 V</b>, <b>R1 = 100 Ω</b> and <b>R2 = 470 Ω</b>.', ld({ mo2: 'v' }),
+      'Choose the mode first.',
+      function () { var s = S(); if (s.mo2 !== 'a') return no('Choose "Ammeter in series".'); if (s.E2 !== 6) return no('E is ' + s.E2 + ' V; set 6.'); if (s.a2 !== 0 || s.b2 !== 1) return no('Set R1 = 100 Ω and R2 = 470 Ω.'); return yes('The meter reads 10.3 mA on its 20 mA range; the true current is 10.5 mA. The 10 Ω burden of that range lowers the current by 1.7 %.'); }),
+    T('t9', 'Practical', 'In panel 2 connect the ammeter <b>across R2</b> (the wrong way) with <b>E = 12 V</b> and <b>R1 = 100 Ω</b>. What happens to the current?', ld(),
+      'The meter is a short circuit across R2.',
+      function () { var s = S(); if (s.mo2 !== 'ap') return no('Choose "Ammeter across R2 (wrong)".'); if (s.E2 !== 12) return no('E is ' + s.E2 + ' V; set 12.'); if (s.a2 !== 0) return no('Set R1 to 100 Ω.'); return yes('R2 is short-circuited and the current rises to 119 mA (just below the 250 mA at which the 200 mA fuse blows). With a lower R1 or a higher E the fuse would blow.'); }),
+    T('t10', 'Practical', 'In panel 2 put the voltmeter <b>in series</b> (the wrong way) with <b>E = 9 V</b>, <b>R1 = R2 = 10 kΩ</b>.', ld(),
+      'The meter has 10 MΩ.',
+      function () { var s = S(); if (s.mo2 !== 'vs') return no('Choose "Voltmeter in series (wrong)".'); if (s.E2 !== 9) return no('E is ' + s.E2 + ' V; set 9.'); if (s.a2 !== 4 || s.b2 !== 4) return no('Set R1 and R2 to 10 kΩ.'); return yes('The meter reads 8.98 V, almost all of E, and the circuit current is only 0.9 µA: the resistors are practically switched off.'); }),
+    T('t11', 'Practical', 'In panel 3 choose the <b>4.7 kΩ resistor in circuit</b> (with 10 kΩ across it) in the resistance mode, on the <b>20 kΩ</b> range.', ld(),
+      'The meter reads the parallel combination.',
+      function () { var s = S(); if (s.cp !== 3) return no('Choose the 4.7 kΩ resistor in circuit.'); if (s.md3 !== 'ohm') return no('Choose the resistance mode.'); if (s.rg3 !== 2) return no('The range is ' + DM.FN.ohm.rg[s.rg3].lab + '; choose 20 kΩ.'); return yes('3.20 kΩ, not 4.7 kΩ: the 10 kΩ across the resistor makes the reading too low. Take the resistor out of the circuit to measure it.'); }),
+    T('t12', 'Practical', 'In panel 3 choose the <b>silicon diode</b> in the diode test with the red lead on the <b>anode</b>.', ld(),
+      'Forward bias.',
+      function () { var s = S(); if (s.cp !== 5) return no('Choose the silicon diode.'); if (s.md3 !== 'diode') return no('Choose the diode test.'); if (s.pol !== 'fwd') return no('Put the red lead on the anode.'); return yes('0.620 V: the forward drop of silicon, about 0.6 V.'); }),
+    T('t13', 'Practical', 'In panel 3 test the same diode with the red lead on the <b>cathode</b>.', ld({ cp: 5, md3: 'diode' }),
+      'Reverse bias.',
+      function () { var s = S(); if (s.cp !== 5) return no('Choose the silicon diode.'); if (s.md3 !== 'diode') return no('Choose the diode test.'); if (s.pol !== 'rev') return no('Put the red lead on the cathode.'); return yes('OL: the reversed diode does not conduct. A diode that read OL both ways would be open; one that read a low value both ways would be short-circuited.'); }),
+    T('t14', 'Practical', 'In panel 3 choose the <b>wire</b> and the continuity mode.', ld(),
+      'The buzzer sounds for a complete path.',
+      function () { var s = S(); if (s.cp !== 4) return no('Choose the wire.'); if (s.md3 !== 'cont') return no('Choose the continuity mode.'); return yes('The buzzer sounds and the display shows 0.3 Ω: the wire is continuous. The broken wire would give OL and no beep.'); }),
+    T('t15', 'Practical', 'In panel 4 choose Resistance and set the quantity to <b>560 Ω</b>. Which range is best, and what is the uncertainty?', ld(),
+      'Digits 5.6, power of ten 2.',
+      function () { var s = S(); if (s.fn4 !== 'ohm') return no('Choose Resistance.'); if (!near(s.m4, 5.6, 0.06) || s.e4 !== 2) return no('The quantity is ' + DM.eng(DM.val(s.m4, s.e4), 'Ω') + '; set 560 Ω.'); return yes('The 2 kΩ range is best: the display shows 0.560 kΩ (560 Ω) with an uncertainty of ± 7.5 Ω (1.3 %). The 200 Ω range would show OL, and the 20 kΩ range would be ten times coarser.'); })
+  ];
+  window.DMP = P;
+})();
+
+</script>
+<script>
+(function () {
+  var A = window.Atlas;
+  A.top('mm1', [['simulate', 'Simulate'], ['theory', 'Theory'], ['formulae', 'Formulae'], ['practice', 'Practice']]);
+  A.quiz(document.getElementById('quiz'), { module: 'mm1', problems: window.DMP });
+})();
+</script>
+</body></html>
