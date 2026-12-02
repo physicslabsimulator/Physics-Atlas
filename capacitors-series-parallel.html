@@ -1,0 +1,726 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Capacitors in series and parallel</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="atlas.css">
+<style>
+.top { margin: 22px 0 18px; }
+.kicker { margin: 0 0 4px; font: 600 12px/1.4 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--disc); }
+h1 { margin: 0; font-family: var(--font-display); font-stretch: 85%; font-weight: 700; font-size: clamp(30px, 4.6vw, 46px); line-height: 1.05; letter-spacing: -0.01em; text-wrap: balance; }
+.lede { margin: 8px 0 0; max-width: 66ch; color: var(--ink-2); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 980px) {
+  .layout { grid-template-columns: 330px minmax(0, 1fr); align-items: start; }
+  .controls { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto; }
+}
+.stack { display: grid; gap: 16px; min-width: 0; }
+.duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.duo > * { min-width: 0; }
+.field { display: grid; gap: 6px; margin-bottom: 18px; }
+.field > label, .field > .lab { font-weight: 500; font-size: 14px; }
+.field .seg { width: 100%; }
+.field .seg button { flex: 1 1 0; }
+.hint { font-size: 12.5px; color: var(--ink-2); margin: 0; }
+select { width: 100%; font: 500 14px/1.3 var(--font-body); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.vrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; }
+.num { display: inline-flex; align-items: baseline; gap: 6px; }
+.num input { width: 70px; text-align: right; font: 500 14px/1.2 var(--font-mono); padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.slider { -webkit-appearance: none; appearance: none; grid-column: 1 / -1; width: 100%; height: 26px; background: transparent; margin: 0; cursor: pointer; display: block; }
+.slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; border-radius: 4px; }
+.vpre { display: flex; flex-wrap: wrap; gap: 6px; }
+.pb { flex: 1 1 52px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 4px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px/1.2 var(--font-body); }
+.pb small { font: 500 11px var(--font-mono); color: var(--ink-2); }
+.pb[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pb:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.togs { display: flex; flex-wrap: wrap; gap: 6px; }
+.togs .btn { flex: 1 1 130px; }
+.playrow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; }
+
+.stage { background: radial-gradient(ellipse 70% 95% at 50% 42%, #1c2d38 0, #070C10 100%); border-radius: 10px; border: 1px solid #1c2a33; overflow: hidden; }
+.stage svg, .plot svg { display: block; }
+.stage text, .plot text { font-family: var(--font-mono); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0 0 10px; }
+.chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; font: 500 12.5px/1.6 var(--font-mono); background: var(--panel-2); white-space: nowrap; }
+.chip b { font-weight: 600; color: var(--disc); }
+.kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 0 24px; margin: 10px 0 0; }
+.kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.kv dt { color: var(--ink-2); }
+.kv dd { margin: 0; font: 500 14px var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.sub-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 10px; }
+.sub-tools .field { margin: 0; flex: 1 1 200px; }
+.sub-tools .field.sm { flex: 0 1 120px; }
+.exp { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.exp li { padding-top: 14px; border-top: 1px solid var(--line); }
+.exp li:first-child { padding-top: 0; border-top: 0; }
+.exp p { margin: 0 0 4px; }
+.tablewrap table { min-width: 520px; }
+.tablewrap table.fsheet { min-width: 0; }
+tr.pick td { cursor: default; }
+tr.hl td { background: var(--accent-soft); }
+.theory .eq { overflow-x: auto; }
+.theory h3 small { font: 400 13px var(--font-body); color: var(--ink-2); }
+.warn { color: var(--vr); }
+.trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; }
+.trio > * { min-width: 0; }
+.cv { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: pan-y; }
+.cvwrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.cvwrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; font-size: 13px; color: var(--ink-2); align-items: center; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.legend .wheel { width: 90px; height: 12px; border-radius: 6px; display: inline-block; vertical-align: -2px; margin: 0 6px; background: linear-gradient(90deg, hsl(0,80%,60%), hsl(60,80%,55%), hsl(120,70%,50%), hsl(180,75%,50%), hsl(240,80%,65%), hsl(300,75%,60%), hsl(360,80%,60%)); }
+.eqline { margin: 12px 0 0; padding: 10px 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; font: 500 14px/1.6 var(--font-mono); text-align: center; overflow-x: auto; }
+.eqline b { color: var(--disc); }
+.mini { font-size: 12.5px; color: var(--ink-2); margin: 6px 0 0; text-align: center; }
+.mseg { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; width: 100%; }
+.mseg button { flex: 1 1 34px; font: 500 12px/1.2 var(--font-body); padding: 8px 4px; min-height: 36px; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; margin: 0 -1px -1px 0; }
+.mseg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.mseg button:focus-visible { outline: 2px solid var(--disc); outline-offset: -2px; }
+.tabrow { margin-bottom: 12px; }
+.trans td, .trans th { white-space: nowrap; }
+@media (max-width: 640px) { .fsheet td:last-child { white-space: normal; overflow-wrap: anywhere; } .fsheet td:first-child { width: 38%; } }
+
+.scene { width: 100%; display: block; border-radius: 10px; touch-action: pan-y; cursor: grab; }
+.scenewrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.scenewrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.ebar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); margin: 10px 0 4px; font: 600 12px/26px var(--font-mono); color: #07121a; }
+.ebar > div { white-space: nowrap; overflow: hidden; text-align: center; transition: none; }
+.lisgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start; }
+.lisgrid > * { min-width: 0; }
+.pillrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.pillrow .btn { padding: 6px 10px; min-height: 34px; font-size: 12.5px; }
+.state { margin: 6px 0 0; padding: 6px 10px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--line); font-size: 13px; }
+.medgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.medgrid .pb { flex: none; min-height: 52px; }
+.medgrid .pb[disabled] { opacity: 0.4; cursor: not-allowed; }
+.seg button[disabled] { opacity: 0.4; cursor: not-allowed; }
+.explain { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid var(--disc); background: var(--panel-2); border-radius: 0 8px 8px 0; font-size: 14px; }
+.sptab tr.sel td { background: var(--accent-soft); font-weight: 600; }
+.sptab { min-width: 640px; }
+.sptab td, .sptab th { text-align: left; vertical-align: top; }
+.sptab td:nth-child(3) { font-family: var(--font-mono); white-space: nowrap; }
+.sptab td:nth-child(1) { white-space: nowrap; }
+.sptab td:nth-child(2), .sptab td:nth-child(4) { white-space: normal; }
+
+.chk { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); color: var(--ink); }
+.phbox { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; margin: 0 0 10px; font: 500 13px/1.3 var(--font-mono); }
+.phbox > div { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); }
+.phbox > span { align-self: center; color: var(--ink-2); font-weight: 600; }
+.phbox b { display: block; font-size: 15px; }
+.phbox small { display: block; font: 500 11px var(--font-body); color: var(--ink-2); }
+.pb1 { border-left: 4px solid #FFB347 !important; } .pb2 { border-left: 4px solid #4FD1E0 !important; } .pb3 { border-left: 4px solid #FF86B4 !important; } .pb4 { border-left: 4px solid var(--disc) !important; }
+.phgrid { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 700px) { .phgrid { grid-template-columns: minmax(0, 1fr); } }
+.d3 { touch-action: pan-y; cursor: grab; }
+.togs .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pre { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.pre .btn { padding: 5px 10px; min-height: 32px; font-size: 12.5px; }
+
+.wsel { display: flex; flex-wrap: wrap; gap: 6px; }
+.wsel button { flex: 1 1 60px; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px var(--font-body); }
+.wsel button i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.wsel button.off i { opacity: 0.25; }
+.wsel button.off { color: var(--ink-2); font-weight: 500; }
+.wsel button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.wsel button:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.swrow { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.swrow input { width: 18px; height: 18px; accent-color: var(--disc); }
+.wlist { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font: 500 13px/1.5 var(--font-mono); }
+.wlist li { display: flex; gap: 8px; align-items: baseline; }
+.wlist i { flex: none; width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.wlist li.off { opacity: 0.4; }
+.cohgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px 18px; margin: 12px 0 0; }
+.cohgrid .field { margin: 0; }
+.bar2 { display: grid; gap: 6px; margin: 12px 0 0; font: 500 12.5px var(--font-mono); }
+.bar2 > div { display: grid; grid-template-columns: 150px minmax(0, 1fr) 70px; gap: 8px; align-items: center; }
+.bar2 .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.bar2 .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.bar2 .tr u { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ink); }
+@media (max-width: 520px) { .bar2 > div { grid-template-columns: 110px minmax(0, 1fr) 56px; } }
+
+details.grp { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 10px; }
+details.grp > summary { cursor: pointer; font: 600 12px var(--font-display); font-stretch: 90%; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); list-style: none; display: flex; justify-content: space-between; padding: 4px 0 10px; }
+details.grp > summary::after { content: '+'; font-weight: 700; }
+details.grp[open] > summary::after { content: '−'; }
+details.grp > summary::-webkit-details-marker { display: none; }
+.swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1px solid #0003; }
+.vb { display: grid; gap: 8px; margin: 6px 0 0; font: 500 13px var(--font-mono); }
+.vb > div { display: grid; grid-template-columns: 190px minmax(0, 1fr) 62px; gap: 8px; align-items: center; }
+.vb .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.vb .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.vb > div.tot { padding-top: 8px; border-top: 1px solid var(--line); font-weight: 600; }
+@media (max-width: 560px) { .vb > div { grid-template-columns: 120px minmax(0, 1fr) 54px; font-size: 12px; } }
+.mdl { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 0 0 10px; }
+.mdl .field { margin: 0; flex: 1 1 220px; }
+.phgrid.pg2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 700px) { .phgrid.pg2 { grid-template-columns: minmax(0, 1fr); } }
+
+.stages { margin: 0 0 16px; }
+.dsteps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.dstep { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: start; }
+.dn { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--disc); color: #fff; font: 700 13px var(--font-body); margin-top: 2px; }
+.dstep p { margin: 0 0 4px; }
+.dstep .eqline { text-align: left; margin: 6px 0 0; font-size: 13.5px; }
+.live { color: var(--disc); font-weight: 600; }
+.ok { color: var(--ok); font-weight: 600; }
+.predict { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.predict input { width: 110px; font: 500 14px/1.2 var(--font-mono); padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.sgn { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 8px 0 0; font-size: 13px; color: var(--ink-2); }
+.sgn b { color: var(--ink); }
+
+.brow { display: grid; grid-template-columns: 22px 1fr; gap: 6px 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.brow:first-child { border-top: 0; }
+.dotb { width: 18px; height: 18px; border-radius: 50%; display: inline-block; box-shadow: 0 0 8px currentColor; }
+.brow .num { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.brow .num input[type=text] { width: 86px; }
+.brow .rm { margin-left: auto; min-width: 32px; padding: 2px 8px; }
+.brow .slider { grid-column: 1 / -1; }
+.cvwrap canvas { touch-action: none; cursor: grab; }
+table.mini { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.mini th, table.mini td { padding: 6px 8px; border-top: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.mini th:first-child, table.mini td:first-child { text-align: left; }
+table.mini th { font: 600 11.5px var(--font-body); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); border-top: 0; }
+table.mini.lc th { text-transform: none; letter-spacing: 0; font-size: 12px; }
+table.mini td.mono { font-family: var(--font-mono); }
+.tw { overflow-x: auto; }
+.subh { margin: 14px 0 6px; font: 600 12px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.subh:first-child { margin-top: 0; }
+.gtools { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 10px; }
+.gtools .mseg { width: auto; flex: 1 1 260px; }
+.gtools select { width: auto; min-width: 110px; }
+.tmrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin: 6px 0 0; font-size: 14px; }
+.tmrow input { width: 80px; font: 500 14px var(--font-mono); padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.pre { margin: 0 0 14px; }
+@media (max-width: 560px) { table.mini { font-size: 11.5px; } table.mini th, table.mini td { padding: 5px 4px; white-space: normal; } }
+
+.cs { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line); padding: 0; cursor: pointer; position: relative; box-shadow: inset 0 -4px 6px rgba(0,0,0,.28), inset 0 3px 4px rgba(255,255,255,.35); }
+.cs[aria-pressed="true"] { border-color: var(--ink); outline: 2px solid var(--disc); outline-offset: 1px; }
+.cs:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.cs.nonec { background: repeating-linear-gradient(45deg, transparent 0 4px, var(--line) 4px 5px); box-shadow: none; }
+.bandrow { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 6px 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.bandrow:first-child { border-top: 0; }
+.bandrow > b { font-size: 13px; font-weight: 600; }
+.bandrow > b small { display: block; font: 500 11.5px var(--font-mono); color: var(--ink-2); }
+.swlist { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 560px) { .bandrow { grid-template-columns: minmax(0, 1fr); } }
+.inrow { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; margin: 0 0 12px; }
+.inrow .field { margin: 0; flex: 1 1 150px; }
+.inrow input[type=text] { width: 100%; font: 500 15px/1.2 var(--font-mono); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.bigval { font: 700 clamp(26px, 5vw, 38px)/1.1 var(--font-display); font-stretch: 85%; letter-spacing: -0.01em; }
+.bigval small { font: 500 clamp(14px, 2.4vw, 18px) var(--font-mono); color: var(--ink-2); margin-left: 8px; }
+.resrow { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: baseline; margin: 12px 0 4px; }
+.good { color: var(--ok); font-weight: 600; } .bad { color: var(--vr); font-weight: 600; }
+.stage svg text { font-family: var(--font-mono); }
+.stage > svg { max-width: 900px; margin: 0 auto; }
+.stage .key { color: #c6d6dd; }
+.explain:empty { display: none; }
+.kv.txt { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+.kv.txt > div { flex-direction: column; align-items: flex-start; gap: 2px; }
+.kv.txt dd { text-align: left; font: 400 14px/1.4 var(--font-body); }
+#btab th:nth-child(2), #btab td:nth-child(2), #btab th:nth-child(3), #btab td:nth-child(3) { text-align: left; }
+.key { margin: 10px 14px 12px; padding-left: 22px; font-size: 13.5px; color: var(--ink-2); } .key li { margin: 2px 0; } .key li::marker { color: var(--disc); font-weight: 700; }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); }
+
+.ctls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 10px 22px; margin: 0 0 10px; }
+.three { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 10px; margin: 10px 0; }
+.three > div { padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }
+.three small { display: block; font: 600 11px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.three b { display: block; font: 600 17px var(--font-display); font-stretch: 90%; margin-top: 2px; }
+.three i { display: block; font-style: normal; font-size: 12.5px; color: var(--ink-2); margin-top: 2px; }
+.sky { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: manipulation; }
+.tgl { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.cvwrap.scrollx { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.stage + .stage { margin-top: 10px; }
+.scrollnote { display: none; margin: 6px 0 0; }
+.tw { overflow-x: auto; }
+@media (max-width: 760px) {
+  #cv1, #cv2, #cv3, #cv4, #cv5, #cv6 { width: 760px; max-width: none; }
+  .scrollnote { display: block; }
+}
+.insp { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
+.insp .irow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.insp .ilab { font: 600 13px var(--font-body); color: var(--ink); min-width: 160px; }
+.insp .ifld { display: inline-flex; align-items: center; gap: 6px; font: 500 12.5px var(--font-body); color: var(--ink-2); }
+.insp .ifld input[type=text] { font: 500 13px var(--font-mono, monospace); padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.insp input.slider { flex: 1 1 160px; max-width: 300px; }
+.insp .btn:disabled { opacity: 0.45; cursor: default; }
+.insp { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
+.insp .irow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.insp .ilab { font: 600 13px var(--font-body); color: var(--ink); min-width: 160px; }
+.insp .ifld { display: inline-flex; align-items: center; gap: 6px; font: 500 12.5px var(--font-body); color: var(--ink-2); }
+.insp .ifld input[type=text] { font: 500 13px var(--font-mono, monospace); padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.insp input.slider { flex: 1 1 160px; max-width: 300px; }
+.insp .btn:disabled { opacity: 0.45; cursor: default; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="simulate" class="at-sec" style="margin-top:0">
+  <header class="top">
+    <p class="kicker">Practical · Electrostatics and capacitors</p>
+    <h1>Capacitors in series and parallel</h1>
+    <p class="lede">Capacitors can be joined end to end (series) or side by side (parallel). A single capacitor that has the same effect is the equivalent capacitance. Four panels show the circuit with the charge and voltage on each capacitor, the Q–V lines, the charge and voltage experiment that verifies the laws, and how the equivalent capacitance changes as one capacitor is varied. The rules are the reverse of those for resistors.</p>
+  </header>
+
+  <div class="stack" style="margin-top:16px">
+
+    <section class="panel" aria-labelledby="h-1">
+      <div class="ph"><h2 id="h-1" class="eyebrow">1 · The circuit</h2></div>
+      <div class="gtools"><div class="mseg" id="pk1" style="flex:1 1 520px"></div></div>
+      <div class="ctls" id="p1sl"></div>
+      <div class="three" id="p1big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv1" aria-label="A circuit with a battery, a voltmeter and capacitors in series or in parallel"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="pv1"></dl>
+      <p class="explain" id="px1"></p>
+    </section>
+    <section class="panel" aria-labelledby="h-2">
+      <div class="ph"><h2 id="h-2" class="eyebrow">2 · Q against V</h2></div>
+      <div class="gtools"><div class="mseg" id="pk2" style="flex:1 1 520px"></div></div>
+      <div class="ctls" id="p2sl"></div>
+      <div class="three" id="p2big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv2" aria-label="Graph of charge against potential difference for each capacitor and for the combination"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="pv2"></dl>
+      <p class="explain" id="px2"></p>
+    </section>
+    <section class="panel" aria-labelledby="h-3">
+      <div class="ph"><h2 id="h-3" class="eyebrow">3 · The experiment</h2></div>
+      <div class="gtools"><div class="mseg" id="pk3" style="flex:1 1 520px"></div></div>
+      <div class="gtools"><div class="mseg" id="pk3b" style="flex:1 1 520px"></div></div>
+      <div class="ctls" id="p3sl"></div>
+      <div class="three" id="p3big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv3" aria-label="Graph of the charge and voltage readings"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="pv3"></dl>
+      <p class="explain" id="px3"></p>
+    </section>
+    <section class="panel" aria-labelledby="h-4">
+      <div class="ph"><h2 id="h-4" class="eyebrow">4 · Series and parallel as C2 changes</h2></div>
+      <div class="gtools"><div class="mseg" id="pk4" style="flex:1 1 520px"></div></div>
+      <div class="ctls" id="p4sl"></div>
+      <div class="three" id="p4big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv4" aria-label="Graph of the equivalent capacitance against the second capacitor"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="pv4"></dl>
+      <p class="explain" id="px4"></p>
+    </section>
+
+  </div>
+</section>
+
+<section id="theory" class="at-sec">
+  <div class="at-sec-h"><h2>Theory</h2><span>Combining capacitors, and verifying the rules</span></div>
+  <div class="panel theory"><div class="col">
+    <div class="callout" style="margin-top:0"><b>How to read this section.</b> It goes with the four panels above. The capacitors (2, 3 and 6 µF), the voltages (2 to 12 V) and the small reading errors in the charge (about 1 %) are examples of mine, not measurements. The battery and the voltmeter are taken as ideal and the capacitors as perfect (no leakage).</div>
+
+    <h3>1. Capacitors in parallel (panel 1)</h3>
+    <p>When capacitors are joined between the same two points each has the same potential difference V. The charges add:</p>
+    <div class="eq key">Q = Q1 + Q2 + Q3 = V (C1 + C2 + C3)   so   C = C1 + C2 + C3</div>
+    <p>The equivalent capacitance is greater than the largest capacitor, like adding the plate areas (C = ε A ÷ d). The charge divides in proportion to the capacitances. Parallel banks are used to store more charge and energy.</p>
+
+    <h3>2. Capacitors in series (panel 1)</h3>
+    <p>When capacitors are joined end to end the inner plates are isolated, so each capacitor carries the same charge Q. The potential differences add to the battery voltage:</p>
+    <div class="eq key">V = V1 + V2 + V3 = Q (1 ÷ C1 + 1 ÷ C2 + 1 ÷ C3)   so   1 ÷ C = 1 ÷ C1 + 1 ÷ C2 + 1 ÷ C3</div>
+    <p>For two capacitors this is C = C1 C2 ÷ (C1 + C2). The equivalent capacitance is less than the smallest capacitor, like adding the plate separations. The potential difference across each capacitor is inversely proportional to its capacitance, so the smallest capacitor takes the largest voltage. Series connection is used to withstand a higher voltage than one capacitor could stand.</p>
+
+    <h3>3. Energy stored</h3>
+    <p>A capacitor stores U = ½ C V² = ½ Q V = Q² ÷ (2 C). For the same battery the parallel combination stores the most energy, because it has the largest capacitance.</p>
+
+    <h3>4. Verifying the rules (panels 2 and 3)</h3>
+    <ol>
+      <li>Charge the capacitor or the combination from a variable low-voltage supply, reading V with a voltmeter. Make sure the capacitors are fully discharged first.</li>
+      <li>Discharge it through a ballistic galvanometer. The first swing is proportional to the charge Q; calibrate with a standard capacitor.</li>
+      <li>Take six values of V and the matching Q. Calculate Q ÷ V for each reading and take the mean, or plot Q against V: the line passes through the origin and its slope is the capacitance.</li>
+      <li>Compare with C1 + C2 + … (parallel) or with 1 ÷ (1 ÷ C1 + 1 ÷ C2 + …) (series).</li>
+    </ol>
+
+    <h3>5. Errors and precautions (panel 4)</h3>
+    <ul>
+      <li>The fractional error in C = Q ÷ V is δQ ÷ Q + δV ÷ V. Use readings in the upper part of each scale.</li>
+      <li>Discharge the capacitors fully (by shorting them) before each reading. Electrolytic capacitors must be connected with the right polarity.</li>
+      <li>Leakage and the slow charging of real capacitors give small systematic errors, so read the swing promptly.</li>
+      <li>Parallel is above the largest and series is below the smallest: a result outside these limits shows a wiring or reading mistake.</li>
+    </ul>
+  </div></div>
+</section>
+
+<section id="formulae" class="at-sec">
+  <div class="at-sec-h"><h2>Formulae</h2><span>Everything from the theory, ready for use</span></div>
+  <div class="panel"><div class="col">
+    <div class="tw">
+      <table class="fsheet">
+        <thead><tr><th>Quantity</th><th>Formula</th></tr></thead>
+        <tbody>
+          <tr class="grp"><td colspan="2">Parallel</td></tr>
+          <tr><td>Equivalent capacitance</td><td>C = C1 + C2 + C3</td></tr>
+          <tr><td>Potential difference</td><td>the same across each, V = Q ÷ C</td></tr>
+          <tr><td>Charge on Ck</td><td>Qk = Ck V</td></tr>
+          <tr class="grp"><td colspan="2">Series</td></tr>
+          <tr><td>Equivalent capacitance</td><td>1 ÷ C = 1 ÷ C1 + 1 ÷ C2 + 1 ÷ C3</td></tr>
+          <tr><td>Two capacitors</td><td>C = C1 C2 ÷ (C1 + C2)</td></tr>
+          <tr><td>Potential difference across Ck</td><td>Vk = Q ÷ Ck</td></tr>
+          <tr class="grp"><td colspan="2">Other</td></tr>
+          <tr><td>Charge</td><td>Q = C V</td></tr>
+          <tr><td>Energy</td><td>U = ½ C V² = ½ Q V = Q² ÷ (2 C)</td></tr>
+          <tr><td>n equal capacitors C</td><td>parallel n C, series C ÷ n</td></tr>
+          <tr><td>Parallel-plate capacitor</td><td>C = ε A ÷ d</td></tr>
+          <tr><td>Fractional error in C</td><td>δC ÷ C = δQ ÷ Q + δV ÷ V</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div></div>
+</section>
+
+<section id="practice" class="at-sec">
+  <div class="at-sec-h"><h2>Practice</h2><span>Work them out, click the answer, or set the panels above</span></div>
+  <div class="panel"><div id="quiz"></div></div>
+</section>
+
+<section id="credits" class="at-sec">
+  <div class="at-sec-h"><h2>Credits and sources</h2><span>What is used, where it comes from, and what is mine</span></div>
+  <div class="panel"><div class="col">
+    <ul>
+      <li><b>Physics.</b> The rules for capacitors in series and in parallel, the energy stored, the ballistic-galvanometer method and the error estimate are the standard treatment in school and college practical courses.</li>
+      <li><b>Model values that I chose.</b> The capacitors C1 = 2 µF, C2 = 3 µF and C3 = 6 µF, the voltages 2 to 12 V, and the fractional reading errors in the charge (+1.0, −1.2, +0.8, −0.6, +1.2 and −1.0 %) are my own examples.</li>
+      <li><b>Limits of the model.</b> The battery has no internal resistance, the voltmeter is ideal, the capacitors have no leakage, and the capacitors are fully charged at every reading.</li>
+    </ul>
+  </div></div>
+</section>
+
+</div>
+<script src="atlas.js"></script>
+<script>
+/* model.js: the models of the Capacitors in series and parallel page. Units: microfarad, volt, microcoulomb, microjoule */
+(function (root) {
+  'use strict';
+  var CP = {};
+  CP.C = [2, 3, 6];                                        /* three capacitors, microfarad: my examples */
+  CP.CB = [
+    { n: 'C1 and C2 in series', k: 's', idx: [0, 1] },
+    { n: 'C1 and C2 in parallel', k: 'p', idx: [0, 1] },
+    { n: 'C1, C2 and C3 in series', k: 's', idx: [0, 1, 2] },
+    { n: 'C1, C2 and C3 in parallel', k: 'p', idx: [0, 1, 2] }
+  ];
+  CP.QM = [18, 72, 15, 144]; CP.YT = [6, 6, 5, 6];          /* axis limit for the charge in panels 2 and 3, microcoulomb, and its tick count */
+  CP.VS = [2, 4, 6, 8, 10, 12];                            /* potential differences set in the experiment, V */
+  CP.E = [0.01, -0.012, 0.008, -0.006, 0.012, -0.01];      /* fractional reading errors in the charge */
+  CP.r = function (v, d) { var m = Math.pow(10, d == null ? 4 : d); return Math.round(v * m) / m; };
+  CP.ser = function (a, b) { return a * b / (a + b); };
+  CP.par = function (a, b) { return a + b; };
+  CP.ceq = function (ci) {
+    var c = CP.CB[ci], t = 0;
+    c.idx.forEach(function (i) { t += c.k === 'p' ? CP.C[i] : 1 / CP.C[i]; });
+    return c.k === 'p' ? t : 1 / t;
+  };
+  CP.branches = function (ci, V) {                          /* charge, p.d. and energy of each capacitor of the combination */
+    var c = CP.CB[ci], Q = V * CP.ceq(ci);
+    return c.idx.map(function (i) { var C = CP.C[i], vi = c.k === 'p' ? V : Q / C, qi = c.k === 'p' ? C * V : Q; return { i: i, C: C, V: vi, Q: qi, U: 0.5 * C * vi * vi }; });
+  };
+  CP.obs = function (ci, j) {
+    var V = CP.VS[j], Q = CP.r(V * CP.ceq(ci) * (1 + CP.E[j]), 3);
+    return { V: V, Q: Q, C: CP.r(Q / V, 4) };
+  };
+  CP.lin = function (xs, ys) { var n = xs.length, sx = 0, sy = 0, sxx = 0, sxy = 0, i; for (i = 0; i < n; i++) { sx += xs[i]; sy += ys[i]; sxx += xs[i] * xs[i]; sxy += xs[i] * ys[i]; } var sl = (n * sxy - sx * sy) / (n * sxx - sx * sx); return { slope: sl, icpt: (sy - sl * sx) / n }; };
+  CP.fit = function (ci, n) {
+    var xs = [], ys = [], Cs = [], j, o; for (j = 0; j < n; j++) { o = CP.obs(ci, j); xs.push(o.V); ys.push(o.Q); Cs.push(o.C); }
+    var l = CP.lin(xs, ys), mean = Cs.reduce(function (a, b) { return a + b; }, 0) / n;
+    return { slope: l.slope, icpt: l.icpt, mean: mean };
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = CP; else root.CP = CP;
+})(typeof window !== 'undefined' ? window : this);
+
+</script>
+<script>
+/* ui.js: the four panels of the Capacitors in series and parallel page */
+(function () {
+  'use strict';
+  var M = window.CP, PI = Math.PI;
+  var $ = function (id) { return document.getElementById(id); };
+  var FONT = '"IBM Plex Mono", ui-monospace, monospace', GRID = 'rgba(160,190,205,0.16)', TXT = 'rgba(190,210,220,0.9)', BG = '#070C10';
+  var C1 = '#FF86B4', C2 = '#8CAEFF', C3 = '#6FD07E', CM = '#FFB347', METAL = '#9FB0BC';
+  var START = { c1: 0, V1: 6, c2: 0, V2: 6, c3: 0, m3: 'g', n3: 6, a4: 0, C4: 10 };
+  function copy(o) { return JSON.parse(JSON.stringify(o)); }
+  var s = copy(START), panels = [], sliders = [];
+  function slider(host, o) {
+    var id = 'sl' + sliders.length, w = document.createElement('div'); w.className = 'field'; w.style.margin = '0';
+    var l = document.createElement('label'); l.setAttribute('for', id);
+    var i = document.createElement('input'); i.type = 'range'; i.className = 'slider'; i.id = id; i.style.gridColumn = 'auto';
+    i.min = o.min; i.max = o.max; i.step = o.step;
+    i.addEventListener('input', function () { o.set(+i.value); draw(); });
+    w.appendChild(l); w.appendChild(i); host.appendChild(w);
+    sliders.push({ sync: function () { var v = o.get(); i.value = v; l.innerHTML = o.label + ': <b>' + o.fmt(v) + '</b>'; } });
+  }
+  function mseg(host, items, get, set, label) {
+    host.setAttribute('role', 'group'); host.setAttribute('aria-label', label);
+    var bs = items.map(function (it) { var b = document.createElement('button'); b.type = 'button'; b.textContent = it[1]; b.addEventListener('click', function () { set(it[0]); draw(); }); host.appendChild(b); return [it[0], b]; });
+    panels.push(function () { bs.forEach(function (x) { x[1].setAttribute('aria-pressed', String(get() === x[0])); }); });
+  }
+  function cv(id, w, h) { var c = $(id), d = Math.min(2, window.devicePixelRatio || 1); c.width = Math.round(w * d); c.height = Math.round(h * d); var x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); return { c: c, x: x, w: w, h: h }; }
+  function txt(x, str, px, py, col, al, size, bold) { x.font = (bold ? '600 ' : '500 ') + (size || 11) + 'px ' + FONT; x.fillStyle = col || TXT; x.textAlign = al || 'left'; x.textBaseline = 'middle'; x.fillText(str, px, py); }
+  function boxes(host, arr) { host.innerHTML = arr.map(function (b) { return '<div><small>' + b[0] + '</small><b>' + b[1] + '</b><i>' + b[2] + '</i></div>'; }).join(''); }
+  function kv(host, rows) { host.innerHTML = rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join(''); }
+  function rnd(v, d) { var m = Math.pow(10, d || 2); return Math.round(v * m) / m; }
+  function line(x, a, b, c, d, col, w) { x.strokeStyle = col; x.lineWidth = w || 1; x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); }
+  function arrow(x, a, b, c, d, col, w) {
+    var L = Math.hypot(c - a, d - b); if (L < 2) return; line(x, a, b, c, d, col, w || 2.5);
+    var t = Math.atan2(d - b, c - a), k = Math.min(10, L * 0.4); x.fillStyle = col; x.beginPath(); x.moveTo(c, d); x.lineTo(c - k * Math.cos(t - 0.4), d - k * Math.sin(t - 0.4)); x.lineTo(c - k * Math.cos(t + 0.4), d - k * Math.sin(t + 0.4)); x.closePath(); x.fill();
+  }
+  function f1(v) { return rnd(v, 2).toFixed(2); }
+
+  function f2(v, d) { return rnd(v, d == null ? 2 : d).toFixed(d == null ? 2 : d); }
+  var US = M.CB.map(function (u, i) { return [i, u.n]; });
+  function axes(x, L, Tp, pw, ph, xmin, xmax, ymin, ymax, xt, yt, xl, yl, xd, yd) {
+    var X = function (u) { return L + pw * (u - xmin) / (xmax - xmin); }, Y = function (v) { return Tp + ph - ph * (v - ymin) / (ymax - ymin); }, i;
+    for (i = 0; i <= yt; i++) { var yv = ymin + (ymax - ymin) * i / yt; line(x, L, Y(yv), L + pw, Y(yv), GRID, 1); txt(x, f2(yv, yd || 0), L - 8, Y(yv), TXT, 'right', 10); }
+    for (i = 0; i <= xt; i++) { var xv = xmin + (xmax - xmin) * i / xt; line(x, X(xv), Tp, X(xv), Tp + ph, GRID, 1); txt(x, f2(xv, xd || 0), X(xv), Tp + ph + 14, TXT, 'center', 10); }
+    txt(x, xl, L + pw / 2, Tp + ph + 32, TXT, 'center', 11); txt(x, yl, 40, Tp - 22, TXT, 'center', 11);
+    return { X: X, Y: Y };
+  }
+
+
+
+
+
+
+  var CL = [C1, C2, C3];
+  function cbox(x, cx, cy, vert, col) {
+    x.fillStyle = BG;
+    if (vert) { x.fillRect(cx - 20, cy - 12, 40, 24); line(x, cx - 18, cy - 5, cx + 18, cy - 5, col, 3); line(x, cx - 18, cy + 5, cx + 18, cy + 5, col, 3); }
+    else { x.fillRect(cx - 12, cy - 20, 24, 40); line(x, cx - 5, cy - 18, cx - 5, cy + 18, col, 3); line(x, cx + 5, cy - 18, cx + 5, cy + 18, col, 3); }
+  }
+  function circ(x, cx, cy, lab, col) { x.fillStyle = BG; x.beginPath(); x.arc(cx, cy, 13, 0, 2 * PI); x.fill(); x.strokeStyle = col; x.lineWidth = 2; x.beginPath(); x.arc(cx, cy, 13, 0, 2 * PI); x.stroke(); txt(x, lab, cx, cy, col, 'center', 12, true); }
+
+  /* ---------- panel 1: the circuit ---------- */
+  function draw1() {
+    var W = 700, H = 330, C = cv('cv1', W, H), x = C.x, c = M.CB[s.c1], V = s.V1, n = c.idx.length, B = M.branches(s.c1, V), Ceq = M.ceq(s.c1), Q = V * Ceq, ser = c.k === 's', TY = 100, BY = 270, bx;
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    txt(x, ser ? 'in series: the same charge on each, the potential differences add' : 'in parallel: the same potential difference across each, the charges add', 10, 14, '#fff', 'left', 12, true);
+    line(x, 60, TY, 590, TY, METAL, 2); line(x, 60, BY, 590, BY, METAL, 2); line(x, 60, TY, 60, BY, METAL, 2);
+    if (ser) line(x, 590, TY, 590, BY, METAL, 2);
+    x.fillStyle = BG; x.fillRect(46, 166, 28, 22); line(x, 46, 171, 74, 171, C2, 3); line(x, 52, 183, 68, 183, C2, 3); txt(x, '+', 82, 171, C2, 'left', 12, true);
+    txt(x, 'battery', 68, 148, C2, 'left', 10, true); txt(x, V + ' V', 68, 212, C2, 'left', 11, true);
+    x.fillStyle = BG; x.fillRect(70, TY - 6, 32, 12); line(x, 72, TY, 98, TY, CM, 2.5); x.fillStyle = CM; x.beginPath(); x.arc(72, TY, 3.5, 0, 2 * PI); x.arc(98, TY, 3.5, 0, 2 * PI); x.fill(); txt(x, 'key', 85, TY - 16, CM, 'center', 10, true);
+    if (ser) {
+      line(x, 110, TY, 110, 44, METAL, 1.5); line(x, 110, 44, 337, 44, METAL, 1.5); line(x, 363, 44, 590, 44, METAL, 1.5); line(x, 590, 44, 590, TY, METAL, 1.5); circ(x, 350, 44, 'V', C2);
+      B.forEach(function (b, k) { var cx = 60 + (k + 1) * 530 / (n + 1); cbox(x, cx, TY, false, CL[b.i]); txt(x, 'C' + (b.i + 1) + ' = ' + b.C + ' µF', cx, TY - 32, CL[b.i], 'center', 11, true); txt(x, 'V = ' + f2(b.V, 2) + ' V', cx, TY + 34, CL[b.i], 'center', 11, true); txt(x, 'Q = ' + f2(b.Q, 1) + ' µC', cx, TY + 52, CL[b.i], 'center', 10); });
+    } else {
+      line(x, 135, TY, 135, 172, METAL, 1.5); line(x, 135, 198, 135, BY, METAL, 1.5); circ(x, 135, 185, 'V', C2);
+      B.forEach(function (b, k) { bx = 135 + (k + 1) * 455 / (n + 1); line(x, bx, TY, bx, BY, METAL, 2); cbox(x, bx, 185, true, CL[b.i]); txt(x, 'C' + (b.i + 1) + ' = ' + b.C + ' µF', bx + 26, 170, CL[b.i], 'left', 11, true); txt(x, 'Q = ' + f2(b.Q, 1) + ' µC', bx + 26, 192, CL[b.i], 'left', 10); });
+    }
+    txt(x, 'equivalent capacitance = ' + f2(Ceq, 2) + ' µF, total charge Q = ' + f2(Q, 1) + ' µC', 10, 312, '#fff', 'left', 12, true);
+  }
+  function text1() {
+    var c = M.CB[s.c1], V = s.V1, B = M.branches(s.c1, V), Ceq = M.ceq(s.c1), Q = V * Ceq, ser = c.k === 's', t3 = c.idx.length > 2;
+    boxes($('p1big'), [['Equivalent capacitance', f2(Ceq, 2) + ' µF', ser ? '1 ÷ C = 1 ÷ C1 + 1 ÷ C2' + (t3 ? ' + 1 ÷ C3' : '') : 'C = C1 + C2' + (t3 ? ' + C3' : '')], ['Total charge', f2(Q, 1) + ' µC', 'Q = C V'], ['Energy stored', f2(0.5 * Ceq * V * V, 1) + ' µJ', 'U = ½ C V²']]);
+    kv($('pv1'), B.map(function (b) { return ['C' + (b.i + 1) + ' = ' + b.C + ' µF', 'Q = ' + f2(b.Q, 2) + ' µC, V = ' + f2(b.V, 2) + ' V, U = ' + f2(b.U, 1) + ' µJ']; }));
+    $('px1').innerHTML = ser ? 'In a series chain the inner plates are isolated, so every capacitor carries the <b>same charge</b> Q. The battery voltage is shared, V = Q ÷ C1 + Q ÷ C2 + …, so <b>1 ÷ C = 1 ÷ C1 + 1 ÷ C2 + …</b>. The smallest capacitor takes the largest share of the voltage, and the combination is smaller than any one of them.' : 'In a parallel group every capacitor is joined across the same two points, so each has the <b>same potential difference</b> V. The charges add, Q = C1 V + C2 V + …, so <b>C = C1 + C2 + …</b>. This is like adding plate area, and the combination is larger than any one of them.';
+  }
+
+  /* ---------- panel 2: Q against V ---------- */
+  function draw2() {
+    var W = 700, H = 340, C = cv('cv2', W, H), x = C.x, ci = s.c2, Ceq = M.ceq(ci), qm = M.QM[ci], A, Q = Ceq * s.V2;
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    txt(x, 'Q against V: the slope of each line is its capacitance', 10, 14, '#fff', 'left', 12, true);
+    A = axes(x, 80, 56, 580, 224, 0, 12, 0, qm, 6, M.YT[ci], 'V, volt', 'Q, µC', 0, 0);
+    M.CB[ci].idx.forEach(function (k) { var e = Math.min(12, qm / M.C[k]); line(x, A.X(0), A.Y(0), A.X(e), A.Y(M.C[k] * e), CL[k], 1.2); txt(x, 'C' + (k + 1) + ' = ' + M.C[k] + ' µF', A.X(e) - 4, A.Y(M.C[k] * e) + (k === 0 && e === 12 ? 13 : -11), CL[k], 'right', 10, true); });
+    line(x, A.X(0), A.Y(0), A.X(Math.min(12, qm / Ceq)), A.Y(Math.min(qm, Ceq * 12)), '#fff', 3);
+    x.fillStyle = CM; x.beginPath(); x.arc(A.X(s.V2), A.Y(Q), 6, 0, 2 * PI); x.fill();
+    txt(x, 'combination: ' + f2(Ceq, 2) + ' µF', A.X(0.3), A.Y(qm * 0.93), '#fff', 'left', 11, true);
+  }
+  function text2() {
+    var ci = s.c2, Ceq = M.ceq(ci), V = s.V2, Q = Ceq * V;
+    boxes($('p2big'), [['V', V + ' V', 'across the combination'], ['Q', f2(Q, 1) + ' µC', 'Q = C V'], ['Slope Q ÷ V', f2(Q / V, 2) + ' µF', 'the equivalent capacitance']]);
+    kv($('pv2'), M.CB[ci].idx.map(function (k) { return ['C' + (k + 1), M.C[k] + ' µF: slope of its own line']; }).concat([['Combination', f2(Ceq, 2) + ' µF: ' + (M.CB[ci].k === 'p' ? 'steeper than every single capacitor' : 'less steep than every single capacitor')]]));
+    $('px2').innerHTML = 'The charge on a capacitor is Q = C V, a straight line through the origin with slope C. The white line is the combination. Joined in parallel the capacitors give a line <b>steeper</b> than any one of them (more charge for the same volts). Joined in series they give a line <b>less steep</b> than any one of them (less charge for the same volts). This is the opposite of what happens with resistors.';
+  }
+
+  /* ---------- panel 3: the experiment ---------- */
+  function rows3() { var r = [], j; for (j = 0; j < s.n3; j++) r.push(M.obs(s.c3, j)); return r; }
+  function draw3() {
+    var W = 700, H = 340, C = cv('cv3', W, H), x = C.x, r = rows3(), ft = M.fit(s.c3, s.n3), Ceq = M.ceq(s.c3), qm = M.QM[s.c3], A, g = s.m3 === 'g';
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    if (g) {
+      txt(x, 'charge and voltage readings: a line through the origin', 10, 14, '#fff', 'left', 12, true);
+      A = axes(x, 80, 56, 580, 224, 0, 12, 0, qm, 6, M.YT[s.c3], 'V, volt', 'Q, µC', 0, 0);
+      x.strokeStyle = C3; x.lineWidth = 2.4; x.beginPath(); x.moveTo(A.X(0), A.Y(ft.icpt)); x.lineTo(A.X(12), A.Y(Math.min(qm, ft.icpt + ft.slope * 12))); x.stroke();
+      r.forEach(function (o) { x.fillStyle = '#fff'; x.beginPath(); x.arc(A.X(o.V), A.Y(o.Q), 5, 0, 2 * PI); x.fill(); });
+      txt(x, 'slope = ' + f2(ft.slope, 2) + ' µF', A.X(0.3), A.Y(qm * 0.93), CM, 'left', 11, true);
+    } else {
+      txt(x, 'the capacitance found from each reading, C = Q ÷ V', 10, 14, '#fff', 'left', 12, true);
+      var lo = Ceq * 0.94, hi = Ceq * 1.06; A = axes(x, 80, 56, 580, 224, 0, 7, lo, hi, 7, 4, 'reading', 'C, µF', 0, 2);
+      x.setLineDash([5, 4]); line(x, A.X(0), A.Y(Ceq), A.X(7), A.Y(Ceq), CM, 1.2); x.setLineDash([]); txt(x, 'dashed line: ' + f2(Ceq, 2) + ' µF from the law', A.X(7) - 4, A.Y(hi) + 14, CM, 'right', 10, true);
+      r.forEach(function (o, j) { x.fillStyle = '#fff'; x.beginPath(); x.arc(A.X(j + 1), A.Y(Math.max(lo, Math.min(hi, o.C))), 6, 0, 2 * PI); x.fill(); txt(x, f2(o.C, 3), A.X(j + 1), A.Y(o.C) - 14, TXT, 'center', 10); });
+    }
+  }
+  function text3() {
+    var Ceq = M.ceq(s.c3), r = rows3(), ft = M.fit(s.c3, s.n3), g = s.m3 === 'g', v = g ? ft.slope : ft.mean;
+    boxes($('p3big'), [['Mean of Q ÷ V', f2(ft.mean, 3) + ' µF', 'from ' + s.n3 + ' readings'], ['From the slope', f2(ft.slope, 3) + ' µF', 'slope of Q against V'], ['Difference from the law', f2(Math.abs(v - Ceq) / Ceq * 100, 2) + ' %', 'the law gives ' + f2(Ceq, 3) + ' µF']]);
+    kv($('pv3'), r.map(function (o, j) { return ['Reading ' + (j + 1), 'V = ' + f2(o.V, 1) + ' V, Q = ' + f2(o.Q, 3) + ' µC, C = ' + f2(o.C, 3) + ' µF']; }));
+    $('px3').innerHTML = 'Join the capacitors as chosen and charge the combination from a variable supply, reading the voltage V with a voltmeter. Discharge it through a ballistic galvanometer: the first swing is proportional to the charge Q (calibrated with a known capacitor). The ratio Q ÷ V is the capacitance of the combination, and the graph of Q against V is a line through the origin whose slope is the same. The result is compared with <b>C = C1 + C2 + …</b> or <b>1 ÷ C = 1 ÷ C1 + 1 ÷ C2 + …</b>.';
+  }
+
+  /* ---------- panel 4: equivalent capacitance against C2 ---------- */
+  function draw4() {
+    var W = 700, H = 330, C = cv('cv4', W, H), x = C.x, C1v = M.C[s.a4], A, i;
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    txt(x, 'equivalent capacitance of C1 = ' + C1v + ' µF and a second capacitor C2', 10, 14, '#fff', 'left', 12, true);
+    A = axes(x, 80, 58, 580, 224, 0, 50, 0, 60, 10, 6, 'C2, µF', 'C, µF', 0, 0);
+    x.setLineDash([5, 4]); line(x, A.X(0), A.Y(C1v), A.X(50), A.Y(C1v), 'rgba(255,179,71,0.6)', 1.2); x.setLineDash([]); txt(x, 'C1 = ' + C1v + ' µF', A.X(49), A.Y(C1v) - 10, CM, 'right', 10, true);
+    x.strokeStyle = C1; x.lineWidth = 3; x.beginPath(); x.moveTo(A.X(0), A.Y(C1v)); x.lineTo(A.X(50), A.Y(C1v + 50)); x.stroke(); txt(x, 'parallel', A.X(34), A.Y(C1v + 34) - 12, C1, 'right', 11, true);
+    x.strokeStyle = C3; x.lineWidth = 3; x.beginPath(); for (i = 0; i <= 100; i++) { var c2 = i * 0.5, e = M.ser(C1v, c2 || 1e-9); if (i === 0) x.moveTo(A.X(c2), A.Y(e)); else x.lineTo(A.X(c2), A.Y(e)); } x.stroke(); txt(x, 'series', A.X(36), A.Y(M.ser(C1v, 36)) + 16, C3, 'left', 11, true);
+    x.fillStyle = '#fff'; x.beginPath(); x.arc(A.X(s.C4), A.Y(C1v + s.C4), 6, 0, 2 * PI); x.fill(); x.beginPath(); x.arc(A.X(s.C4), A.Y(M.ser(C1v, s.C4)), 6, 0, 2 * PI); x.fill();
+  }
+  function text4() {
+    var C1v = M.C[s.a4], C2v = s.C4, pr = M.par(C1v, C2v), sr = M.ser(C1v, C2v);
+    boxes($('p4big'), [['In parallel', f2(pr, 2) + ' µF', 'C1 + C2'], ['In series', f2(sr, 2) + ' µF', 'C1 C2 ÷ (C1 + C2)'], ['Series is below', f2(Math.min(C1v, C2v), 0) + ' µF', 'the smaller of C1 and C2']]);
+    kv($('pv4'), [['C1', C1v + ' µF (fixed)'], ['C2', C2v + ' µF'], ['Parallel', 'always more than the larger one'], ['Series', 'always less than the smaller one, ' + f2(sr / Math.min(C1v, C2v) * 100, 0) + ' % of it here']]);
+    $('px4').innerHTML = 'Adding a capacitor in <b>parallel</b> always raises the capacitance, by exactly its own value. Adding one in <b>series</b> always lowers it, because the plate separations add. When C2 is very large the series value approaches C1, and when C2 equals C1 the series value is exactly C1 ÷ 2. The rules are the reverse of those for resistors.';
+  }
+
+  function draw() { sliders.forEach(function (r) { r.sync(); }); panels.forEach(function (p) { p(); }); draw1(); text1(); draw2(); text2(); draw3(); text3(); draw4(); text4(); }
+  function build() {
+    mseg($('pk1'), US, function () { return s.c1; }, function (v) { s.c1 = v; }, 'Combination');
+    slider($('p1sl'), { label: 'Battery voltage, V', min: 1, max: 12, step: 1, get: function () { return s.V1; }, set: function (v) { s.V1 = v; }, fmt: function (v) { return v + ' V'; } });
+    mseg($('pk2'), US, function () { return s.c2; }, function (v) { s.c2 = v; }, 'Combination');
+    slider($('p2sl'), { label: 'Voltage across the combination, V', min: 1, max: 12, step: 1, get: function () { return s.V2; }, set: function (v) { s.V2 = v; }, fmt: function (v) { return v + ' V'; } });
+    mseg($('pk3'), US, function () { return s.c3; }, function (v) { s.c3 = v; }, 'Combination');
+    mseg($('pk3b'), [['g', 'Graph of Q against V'], ['dot', 'C from each reading']], function () { return s.m3; }, function (v) { s.m3 = v; }, 'Graph');
+    slider($('p3sl'), { label: 'Number of readings', min: 3, max: 6, step: 1, get: function () { return s.n3; }, set: function (v) { s.n3 = v; }, fmt: function (v) { return String(v); } });
+    mseg($('pk4'), M.C.map(function (c, k) { return [k, 'C1 = ' + c + ' µF']; }), function () { return s.a4; }, function (v) { s.a4 = v; }, 'The fixed capacitor');
+    slider($('p4sl'), { label: 'Second capacitor, C2', min: 1, max: 50, step: 1, get: function () { return s.C4; }, set: function (v) { s.C4 = v; }, fmt: function (v) { return v + ' µF'; } });
+    draw();
+  }
+  window.CPR = { set: function (o) { Object.keys(o).forEach(function (k) { s[k] = o[k]; }); draw(); }, reset: function () { s = copy(START); draw(); }, snap: function () { return copy(s); }, M: M };
+  build();
+})();
+
+</script>
+<script>
+/* problems.js: practice problems of the Capacitors in series and parallel page (mcq, num, task) */
+(function () {
+  'use strict';
+  var CPR = window.CPR, M = CPR.M;
+  function Q(id, group, q, opts, explain, hint) { return { id: id, group: group, kind: 'mcq', q: q, options: opts, answer: 0, explain: explain, hint: hint }; }
+  function N(id, group, unit, answer, rel, q, hint, explain) { return { id: id, group: group, kind: 'num', unit: unit, answer: answer, rel: rel, abs: 0, q: q, hint: hint, explain: explain }; }
+  function T(id, group, q, setup, hint, check) { return { id: id, group: group, kind: 'task', q: q, setupLabel: 'Set up the panels', setup: setup, hint: hint, check: check }; }
+  function no(m) { return { ok: false, msg: m }; }
+  function yes(m) { return { ok: true, msg: m }; }
+  function ld(o) { return function () { CPR.reset(); if (o) CPR.set(o); }; }
+  function S() { return CPR.snap(); }
+  function near(a, b) { return Math.abs(a - b) < 0.001; }
+  var P = [
+    Q('a1', 'Theory', "In a series combination of capacitors the quantity that is the same for every capacitor is the:", ["charge", "potential difference", "energy", "capacitance"],
+      "The inner plates are isolated, so each capacitor carries the same charge.", "Isolated plates."),
+    Q('a2', 'Theory', "In a parallel combination of capacitors the quantity that is the same for every capacitor is the:", ["potential difference", "charge", "energy", "capacitance"],
+      "All are joined across the same two points.", "Same two points."),
+    Q('a3', 'Theory', "For capacitors in parallel the equivalent capacitance is:", ["C1 + C2 + C3", "1 ÷ C1 + 1 ÷ C2 + 1 ÷ C3", "C1 C2 C3", "(C1 + C2 + C3) ÷ 3"],
+      "The charges add while the potential difference is the same.", "Add them."),
+    Q('a4', 'Theory', "For capacitors in series the equivalent capacitance C satisfies:", ["1 ÷ C = 1 ÷ C1 + 1 ÷ C2 + 1 ÷ C3", "C = C1 + C2 + C3", "C = C1 C2 C3", "C = (C1 + C2 + C3) ÷ 3"],
+      "The potential differences add while the charge is the same.", "Reciprocals."),
+    Q('a5', 'Theory', "For two capacitors in series the equivalent capacitance is:", ["C1 C2 ÷ (C1 + C2)", "C1 + C2", "C1 − C2", "(C1 + C2) ÷ (C1 C2)"],
+      "Take 1 ÷ C = 1 ÷ C1 + 1 ÷ C2 and combine.", "Product over sum."),
+    Q('a6', 'Theory', "The equivalent capacitance of capacitors in parallel is always:", ["more than the largest capacitance", "less than the smallest capacitance", "equal to their mean", "equal to the smallest capacitance"],
+      "It is the sum of positive terms.", "Sum."),
+    Q('a7', 'Theory', "The equivalent capacitance of capacitors in series is always:", ["less than the smallest capacitance", "more than the largest capacitance", "equal to their mean", "equal to the largest capacitance"],
+      "Each added capacitor adds a positive term to 1 ÷ C.", "Reciprocal sum."),
+    Q('a8', 'Theory', "In a series combination the capacitor with the smallest capacitance has the:", ["largest potential difference across it", "smallest potential difference across it", "largest charge", "smallest charge"],
+      "V = Q ÷ C with the same Q.", "V = Q ÷ C."),
+    Q('a9', 'Theory', "In a parallel combination the capacitor with the largest capacitance stores the:", ["largest charge", "smallest charge", "same charge as the others", "no charge"],
+      "Q = C V with the same V.", "Q = CV."),
+    Q('a10', 'Theory', "In the experiment the charge is measured with a:", ["ballistic galvanometer", "tangent galvanometer", "ohmmeter", "wattmeter"],
+      "The first swing of a ballistic galvanometer is proportional to the charge that passes through it.", "Discharge through it."),
+    Q('a11', 'Theory', "The slope of a graph of Q against V for a capacitor is its:", ["capacitance", "reciprocal of the capacitance", "stored energy", "resistance"],
+      "Q = C V.", "Q = CV."),
+    Q('a12', 'Theory', "Two equal capacitors C in parallel have the equivalent capacitance:", ["2 C", "C ÷ 2", "C", "C²"],
+      "C + C = 2 C.", "Add."),
+    Q('a13', 'Theory', "n equal capacitors C joined in series have the equivalent capacitance:", ["C ÷ n", "n C", "C ÷ n²", "n² C"],
+      "1 ÷ C(eq) = n ÷ C.", "Reciprocals."),
+    Q('a14', 'Theory', "The energy stored in a capacitor is:", ["½ C V²", "C V²", "½ C² V", "C V"],
+      "U = ½ Q V and Q = C V.", "Area under V against Q."),
+    Q('a15', 'Theory', "To store the greatest energy from a given battery, capacitors should be joined in:", ["parallel", "series", "either way: it makes no difference", "neither way"],
+      "U = ½ C V² and parallel gives the largest C.", "Largest C."),
+    Q('a16', 'Theory', "The potential differences across capacitors in series are proportional to:", ["1 ÷ C", "C", "C²", "√C"],
+      "V = Q ÷ C with the same Q.", "Same charge."),
+    Q('a17', 'Theory', "If one capacitor is removed from a parallel combination the equivalent capacitance:", ["decreases", "increases", "does not change", "becomes zero"],
+      "One term is lost from the sum.", "Sum."),
+    Q('a18', 'Theory', "Joining capacitors in parallel is like:", ["increasing the plate area", "increasing the plate separation", "decreasing the plate area", "adding a resistor"],
+      "C = ε A ÷ d, and the areas add.", "C = εA ÷ d."),
+    Q('a19', 'Theory', "Joining capacitors in series is like:", ["increasing the separation of the plates", "increasing the area of the plates", "decreasing the separation of the plates", "adding a dielectric"],
+      "C = ε A ÷ d, and the separations add.", "C = εA ÷ d."),
+    Q('a20', 'Theory', "The unit of capacitance is the:", ["farad (coulomb per volt)", "henry", "ohm", "tesla"],
+      "C = Q ÷ V, so one farad is one coulomb per volt.", "Q ÷ V."),
+
+    N('n1', 'Theory', "µF", 10, 0.01, "A 4 µF and a 6 µF capacitor are joined in parallel. What is the equivalent capacitance, in µF?", "C = C1 + C2.", "4 + 6 = 10 µF."),
+    N('n2', 'Theory', "µF", 2.4, 0.01, "A 4 µF and a 6 µF capacitor are joined in series. What is the equivalent capacitance, in µF?", "Product over sum.", "24 ÷ 10 = 2.4 µF."),
+    N('n3', 'Theory', "µF", 1, 0.01, "Capacitors of 2 µF, 3 µF and 6 µF are joined in series. What is the equivalent capacitance, in µF?", "Add the reciprocals.", "1 ÷ C = 0.5 + 0.333 + 0.167 = 1, so C = 1 µF."),
+    N('n4', 'Theory', "µF", 11, 0.01, "Capacitors of 2 µF, 3 µF and 6 µF are joined in parallel. What is the equivalent capacitance, in µF?", "Add them.", "2 + 3 + 6 = 11 µF."),
+    N('n5', 'Theory', "µF", 4, 0.01, "Three 12 µF capacitors are joined in series. What is the equivalent capacitance, in µF?", "C ÷ n.", "12 ÷ 3 = 4 µF."),
+    N('n6', 'Theory', "µC", 50, 0.01, "A 2 µF and a 3 µF capacitor are joined in parallel across 10 V. What is the total charge, in µC?", "Q = C V with C = 5 µF.", "5 × 10 = 50 µC (20 µC + 30 µC)."),
+    N('n7', 'Theory', "µC", 12, 0.01, "A 2 µF and a 3 µF capacitor are joined in series across 10 V. What is the charge on each, in µC?", "Q = C V with C = 1.2 µF.", "1.2 × 10 = 12 µC."),
+    N('n8', 'Theory', "V", 6, 0.01, "A 2 µF and a 3 µF capacitor are joined in series across 10 V. What is the potential difference across the 2 µF capacitor, in V?", "V = Q ÷ C.", "12 ÷ 2 = 6 V."),
+    N('n9', 'Theory', "µC", 12, 0.01, "Capacitors of 2 µF, 3 µF and 6 µF are joined in series across 12 V. What is the charge on each, in µC?", "The equivalent is 1 µF.", "1 × 12 = 12 µC."),
+    N('n10', 'Theory', "V", 2, 0.01, "Capacitors of 2 µF, 3 µF and 6 µF are joined in series across 12 V. What is the potential difference across the 6 µF capacitor, in V?", "V = Q ÷ C with Q = 12 µC.", "12 ÷ 6 = 2 V."),
+    N('n11', 'Theory', "µJ", 250, 0.01, "A 2 µF and a 3 µF capacitor are joined in parallel across 10 V. What is the energy stored, in µJ?", "U = ½ C V².", "½ × 5 × 100 = 250 µJ."),
+    N('n12', 'Theory', "µJ", 60, 0.01, "A 2 µF and a 3 µF capacitor are joined in series across 10 V. What is the energy stored, in µJ?", "U = ½ C V² with C = 1.2 µF.", "½ × 1.2 × 100 = 60 µJ."),
+    N('n13', 'Theory', "µF", 5, 0.01, "What capacitance must be joined in parallel with 4 µF to give 9 µF, in µF?", "Subtract.", "9 − 4 = 5 µF."),
+    N('n14', 'Theory', "µF", 12, 0.01, "What capacitance must be joined in series with 6 µF to give 4 µF, in µF?", "1 ÷ C = 1 ÷ 4 − 1 ÷ 6.", "1 ÷ C = 1 ÷ 12, so C = 12 µF."),
+    N('n15', 'Theory', "µF", 5, 0.01, "The line of Q against V for a combination passes through Q = 60 µC at V = 12 V. What is the capacitance, in µF?", "Slope = Q ÷ V.", "60 ÷ 12 = 5 µF."),
+    N('n16', 'Theory', "V", 9, 0.01, "A 6 µF and a 3 µF capacitor are joined in series and each carries 18 µC. What is the total potential difference, in V?", "Add V = Q ÷ C for each.", "3 V + 6 V = 9 V."),
+    N('n17', 'Theory', "µC", 36, 0.01, "Capacitors of 2 µF, 3 µF and 6 µF are joined in parallel across 12 V. What is the charge on the 3 µF capacitor, in µC?", "Q = C V for that capacitor.", "3 × 12 = 36 µC."),
+    N('n18', 'Theory', "", 4.5, 0.01, "Capacitors of 3 µF and 6 µF are joined in parallel and then in series. What is the ratio of the parallel to the series capacitance?", "9 µF and 2 µF.", "9 ÷ 2 = 4.5."),
+    N('n19', 'Theory', "%", 2.916666666666667, 0.01, "In finding C = Q ÷ V, Q = 24.0 µC with an error of 0.3 µC, and V = 6.0 V with an error of 0.1 V. What is the percentage error in C, in %?", "δC ÷ C = δQ ÷ Q + δV ÷ V.", "1.25 % + 1.67 % = 2.92 %."),
+    N('n20', 'Theory', "µF", 3, 0.01, "A 6 µF capacitor is joined in series with a parallel pair of 3 µF and 3 µF. What is the equivalent capacitance, in µF?", "Find the parallel pair first.", "The pair is 6 µF, and 6 in series with 6 gives 3 µF."),
+
+    T('t1', 'Practical', "In panel 1 choose C1 and C2 in parallel and set the battery to 12 V.", ld(), "Second button; slider to 12.",
+      function () { var s = S(); if (s.c1 !== 1) return no('Choose C1 and C2 in parallel.'); if (s.V1 !== 12) return no('The battery is ' + s.V1 + ' V; set 12.'); return yes('The total charge is ' + (12 * M.ceq(1)).toFixed(1) + ' µC.'); }),
+    T('t2', 'Practical', "In panel 1 choose C1, C2 and C3 in series and set the battery to 11 V.", ld(), "Third button; slider to 11.",
+      function () { var s = S(); if (s.c1 !== 2) return no('Choose C1, C2 and C3 in series.'); if (s.V1 !== 11) return no('The battery is ' + s.V1 + ' V; set 11.'); return yes('Each carries ' + (11 * M.ceq(2)).toFixed(1) + ' µC.'); }),
+    T('t3', 'Practical', "In panel 1 choose C1, C2 and C3 in parallel and set the battery to 3 V.", ld(), "Fourth button; slider to 3.",
+      function () { var s = S(); if (s.c1 !== 3) return no('Choose C1, C2 and C3 in parallel.'); if (s.V1 !== 3) return no('The battery is ' + s.V1 + ' V; set 3.'); return yes('The total charge is ' + (3 * M.ceq(3)).toFixed(1) + ' µC.'); }),
+    T('t4', 'Practical', "In panel 1 choose C1 and C2 in series and set the battery to 10 V.", ld(), "First button; slider to 10.",
+      function () { var s = S(); if (s.c1 !== 0) return no('Choose C1 and C2 in series.'); if (s.V1 !== 10) return no('The battery is ' + s.V1 + ' V; set 10.'); return yes('Each carries ' + (10 * M.ceq(0)).toFixed(1) + ' µC.'); }),
+    T('t5', 'Practical', "In panel 1 choose C1 and C2 in parallel and set the battery to 1 V.", ld(), "Second button; slider to 1.",
+      function () { var s = S(); if (s.c1 !== 1) return no('Choose C1 and C2 in parallel.'); if (s.V1 !== 1) return no('The battery is ' + s.V1 + ' V; set 1.'); return yes('The total charge is ' + (1 * M.ceq(1)).toFixed(1) + ' µC.'); }),
+    T('t6', 'Practical', "In panel 2 choose C1, C2 and C3 in parallel and set 12 V.", ld(), "Fourth button; slider to 12.",
+      function () { var s = S(); if (s.c2 !== 3) return no('Choose C1, C2 and C3 in parallel.'); if (s.V2 !== 12) return no('The voltage is ' + s.V2 + ' V; set 12.'); return yes('Q = ' + (12 * M.ceq(3)).toFixed(0) + ' µC, the steepest line.'); }),
+    T('t7', 'Practical', "In panel 2 choose C1 and C2 in series and set 12 V.", ld(), "First button; slider to 12.",
+      function () { var s = S(); if (s.c2 !== 0) return no('Choose C1 and C2 in series.'); if (s.V2 !== 12) return no('The voltage is ' + s.V2 + ' V; set 12.'); return yes('Q = ' + (12 * M.ceq(0)).toFixed(1) + ' µC.'); }),
+    T('t8', 'Practical', "In panel 2 choose C1, C2 and C3 in series and set 5 V.", ld(), "Third button; slider to 5.",
+      function () { var s = S(); if (s.c2 !== 2) return no('Choose C1, C2 and C3 in series.'); if (s.V2 !== 5) return no('The voltage is ' + s.V2 + ' V; set 5.'); return yes('Q = ' + (5 * M.ceq(2)).toFixed(1) + ' µC.'); }),
+    T('t9', 'Practical', "In panel 2 choose C1 and C2 in parallel and set 9 V.", ld(), "Second button; slider to 9.",
+      function () { var s = S(); if (s.c2 !== 1) return no('Choose C1 and C2 in parallel.'); if (s.V2 !== 9) return no('The voltage is ' + s.V2 + ' V; set 9.'); return yes('Q = ' + (9 * M.ceq(1)).toFixed(0) + ' µC.'); }),
+    T('t10', 'Practical', "In panel 3 choose C from each reading.", ld(), "Second button of the pair.",
+      function () { var s = S(); if (s.m3 !== 'dot') return no('Choose C from each reading.'); var f = M.fit(s.c3, s.n3); return yes('The mean is C = ' + f.mean.toFixed(3) + ' µF.'); }),
+    T('t11', 'Practical', "In panel 3 choose C1, C2 and C3 in parallel and use 3 readings.", ld(), "Fourth button; slider to 3.",
+      function () { var s = S(); if (s.c3 !== 3) return no('Choose C1, C2 and C3 in parallel.'); if (s.n3 !== 3) return no('You are using ' + s.n3 + ' readings; use 3.'); var f = M.fit(3, 3); return yes('The slope of the three-point line is ' + f.slope.toFixed(3) + ' µF.'); }),
+    T('t12', 'Practical', "In panel 3 choose C1 and C2 in parallel.", ld(), "Second button.",
+      function () { var s = S(); if (s.c3 !== 1) return no('Choose C1 and C2 in parallel.'); var f = M.fit(1, s.n3); return yes('The slope gives C = ' + f.slope.toFixed(3) + ' µF; the law gives 5 µF.'); }),
+    T('t13', 'Practical', "In panel 3 choose C1, C2 and C3 in series and C from each reading.", ld(), "Third button; second graph button.",
+      function () { var s = S(); if (s.c3 !== 2) return no('Choose C1, C2 and C3 in series.'); if (s.m3 !== 'dot') return no('Choose C from each reading.'); return yes('The readings scatter about 1 µF.'); }),
+    T('t14', 'Practical', "In panel 4 choose C1 = 6 µF and set C2 = 6 µF.", ld(), "Third button; slider to 6.",
+      function () { var s = S(); if (s.a4 !== 2) return no('Choose C1 = 6 µF.'); if (s.C4 !== 6) return no('C2 is ' + s.C4 + ' µF; set 6.'); return yes('Parallel gives 12 µF and series exactly 3 µF, half of C1.'); }),
+    T('t15', 'Practical', "In panel 4 choose C1 = 2 µF and set C2 = 40 µF.", ld(), "First button; slider to 40.",
+      function () { var s = S(); if (s.a4 !== 0) return no('Choose C1 = 2 µF.'); if (s.C4 !== 40) return no('C2 is ' + s.C4 + ' µF; set 40.'); return yes('Parallel gives 42 µF and series ' + M.ser(2, 40).toFixed(2) + ' µF, just under C1.'); })
+  ];
+  window.CPP = P;
+})();
+
+</script>
+<script>
+(function () {
+  var A = window.Atlas;
+  A.top('cp1', [['simulate', 'Simulate'], ['theory', 'Theory'], ['formulae', 'Formulae'], ['practice', 'Practice']]);
+  A.quiz(document.getElementById('quiz'), { module: 'cp1', problems: window.CPP });
+})();
+</script>
+</body></html>
