@@ -1,0 +1,689 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Newton’s law of cooling</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="atlas.css">
+<style>
+.top { margin: 22px 0 18px; }
+.kicker { margin: 0 0 4px; font: 600 12px/1.4 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--disc); }
+h1 { margin: 0; font-family: var(--font-display); font-stretch: 85%; font-weight: 700; font-size: clamp(30px, 4.6vw, 46px); line-height: 1.05; letter-spacing: -0.01em; text-wrap: balance; }
+.lede { margin: 8px 0 0; max-width: 66ch; color: var(--ink-2); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 980px) {
+  .layout { grid-template-columns: 330px minmax(0, 1fr); align-items: start; }
+  .controls { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto; }
+}
+.stack { display: grid; gap: 16px; min-width: 0; }
+.duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.duo > * { min-width: 0; }
+.field { display: grid; gap: 6px; margin-bottom: 18px; }
+.field > label, .field > .lab { font-weight: 500; font-size: 14px; }
+.field .seg { width: 100%; }
+.field .seg button { flex: 1 1 0; }
+.hint { font-size: 12.5px; color: var(--ink-2); margin: 0; }
+select { width: 100%; font: 500 14px/1.3 var(--font-body); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.vrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; }
+.num { display: inline-flex; align-items: baseline; gap: 6px; }
+.num input { width: 70px; text-align: right; font: 500 14px/1.2 var(--font-mono); padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.slider { -webkit-appearance: none; appearance: none; grid-column: 1 / -1; width: 100%; height: 26px; background: transparent; margin: 0; cursor: pointer; display: block; }
+.slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; border-radius: 4px; }
+.vpre { display: flex; flex-wrap: wrap; gap: 6px; }
+.pb { flex: 1 1 52px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 4px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px/1.2 var(--font-body); }
+.pb small { font: 500 11px var(--font-mono); color: var(--ink-2); }
+.pb[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pb:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.togs { display: flex; flex-wrap: wrap; gap: 6px; }
+.togs .btn { flex: 1 1 130px; }
+.playrow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; }
+
+.stage { background: radial-gradient(ellipse 70% 95% at 50% 42%, #1c2d38 0, #070C10 100%); border-radius: 10px; border: 1px solid #1c2a33; overflow: hidden; }
+.stage svg, .plot svg { display: block; }
+.stage text, .plot text { font-family: var(--font-mono); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0 0 10px; }
+.chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; font: 500 12.5px/1.6 var(--font-mono); background: var(--panel-2); white-space: nowrap; }
+.chip b { font-weight: 600; color: var(--disc); }
+.kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 0 24px; margin: 10px 0 0; }
+.kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.kv dt { color: var(--ink-2); }
+.kv dd { margin: 0; font: 500 14px var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.sub-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 10px; }
+.sub-tools .field { margin: 0; flex: 1 1 200px; }
+.sub-tools .field.sm { flex: 0 1 120px; }
+.exp { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.exp li { padding-top: 14px; border-top: 1px solid var(--line); }
+.exp li:first-child { padding-top: 0; border-top: 0; }
+.exp p { margin: 0 0 4px; }
+.tablewrap table { min-width: 520px; }
+.tablewrap table.fsheet { min-width: 0; }
+tr.pick td { cursor: default; }
+tr.hl td { background: var(--accent-soft); }
+.theory .eq { overflow-x: auto; }
+.theory h3 small { font: 400 13px var(--font-body); color: var(--ink-2); }
+.warn { color: var(--vr); }
+.trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; }
+.trio > * { min-width: 0; }
+.cv { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: pan-y; }
+.cvwrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.cvwrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; font-size: 13px; color: var(--ink-2); align-items: center; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.legend .wheel { width: 90px; height: 12px; border-radius: 6px; display: inline-block; vertical-align: -2px; margin: 0 6px; background: linear-gradient(90deg, hsl(0,80%,60%), hsl(60,80%,55%), hsl(120,70%,50%), hsl(180,75%,50%), hsl(240,80%,65%), hsl(300,75%,60%), hsl(360,80%,60%)); }
+.eqline { margin: 12px 0 0; padding: 10px 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; font: 500 14px/1.6 var(--font-mono); text-align: center; overflow-x: auto; }
+.eqline b { color: var(--disc); }
+.mini { font-size: 12.5px; color: var(--ink-2); margin: 6px 0 0; text-align: center; }
+.mseg { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; width: 100%; }
+.mseg button { flex: 1 1 34px; font: 500 12px/1.2 var(--font-body); padding: 8px 4px; min-height: 36px; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; margin: 0 -1px -1px 0; }
+.mseg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.mseg button:focus-visible { outline: 2px solid var(--disc); outline-offset: -2px; }
+.tabrow { margin-bottom: 12px; }
+.trans td, .trans th { white-space: nowrap; }
+@media (max-width: 640px) { .fsheet td:last-child { white-space: normal; overflow-wrap: anywhere; } .fsheet td:first-child { width: 38%; } }
+
+.scene { width: 100%; display: block; border-radius: 10px; touch-action: pan-y; cursor: grab; }
+.scenewrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.scenewrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.ebar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); margin: 10px 0 4px; font: 600 12px/26px var(--font-mono); color: #07121a; }
+.ebar > div { white-space: nowrap; overflow: hidden; text-align: center; transition: none; }
+.lisgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start; }
+.lisgrid > * { min-width: 0; }
+.pillrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.pillrow .btn { padding: 6px 10px; min-height: 34px; font-size: 12.5px; }
+.state { margin: 6px 0 0; padding: 6px 10px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--line); font-size: 13px; }
+.medgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.medgrid .pb { flex: none; min-height: 52px; }
+.medgrid .pb[disabled] { opacity: 0.4; cursor: not-allowed; }
+.seg button[disabled] { opacity: 0.4; cursor: not-allowed; }
+.explain { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid var(--disc); background: var(--panel-2); border-radius: 0 8px 8px 0; font-size: 14px; }
+.sptab tr.sel td { background: var(--accent-soft); font-weight: 600; }
+.sptab { min-width: 640px; }
+.sptab td, .sptab th { text-align: left; vertical-align: top; }
+.sptab td:nth-child(3) { font-family: var(--font-mono); white-space: nowrap; }
+.sptab td:nth-child(1) { white-space: nowrap; }
+.sptab td:nth-child(2), .sptab td:nth-child(4) { white-space: normal; }
+
+.chk { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); color: var(--ink); }
+.phbox { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; margin: 0 0 10px; font: 500 13px/1.3 var(--font-mono); }
+.phbox > div { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); }
+.phbox > span { align-self: center; color: var(--ink-2); font-weight: 600; }
+.phbox b { display: block; font-size: 15px; }
+.phbox small { display: block; font: 500 11px var(--font-body); color: var(--ink-2); }
+.pb1 { border-left: 4px solid #FFB347 !important; } .pb2 { border-left: 4px solid #4FD1E0 !important; } .pb3 { border-left: 4px solid #FF86B4 !important; } .pb4 { border-left: 4px solid var(--disc) !important; }
+.phgrid { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 700px) { .phgrid { grid-template-columns: minmax(0, 1fr); } }
+.d3 { touch-action: pan-y; cursor: grab; }
+.togs .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pre { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.pre .btn { padding: 5px 10px; min-height: 32px; font-size: 12.5px; }
+
+.wsel { display: flex; flex-wrap: wrap; gap: 6px; }
+.wsel button { flex: 1 1 60px; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px var(--font-body); }
+.wsel button i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.wsel button.off i { opacity: 0.25; }
+.wsel button.off { color: var(--ink-2); font-weight: 500; }
+.wsel button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.wsel button:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.swrow { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.swrow input { width: 18px; height: 18px; accent-color: var(--disc); }
+.wlist { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font: 500 13px/1.5 var(--font-mono); }
+.wlist li { display: flex; gap: 8px; align-items: baseline; }
+.wlist i { flex: none; width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.wlist li.off { opacity: 0.4; }
+.cohgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px 18px; margin: 12px 0 0; }
+.cohgrid .field { margin: 0; }
+.bar2 { display: grid; gap: 6px; margin: 12px 0 0; font: 500 12.5px var(--font-mono); }
+.bar2 > div { display: grid; grid-template-columns: 150px minmax(0, 1fr) 70px; gap: 8px; align-items: center; }
+.bar2 .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.bar2 .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.bar2 .tr u { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ink); }
+@media (max-width: 520px) { .bar2 > div { grid-template-columns: 110px minmax(0, 1fr) 56px; } }
+
+details.grp { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 10px; }
+details.grp > summary { cursor: pointer; font: 600 12px var(--font-display); font-stretch: 90%; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); list-style: none; display: flex; justify-content: space-between; padding: 4px 0 10px; }
+details.grp > summary::after { content: '+'; font-weight: 700; }
+details.grp[open] > summary::after { content: '−'; }
+details.grp > summary::-webkit-details-marker { display: none; }
+.swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1px solid #0003; }
+.vb { display: grid; gap: 8px; margin: 6px 0 0; font: 500 13px var(--font-mono); }
+.vb > div { display: grid; grid-template-columns: 190px minmax(0, 1fr) 62px; gap: 8px; align-items: center; }
+.vb .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.vb .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.vb > div.tot { padding-top: 8px; border-top: 1px solid var(--line); font-weight: 600; }
+@media (max-width: 560px) { .vb > div { grid-template-columns: 120px minmax(0, 1fr) 54px; font-size: 12px; } }
+.mdl { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 0 0 10px; }
+.mdl .field { margin: 0; flex: 1 1 220px; }
+.phgrid.pg2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 700px) { .phgrid.pg2 { grid-template-columns: minmax(0, 1fr); } }
+
+.stages { margin: 0 0 16px; }
+.dsteps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.dstep { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: start; }
+.dn { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--disc); color: #fff; font: 700 13px var(--font-body); margin-top: 2px; }
+.dstep p { margin: 0 0 4px; }
+.dstep .eqline { text-align: left; margin: 6px 0 0; font-size: 13.5px; }
+.live { color: var(--disc); font-weight: 600; }
+.ok { color: var(--ok); font-weight: 600; }
+.predict { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.predict input { width: 110px; font: 500 14px/1.2 var(--font-mono); padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.sgn { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 8px 0 0; font-size: 13px; color: var(--ink-2); }
+.sgn b { color: var(--ink); }
+
+.brow { display: grid; grid-template-columns: 22px 1fr; gap: 6px 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.brow:first-child { border-top: 0; }
+.dotb { width: 18px; height: 18px; border-radius: 50%; display: inline-block; box-shadow: 0 0 8px currentColor; }
+.brow .num { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.brow .num input[type=text] { width: 86px; }
+.brow .rm { margin-left: auto; min-width: 32px; padding: 2px 8px; }
+.brow .slider { grid-column: 1 / -1; }
+.cvwrap canvas { touch-action: none; cursor: grab; }
+table.mini { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.mini th, table.mini td { padding: 6px 8px; border-top: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.mini th:first-child, table.mini td:first-child { text-align: left; }
+table.mini th { font: 600 11.5px var(--font-body); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); border-top: 0; }
+table.mini.lc th { text-transform: none; letter-spacing: 0; font-size: 12px; }
+table.mini td.mono { font-family: var(--font-mono); }
+.tw { overflow-x: auto; }
+.subh { margin: 14px 0 6px; font: 600 12px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.subh:first-child { margin-top: 0; }
+.gtools { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 10px; }
+.gtools .mseg { width: auto; flex: 1 1 260px; }
+.gtools select { width: auto; min-width: 110px; }
+.tmrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin: 6px 0 0; font-size: 14px; }
+.tmrow input { width: 80px; font: 500 14px var(--font-mono); padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.pre { margin: 0 0 14px; }
+@media (max-width: 560px) { table.mini { font-size: 11.5px; } table.mini th, table.mini td { padding: 5px 4px; white-space: normal; } }
+
+.cs { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line); padding: 0; cursor: pointer; position: relative; box-shadow: inset 0 -4px 6px rgba(0,0,0,.28), inset 0 3px 4px rgba(255,255,255,.35); }
+.cs[aria-pressed="true"] { border-color: var(--ink); outline: 2px solid var(--disc); outline-offset: 1px; }
+.cs:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.cs.nonec { background: repeating-linear-gradient(45deg, transparent 0 4px, var(--line) 4px 5px); box-shadow: none; }
+.bandrow { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 6px 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.bandrow:first-child { border-top: 0; }
+.bandrow > b { font-size: 13px; font-weight: 600; }
+.bandrow > b small { display: block; font: 500 11.5px var(--font-mono); color: var(--ink-2); }
+.swlist { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 560px) { .bandrow { grid-template-columns: minmax(0, 1fr); } }
+.inrow { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; margin: 0 0 12px; }
+.inrow .field { margin: 0; flex: 1 1 150px; }
+.inrow input[type=text] { width: 100%; font: 500 15px/1.2 var(--font-mono); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.bigval { font: 700 clamp(26px, 5vw, 38px)/1.1 var(--font-display); font-stretch: 85%; letter-spacing: -0.01em; }
+.bigval small { font: 500 clamp(14px, 2.4vw, 18px) var(--font-mono); color: var(--ink-2); margin-left: 8px; }
+.resrow { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: baseline; margin: 12px 0 4px; }
+.good { color: var(--ok); font-weight: 600; } .bad { color: var(--vr); font-weight: 600; }
+.stage svg text { font-family: var(--font-mono); }
+.stage > svg { max-width: 900px; margin: 0 auto; }
+.stage .key { color: #c6d6dd; }
+.explain:empty { display: none; }
+.kv.txt { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+.kv.txt > div { flex-direction: column; align-items: flex-start; gap: 2px; }
+.kv.txt dd { text-align: left; font: 400 14px/1.4 var(--font-body); }
+#btab th:nth-child(2), #btab td:nth-child(2), #btab th:nth-child(3), #btab td:nth-child(3) { text-align: left; }
+.key { margin: 10px 14px 12px; padding-left: 22px; font-size: 13.5px; color: var(--ink-2); } .key li { margin: 2px 0; } .key li::marker { color: var(--disc); font-weight: 700; }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); }
+
+.ctls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 10px 22px; margin: 0 0 10px; }
+.three { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 10px; margin: 10px 0; }
+.three > div { padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }
+.three small { display: block; font: 600 11px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.three b { display: block; font: 600 17px var(--font-display); font-stretch: 90%; margin-top: 2px; }
+.three i { display: block; font-style: normal; font-size: 12.5px; color: var(--ink-2); margin-top: 2px; }
+.sky { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: manipulation; }
+.tgl { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.cvwrap.scrollx { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.stage + .stage { margin-top: 10px; }
+.scrollnote { display: none; margin: 6px 0 0; }
+.tw { overflow-x: auto; }
+@media (max-width: 760px) {
+  #cv1, #cv2, #cv3, #cv4, #cv5, #cv6 { width: 760px; max-width: none; }
+  .scrollnote { display: block; }
+}
+.insp { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
+.insp .irow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.insp .ilab { font: 600 13px var(--font-body); color: var(--ink); min-width: 160px; }
+.insp .ifld { display: inline-flex; align-items: center; gap: 6px; font: 500 12.5px var(--font-body); color: var(--ink-2); }
+.insp .ifld input[type=text] { font: 500 13px var(--font-mono, monospace); padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.insp input.slider { flex: 1 1 160px; max-width: 300px; }
+.insp .btn:disabled { opacity: 0.45; cursor: default; }
+.insp { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
+.insp .irow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.insp .ilab { font: 600 13px var(--font-body); color: var(--ink); min-width: 160px; }
+.insp .ifld { display: inline-flex; align-items: center; gap: 6px; font: 500 12.5px var(--font-body); color: var(--ink-2); }
+.insp .ifld input[type=text] { font: 500 13px var(--font-mono, monospace); padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.insp input.slider { flex: 1 1 160px; max-width: 300px; }
+.insp .btn:disabled { opacity: 0.45; cursor: default; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="simulate" class="at-sec" style="margin-top:0">
+  <header class="top">
+    <p class="kicker">Practical · Heat</p>
+    <h1>Newton’s law of cooling</h1>
+    <p class="lede">A hot body loses heat at a rate proportional to its excess temperature over the surroundings, so it cools exponentially. Four panels show the cooling curve, the rate against the excess, the experiment with ln(T − Ts) against time, and how long a given fall takes.</p>
+  </header>
+
+  <div class="stack" style="margin-top:16px">
+
+    <section class="panel" aria-labelledby="h-1">
+      <div class="ph"><h2 id="h-1" class="eyebrow">1 · The cooling curve</h2></div>
+      <div class="gtools"><div class="mseg" id="pk1" style="flex:1 1 520px"></div></div>
+      <div class="ctls" id="p1sl"></div>
+      <div class="three" id="p1big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv1" aria-label="Graph of the temperature of hot water against time with a tangent"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="pv1"></dl>
+      <p class="explain" id="px1"></p>
+    </section>
+    <section class="panel" aria-labelledby="h-2">
+      <div class="ph"><h2 id="h-2" class="eyebrow">2 · Rate of cooling against the excess temperature</h2></div>
+      <div class="gtools"><div class="mseg" id="pk2" style="flex:1 1 520px"></div></div>
+      <div class="ctls" id="p2sl"></div>
+      <div class="three" id="p2big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv2" aria-label="Graph of the rate of cooling against the excess temperature for three vessels"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="pv2"></dl>
+      <p class="explain" id="px2"></p>
+    </section>
+    <section class="panel" aria-labelledby="h-3">
+      <div class="ph"><h2 id="h-3" class="eyebrow">3 · The experiment: ln(T − Ts) against time</h2></div>
+      <div class="gtools"><div class="mseg" id="pk3" style="flex:1 1 520px"></div></div>
+      <div class="gtools"><div class="mseg" id="pk3b" style="flex:1 1 520px"></div></div>
+      <div class="ctls" id="p3sl"></div>
+      <div class="three" id="p3big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv3" aria-label="Readings of temperature against time and the logarithm graph"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="pv3"></dl>
+      <p class="explain" id="px3"></p>
+    </section>
+    <section class="panel" aria-labelledby="h-4">
+      <div class="ph"><h2 id="h-4" class="eyebrow">4 · How long to cool?</h2></div>
+      <div class="gtools"><div class="mseg" id="pk4" style="flex:1 1 520px"></div></div>
+      <div class="ctls" id="p4sl"></div>
+      <div class="three" id="p4big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv4" aria-label="Cooling curves of three vessels and the time to reach a chosen temperature"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="pv4"></dl>
+      <p class="explain" id="px4"></p>
+    </section>
+
+  </div>
+</section>
+
+<section id="theory" class="at-sec">
+  <div class="at-sec-h"><h2>Theory</h2><span>The law, the exponential fall, the experiment and its errors</span></div>
+  <div class="panel theory"><div class="col">
+    <div class="callout" style="margin-top:0"><b>How to read this section.</b> It goes with the four panels above. The three vessels (k = 0.020, 0.030 and 0.045 per minute), the room at 30 °C, the start at 80 °C and the thermometer error of 0.5 °C are examples of mine, not measurements.</div>
+
+    <h3>1. The law (panel 1)</h3>
+    <p><b>Newton's law of cooling</b>: the rate of loss of heat of a body is proportional to the difference between its temperature T and that of its surroundings Ts, if the difference is small (say under 30 °C) and the surroundings stay at the same temperature.</p>
+    <div class="eq key">dT/dt = −k (T − Ts)<span class="why">k, in 1 ÷ min, depends on the surface area, the surface (blackened or polished) and the heat capacity of the body.</span></div>
+    <p>Integrating, the excess falls exponentially:</p>
+    <div class="eq key">T − Ts = (T0 − Ts) e^(−k t)</div>
+    <p>The <b>time constant</b> is 1 ÷ k: in that time the excess falls to 1 ÷ e (37 %). The excess halves every (ln 2) ÷ k.</p>
+
+    <h3>2. Rate against excess (panel 2)</h3>
+    <p>The rate of cooling −dT/dt = k (T − Ts) gives a straight line through the origin against T − Ts. A blackened surface radiates and absorbs better, so its k is larger; a polished surface has a smaller k. The heat lost per second is m c |dT/dt|, with m the mass of the water and c its specific heat.</p>
+
+    <h3>3. The experiment (panel 3)</h3>
+    <ol>
+      <li>Put hot water (about 80 °C) in a calorimeter. Place it in a draught-free place on a wooden block, with a thermometer and a stirrer.</li>
+      <li>Note the room temperature Ts. Stir and read the temperature at 0, 4, 8 minutes and so on, to 40 minutes.</li>
+      <li>Plot T against t. The curve falls, steeply at first.</li>
+      <li>Calculate T − Ts and its natural logarithm, and plot ln(T − Ts) against t. The points lie on a straight line if Newton's law holds. Its slope is −k.</li>
+    </ol>
+    <p>The same experiment with a polished and a blackened calorimeter shows that k is larger for the blackened one.</p>
+
+    <h3>4. Time to cool (panel 4)</h3>
+    <p>From T − Ts = (T0 − Ts) e^(−k t), the time to cool from a to b is</p>
+    <div class="eq key">t = (1 ÷ k) ln[(a − Ts) ÷ (b − Ts)]<span class="why">The time depends on the ratio of the two excesses.</span></div>
+    <p>The body never quite reaches Ts: the excess only tends to zero.</p>
+
+    <h3>5. Sources of error and precautions</h3>
+    <ul>
+      <li><b>Draughts and changes in the room temperature</b> change k: use a closed room and read Ts at the start and the end.</li>
+      <li><b>Stirring</b> is needed so that the water is at one temperature, but too much stirring adds heat.</li>
+      <li><b>A large excess</b> (over about 30 °C) makes the law fail: the early readings do not fit.</li>
+      <li><b>Evaporation</b> from the surface of the hot water takes heat away: cover the calorimeter with a lid.</li>
+      <li><b>Readings at long times</b> have a small excess, so the thermometer error of 0.5 °C is a large fraction of it.</li>
+    </ul>
+  </div></div>
+</section>
+
+<section id="formulae" class="at-sec">
+  <div class="at-sec-h"><h2>Formulae</h2><span>Everything from the theory, ready for use</span></div>
+  <div class="panel"><div class="col">
+    <div class="tw">
+      <table class="fsheet">
+        <thead><tr><th>Quantity</th><th>Formula</th></tr></thead>
+        <tbody>
+          <tr class="grp"><td colspan="2">The law</td></tr>
+          <tr><td>Rate of cooling</td><td>dT/dt = −k (T − Ts)</td></tr>
+          <tr><td>Temperature at time t</td><td>T = Ts + (T0 − Ts) e^(−k t)</td></tr>
+          <tr><td>Time constant</td><td>τ = 1 ÷ k</td></tr>
+          <tr><td>Time for the excess to halve</td><td>t½ = (ln 2) ÷ k = 0.693 ÷ k</td></tr>
+          <tr class="grp"><td colspan="2">Experiment</td></tr>
+          <tr><td>Straight-line graph</td><td>ln(T − Ts) = ln(T0 − Ts) − k t,  slope = −k</td></tr>
+          <tr><td>Time to cool from a to b</td><td>t = (1 ÷ k) ln[(a − Ts) ÷ (b − Ts)]</td></tr>
+          <tr><td>Heat lost per second</td><td>P = m c |dT/dt|</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div></div>
+</section>
+
+<section id="practice" class="at-sec">
+  <div class="at-sec-h"><h2>Practice</h2><span>Work them out, click the answer, or set the panels above</span></div>
+  <div class="panel"><div id="quiz"></div></div>
+</section>
+
+<section id="credits" class="at-sec">
+  <div class="at-sec-h"><h2>Credits and sources</h2><span>What is used, where it comes from, and what is mine</span></div>
+  <div class="panel"><div class="col">
+    <ul>
+      <li><b>Physics.</b> Newton's law of cooling, its exponential solution, the ln(T − Ts) against t graph, and the calorimeter experiment are the standard treatment in school and college practical courses.</li>
+      <li><b>Model values that I chose.</b> The three vessels and their cooling constants of 0.020, 0.030 and 0.045 per minute, the room at 30 °C, the start at 80 °C, readings every 4 minutes to 40 minutes and a thermometer reading to 0.5 °C are my own examples.</li>
+      <li><b>Limits of the model.</b> The room temperature is constant, the water is at one temperature, there is no evaporation, and k is a constant. In a real experiment k rises for a large excess because radiation grows as the fourth power of the temperature.</li>
+    </ul>
+  </div></div>
+</section>
+
+</div>
+<script src="atlas.js"></script>
+<script>
+/* model.js: the models of the Newton's law of cooling page */
+(function (root) {
+  'use strict';
+  var CM = {};
+  CM.V = [{ n: 'Polished calorimeter', k: 0.020 }, { n: 'Plain calorimeter', k: 0.030 }, { n: 'Blackened calorimeter', k: 0.045 }];   /* cooling constants k in 1/min: my examples */
+  CM.TS = 30; CM.T0 = 80;                                  /* the room and the starting temperature of the experiment, deg C */
+  CM.r = function (v, d) { var m = Math.pow(10, d == null ? 4 : d); return Math.round(v * m) / m; };
+  CM.T = function (T0, Ts, k, t) { return Ts + (T0 - Ts) * Math.exp(-k * t); };
+  CM.t = function (a, b, Ts, k) { return Math.log((a - Ts) / (b - Ts)) / k; };   /* minutes to cool from a to b */
+  CM.rate = function (T, Ts, k) { return k * (T - Ts); };
+  CM.obs = function (v, j) {                               /* reading j (0..10), every 4 minutes, thermometer to 0.5 deg C */
+    var t = 4 * j, T = Math.round(2 * CM.T(CM.T0, CM.TS, CM.V[v].k, t)) / 2;
+    return { t: t, T: T, ex: T - CM.TS, ln: Math.log(T - CM.TS) };
+  };
+  CM.fit = function (v, n) {                               /* line of ln(T - Ts) against t through the first n readings */
+    var sx = 0, sy = 0, sxx = 0, sxy = 0, j, p;
+    for (j = 0; j < n; j++) { p = CM.obs(v, j); sx += p.t; sy += p.ln; sxx += p.t * p.t; sxy += p.t * p.ln; }
+    var sl = (n * sxy - sx * sy) / (n * sxx - sx * sx); return { slope: sl, icpt: (sy - sl * sx) / n, k: -sl };
+  };
+  root.CM = CM;
+  if (typeof module !== 'undefined') module.exports = CM;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* ui.js: the four panels of the Newton’s law of cooling page */
+(function () {
+  'use strict';
+  var M = window.CM, PI = Math.PI;
+  var $ = function (id) { return document.getElementById(id); };
+  var FONT = '"IBM Plex Mono", ui-monospace, monospace', GRID = 'rgba(160,190,205,0.16)', TXT = 'rgba(190,210,220,0.9)', BG = '#070C10';
+  var C1 = '#FF86B4', C2 = '#8CAEFF', C3 = '#6FD07E', CM = '#FFB347', METAL = '#9FB0BC';
+  var START = { v1: 1, T01: 80, Ts1: 30, t1: 20, v2: 1, x2: 30, v3: 1, n3: 11, pl3: 'T', v4: 1, a4: 80, b4: 40 };
+  function copy(o) { return JSON.parse(JSON.stringify(o)); }
+  var s = copy(START), panels = [], sliders = [];
+  function slider(host, o) {
+    var id = 'sl' + sliders.length, w = document.createElement('div'); w.className = 'field'; w.style.margin = '0';
+    var l = document.createElement('label'); l.setAttribute('for', id);
+    var i = document.createElement('input'); i.type = 'range'; i.className = 'slider'; i.id = id; i.style.gridColumn = 'auto';
+    i.min = o.min; i.max = o.max; i.step = o.step;
+    i.addEventListener('input', function () { o.set(+i.value); draw(); });
+    w.appendChild(l); w.appendChild(i); host.appendChild(w);
+    sliders.push({ sync: function () { var v = o.get(); i.value = v; l.innerHTML = o.label + ': <b>' + o.fmt(v) + '</b>'; } });
+  }
+  function mseg(host, items, get, set, label) {
+    host.setAttribute('role', 'group'); host.setAttribute('aria-label', label);
+    var bs = items.map(function (it) { var b = document.createElement('button'); b.type = 'button'; b.textContent = it[1]; b.addEventListener('click', function () { set(it[0]); draw(); }); host.appendChild(b); return [it[0], b]; });
+    panels.push(function () { bs.forEach(function (x) { x[1].setAttribute('aria-pressed', String(get() === x[0])); }); });
+  }
+  function cv(id, w, h) { var c = $(id), d = Math.min(2, window.devicePixelRatio || 1); c.width = Math.round(w * d); c.height = Math.round(h * d); var x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); return { c: c, x: x, w: w, h: h }; }
+  function txt(x, str, px, py, col, al, size, bold) { x.font = (bold ? '600 ' : '500 ') + (size || 11) + 'px ' + FONT; x.fillStyle = col || TXT; x.textAlign = al || 'left'; x.textBaseline = 'middle'; x.fillText(str, px, py); }
+  function boxes(host, arr) { host.innerHTML = arr.map(function (b) { return '<div><small>' + b[0] + '</small><b>' + b[1] + '</b><i>' + b[2] + '</i></div>'; }).join(''); }
+  function kv(host, rows) { host.innerHTML = rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join(''); }
+  function rnd(v, d) { var m = Math.pow(10, d || 2); return Math.round(v * m) / m; }
+  function line(x, a, b, c, d, col, w) { x.strokeStyle = col; x.lineWidth = w || 1; x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); }
+  function arrow(x, a, b, c, d, col, w) {
+    var L = Math.hypot(c - a, d - b); if (L < 2) return; line(x, a, b, c, d, col, w || 2.5);
+    var t = Math.atan2(d - b, c - a), k = Math.min(10, L * 0.4); x.fillStyle = col; x.beginPath(); x.moveTo(c, d); x.lineTo(c - k * Math.cos(t - 0.4), d - k * Math.sin(t - 0.4)); x.lineTo(c - k * Math.cos(t + 0.4), d - k * Math.sin(t + 0.4)); x.closePath(); x.fill();
+  }
+  function arc(x, cx, cy, r, a0, a1, col) { x.strokeStyle = col; x.lineWidth = 1.5; x.beginPath(); x.arc(cx, cy, r, -M.rad(a1), -M.rad(a0)); x.stroke(); }
+  function f1(v) { return rnd(v, 2).toFixed(2); }
+
+  function f2(v, d) { return rnd(v, d == null ? 2 : d).toFixed(d == null ? 2 : d); }
+  var VC = [C2, C3, C1];
+  function axes(x, L, Tp, pw, ph, xmax, ymin, ymax, xt, yt, xl, yl, xf) {
+    var X = function (u) { return L + pw * u / xmax; }, Y = function (v) { return Tp + ph - ph * (v - ymin) / (ymax - ymin); }, i;
+    for (i = 0; i <= yt; i++) { var yv = ymin + (ymax - ymin) * i / yt; line(x, L, Y(yv), L + pw, Y(yv), GRID, 1); txt(x, f2(yv, ymax <= 5 ? 1 : 0), L - 8, Y(yv), TXT, 'right', 10); }
+    for (i = 0; i <= xt; i++) { var xv = xmax * i / xt; line(x, X(xv), Tp, X(xv), Tp + ph, GRID, 1); txt(x, f2(xv, xf || 0), X(xv), Tp + ph + 14, TXT, 'center', 10); }
+    txt(x, xl, L + pw / 2, Tp + ph + 32, TXT, 'center', 11); txt(x, yl, 40, Tp - 8, TXT, 'center', 11);
+    return { X: X, Y: Y };
+  }
+
+  /* ---------- panel 1: the cooling curve ---------- */
+  function draw1() {
+    var W = 700, H = 340, C = cv('cv1', W, H), x = C.x, v = M.V[s.v1], i, A, k = v.k;
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    txt(x, 'temperature of the hot water against time, room at ' + s.Ts1 + ' °C', 10, 14, '#fff', 'left', 12, true);
+    A = axes(x, 70, 38, 590, 240, 60, 20, 100, 6, 4, 'time, min', '°C');
+    line(x, 70, A.Y(s.Ts1), 660, A.Y(s.Ts1), CM, 1.2); txt(x, 'room ' + s.Ts1 + ' °C', 78, A.Y(s.Ts1) - 8, CM, 'left', 10, true);
+    x.strokeStyle = VC[s.v1]; x.lineWidth = 2.8; x.beginPath(); for (i = 0; i <= 120; i++) { var t = i / 2, y = A.Y(M.T(s.T01, s.Ts1, k, t)); if (i === 0) x.moveTo(A.X(t), y); else x.lineTo(A.X(t), y); } x.stroke();
+    var T = M.T(s.T01, s.Ts1, k, s.t1), sl = -M.rate(T, s.Ts1, k);
+    line(x, A.X(s.t1 - 6), A.Y(T - sl * 6), A.X(s.t1 + 6), A.Y(T + sl * 6), '#fff', 1.4);
+    x.fillStyle = '#fff'; x.beginPath(); x.arc(A.X(s.t1), A.Y(T), 6, 0, 2 * PI); x.fill();
+    txt(x, f2(T, 1) + ' °C at ' + s.t1 + ' min', A.X(s.t1) + 10, A.Y(T) - 12, '#fff', s.t1 > 40 ? 'right' : 'left', 11, true);
+  }
+  function text1() {
+    var v = M.V[s.v1], T = M.T(s.T01, s.Ts1, v.k, s.t1), ex = T - s.Ts1;
+    boxes($('p1big'), [['Temperature at ' + s.t1 + ' min', f2(T, 1) + ' °C', 'T = Ts + (T0 − Ts) e^(−k t)'], ['Excess over the room', f2(ex, 1) + ' °C', 'T − Ts, which falls by the factor e^(−k t)'], ['Rate of cooling now', f2(M.rate(T, s.Ts1, v.k), 2) + ' °C/min', 'k (T − Ts): the slope of the white tangent']]);
+    kv($('pv1'), [['Vessel', v.n + ', k = ' + v.k + ' per min'], ['Time constant 1 ÷ k', f2(1 / v.k, 1) + ' min'], ['Time for the excess to halve', f2(Math.LN2 / v.k, 1) + ' min'], ['Start', s.T01 + ' °C, excess ' + (s.T01 - s.Ts1) + ' °C']]);
+    $('px1').innerHTML = '<b>Newton\'s law of cooling</b>: the rate at which a body loses heat is proportional to the difference between its temperature and that of its surroundings, provided the difference is small. So dT/dt = −k (T − Ts), and the temperature falls <b>exponentially</b> towards the room temperature: fast at first, then ever more slowly, never going below Ts. A blackened surface radiates better and has a larger k.';
+  }
+
+  /* ---------- panel 2: rate against the excess ---------- */
+  function draw2() {
+    var W = 700, H = 340, C = cv('cv2', W, H), x = C.x, A;
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    txt(x, 'rate of cooling against the excess temperature T − Ts', 10, 14, '#fff', 'left', 12, true);
+    A = axes(x, 70, 38, 590, 240, 60, 0, 3, 6, 3, 'excess temperature T − Ts, °C', '°C/min');
+    M.V.forEach(function (v, i) { var sel = i === s.v2; line(x, A.X(0), A.Y(0), A.X(60), A.Y(60 * v.k), sel ? VC[i] : 'rgba(160,190,205,0.45)', sel ? 3 : 1.4); txt(x, 'k = ' + v.k, A.X(58), A.Y(58 * v.k) - 10, sel ? VC[i] : TXT, 'right', 10, sel); });
+    x.fillStyle = '#fff'; x.beginPath(); x.arc(A.X(s.x2), A.Y(M.V[s.v2].k * s.x2), 6, 0, 2 * PI); x.fill();
+  }
+  function text2() {
+    var v = M.V[s.v2], r = v.k * s.x2;
+    boxes($('p2big'), [['Rate at an excess of ' + s.x2 + ' °C', f2(r, 2) + ' °C/min', 'rate = k (T − Ts)'], ['Slope of the line', v.k + ' per min', 'the cooling constant k'], ['Rate at double the excess', f2(2 * r, 2) + ' °C/min', 'proportional: twice the excess, twice the rate']]);
+    kv($('pv2'), [['Vessel', v.n], ['Rate for the three vessels at this excess', M.V.map(function (q) { return f2(q.k * s.x2, 2); }).join(', ') + ' °C/min'], ['Fastest cooling', 'the blackened calorimeter'], ['Slowest cooling', 'the polished calorimeter']]);
+    $('px2').innerHTML = 'The graph of the rate of cooling against the excess temperature is a <b>straight line through the origin</b>, and its slope is k. The hotter the body is above its surroundings, the faster it loses heat. The three vessels differ only in how easily they lose heat to the air.';
+  }
+
+  /* ---------- panel 3: the experiment ---------- */
+  function draw3() {
+    var W = 700, H = 340, C = cv('cv3', W, H), x = C.x, A, j, p, m = s.pl3, f = M.fit(s.v3, s.n3);
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    txt(x, m === 'T' ? 'temperature against time' : 'ln(T − Ts) against time: a straight line if Newton\'s law holds', 10, 14, '#fff', 'left', 12, true);
+    A = m === 'T' ? axes(x, 70, 38, 590, 240, 44, 20, 100, 11, 4, 'time, min', '°C') : axes(x, 70, 38, 590, 240, 44, 1, 4, 11, 3, 'time, min', 'ln(T − Ts)');
+    for (j = 0; j < s.n3; j++) { p = M.obs(s.v3, j); x.fillStyle = '#fff'; x.beginPath(); x.arc(A.X(p.t), A.Y(m === 'T' ? p.T : p.ln), 5, 0, 2 * PI); x.fill(); }
+    if (m === 'ln') { x.strokeStyle = VC[s.v3]; x.lineWidth = 2; x.beginPath(); x.moveTo(A.X(0), A.Y(f.icpt)); x.lineTo(A.X(44), A.Y(f.icpt + f.slope * 44)); x.stroke(); txt(x, 'slope = −k = ' + f2(f.slope, 4) + ' per min', 80, 54, VC[s.v3], 'left', 12, true); }
+    else txt(x, 'a curve: the exponential fall is hard to test by eye', 80, 54, CM, 'left', 11, true);
+  }
+  function text3() {
+    var rows = [], j, p, f = M.fit(s.v3, s.n3), v = M.V[s.v3];
+    for (j = 0; j < s.n3; j++) { p = M.obs(s.v3, j); rows.push(['t = ' + p.t + ' min', 'T = ' + f2(p.T, 1) + ' °C, T − Ts = ' + f2(p.ex, 1) + ', ln = ' + f2(p.ln, 3)]); }
+    boxes($('p3big'), [['Slope of ln(T − Ts) against t', f2(f.slope, 4) + ' per min', 'slope = −k'], ['Cooling constant found', f2(f.k, 4) + ' per min', 'the vessel has k = ' + v.k], ['Difference', f2(100 * Math.abs(f.k - v.k) / v.k, 1) + ' %', 'limited by the thermometer to 0.5 °C']]);
+    kv($('pv3'), rows.concat([['Room temperature', M.TS + ' °C, start ' + M.T0 + ' °C']]));
+    $('px3').innerHTML = 'Fill the calorimeter with hot water, put a thermometer and a stirrer in it, and read the temperature every <b>4 minutes</b> (stir before each reading). Plot T against t to see the fall, and then <b>ln(T − Ts) against t</b>: if Newton\'s law holds, the points lie on a straight line whose slope is −k. Readings at long times have a small excess and a larger relative error.';
+  }
+
+  /* ---------- panel 4: how long to cool? ---------- */
+  function draw4() {
+    var W = 700, H = 340, C = cv('cv4', W, H), x = C.x, A, a = s.a4, b = s.b4, ok = a > b, tmax = 120;
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    txt(x, 'cooling from ' + a + ' °C to ' + b + ' °C in a room at ' + M.TS + ' °C', 10, 14, '#fff', 'left', 12, true);
+    A = axes(x, 70, 38, 590, 240, tmax, 20, 100, 6, 4, 'time, min', '°C');
+    line(x, 70, A.Y(M.TS), 660, A.Y(M.TS), CM, 1.2);
+    if (ok) line(x, 70, A.Y(b), 660, A.Y(b), 'rgba(255,255,255,0.4)', 1);
+    M.V.forEach(function (v, i) {
+      var sel = i === s.v4; x.strokeStyle = sel ? VC[i] : 'rgba(160,190,205,0.45)'; x.lineWidth = sel ? 3 : 1.4; x.beginPath(); for (var j = 0; j <= 120; j++) { var t = j, y = A.Y(M.T(a, M.TS, v.k, t)); if (j === 0) x.moveTo(A.X(t), y); else x.lineTo(A.X(t), y); } x.stroke();
+      if (ok) { var tt = M.t(a, b, M.TS, v.k); if (tt <= tmax) { x.fillStyle = sel ? VC[i] : TXT; x.beginPath(); x.arc(A.X(tt), A.Y(b), sel ? 6 : 4, 0, 2 * PI); x.fill(); } }
+    });
+    if (!ok) txt(x, 'the target must be below the start', 360, 150, C1, 'center', 13, true);
+  }
+  function text4() {
+    var a = s.a4, b = s.b4, v = M.V[s.v4], ok = a > b, t = ok ? M.t(a, b, M.TS, v.k) : 0;
+    boxes($('p4big'), [['Time to cool', ok ? f2(t, 1) + ' min' : 'not possible', 't = (1 ÷ k) ln[(a − Ts) ÷ (b − Ts)]'], ['Excess falls from', (a - M.TS) + ' to ' + (b - M.TS) + ' °C', ok ? 'a ratio of ' + f2((a - M.TS) / (b - M.TS), 2) : 'choose b below a'], ['Time for the three vessels', ok ? M.V.map(function (q) { return f2(M.t(a, b, M.TS, q.k), 0); }).join(', ') + ' min' : '-', 'polished, plain, blackened']]);
+    kv($('pv4'), [['Vessel', v.n + ', k = ' + v.k], ['Newton\'s law', 'good when the excess is under about 30 °C; at a large excess the real k rises'], ['Time constant', f2(1 / v.k, 1) + ' min'], ['Time to reach the room', 'never: the excess only tends to zero']]);
+    $('px4').innerHTML = 'Because the excess falls by the same <b>factor</b> in equal times, the time to cool from a to b depends on the ratio (a − Ts) ÷ (b − Ts), not on the difference. The last few degrees take the longest, and the body never quite reaches the room temperature. The time is inversely proportional to k.';
+  }
+
+  function draw() { sliders.forEach(function (r) { r.sync(); }); panels.forEach(function (p) { p(); }); draw1(); text1(); draw2(); text2(); draw3(); text3(); draw4(); text4(); }
+  function build() {
+    var vs = M.V.map(function (o, i) { return [i, o.n]; });
+    mseg($('pk1'), vs, function () { return s.v1; }, function (v) { s.v1 = v; }, 'Vessel');
+    slider($('p1sl'), { label: 'Starting temperature', min: 60, max: 90, step: 5, get: function () { return s.T01; }, set: function (v) { s.T01 = v; }, fmt: function (v) { return v + ' °C'; } });
+    slider($('p1sl'), { label: 'Room temperature', min: 20, max: 40, step: 2, get: function () { return s.Ts1; }, set: function (v) { s.Ts1 = v; }, fmt: function (v) { return v + ' °C'; } });
+    slider($('p1sl'), { label: 'Time', min: 0, max: 60, step: 2, get: function () { return s.t1; }, set: function (v) { s.t1 = v; }, fmt: function (v) { return v + ' min'; } });
+    mseg($('pk2'), vs, function () { return s.v2; }, function (v) { s.v2 = v; }, 'Vessel');
+    slider($('p2sl'), { label: 'Excess temperature T − Ts', min: 5, max: 60, step: 5, get: function () { return s.x2; }, set: function (v) { s.x2 = v; }, fmt: function (v) { return v + ' °C'; } });
+    mseg($('pk3'), vs, function () { return s.v3; }, function (v) { s.v3 = v; }, 'Vessel');
+    mseg($('pk3b'), [['T', 'Temperature against time'], ['ln', 'ln(T − Ts) against time']], function () { return s.pl3; }, function (v) { s.pl3 = v; }, 'Graph');
+    slider($('p3sl'), { label: 'Number of readings', min: 4, max: 11, step: 1, get: function () { return s.n3; }, set: function (v) { s.n3 = v; }, fmt: function (v) { return v + ' (up to ' + (4 * (v - 1)) + ' min)'; } });
+    mseg($('pk4'), vs, function () { return s.v4; }, function (v) { s.v4 = v; }, 'Vessel');
+    slider($('p4sl'), { label: 'Start, a', min: 40, max: 90, step: 5, get: function () { return s.a4; }, set: function (v) { s.a4 = v; }, fmt: function (v) { return v + ' °C'; } });
+    slider($('p4sl'), { label: 'Finish, b', min: 35, max: 70, step: 5, get: function () { return s.b4; }, set: function (v) { s.b4 = v; }, fmt: function (v) { return v + ' °C'; } });
+    draw();
+  }
+  window.COOL = { set: function (o) { Object.keys(o).forEach(function (k) { s[k] = o[k]; }); draw(); }, reset: function () { s = copy(START); draw(); }, snap: function () { return copy(s); }, M: M };
+  build();
+})();
+
+</script>
+<script>
+/* problems.js: practice problems of the Newton's law of cooling page (mcq, num, task) */
+(function () {
+  'use strict';
+  var COOL = window.COOL, M = COOL.M;
+  function Q(id, group, q, opts, explain, hint) { return { id: id, group: group, kind: 'mcq', q: q, options: opts, answer: 0, explain: explain, hint: hint }; }
+  function N(id, group, unit, answer, rel, q, hint, explain) { return { id: id, group: group, kind: 'num', unit: unit, answer: answer, rel: rel, abs: 0, q: q, hint: hint, explain: explain }; }
+  function T(id, group, q, setup, hint, check) { return { id: id, group: group, kind: 'task', q: q, setupLabel: 'Set up the panels', setup: setup, hint: hint, check: check }; }
+  function no(m) { return { ok: false, msg: m }; }
+  function yes(m) { return { ok: true, msg: m }; }
+  function ld(o) { return function () { COOL.reset(); if (o) COOL.set(o); }; }
+  function S() { return COOL.snap(); }
+
+  var P = [
+    Q('a1', 'Theory', 'Newton\'s law of cooling says that the rate of cooling of a body is proportional to:', ['the excess of its temperature over the surroundings', 'its temperature', 'the temperature of the surroundings', 'the time'],
+      'dT/dt = −k (T − Ts).', 'It is the difference that matters.'),
+    Q('a2', 'Theory', 'The law is a good approximation only when:', ['the temperature difference is small', 'the body is very hot', 'the body is in a vacuum', 'the surroundings are very hot'],
+      'For large differences radiation (a fourth-power law) makes the cooling faster than the law predicts.', 'Under about 30 °C.'),
+    Q('a3', 'Theory', 'A hot body cooling in a cooler room has a temperature that:', ['falls exponentially towards the room temperature', 'falls in a straight line', 'falls below the room temperature', 'does not change'],
+      'T − Ts = (T0 − Ts) e^(−k t).', 'Fast at first, then slower.'),
+    Q('a4', 'Theory', 'The graph of ln(T − Ts) against t is:', ['a straight line of slope −k', 'a curve', 'a horizontal line', 'a line of slope +k'],
+      'Taking logarithms: ln(T − Ts) = ln(T0 − Ts) − k t.', 'Linearise the exponential.'),
+    Q('a5', 'Theory', 'The unit of the cooling constant k is:', ['per minute (or per second)', 'degree', 'degree per minute', 'joule'],
+      'k t is a pure number, so k has the unit of 1 ÷ time.', 'It sits in the exponent.'),
+    Q('a6', 'Theory', 'A blackened calorimeter, compared with a polished one of the same size, cools:', ['faster', 'slower', 'at the same rate', 'not at all'],
+      'A blackened surface radiates better, so its k is larger.', 'Good absorbers are good emitters.'),
+    Q('a7', 'Theory', 'The time constant of the cooling is:', ['1 ÷ k', 'k', 'k ÷ 2', 'ln k'],
+      'In the time 1 ÷ k the excess falls to 1 ÷ e of its value.', 'The exponent becomes 1.'),
+    Q('a8', 'Theory', 'A hot cup of tea cools to the room temperature:', ['only in the limit of infinite time', 'in a time of 1 ÷ k', 'in the half-life', 'at once'],
+      'The excess falls exponentially and tends to zero without reaching it.', 'The curve is asymptotic.'),
+    Q('a9', 'Theory', 'Two identical cups of water at 80 °C and 60 °C stand in a 30 °C room. At the start, the hotter cools:', ['faster, in the ratio 50 : 30', 'slower', 'at the same rate', 'in the ratio 80 : 60'],
+      'The rates are k × 50 and k × 30.', 'Use the excess.'),
+    Q('a10', 'Theory', 'The time for the excess temperature to fall from 40 °C to 20 °C compared with the time from 20 °C to 10 °C is:', ['the same', 'twice as long', 'half as long', 'four times as long'],
+      'Each fall is by a factor 2, which always takes (ln 2) ÷ k.', 'Exponential: equal times, equal ratios.'),
+    Q('a11', 'Theory', 'The water in the calorimeter is stirred before each reading so that:', ['it is at one temperature throughout', 'it cools faster', 'the thermometer is heated', 'it evaporates'],
+      'Otherwise the thermometer reads the temperature of a part of the water.', 'Mixing.'),
+    Q('a12', 'Theory', 'The calorimeter is placed on a wooden block, not on a metal table, to:', ['reduce the loss of heat by conduction', 'make it cool faster', 'keep the water hotter than 80 °C', 'protect the thermometer'],
+      'Wood is a poor conductor, so the heat is lost through the surface to the air in the way the law assumes.', 'Insulate the base.'),
+    Q('a13', 'Theory', 'A lid on the calorimeter is used to:', ['reduce the loss of heat by evaporation', 'raise the temperature', 'speed up the cooling', 'increase k'],
+      'Evaporation takes heat away and is not part of the law.', 'Keep the vapour in.'),
+    Q('a14', 'Theory', 'In the logarithm graph the points at long times are the least reliable because:', ['the excess is small, so the thermometer error is a large fraction of it', 'the room is hotter', 'the law fails at small excess', 'the water boils'],
+      'An error of 0.5 °C on an excess of 8 °C is 6 %.', 'See panel 3.'),
+    Q('a15', 'Theory', 'A draught blows over the calorimeter during the experiment. The effect is:', ['k is larger and the line is steeper or curved', 'no effect', 'k is zero', 'the water becomes hotter'],
+      'Moving air carries heat away faster.', 'Convection.'),
+    Q('a16', 'Theory', 'In panel 2 the line of rate against excess passes through the origin because:', ['when the body is at the room temperature there is no loss', 'the vessel is empty', 'k is zero', 'the room is at 0 °C'],
+      'The rate is k × (T − Ts), zero at T = Ts.', 'No difference, no flow.'),
+    Q('a17', 'Theory', 'In panel 1, raising the starting temperature from 80 °C to 90 °C changes the time constant:', ['not at all', 'by 10 %', 'by a factor 2', 'to zero'],
+      'The time constant 1 ÷ k depends only on the vessel.', 'k does not depend on the temperature.'),
+    Q('a18', 'Theory', 'In panel 4, the time to cool in the blackened calorimeter compared with the polished one is:', ['shorter', 'longer', 'the same', 'infinite'],
+      't is inversely proportional to k.', 'Larger k, shorter time.'),
+    Q('a19', 'Theory', 'In panel 4, cooling from 80 °C to 40 °C and from 40 °C to 35 °C in a 30 °C room, the second fall takes:', ['longer, although it is a smaller fall', 'less time', 'the same time', 'no time'],
+      'The excess goes 10 → 5, a factor 2, which takes (ln 2) ÷ k; the first goes 50 → 10, a factor 5.', 'Look at the ratios.'),
+    Q('a20', 'Theory', 'The temperature of a body that has cooled for 3 time constants is, above the room temperature, about:', ['5 % of the starting excess', '37 % of it', '50 % of it', '0 %'],
+      'e^−3 = 0.050.', 'e cubed.'),
+
+    N('n1', 'Theory', '°C', 67.04, 0.005, 'Water at 80 °C cools in a 30 °C room with k = 0.03 per min. Find its temperature after 10 min.', 'T = Ts + (T0 − Ts) e^(−k t).', 'T = 30 + 50 e^(−0.3) = 30 + 37.04 = 67.04 °C.'),
+    N('n2', 'Theory', 'per min', 0.05108, 0.01, 'Water cools from 80 °C to 60 °C in 10 min in a room at 30 °C. Find k.', 'k = (1 ÷ t) ln[(T0 − Ts) ÷ (T − Ts)].', 'k = ln(50 ÷ 30) ÷ 10 = 0.05108 per min.'),
+    N('n3', 'Theory', 'min', 53.65, 0.01, 'How long does water take to cool from 80 °C to 40 °C in a 30 °C room if k = 0.03 per min?', 't = (1 ÷ k) ln(50 ÷ 10).', 't = ln 5 ÷ 0.03 = 1.609 ÷ 0.03 = 53.65 min.'),
+    N('n4', 'Theory', '°C/min', 1.2, 0.01, 'Find the rate of cooling at 70 °C in a 30 °C room if k = 0.03 per min.', 'rate = k (T − Ts).', 'rate = 0.03 × 40 = 1.2 °C/min.'),
+    N('n5', 'Theory', 'min', 23.1, 0.01, 'Find the time for the excess temperature to halve when k = 0.03 per min.', 't½ = (ln 2) ÷ k.', 't½ = 0.6931 ÷ 0.03 = 23.10 min.'),
+    N('n6', 'Theory', '', 3.912, 0.01, 'T0 = 80 °C and Ts = 30 °C. Find the intercept ln(T0 − Ts) of the logarithm graph.', 'ln 50.', 'ln 50 = 3.912.'),
+    N('n7', 'Theory', '°C', 48.39, 0.005, 'Water at 80 °C cools in a room at 30 °C. Find its temperature after one time constant.', 'The excess falls to 1 ÷ e.', 'T = 30 + 50 ÷ e = 30 + 18.39 = 48.39 °C.'),
+    N('n8', 'Theory', 'min', 50, 0.01, 'Find the time constant of a calorimeter with k = 0.02 per min.', 'τ = 1 ÷ k.', 'τ = 1 ÷ 0.02 = 50 min.'),
+    N('n9', 'Theory', '', 2, 0.01, 'By what factor does the rate of cooling change if the excess temperature is doubled?', 'Proportional.', 'Rate = k (T − Ts): the factor is 2.'),
+    N('n10', 'Theory', 'per min', 0.03054, 0.01, 'ln(T − Ts) is 3.912 at t = 0 and 2.996 at t = 30 min. Find k.', 'k = −slope.', 'k = (3.912 − 2.996) ÷ 30 = 0.03054 per min.'),
+    N('n11', 'Theory', 'min', 76.75, 0.01, 'How long does the excess take to fall to 10 % of its starting value when k = 0.03 per min?', 't = ln 10 ÷ k.', 't = 2.3026 ÷ 0.03 = 76.75 min.'),
+    N('n12', 'Theory', '°C', 50.33, 0.005, 'Find the temperature after 20 min of water at 80 °C in a 30 °C room, with k = 0.045 per min.', 'T = 30 + 50 e^(−0.9).', 'e^(−0.9) = 0.4066, so T = 30 + 20.33 = 50.33 °C.'),
+    N('n13', 'Theory', '°C', 40, 0.01, 'A body at 70 °C cools at 0.9 °C/min and k = 0.03 per min. Find the room temperature.', 'rate = k (T − Ts).', 'T − Ts = 0.9 ÷ 0.03 = 30, so Ts = 40 °C.'),
+    N('n14', 'Theory', 'min', 34.66, 0.01, 'Find the time to cool from 80 °C to 55 °C in a 30 °C room if k = 0.02 per min.', 'The excess halves.', 't = ln 2 ÷ 0.02 = 34.66 min.'),
+    N('n15', 'Theory', '%', 2.955, 0.01, 'By what per cent does the excess temperature fall each minute when k = 0.03 per min?', '1 − e^(−k).', '1 − e^(−0.03) = 0.02955 = 2.955 %.'),
+    N('n16', 'Theory', '°C', 2.489, 0.01, 'Starting from an excess of 50 °C, find the excess after three time constants.', '50 e^−3.', '50 × 0.04979 = 2.489 °C.'),
+    N('n17', 'Theory', 'W', 12.54, 0.01, '200 g of water (c = 4.18 J/g K) cools at 0.9 °C/min. Find the rate of loss of heat.', 'P = m c |dT/dt|.', 'P = 200 × 4.18 × 0.9 ÷ 60 = 12.54 W.'),
+    N('n18', 'Theory', '°C', 45.06, 0.005, 'Find the temperature after 60 min of water starting at 80 °C in a 30 °C room, with k = 0.02 per min.', 'T = 30 + 50 e^(−1.2).', 'e^(−1.2) = 0.3012, so T = 30 + 15.06 = 45.06 °C.'),
+    N('n19', 'Theory', 'per min', 0.03466, 0.01, 'In a room at 20 °C a body cools from 80 °C to 50 °C in 20 min. Find k.', 'The excess goes 60 → 30.', 'k = ln 2 ÷ 20 = 0.03466 per min.'),
+    N('n20', 'Theory', 'min', 15.4, 0.01, 'Find the time for the excess to fall from 50 °C to 25 °C when k = 0.045 per min.', 't = ln 2 ÷ k.', 't = 0.6931 ÷ 0.045 = 15.40 min.'),
+
+    T('t1', 'Practical', 'In panel 1 choose the blackened calorimeter and look at the temperature after 20 min.', ld(), 'Third vessel.',
+      function () { var s = S(); if (s.v1 !== 2) return no('Choose the blackened calorimeter.'); if (s.t1 !== 20) return no('The time is ' + s.t1 + ' min; set 20.'); return yes('T = ' + M.T(s.T01, s.Ts1, 0.045, 20).toFixed(1) + ' °C.'); }),
+    T('t2', 'Practical', 'In panel 1 raise the starting temperature to 90 °C.', ld(), 'Slider.',
+      function () { var s = S(); if (s.T01 !== 90) return no('The start is ' + s.T01 + ' °C; set 90.'); return yes('The curve starts higher, but its time constant is the same.'); }),
+    T('t3', 'Practical', 'In panel 1 make the room 40 °C (a warm room).', ld(), 'Room slider.',
+      function () { var s = S(); if (s.Ts1 !== 40) return no('The room is ' + s.Ts1 + ' °C; set 40.'); return yes('The curve now tends to 40 °C.'); }),
+    T('t4', 'Practical', 'In panel 1 move the time to the end of the graph (60 min).', ld(), 'Time slider.',
+      function () { var s = S(); if (s.t1 !== 60) return no('The time is ' + s.t1 + ' min; set 60.'); return yes('T = ' + M.T(s.T01, s.Ts1, M.V[s.v1].k, 60).toFixed(1) + ' °C: still above the room.'); }),
+    T('t5', 'Practical', 'In panel 2 set the excess to its largest value (60 °C).', ld(), 'Slider to the end.',
+      function () { var s = S(); if (s.x2 !== 60) return no('The excess is ' + s.x2 + ' °C; set 60.'); return yes('The rate is ' + (M.V[s.v2].k * 60).toFixed(2) + ' °C/min.'); }),
+    T('t6', 'Practical', 'In panel 2 choose the polished calorimeter and an excess of 40 °C.', ld(), 'First vessel.',
+      function () { var s = S(); if (s.v2 !== 0) return no('Choose the polished calorimeter.'); if (s.x2 !== 40) return no('Set the excess to 40 °C.'); return yes('The rate is 0.80 °C/min.'); }),
+    T('t7', 'Practical', 'In panel 2 choose the blackened calorimeter and an excess of 10 °C.', ld(), 'Third vessel.',
+      function () { var s = S(); if (s.v2 !== 2) return no('Choose the blackened calorimeter.'); if (s.x2 !== 10) return no('Set the excess to 10 °C.'); return yes('The rate is 0.45 °C/min.'); }),
+    T('t8', 'Practical', 'In panel 3 plot ln(T − Ts) against t for the plain calorimeter.', ld(), 'Second graph button.',
+      function () { var s = S(); if (s.pl3 !== 'ln') return no('Choose ln(T − Ts) against time.'); if (s.v3 !== 1) return no('Choose the plain calorimeter.'); return yes('The slope gives k = ' + M.fit(1, s.n3).k.toFixed(4) + ' per min.'); }),
+    T('t9', 'Practical', 'In panel 3 plot ln(T − Ts) using only the first four readings.', ld(), 'Four readings.',
+      function () { var s = S(); if (s.pl3 !== 'ln') return no('Choose ln(T − Ts) against time.'); if (s.n3 !== 4) return no('Use four readings.'); return yes('k = ' + M.fit(s.v3, 4).k.toFixed(4) + ' per min from 12 minutes of data.'); }),
+    T('t10', 'Practical', 'In panel 3 plot ln(T − Ts) for the blackened calorimeter with all eleven readings.', ld(), 'Third vessel, all points.',
+      function () { var s = S(); if (s.pl3 !== 'ln') return no('Choose ln(T − Ts) against time.'); if (s.v3 !== 2) return no('Choose the blackened calorimeter.'); if (s.n3 !== 11) return no('Use all eleven readings.'); return yes('k = ' + M.fit(2, 11).k.toFixed(4) + ' per min, near 0.045.'); }),
+    T('t11', 'Practical', 'In panel 3 show the temperature against time for the polished calorimeter.', ld(), 'First vessel, first graph.',
+      function () { var s = S(); if (s.pl3 !== 'T') return no('Choose temperature against time.'); if (s.v3 !== 0) return no('Choose the polished calorimeter.'); return yes('The polished calorimeter has cooled least at 40 min.'); }),
+    T('t12', 'Practical', 'In panel 4 set the start to 90 °C and the finish to 40 °C.', ld(), 'Sliders.',
+      function () { var s = S(); if (s.a4 !== 90 || s.b4 !== 40) return no('Set 90 °C and 40 °C.'); return yes('t = ' + M.t(90, 40, 30, M.V[s.v4].k).toFixed(1) + ' min.'); }),
+    T('t13', 'Practical', 'In panel 4 choose the blackened calorimeter (80 °C to 40 °C).', ld(), 'Third vessel.',
+      function () { var s = S(); if (s.v4 !== 2) return no('Choose the blackened calorimeter.'); return yes('t = ' + M.t(s.a4, s.b4, 30, 0.045).toFixed(1) + ' min, against ' + M.t(s.a4, s.b4, 30, 0.020).toFixed(1) + ' min for the polished one.'); }),
+    T('t14', 'Practical', 'In panel 4 set the finish to 35 °C (the last 5 °C above the room).', ld(), 'Slider to the left.',
+      function () { var s = S(); if (s.b4 !== 35) return no('The finish is ' + s.b4 + ' °C; set 35.'); return yes('t = ' + M.t(s.a4, 35, 30, M.V[s.v4].k).toFixed(1) + ' min: the last degrees take the longest.'); }),
+    T('t15', 'Practical', 'In panel 4 choose the polished calorimeter, start 60 °C and finish 45 °C.', ld(), 'First vessel.',
+      function () { var s = S(); if (s.v4 !== 0) return no('Choose the polished calorimeter.'); if (s.a4 !== 60 || s.b4 !== 45) return no('Set 60 °C and 45 °C.'); return yes('t = ln 2 ÷ 0.02 = 34.7 min.'); })
+  ];
+  window.COOLP = P;
+})();
+
+</script>
+<script>
+(function () {
+  var A = window.Atlas;
+  A.top('cool1', [['simulate', 'Simulate'], ['theory', 'Theory'], ['formulae', 'Formulae'], ['practice', 'Practice']]);
+  A.quiz(document.getElementById('quiz'), { module: 'cool1', problems: window.COOLP });
+})();
+</script>
+</body></html>
