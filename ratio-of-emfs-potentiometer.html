@@ -1,0 +1,687 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ratio of EMFs using a potentiometer</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="atlas.css">
+<style>
+.top { margin: 22px 0 18px; }
+.kicker { margin: 0 0 4px; font: 600 12px/1.4 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--disc); }
+h1 { margin: 0; font-family: var(--font-display); font-stretch: 85%; font-weight: 700; font-size: clamp(30px, 4.6vw, 46px); line-height: 1.05; letter-spacing: -0.01em; text-wrap: balance; }
+.lede { margin: 8px 0 0; max-width: 66ch; color: var(--ink-2); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 980px) {
+  .layout { grid-template-columns: 330px minmax(0, 1fr); align-items: start; }
+  .controls { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto; }
+}
+.stack { display: grid; gap: 16px; min-width: 0; }
+.duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.duo > * { min-width: 0; }
+.field { display: grid; gap: 6px; margin-bottom: 18px; }
+.field > label, .field > .lab { font-weight: 500; font-size: 14px; }
+.field .seg { width: 100%; }
+.field .seg button { flex: 1 1 0; }
+.hint { font-size: 12.5px; color: var(--ink-2); margin: 0; }
+select { width: 100%; font: 500 14px/1.3 var(--font-body); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.vrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; }
+.num { display: inline-flex; align-items: baseline; gap: 6px; }
+.num input { width: 70px; text-align: right; font: 500 14px/1.2 var(--font-mono); padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.slider { -webkit-appearance: none; appearance: none; grid-column: 1 / -1; width: 100%; height: 26px; background: transparent; margin: 0; cursor: pointer; display: block; }
+.slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; border-radius: 4px; }
+.vpre { display: flex; flex-wrap: wrap; gap: 6px; }
+.pb { flex: 1 1 52px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 4px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px/1.2 var(--font-body); }
+.pb small { font: 500 11px var(--font-mono); color: var(--ink-2); }
+.pb[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pb:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.togs { display: flex; flex-wrap: wrap; gap: 6px; }
+.togs .btn { flex: 1 1 130px; }
+.playrow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; }
+
+.stage { background: radial-gradient(ellipse 70% 95% at 50% 42%, #1c2d38 0, #070C10 100%); border-radius: 10px; border: 1px solid #1c2a33; overflow: hidden; }
+.stage svg, .plot svg { display: block; }
+.stage text, .plot text { font-family: var(--font-mono); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0 0 10px; }
+.chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; font: 500 12.5px/1.6 var(--font-mono); background: var(--panel-2); white-space: nowrap; }
+.chip b { font-weight: 600; color: var(--disc); }
+.kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 0 24px; margin: 10px 0 0; }
+.kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.kv dt { color: var(--ink-2); }
+.kv dd { margin: 0; font: 500 14px var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.sub-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 10px; }
+.sub-tools .field { margin: 0; flex: 1 1 200px; }
+.sub-tools .field.sm { flex: 0 1 120px; }
+.exp { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.exp li { padding-top: 14px; border-top: 1px solid var(--line); }
+.exp li:first-child { padding-top: 0; border-top: 0; }
+.exp p { margin: 0 0 4px; }
+.tablewrap table { min-width: 520px; }
+.tablewrap table.fsheet { min-width: 0; }
+tr.pick td { cursor: default; }
+tr.hl td { background: var(--accent-soft); }
+.theory .eq { overflow-x: auto; }
+.theory h3 small { font: 400 13px var(--font-body); color: var(--ink-2); }
+.warn { color: var(--vr); }
+.trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; }
+.trio > * { min-width: 0; }
+.cv { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: pan-y; }
+.cvwrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.cvwrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; font-size: 13px; color: var(--ink-2); align-items: center; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.legend .wheel { width: 90px; height: 12px; border-radius: 6px; display: inline-block; vertical-align: -2px; margin: 0 6px; background: linear-gradient(90deg, hsl(0,80%,60%), hsl(60,80%,55%), hsl(120,70%,50%), hsl(180,75%,50%), hsl(240,80%,65%), hsl(300,75%,60%), hsl(360,80%,60%)); }
+.eqline { margin: 12px 0 0; padding: 10px 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; font: 500 14px/1.6 var(--font-mono); text-align: center; overflow-x: auto; }
+.eqline b { color: var(--disc); }
+.mini { font-size: 12.5px; color: var(--ink-2); margin: 6px 0 0; text-align: center; }
+.mseg { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; width: 100%; }
+.mseg button { flex: 1 1 34px; font: 500 12px/1.2 var(--font-body); padding: 8px 4px; min-height: 36px; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; margin: 0 -1px -1px 0; }
+.mseg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.mseg button:focus-visible { outline: 2px solid var(--disc); outline-offset: -2px; }
+.tabrow { margin-bottom: 12px; }
+.trans td, .trans th { white-space: nowrap; }
+@media (max-width: 640px) { .fsheet td:last-child { white-space: normal; overflow-wrap: anywhere; } .fsheet td:first-child { width: 38%; } }
+
+.scene { width: 100%; display: block; border-radius: 10px; touch-action: pan-y; cursor: grab; }
+.scenewrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.scenewrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.ebar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); margin: 10px 0 4px; font: 600 12px/26px var(--font-mono); color: #07121a; }
+.ebar > div { white-space: nowrap; overflow: hidden; text-align: center; transition: none; }
+.lisgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start; }
+.lisgrid > * { min-width: 0; }
+.pillrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.pillrow .btn { padding: 6px 10px; min-height: 34px; font-size: 12.5px; }
+.state { margin: 6px 0 0; padding: 6px 10px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--line); font-size: 13px; }
+.medgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.medgrid .pb { flex: none; min-height: 52px; }
+.medgrid .pb[disabled] { opacity: 0.4; cursor: not-allowed; }
+.seg button[disabled] { opacity: 0.4; cursor: not-allowed; }
+.explain { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid var(--disc); background: var(--panel-2); border-radius: 0 8px 8px 0; font-size: 14px; }
+.sptab tr.sel td { background: var(--accent-soft); font-weight: 600; }
+.sptab { min-width: 640px; }
+.sptab td, .sptab th { text-align: left; vertical-align: top; }
+.sptab td:nth-child(3) { font-family: var(--font-mono); white-space: nowrap; }
+.sptab td:nth-child(1) { white-space: nowrap; }
+.sptab td:nth-child(2), .sptab td:nth-child(4) { white-space: normal; }
+
+.chk { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); color: var(--ink); }
+.phbox { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; margin: 0 0 10px; font: 500 13px/1.3 var(--font-mono); }
+.phbox > div { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); }
+.phbox > span { align-self: center; color: var(--ink-2); font-weight: 600; }
+.phbox b { display: block; font-size: 15px; }
+.phbox small { display: block; font: 500 11px var(--font-body); color: var(--ink-2); }
+.pb1 { border-left: 4px solid #FFB347 !important; } .pb2 { border-left: 4px solid #4FD1E0 !important; } .pb3 { border-left: 4px solid #FF86B4 !important; } .pb4 { border-left: 4px solid var(--disc) !important; }
+.phgrid { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 700px) { .phgrid { grid-template-columns: minmax(0, 1fr); } }
+.d3 { touch-action: pan-y; cursor: grab; }
+.togs .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pre { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.pre .btn { padding: 5px 10px; min-height: 32px; font-size: 12.5px; }
+
+.wsel { display: flex; flex-wrap: wrap; gap: 6px; }
+.wsel button { flex: 1 1 60px; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px var(--font-body); }
+.wsel button i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.wsel button.off i { opacity: 0.25; }
+.wsel button.off { color: var(--ink-2); font-weight: 500; }
+.wsel button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.wsel button:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.swrow { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.swrow input { width: 18px; height: 18px; accent-color: var(--disc); }
+.wlist { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font: 500 13px/1.5 var(--font-mono); }
+.wlist li { display: flex; gap: 8px; align-items: baseline; }
+.wlist i { flex: none; width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.wlist li.off { opacity: 0.4; }
+.cohgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px 18px; margin: 12px 0 0; }
+.cohgrid .field { margin: 0; }
+.bar2 { display: grid; gap: 6px; margin: 12px 0 0; font: 500 12.5px var(--font-mono); }
+.bar2 > div { display: grid; grid-template-columns: 150px minmax(0, 1fr) 70px; gap: 8px; align-items: center; }
+.bar2 .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.bar2 .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.bar2 .tr u { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ink); }
+@media (max-width: 520px) { .bar2 > div { grid-template-columns: 110px minmax(0, 1fr) 56px; } }
+
+details.grp { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 10px; }
+details.grp > summary { cursor: pointer; font: 600 12px var(--font-display); font-stretch: 90%; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); list-style: none; display: flex; justify-content: space-between; padding: 4px 0 10px; }
+details.grp > summary::after { content: '+'; font-weight: 700; }
+details.grp[open] > summary::after { content: '−'; }
+details.grp > summary::-webkit-details-marker { display: none; }
+.swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1px solid #0003; }
+.vb { display: grid; gap: 8px; margin: 6px 0 0; font: 500 13px var(--font-mono); }
+.vb > div { display: grid; grid-template-columns: 190px minmax(0, 1fr) 62px; gap: 8px; align-items: center; }
+.vb .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.vb .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.vb > div.tot { padding-top: 8px; border-top: 1px solid var(--line); font-weight: 600; }
+@media (max-width: 560px) { .vb > div { grid-template-columns: 120px minmax(0, 1fr) 54px; font-size: 12px; } }
+.mdl { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 0 0 10px; }
+.mdl .field { margin: 0; flex: 1 1 220px; }
+.phgrid.pg2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 700px) { .phgrid.pg2 { grid-template-columns: minmax(0, 1fr); } }
+
+.stages { margin: 0 0 16px; }
+.dsteps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.dstep { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: start; }
+.dn { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--disc); color: #fff; font: 700 13px var(--font-body); margin-top: 2px; }
+.dstep p { margin: 0 0 4px; }
+.dstep .eqline { text-align: left; margin: 6px 0 0; font-size: 13.5px; }
+.live { color: var(--disc); font-weight: 600; }
+.ok { color: var(--ok); font-weight: 600; }
+.predict { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.predict input { width: 110px; font: 500 14px/1.2 var(--font-mono); padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.sgn { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 8px 0 0; font-size: 13px; color: var(--ink-2); }
+.sgn b { color: var(--ink); }
+
+.brow { display: grid; grid-template-columns: 22px 1fr; gap: 6px 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.brow:first-child { border-top: 0; }
+.dotb { width: 18px; height: 18px; border-radius: 50%; display: inline-block; box-shadow: 0 0 8px currentColor; }
+.brow .num { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.brow .num input[type=text] { width: 86px; }
+.brow .rm { margin-left: auto; min-width: 32px; padding: 2px 8px; }
+.brow .slider { grid-column: 1 / -1; }
+.cvwrap canvas { touch-action: none; cursor: grab; }
+table.mini { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.mini th, table.mini td { padding: 6px 8px; border-top: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.mini th:first-child, table.mini td:first-child { text-align: left; }
+table.mini th { font: 600 11.5px var(--font-body); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); border-top: 0; }
+table.mini.lc th { text-transform: none; letter-spacing: 0; font-size: 12px; }
+table.mini td.mono { font-family: var(--font-mono); }
+.tw { overflow-x: auto; }
+.subh { margin: 14px 0 6px; font: 600 12px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.subh:first-child { margin-top: 0; }
+.gtools { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 10px; }
+.gtools .mseg { width: auto; flex: 1 1 260px; }
+.gtools select { width: auto; min-width: 110px; }
+.tmrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin: 6px 0 0; font-size: 14px; }
+.tmrow input { width: 80px; font: 500 14px var(--font-mono); padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.pre { margin: 0 0 14px; }
+@media (max-width: 560px) { table.mini { font-size: 11.5px; } table.mini th, table.mini td { padding: 5px 4px; white-space: normal; } }
+
+.cs { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line); padding: 0; cursor: pointer; position: relative; box-shadow: inset 0 -4px 6px rgba(0,0,0,.28), inset 0 3px 4px rgba(255,255,255,.35); }
+.cs[aria-pressed="true"] { border-color: var(--ink); outline: 2px solid var(--disc); outline-offset: 1px; }
+.cs:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.cs.nonec { background: repeating-linear-gradient(45deg, transparent 0 4px, var(--line) 4px 5px); box-shadow: none; }
+.bandrow { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 6px 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.bandrow:first-child { border-top: 0; }
+.bandrow > b { font-size: 13px; font-weight: 600; }
+.bandrow > b small { display: block; font: 500 11.5px var(--font-mono); color: var(--ink-2); }
+.swlist { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 560px) { .bandrow { grid-template-columns: minmax(0, 1fr); } }
+.inrow { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; margin: 0 0 12px; }
+.inrow .field { margin: 0; flex: 1 1 150px; }
+.inrow input[type=text] { width: 100%; font: 500 15px/1.2 var(--font-mono); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.bigval { font: 700 clamp(26px, 5vw, 38px)/1.1 var(--font-display); font-stretch: 85%; letter-spacing: -0.01em; }
+.bigval small { font: 500 clamp(14px, 2.4vw, 18px) var(--font-mono); color: var(--ink-2); margin-left: 8px; }
+.resrow { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: baseline; margin: 12px 0 4px; }
+.good { color: var(--ok); font-weight: 600; } .bad { color: var(--vr); font-weight: 600; }
+.stage svg text { font-family: var(--font-mono); }
+.stage > svg { max-width: 900px; margin: 0 auto; }
+.stage .key { color: #c6d6dd; }
+.explain:empty { display: none; }
+.kv.txt { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+.kv.txt > div { flex-direction: column; align-items: flex-start; gap: 2px; }
+.kv.txt dd { text-align: left; font: 400 14px/1.4 var(--font-body); }
+#btab th:nth-child(2), #btab td:nth-child(2), #btab th:nth-child(3), #btab td:nth-child(3) { text-align: left; }
+.key { margin: 10px 14px 12px; padding-left: 22px; font-size: 13.5px; color: var(--ink-2); } .key li { margin: 2px 0; } .key li::marker { color: var(--disc); font-weight: 700; }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); }
+
+.ctls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 10px 22px; margin: 0 0 10px; }
+.three { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 10px; margin: 10px 0; }
+.three > div { padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }
+.three small { display: block; font: 600 11px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.three b { display: block; font: 600 17px var(--font-display); font-stretch: 90%; margin-top: 2px; }
+.three i { display: block; font-style: normal; font-size: 12.5px; color: var(--ink-2); margin-top: 2px; }
+.sky { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: manipulation; }
+.tgl { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.cvwrap.scrollx { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.stage + .stage { margin-top: 10px; }
+.scrollnote { display: none; margin: 6px 0 0; }
+.tw { overflow-x: auto; }
+@media (max-width: 760px) {
+  #cv1, #cv2, #cv3, #cv4, #cv5, #cv6 { width: 760px; max-width: none; }
+  .scrollnote { display: block; }
+}
+.insp { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
+.insp .irow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.insp .ilab { font: 600 13px var(--font-body); color: var(--ink); min-width: 160px; }
+.insp .ifld { display: inline-flex; align-items: center; gap: 6px; font: 500 12.5px var(--font-body); color: var(--ink-2); }
+.insp .ifld input[type=text] { font: 500 13px var(--font-mono, monospace); padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.insp input.slider { flex: 1 1 160px; max-width: 300px; }
+.insp .btn:disabled { opacity: 0.45; cursor: default; }
+.insp { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
+.insp .irow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.insp .ilab { font: 600 13px var(--font-body); color: var(--ink); min-width: 160px; }
+.insp .ifld { display: inline-flex; align-items: center; gap: 6px; font: 500 12.5px var(--font-body); color: var(--ink-2); }
+.insp .ifld input[type=text] { font: 500 13px var(--font-mono, monospace); padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.insp input.slider { flex: 1 1 160px; max-width: 300px; }
+.insp .btn:disabled { opacity: 0.45; cursor: default; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="simulate" class="at-sec" style="margin-top:0">
+  <header class="top">
+    <p class="kicker">Practical · Current electricity</p>
+    <h1>Ratio of EMFs using a potentiometer</h1>
+    <p class="lede">A potentiometer compares two EMFs by balancing each against the potential drop along a uniform wire. The ratio of the EMFs is the ratio of the balance lengths and does not depend on the current in the wire. Four panels show the circuit with a two-way key, how the balance length depends on the EMF and the gradient, the experiment with its graph, and the precision of the ratio.</p>
+  </header>
+
+  <div class="stack" style="margin-top:16px">
+
+    <section class="panel" aria-labelledby="h-1">
+      <div class="ph"><h2 id="h-1" class="eyebrow">1 · The potentiometer with two cells</h2></div>
+      <div class="gtools"><div class="mseg" id="pk1" style="flex:1 1 520px"></div></div>
+      <div class="gtools"><div class="mseg" id="pk1b" style="flex:1 1 520px"></div></div>
+      <div class="gtools"><div class="mseg" id="pk1c" style="flex:1 1 520px"></div></div>
+      <div class="ctls" id="p1sl"></div>
+      <div class="three" id="p1big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv1" aria-label="A potentiometer wire with a jockey, a galvanometer, two cells and a two-way key"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="pv1"></dl>
+      <p class="explain" id="px1"></p>
+    </section>
+    <section class="panel" aria-labelledby="h-2">
+      <div class="ph"><h2 id="h-2" class="eyebrow">2 · Balance length against EMF</h2></div>
+      <div class="gtools"><div class="mseg" id="pk2" style="flex:1 1 520px"></div></div>
+      <div class="ctls" id="p2sl"></div>
+      <div class="three" id="p2big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv2" aria-label="Graph of balance length against EMF for three potential gradients"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="pv2"></dl>
+      <p class="explain" id="px2"></p>
+    </section>
+    <section class="panel" aria-labelledby="h-3">
+      <div class="ph"><h2 id="h-3" class="eyebrow">3 · The experiment</h2></div>
+      <div class="gtools"><div class="mseg" id="pk3" style="flex:1 1 520px"></div></div>
+      <div class="gtools"><div class="mseg" id="pk3b" style="flex:1 1 520px"></div></div>
+      <div class="ctls" id="p3sl"></div>
+      <div class="three" id="p3big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv3" aria-label="Graph of l1 against l2 from the readings"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="pv3"></dl>
+      <p class="explain" id="px3"></p>
+    </section>
+    <section class="panel" aria-labelledby="h-4">
+      <div class="ph"><h2 id="h-4" class="eyebrow">4 · How precise is the ratio?</h2></div>
+      <div class="gtools"><div class="mseg" id="pk4" style="flex:1 1 520px"></div></div>
+      <div class="ctls" id="p4sl"></div>
+      <div class="three" id="p4big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv4" aria-label="Bars of the balance lengths and of the error in the ratio"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="pv4"></dl>
+      <p class="explain" id="px4"></p>
+    </section>
+
+  </div>
+</section>
+
+<section id="theory" class="at-sec">
+  <div class="at-sec-h"><h2>Theory</h2><span>The potentiometer as a null method</span></div>
+  <div class="panel theory"><div class="col">
+    <div class="callout" style="margin-top:0"><b>How to read this section.</b> It goes with the four panels above. The cells (1.50, 1.10 and 1.25 V), the potential gradients (1.6 to 3.0 mV per cm on a 1000 cm wire) and the reading errors of a few tenths of a centimetre are examples of mine, not measurements.</div>
+
+    <h3>1. The principle (panels 1 and 2)</h3>
+    <p>A steady current through a uniform wire makes the potential fall by the same amount for each centimetre: a potential gradient k (volts per cm). A cell connected between one end of the wire and the jockey is balanced when the galvanometer shows no deflection. Then no current flows through the cell and its EMF equals the potential drop along the balance length:</p>
+    <div class="eq key">E = k l</div>
+    <p>For two cells with balance lengths l1 and l2 and the same k,</p>
+    <div class="eq key">E1 ÷ E2 = l1 ÷ l2<span class="why">k cancels, so the current in the wire does not have to be known or steady between the two readings, only the same for both.</span></div>
+
+    <h3>2. The experiment (panel 3)</h3>
+    <ol>
+      <li>Connect the driver cell, a rheostat, a key and the wire in series. Connect the two cells to a two-way key with their positive terminals to the end of the wire at which the driver's positive terminal is connected, and a galvanometer with a high resistance in series to the jockey.</li>
+      <li>With the two-way key towards cell 1, slide the jockey until the galvanometer shows no deflection, and read l1. Then switch to cell 2 and read l2, keeping the rheostat unchanged.</li>
+      <li>Change the rheostat for another gradient, and repeat. Calculate l1 ÷ l2 for each set, or plot l1 against l2, which is a straight line through the origin of slope E1 ÷ E2.</li>
+    </ol>
+
+    <h3>3. Errors and precautions</h3>
+    <ul>
+      <li>The driver cell must have an EMF greater than both cells, and the gradient must be large enough that both can be balanced on the wire.</li>
+      <li>The same ends of the cells and the driver are joined together, or no balance is possible.</li>
+      <li>Touch the jockey lightly: sliding wears the wire.</li>
+      <li>Do not change the rheostat between reading l1 and l2.</li>
+      <li>Use a small gradient: the lengths are longer and the ratio is more precise.</li>
+    </ul>
+  </div></div>
+</section>
+
+<section id="formulae" class="at-sec">
+  <div class="at-sec-h"><h2>Formulae</h2><span>Everything from the theory, ready for use</span></div>
+  <div class="panel"><div class="col">
+    <div class="tw">
+      <table class="fsheet">
+        <thead><tr><th>Quantity</th><th>Formula</th></tr></thead>
+        <tbody>
+          <tr class="grp"><td colspan="2">The potentiometer</td></tr>
+          <tr><td>Potential gradient</td><td>k = p.d. across the wire ÷ its length</td></tr>
+          <tr><td>EMF and balance length</td><td>E = k l</td></tr>
+          <tr><td>Ratio of EMFs</td><td>E1 ÷ E2 = l1 ÷ l2</td></tr>
+          <tr><td>Unknown EMF from a standard cell</td><td>E = E_standard × l ÷ l_standard</td></tr>
+          <tr class="grp"><td colspan="2">Precision</td></tr>
+          <tr><td>Error in the ratio</td><td>δ(l1 ÷ l2) ÷ (l1 ÷ l2) = δl1 ÷ l1 + δl2 ÷ l2</td></tr>
+          <tr><td>Condition for a balance</td><td>E &lt; k × (length of the wire)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div></div>
+</section>
+
+<section id="practice" class="at-sec">
+  <div class="at-sec-h"><h2>Practice</h2><span>Work them out, click the answer, or set the panels above</span></div>
+  <div class="panel"><div id="quiz"></div></div>
+</section>
+
+<section id="credits" class="at-sec">
+  <div class="at-sec-h"><h2>Credits and sources</h2><span>What is used, where it comes from, and what is mine</span></div>
+  <div class="panel"><div class="col">
+    <ul>
+      <li><b>Physics.</b> The potentiometer principle, the comparison of EMFs by balance lengths, and the use of the ratio of lengths are the standard treatment in school and college practical courses.</li>
+      <li><b>Model values that I chose.</b> The cells of 1.50, 1.10 and 1.25 V, the gradients of 1.6, 1.8, 2.0, 2.2, 2.5 and 2.8 mV per cm used for the six readings, and the reading errors (a few tenths of a centimetre) are my own examples.</li>
+      <li><b>Limits of the model.</b> The wire is uniform, the driver current is steady, and the balance point is found exactly apart from the stated errors.</li>
+    </ul>
+  </div></div>
+</section>
+
+</div>
+<script src="atlas.js"></script>
+<script>
+/* model.js: the models of the Ratio of EMFs using a potentiometer page */
+(function (root) {
+  'use strict';
+  var RE = {};
+  RE.CELLS = [1.50, 1.10, 1.25];                          /* EMFs of the cells, V: my examples */
+  RE.PAIRS = [[0, 1], [0, 2], [2, 1]];                    /* the pairs of cells compared */
+  RE.KS = [0.0016, 0.0020, 0.0025];                       /* potential gradients (V per cm) from the rheostat settings */
+  RE.KK = [0.0016, 0.0018, 0.0020, 0.0022, 0.0025, 0.0028];   /* gradient used for each reading */
+  RE.D1 = [0.2, -0.3, 0.3, -0.2, 0.2, -0.3];              /* reading errors in l1, cm */
+  RE.D2 = [-0.2, 0.2, -0.3, 0.3, -0.2, 0.2];              /* reading errors in l2, cm */
+  RE.r = function (v, d) { var m = Math.pow(10, d == null ? 4 : d); return Math.round(v * m) / m; };
+  RE.len = function (E, k) { return E / k; };
+  RE.obs = function (pi, j) {
+    var p = RE.PAIRS[pi], k = RE.KK[j], l1 = RE.r(RE.len(RE.CELLS[p[0]], k) + RE.D1[j], 1), l2 = RE.r(RE.len(RE.CELLS[p[1]], k) + RE.D2[j], 1);
+    return { k: k, l1: l1, l2: l2, q: RE.r(l1 / l2, 4) };
+  };
+  RE.lin = function (xs, ys) { var n = xs.length, sx = 0, sy = 0, sxx = 0, sxy = 0, i; for (i = 0; i < n; i++) { sx += xs[i]; sy += ys[i]; sxx += xs[i] * xs[i]; sxy += xs[i] * ys[i]; } var sl = (n * sxy - sx * sy) / (n * sxx - sx * sx); return { slope: sl, icpt: (sy - sl * sx) / n }; };
+  RE.fit = function (pi, n) {
+    var xs = [], ys = [], qs = [], j, o; for (j = 0; j < n; j++) { o = RE.obs(pi, j); xs.push(o.l2); ys.push(o.l1); qs.push(o.q); }
+    var l = RE.lin(xs, ys), mean = qs.reduce(function (a, b) { return a + b; }, 0) / n;
+    return { slope: l.slope, icpt: l.icpt, mean: mean };
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = RE; else root.RE = RE;
+})(typeof window !== 'undefined' ? window : this);
+
+</script>
+<script>
+/* ui.js: the four panels of the Convex lens: u-v method page */
+(function () {
+  'use strict';
+  var M = window.RE, PI = Math.PI;
+  var $ = function (id) { return document.getElementById(id); };
+  var FONT = '"IBM Plex Mono", ui-monospace, monospace', GRID = 'rgba(160,190,205,0.16)', TXT = 'rgba(190,210,220,0.9)', BG = '#070C10';
+  var C1 = '#FF86B4', C2 = '#8CAEFF', C3 = '#6FD07E', CM = '#FFB347', METAL = '#9FB0BC';
+  var START = { p1: 1, key1: 1, k1: 1, k2: 1, e2: 1.25, p3: 1, m3: 'g', n3: 6, x4: 0.002 };
+  function copy(o) { return JSON.parse(JSON.stringify(o)); }
+  var s = copy(START), panels = [], sliders = [];
+  function slider(host, o) {
+    var id = 'sl' + sliders.length, w = document.createElement('div'); w.className = 'field'; w.style.margin = '0';
+    var l = document.createElement('label'); l.setAttribute('for', id);
+    var i = document.createElement('input'); i.type = 'range'; i.className = 'slider'; i.id = id; i.style.gridColumn = 'auto';
+    i.min = o.min; i.max = o.max; i.step = o.step;
+    i.addEventListener('input', function () { o.set(+i.value); draw(); });
+    w.appendChild(l); w.appendChild(i); host.appendChild(w);
+    sliders.push({ sync: function () { var v = o.get(); i.value = v; l.innerHTML = o.label + ': <b>' + o.fmt(v) + '</b>'; } });
+  }
+  function mseg(host, items, get, set, label) {
+    host.setAttribute('role', 'group'); host.setAttribute('aria-label', label);
+    var bs = items.map(function (it) { var b = document.createElement('button'); b.type = 'button'; b.textContent = it[1]; b.addEventListener('click', function () { set(it[0]); draw(); }); host.appendChild(b); return [it[0], b]; });
+    panels.push(function () { bs.forEach(function (x) { x[1].setAttribute('aria-pressed', String(get() === x[0])); }); });
+  }
+  function cv(id, w, h) { var c = $(id), d = Math.min(2, window.devicePixelRatio || 1); c.width = Math.round(w * d); c.height = Math.round(h * d); var x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); return { c: c, x: x, w: w, h: h }; }
+  function txt(x, str, px, py, col, al, size, bold) { x.font = (bold ? '600 ' : '500 ') + (size || 11) + 'px ' + FONT; x.fillStyle = col || TXT; x.textAlign = al || 'left'; x.textBaseline = 'middle'; x.fillText(str, px, py); }
+  function boxes(host, arr) { host.innerHTML = arr.map(function (b) { return '<div><small>' + b[0] + '</small><b>' + b[1] + '</b><i>' + b[2] + '</i></div>'; }).join(''); }
+  function kv(host, rows) { host.innerHTML = rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join(''); }
+  function rnd(v, d) { var m = Math.pow(10, d || 2); return Math.round(v * m) / m; }
+  function line(x, a, b, c, d, col, w) { x.strokeStyle = col; x.lineWidth = w || 1; x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); }
+  function arrow(x, a, b, c, d, col, w) {
+    var L = Math.hypot(c - a, d - b); if (L < 2) return; line(x, a, b, c, d, col, w || 2.5);
+    var t = Math.atan2(d - b, c - a), k = Math.min(10, L * 0.4); x.fillStyle = col; x.beginPath(); x.moveTo(c, d); x.lineTo(c - k * Math.cos(t - 0.4), d - k * Math.sin(t - 0.4)); x.lineTo(c - k * Math.cos(t + 0.4), d - k * Math.sin(t + 0.4)); x.closePath(); x.fill();
+  }
+  function f1(v) { return rnd(v, 2).toFixed(2); }
+
+  function f2(v, d) { return rnd(v, d == null ? 2 : d).toFixed(d == null ? 2 : d); }
+  var PS = M.PAIRS.map(function (p, i) { return [i, 'E1 = ' + f2(M.CELLS[p[0]], 2) + ' V and E2 = ' + f2(M.CELLS[p[1]], 2) + ' V']; }), KS = M.KS.map(function (k, i) { return [i, 'k = ' + (k * 1000).toFixed(1) + ' mV per cm']; });
+  function axes(x, L, Tp, pw, ph, xmin, xmax, ymin, ymax, xt, yt, xl, yl, xd, yd) {
+    var X = function (u) { return L + pw * (u - xmin) / (xmax - xmin); }, Y = function (v) { return Tp + ph - ph * (v - ymin) / (ymax - ymin); }, i;
+    for (i = 0; i <= yt; i++) { var yv = ymin + (ymax - ymin) * i / yt; line(x, L, Y(yv), L + pw, Y(yv), GRID, 1); txt(x, f2(yv, yd || 0), L - 8, Y(yv), TXT, 'right', 10); }
+    for (i = 0; i <= xt; i++) { var xv = xmin + (xmax - xmin) * i / xt; line(x, X(xv), Tp, X(xv), Tp + ph, GRID, 1); txt(x, f2(xv, xd || 0), X(xv), Tp + ph + 14, TXT, 'center', 10); }
+    txt(x, xl, L + pw / 2, Tp + ph + 32, TXT, 'center', 11); txt(x, yl, 40, Tp - 22, TXT, 'center', 11);
+    return { X: X, Y: Y };
+  }
+
+
+
+
+  function near(a, b) { return Math.abs(a - b) < 0.001; }
+  /* ---------- panel 1: the potentiometer ---------- */
+  function draw1() {
+    var W = 700, H = 330, C = cv('cv1', W, H), x = C.x, p = M.PAIRS[s.p1], E1 = M.CELLS[p[0]], E2 = M.CELLS[p[1]], k = M.KS[s.k1], E = s.key1 === 1 ? E1 : E2, l = M.len(E, k), X0 = 40, S = 0.62, xj = X0 + S * l, i;
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    txt(x, 'potentiometer with two cells: the key connects cell ' + s.key1 + ' to the jockey circuit', 10, 14, '#fff', 'left', 12, true);
+    x.fillStyle = METAL; x.fillRect(X0, 98, S * 1000, 6); for (i = 0; i <= 10; i++) { line(x, X0 + S * 100 * i, 104, X0 + S * 100 * i, 112, TXT, 1); txt(x, String(i * 100), X0 + S * 100 * i, 124, TXT, 'center', 10); }
+    txt(x, 'wire, 1000 cm (k = ' + f2(k * 1000, 1) + ' mV per cm)', X0, 82, TXT, 'left', 10);
+    line(x, X0, 98, X0, 60, C3, 2); line(x, X0 + S * 1000, 98, X0 + S * 1000, 60, C3, 2); line(x, X0, 60, X0 + S * 1000, 60, C3, 2); txt(x, 'driver cell and rheostat', X0 + 320, 48, C3, 'center', 10, true);
+    if (xj <= X0 + S * 1000 + 1) { x.fillStyle = CM; x.beginPath(); x.moveTo(xj, 98); x.lineTo(xj - 8, 74); x.lineTo(xj + 8, 74); x.closePath(); x.fill(); txt(x, 'jockey', xj, 66, CM, 'center', 10, true); }
+    line(x, xj, 74, xj, 150, CM, 1.5); line(x, xj, 150, 330, 150, CM, 1.5); x.strokeStyle = '#fff'; x.lineWidth = 2; x.beginPath(); x.arc(330, 172, 22, 0, 2 * PI); x.stroke(); txt(x, 'G', 330, 172, '#fff', 'center', 14, true); line(x, 330, 194, 330, 244, CM, 1.5);
+    line(x, 330, 244, X0, 244, CM, 1.5); line(x, X0, 244, X0, 104, CM, 1.5);
+    [[0, 420, E1, C1], [1, 540, E2, C2]].forEach(function (c) { x.fillStyle = c[3]; x.fillRect(c[1], 276, 14, 12); x.fillRect(c[1] + 24, 270, 6, 24); txt(x, 'E' + (c[0] + 1) + ' = ' + f2(c[2], 2) + ' V', c[1] + 20, 306, c[3], 'center', 11, true); });
+    line(x, 330, 244, 520, 244, METAL, 1.5); line(x, 520, 244, 434, 244, METAL, 1.5);
+    x.strokeStyle = CM; x.lineWidth = 3; x.beginPath(); x.moveTo(330, 244); var tx = s.key1 === 1 ? 427 : 547, ty = 280; x.lineTo(tx, ty); x.stroke(); txt(x, 'two-way key K: cell ' + s.key1, 340, 226, CM, 'left', 11, true);
+    line(x, 427, 280, 427, 270, C1, 1.5); line(x, 547, 280, 547, 270, C2, 1.5);
+    txt(x, 'balance length l' + s.key1 + ' = ' + f2(l, 1) + ' cm' + (l > 1000 ? ' (off the wire)' : ''), X0 + S * 500, 322, '#fff', 'center', 13, true);
+  }
+  function text1() {
+    var p = M.PAIRS[s.p1], E1 = M.CELLS[p[0]], E2 = M.CELLS[p[1]], k = M.KS[s.k1], l1 = M.len(E1, k), l2 = M.len(E2, k);
+    boxes($('p1big'), [['l1 (cell 1)', f2(l1, 1) + ' cm', 'E1 = k l1'], ['l2 (cell 2)', f2(l2, 1) + ' cm', 'E2 = k l2'], ['E1 ÷ E2', f2(l1 / l2, 4), 'l1 ÷ l2']]);
+    kv($('pv1'), [['Cells', 'E1 = ' + f2(E1, 2) + ' V, E2 = ' + f2(E2, 2) + ' V'], ['Gradient', 'k = ' + f2(k * 1000, 1) + ' mV per cm, set by the rheostat'], ['Total p.d. of the wire', f2(k * 1000, 2) + ' V per 1000 cm = ' + f2(k * 1000, 2) + ' V'], ['Check', 'E1 ÷ E2 = ' + f2(E1 / E2, 4) + ' (not dependent on k)']]);
+    $('px1').innerHTML = 'Each cell is connected in turn, with a two-way key, in series with a galvanometer to the jockey, its positive terminal to the end of the wire where the driver cell is also connected. At balance no current flows in the cell, so its EMF equals the potential drop along the balance length: E = k l. Then E1 ÷ E2 = k l1 ÷ k l2 = <b>l1 ÷ l2</b>, which does not depend on k.';
+  }
+
+  /* ---------- panel 2: l against E ---------- */
+  function draw2() {
+    var W = 700, H = 340, C = cv('cv2', W, H), x = C.x, A, i, cols = [C1, C2, C3];
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    txt(x, 'balance length against EMF for the three potential gradients', 10, 14, '#fff', 'left', 12, true);
+    A = axes(x, 70, 56, 590, 224, 0, 2, 0, 1200, 8, 6, 'EMF, V', 'balance length l, cm', 2, 0);
+    line(x, A.X(0), A.Y(1000), A.X(2), A.Y(1000), 'rgba(255,179,71,0.6)', 1.2); txt(x, 'end of the wire, 1000 cm', A.X(0.04), A.Y(1000) - 10, CM, 'left', 10);
+    M.KS.forEach(function (k, j) { var sel = j === s.k2; x.strokeStyle = sel ? cols[j] : 'rgba(160,190,205,0.4)'; x.lineWidth = sel ? 3 : 1.4; x.beginPath(); x.moveTo(A.X(0), A.Y(0)); x.lineTo(A.X(2), A.Y(Math.min(1200, 2 / k))); x.stroke(); txt(x, 'k = ' + f2(k * 1000, 1) + ' mV/cm', A.X(1.97), A.Y(Math.min(1200, 2 / k)) + (j === 0 ? 12 : 4), sel ? cols[j] : TXT, 'right', 10, sel); });
+    var l = M.len(s.e2, M.KS[s.k2]); if (l <= 1200) { x.fillStyle = '#fff'; x.beginPath(); x.arc(A.X(s.e2), A.Y(l), 6, 0, 2 * PI); x.fill(); }
+  }
+  function text2() {
+    var k = M.KS[s.k2], l = M.len(s.e2, k);
+    boxes($('p2big'), [['EMF', f2(s.e2, 2) + ' V', 'the cell'], ['Balance length', f2(l, 1) + ' cm', l > 1000 ? 'beyond the wire: no balance' : 'l = E ÷ k'], ['Gradient', f2(k * 1000, 1) + ' mV per cm', 'set by the rheostat']]);
+    kv($('pv2'), [['Largest EMF that balances', f2(k * 1000, 2) + ' V', 'k × 1000 cm'], ['Two cells', 'the lengths are in the ratio of the EMFs for every k'], ['Smaller k', 'longer lengths, more precise readings'], ['Limit', 'the driver cell must give a drop greater than the EMF']]);
+    $('px2').innerHTML = 'The balance length is proportional to the EMF, with a slope 1 ÷ k. A smaller gradient gives a longer balance length, so a fixed reading error of the position of the jockey is a smaller fraction of the length. But k × 1000 cm must exceed the EMF, or the cell cannot be balanced on the wire.';
+  }
+
+  /* ---------- panel 3: the experiment ---------- */
+  function rows3() { var r = [], j; for (j = 0; j < s.n3; j++) r.push(M.obs(s.p3, j)); return r; }
+  function draw3() {
+    var W = 700, H = 340, C = cv('cv3', W, H), x = C.x, r = rows3(), ft = M.fit(s.p3, s.n3), p = M.PAIRS[s.p3], q = M.CELLS[p[0]] / M.CELLS[p[1]], A, g = s.m3 === 'g';
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    if (g) {
+      txt(x, 'l1 against l2 for six settings of the rheostat: slope = E1 ÷ E2', 10, 14, '#fff', 'left', 12, true);
+      A = axes(x, 80, 56, 580, 224, 0, 1000, 0, 1200, 5, 6, 'l2, cm', 'l1, cm', 0, 0);
+      x.strokeStyle = C3; x.lineWidth = 2.4; x.beginPath(); x.moveTo(A.X(0), A.Y(ft.icpt)); x.lineTo(A.X(1000), A.Y(ft.icpt + ft.slope * 1000)); x.stroke();
+      r.forEach(function (o) { x.fillStyle = '#fff'; x.beginPath(); x.arc(A.X(o.l2), A.Y(o.l1), 5, 0, 2 * PI); x.fill(); });
+      txt(x, 'slope = ' + f2(ft.slope, 4), A.X(600), A.Y(ft.icpt + ft.slope * 600) + 26, CM, 'left', 11, true);
+    } else {
+      txt(x, 'the ratio l1 ÷ l2 for each reading', 10, 14, '#fff', 'left', 12, true);
+      var lo = q * 0.97, hi = q * 1.03; A = axes(x, 80, 56, 580, 224, 0, 7, lo, hi, 7, 4, 'reading', 'l1 ÷ l2', 0, 3);
+      x.setLineDash([5, 4]); line(x, A.X(0), A.Y(q), A.X(7), A.Y(q), CM, 1.2); x.setLineDash([]); txt(x, 'E1 ÷ E2 = ' + f2(q, 4), A.X(7) - 4, A.Y(q) - 14, CM, 'right', 10, true);
+      r.forEach(function (o, j) { x.fillStyle = '#fff'; x.beginPath(); x.arc(A.X(j + 1), A.Y(Math.max(lo, Math.min(hi, o.q))), 6, 0, 2 * PI); x.fill(); txt(x, f2(o.q, 4), A.X(j + 1), A.Y(o.q) - 14, TXT, 'center', 10); });
+    }
+  }
+  function text3() {
+    var p = M.PAIRS[s.p3], q = M.CELLS[p[0]] / M.CELLS[p[1]], r = rows3(), ft = M.fit(s.p3, s.n3), g = s.m3 === 'g', v = g ? ft.slope : ft.mean;
+    boxes($('p3big'), [['Mean of l1 ÷ l2', f2(ft.mean, 4), 'from ' + s.n3 + ' readings'], ['Slope of l1 against l2', f2(ft.slope, 4), 'the graph method'], ['Difference from E1 ÷ E2', f2(Math.abs(v - q) / q * 100, 2) + ' %', 'E1 ÷ E2 = ' + f2(q, 4)]]);
+    kv($('pv3'), r.map(function (o, j) { return ['Reading ' + (j + 1), 'k = ' + f2(o.k * 1000, 1) + ' mV/cm: l1 = ' + f2(o.l1, 1) + ' cm, l2 = ' + f2(o.l2, 1) + ' cm, l1 ÷ l2 = ' + f2(o.q, 4)]; }));
+    $('px3').innerHTML = 'For each setting of the rheostat find l1 for the first cell and l2 for the second, with the key. The ratio E1 ÷ E2 = l1 ÷ l2 should be the same for every setting although the lengths themselves change, because each length is proportional to the same gradient. Plotting l1 against l2 gives a straight line through the origin whose slope is E1 ÷ E2.';
+  }
+
+  /* ---------- panel 4: how precise? ---------- */
+  function draw4() {
+    var W = 700, H = 320, C = cv('cv4', W, H), x = C.x, E1 = 1.5, E2 = 1.1, k = s.x4, l1 = M.len(E1, k), l2 = M.len(E2, k), err = 0.2 * (1 / l1 + 1 / l2) * 100, base = 270, sc = 0.2;
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    txt(x, 'gradient ' + f2(k * 1000, 1) + ' mV per cm, cells of 1.50 V and 1.10 V', 10, 14, '#fff', 'left', 12, true);
+    line(x, 60, base, 640, base, GRID, 1.2);
+    [['l1 (1.50 V)', l1, C1, 140], ['l2 (1.10 V)', l2, C2, 330]].forEach(function (b) { var hh = Math.min(200, b[1] * sc); x.fillStyle = b[2]; x.fillRect(b[3] - 26, base - hh, 52, hh); txt(x, b[0], b[3], base + 16, TXT, 'center', 11); txt(x, f2(b[1], 1) + ' cm', b[3], base - hh - 12, '#fff', 'center', 11, true); });
+    var he = Math.min(200, err * 300); x.fillStyle = CM; x.fillRect(520 - 26, base - he, 52, he); txt(x, 'error in the ratio', 520, base + 16, TXT, 'center', 11); txt(x, f2(err, 3) + ' %', 520, base - he - 12, '#fff', 'center', 11, true);
+  }
+  function text4() {
+    var E1 = 1.5, E2 = 1.1, k = s.x4, l1 = M.len(E1, k), l2 = M.len(E2, k), err = 0.2 * (1 / l1 + 1 / l2) * 100;
+    boxes($('p4big'), [['l1, l2', f2(l1, 1) + ', ' + f2(l2, 1) + ' cm', 'E ÷ k'], ['Error in each length', '± 0.2 cm', 'the jockey position'], ['Error in the ratio', f2(err, 3) + ' %', 'δl1 ÷ l1 + δl2 ÷ l2']]);
+    kv($('pv4'), [['Smaller gradient', 'longer lengths and a smaller percentage error'], ['Largest EMF that balances', f2(k * 1000, 2) + ' V'], ['Both cells balance?', (l1 <= 1000 && l2 <= 1000) ? 'yes' : 'no: l1 is longer than the wire'], ['Best practice', 'use the smallest gradient that still balances both cells']]);
+    $('px4').innerHTML = 'A reading error of 0.2 cm matters less when the balance length is long, so the ratio E1 ÷ E2 is most precise when the potential gradient is small. The gradient cannot be made too small, however: both cells must still balance within the 1000 cm of wire, which needs k × 1000 cm to be greater than the larger EMF.';
+  }
+
+  function draw() { sliders.forEach(function (r) { r.sync(); }); panels.forEach(function (p) { p(); }); draw1(); text1(); draw2(); text2(); draw3(); text3(); draw4(); text4(); }
+  function build() {
+    mseg($('pk1'), PS, function () { return s.p1; }, function (v) { s.p1 = v; }, 'Pair of cells');
+    mseg($('pk1b'), [[1, 'Key to cell 1'], [2, 'Key to cell 2']], function () { return s.key1; }, function (v) { s.key1 = v; }, 'Key');
+    mseg($('pk1c'), KS, function () { return s.k1; }, function (v) { s.k1 = v; }, 'Potential gradient');
+    mseg($('pk2'), KS, function () { return s.k2; }, function (v) { s.k2 = v; }, 'Potential gradient');
+    slider($('p2sl'), { label: 'EMF of the cell', min: 1, max: 1.8, step: 0.05, get: function () { return s.e2; }, set: function (v) { s.e2 = Math.round(v * 100) / 100; }, fmt: function (v) { return f2(v, 2) + ' V'; } });
+    mseg($('pk3'), PS, function () { return s.p3; }, function (v) { s.p3 = v; }, 'Pair of cells');
+    mseg($('pk3b'), [['g', 'Graph of l1 against l2'], ['dot', 'l1 ÷ l2 for each reading']], function () { return s.m3; }, function (v) { s.m3 = v; }, 'Graph');
+    slider($('p3sl'), { label: 'Number of readings', min: 3, max: 6, step: 1, get: function () { return s.n3; }, set: function (v) { s.n3 = v; }, fmt: function (v) { return String(v); } });
+    mseg($('pk4'), [[0.0016, 'k = 1.6 mV per cm'], [0.002, 'k = 2.0 mV per cm'], [0.0025, 'k = 2.5 mV per cm'], [0.003, 'k = 3.0 mV per cm']], function () { return s.x4; }, function (v) { s.x4 = v; }, 'Potential gradient');
+    draw();
+  }
+  window.REM = { set: function (o) { Object.keys(o).forEach(function (k) { s[k] = o[k]; }); draw(); }, reset: function () { s = copy(START); draw(); }, snap: function () { return copy(s); }, M: M };
+  build();
+})();
+
+</script>
+<script>
+/* problems.js: practice problems of the Ratio of EMFs using a potentiometer page (mcq, num, task) */
+(function () {
+  'use strict';
+  var REM = window.REM, M = REM.M;
+  function Q(id, group, q, opts, explain, hint) { return { id: id, group: group, kind: 'mcq', q: q, options: opts, answer: 0, explain: explain, hint: hint }; }
+  function N(id, group, unit, answer, rel, q, hint, explain) { return { id: id, group: group, kind: 'num', unit: unit, answer: answer, rel: rel, abs: 0, q: q, hint: hint, explain: explain }; }
+  function T(id, group, q, setup, hint, check) { return { id: id, group: group, kind: 'task', q: q, setupLabel: 'Set up the panels', setup: setup, hint: hint, check: check }; }
+  function no(m) { return { ok: false, msg: m }; }
+  function yes(m) { return { ok: true, msg: m }; }
+  function ld(o) { return function () { REM.reset(); if (o) REM.set(o); }; }
+  function S() { return REM.snap(); }
+  function near(a, b) { return Math.abs(a - b) < 0.001; }
+  var P = [
+    Q('a1', 'Theory', "At the balance point of a potentiometer the current in the cell under test is:", ["zero", "maximum", "equal to the driver current", "equal to E ÷ r"],
+      "The galvanometer shows no deflection, so no current flows through the cell.", "Null method."),
+    Q('a2', 'Theory', "The potential difference between two points of the potentiometer wire is proportional to:", ["the length between them", "the square of the length", "the reciprocal of the length", "the EMF of the cell"],
+      "A uniform wire has a constant potential gradient.", "Uniform wire."),
+    Q('a3', 'Theory', "The ratio of two EMFs is:", ["l1 ÷ l2", "l2 ÷ l1", "l1 − l2", "l1 l2"],
+      "E1 = k l1 and E2 = k l2.", "Same k."),
+    Q('a4', 'Theory', "The potential gradient of the wire is:", ["volt per unit length", "ohm per unit length", "ampere per unit length", "volt per ampere"],
+      "k = p.d. across the wire ÷ its length.", "Per unit length."),
+    Q('a5', 'Theory', "To compare the EMFs the rheostat setting must be:", ["the same for both readings", "changed between them", "at zero", "at its maximum"],
+      "The ratio uses the same k for both cells.", "Same current."),
+    Q('a6', 'Theory', "The driver cell must have an EMF:", ["greater than both cells under test", "less than both", "equal to both", "any value"],
+      "Otherwise the potential drop along the wire cannot balance them.", "Larger drop needed."),
+    Q('a7', 'Theory', "The positive terminals of the cells are connected to the end of the wire where:", ["the positive terminal of the driver cell is connected", "the negative terminal of the driver cell is connected", "the jockey touches", "the galvanometer is joined"],
+      "The cell and the wire potential must oppose each other.", "Same polarity."),
+    Q('a8', 'Theory', "If the cell's positive terminal is connected to the wrong end:", ["no balance point can be found", "the balance length doubles", "the ratio is unchanged", "the wire is shorter"],
+      "The cell's EMF would add to the wire's potential instead of opposing it.", "Opposing."),
+    Q('a9', 'Theory', "A high-resistance galvanometer is used in series to:", ["protect it from a large current when away from balance", "increase the balance length", "reduce the EMF", "make the ratio exact"],
+      "It limits the current while searching for balance.", "Protection."),
+    Q('a10', 'Theory', "The ratio of the EMFs when the gradient is made smaller (k halved) becomes:", ["unchanged", "doubled", "halved", "zero"],
+      "Both lengths double and the ratio is unchanged.", "k cancels."),
+    Q('a11', 'Theory', "A smaller gradient gives a more precise ratio because:", ["the balance lengths are longer, so a fixed error is a smaller fraction", "the wire is cooler", "the galvanometer is more sensitive", "the cell lasts longer"],
+      "δl ÷ l is less for a longer l.", "Relative error."),
+    Q('a12', 'Theory', "A cell of 1.5 V cannot be balanced on a 1000 cm wire if k is:", ["less than 1.5 mV per cm", "more than 1.5 mV per cm", "exactly 2 mV per cm", "3 mV per cm"],
+      "k × 1000 cm must exceed 1.5 V.", "Total drop."),
+    Q('a13', 'Theory', "The graph of l1 against l2 for several rheostat settings is:", ["a straight line through the origin", "a parabola", "a hyperbola", "a line parallel to the l2 axis"],
+      "l1 = (E1 ÷ E2) l2.", "Proportional."),
+    Q('a14', 'Theory', "The slope of that graph is:", ["E1 ÷ E2", "E2 ÷ E1", "E1 E2", "E1 − E2"],
+      "l1 = (E1 ÷ E2) l2.", "Ratio of EMFs."),
+    Q('a15', 'Theory', "The jockey is touched lightly and not slid because:", ["sliding wears the wire and spoils its uniformity", "it is quicker", "the galvanometer would be damaged", "the key would open"],
+      "A uniform wire is essential.", "Wire wear."),
+    Q('a16', 'Theory', "A potentiometer is better than a voltmeter for comparing EMFs because it:", ["draws no current from the cell at balance", "reads faster", "has a large scale", "is cheaper"],
+      "A voltmeter draws some current and reads the terminal p.d., not the EMF.", "No current."),
+    Q('a17', 'Theory', "If the percentage error in l1 is 0.05 % and in l2 is 0.04 %, the maximum error in l1 ÷ l2 is:", ["0.09 %", "0.01 %", "0.05 %", "0.2 %"],
+      "Relative errors add in a ratio.", "Add them."),
+    Q('a18', 'Theory', "The two-way key is used so that:", ["the two cells are connected in turn without changing the rest of the circuit", "both cells are in parallel", "the driver cell is disconnected", "the wire is shortened"],
+      "One circuit, two cells in turn.", "Switch."),
+    Q('a19', 'Theory', "The cell of 1.1 V is balanced at 550 cm. For a cell balanced at 750 cm the EMF is:", ["1.5 V", "1.1 V", "0.8 V", "2.0 V"],
+      "E = 1.1 × 750 ÷ 550.", "Proportion."),
+    Q('a20', 'Theory', "If the rheostat setting drifts between the two readings:", ["the ratio will be wrong", "the ratio is unchanged", "both lengths halve", "the wire cools"],
+      "k is no longer the same for the two readings.", "Constant current."),
+
+    N('n1', 'Theory', "cm", 750, 0.01, "The potential gradient is 0.002 V per cm. Find the balance length for a cell of 1.5 V.", "l = E ÷ k.", "l = 1.5 ÷ 0.002 = 750 cm."),
+    N('n2', 'Theory', "cm", 550, 0.01, "The potential gradient is 0.002 V per cm. Find the balance length for a cell of 1.1 V.", "l = E ÷ k.", "l = 1.1 ÷ 0.002 = 550 cm."),
+    N('n3', 'Theory', "", 1.3636, 0.01, "Cells of 1.5 V and 1.1 V are balanced on the same wire. Find l1 ÷ l2.", "l1 ÷ l2 = E1 ÷ E2.", "1.5 ÷ 1.1 = 1.3636."),
+    N('n4', 'Theory', "", 1.25, 0.01, "l1 = 800 cm and l2 = 640 cm. Find E1 ÷ E2.", "l1 ÷ l2.", "800 ÷ 640 = 1.25."),
+    N('n5', 'Theory', "V", 1.2, 0.01, "E1 = 1.5 V and E1 ÷ E2 = 1.25. Find E2.", "E2 = E1 ÷ ratio.", "E2 = 1.5 ÷ 1.25 = 1.2 V."),
+    N('n6', 'Theory', "V", 1.5, 0.01, "E2 = 1.1 V and E1 ÷ E2 = 1.3636. Find E1.", "E1 = ratio × E2.", "E1 = 1.3636 × 1.1 = 1.5 V."),
+    N('n7', 'Theory', "cm", 440, 0.01, "The gradient is 0.0025 V per cm. Find the balance length for a cell of 1.1 V.", "l = E ÷ k.", "l = 1.1 ÷ 0.0025 = 440 cm."),
+    N('n8', 'Theory', "", 1.3636, 0.01, "The gradient is changed from 0.002 to 0.0025 V per cm. Find the new ratio l1 ÷ l2 for cells of 1.5 V and 1.1 V.", "k cancels.", "The ratio is still 1.3636."),
+    N('n9', 'Theory', "V/cm", 0.002, 0.01, "A standard cell of 1.018 V balances at 509 cm. Find the potential gradient.", "k = E ÷ l.", "k = 1.018 ÷ 509 = 0.002 V/cm."),
+    N('n10', 'Theory', "V", 1.32, 0.01, "The balance length is 660 cm and the gradient is 0.002 V per cm. Find the EMF.", "E = k l.", "E = 1.32 V."),
+    N('n11', 'Theory', "", 1.36, 0.01, "The graph of l1 against l2 has a slope of 1.36. Find E1 ÷ E2.", "Slope = ratio.", "1.36."),
+    N('n12', 'Theory', "", 1.364, 0.01, "Three readings give l1 ÷ l2 = 1.362, 1.366 and 1.364. Find the mean.", "Add and divide by 3.", "Mean = 1.364."),
+    N('n13', 'Theory', "cm", 937.5, 0.01, "The gradient is 0.0016 V per cm. Find the balance length for a cell of 1.5 V.", "l = E ÷ k.", "l = 1.5 ÷ 0.0016 = 937.5 cm."),
+    N('n14', 'Theory', "V/cm", 0.0015, 0.01, "Find the smallest gradient that allows a 1.5 V cell to balance on a wire of 1000 cm.", "k = E ÷ L.", "k = 1.5 ÷ 1000 = 0.0015 V/cm."),
+    N('n15', 'Theory', "%", 0.04, 0.01, "A balance length of 500 cm has an error of 0.2 cm. Find the percentage error.", "δl ÷ l × 100.", "0.2 ÷ 500 × 100 = 0.04 %."),
+    N('n16', 'Theory', "V", 1.32, 0.01, "E2 = 1.12 V is balanced at 700 cm and E1 at 825 cm. Find E1.", "E1 = E2 l1 ÷ l2.", "E1 = 1.12 × 825 ÷ 700 = 1.32 V."),
+    N('n17', 'Theory', "", 1.2, 0.01, "Find E1 ÷ E2 for cells of 1.5 V and 1.25 V.", "1.5 ÷ 1.25.", "1.2."),
+    N('n18', 'Theory', "", 1.5, 0.01, "l1 = 900 cm and l2 = 600 cm. Find E1 ÷ E2.", "l1 ÷ l2.", "1.5."),
+    N('n19', 'Theory', "V", 2, 0.01, "A wire of 1000 cm has a gradient of 0.002 V per cm. Find the total p.d. across it.", "V = k L.", "V = 2 V."),
+    N('n20', 'Theory', "A", 0.2, 0.01, "A wire of resistance 10 Ω has a total p.d. of 2 V across it. Find the current.", "I = V ÷ R.", "I = 0.2 A."),
+
+    T('t1', 'Practical', "In panel 1 choose the first pair (1.50 V and 1.10 V), the key to cell 2 and the gradient of 2.0 mV per cm.", ld(), "Pair 1, key 2, k = 2.0.",
+      function () { var s = S(); if (s.p1 !== 0) return no('Choose the first pair of cells.'); if (s.key1 !== 2) return no('Move the key to cell 2.'); if (s.k1 !== 1) return no('Choose 2.0 mV per cm.'); return yes('l2 = 550 cm.'); }),
+    T('t2', 'Practical', "In panel 1 choose the first pair, the key to cell 1 and the gradient of 1.6 mV per cm.", ld(), "Pair 1, key 1, k = 1.6.",
+      function () { var s = S(); if (s.p1 !== 0) return no('Choose the first pair of cells.'); if (s.key1 !== 1) return no('Move the key to cell 1.'); if (s.k1 !== 0) return no('Choose 1.6 mV per cm.'); return yes('l1 = 937.5 cm, near the end of the wire.'); }),
+    T('t3', 'Practical', "In panel 1 choose the third pair (1.25 V and 1.10 V), the key to cell 1 and the gradient of 2.5 mV per cm.", ld(), "Pair 3.",
+      function () { var s = S(); if (s.p1 !== 2) return no('Choose the third pair of cells.'); if (s.key1 !== 1) return no('Move the key to cell 1.'); if (s.k1 !== 2) return no('Choose 2.5 mV per cm.'); return yes('l1 = 500 cm.'); }),
+    T('t4', 'Practical', "In panel 1 choose the second pair (1.50 V and 1.25 V) with the key to cell 2 and 2.0 mV per cm.", ld(), "Pair 2, key 2.",
+      function () { var s = S(); if (s.p1 !== 1) return no('Choose the second pair of cells.'); if (s.key1 !== 2) return no('Move the key to cell 2.'); if (s.k1 !== 1) return no('Choose 2.0 mV per cm.'); return yes('l2 = 625 cm.'); }),
+    T('t5', 'Practical', "In panel 1 choose the third pair with the key to cell 2 and the gradient of 1.6 mV per cm.", ld(), "Pair 3, key 2, k = 1.6.",
+      function () { var s = S(); if (s.p1 !== 2) return no('Choose the third pair of cells.'); if (s.key1 !== 2) return no('Move the key to cell 2.'); if (s.k1 !== 0) return no('Choose 1.6 mV per cm.'); return yes('l2 = 687.5 cm.'); }),
+    T('t6', 'Practical', "In panel 2 choose 1.6 mV per cm and set the EMF to 1.5 V.", ld(), "Gradient 1, 1.50.",
+      function () { var s = S(); if (s.k2 !== 0) return no('Choose 1.6 mV per cm.'); if (!near(s.e2, 1.5)) return no('The EMF is ' + s.e2 + ' V; set 1.50.'); return yes('l = 937.5 cm.'); }),
+    T('t7', 'Practical', "In panel 2 choose 2.5 mV per cm and set the EMF to 1.1 V.", ld(), "Gradient 3, 1.10.",
+      function () { var s = S(); if (s.k2 !== 2) return no('Choose 2.5 mV per cm.'); if (!near(s.e2, 1.1)) return no('The EMF is ' + s.e2 + ' V; set 1.10.'); return yes('l = 440 cm.'); }),
+    T('t8', 'Practical', "In panel 2 keep 2.0 mV per cm and set the EMF to 1.8 V.", ld(), "Slider to 1.80.",
+      function () { var s = S(); if (s.k2 !== 1) return no('Choose 2.0 mV per cm.'); if (!near(s.e2, 1.8)) return no('The EMF is ' + s.e2 + ' V; set 1.80.'); return yes('l = 900 cm.'); }),
+    T('t9', 'Practical', "In panel 2 choose 2.5 mV per cm and set the EMF to 1.0 V.", ld(), "Gradient 3, 1.00.",
+      function () { var s = S(); if (s.k2 !== 2) return no('Choose 2.5 mV per cm.'); if (!near(s.e2, 1.0)) return no('The EMF is ' + s.e2 + ' V; set 1.00.'); return yes('l = 400 cm.'); }),
+    T('t10', 'Practical', "In panel 3 choose l1 ÷ l2 for each reading.", ld(), "Second button.",
+      function () { var s = S(); if (s.m3 !== 'dot') return no('Choose l1 ÷ l2 for each reading.'); var f = M.fit(s.p3, s.n3); return yes('The mean is ' + f.mean.toFixed(4) + '.'); }),
+    T('t11', 'Practical', "In panel 3 use only three readings.", ld(), "Reduce the number of readings.",
+      function () { var s = S(); if (s.n3 !== 3) return no('You are using ' + s.n3 + ' readings; use 3.'); var f = M.fit(s.p3, 3); return yes('Three readings give a slope of ' + f.slope.toFixed(4) + '.'); }),
+    T('t12', 'Practical', "In panel 3 choose the first pair of cells.", ld(), "First button.",
+      function () { var s = S(); if (s.p3 !== 0) return no('Choose the first pair of cells.'); var f = M.fit(0, s.n3); return yes('The ratio is ' + f.mean.toFixed(4) + ' (E1 ÷ E2 = 1.3636).'); }),
+    T('t13', 'Practical', "In panel 3 choose the third pair and l1 ÷ l2 for each reading.", ld(), "Third pair, second graph.",
+      function () { var s = S(); if (s.p3 !== 2) return no('Choose the third pair of cells.'); if (s.m3 !== 'dot') return no('Choose l1 ÷ l2 for each reading.'); return yes('Each reading gives a ratio near 1.1364.'); }),
+    T('t14', 'Practical', "In panel 4 choose the gradient 1.6 mV per cm.", ld(), "First button.",
+      function () { var s = S(); if (s.x4 !== 0.0016) return no('Choose 1.6 mV per cm.'); return yes('The lengths are long (937.5 and 687.5 cm) and the error in the ratio is the smallest.'); }),
+    T('t15', 'Practical', "In panel 4 choose the gradient 3.0 mV per cm.", ld(), "Last button.",
+      function () { var s = S(); if (s.x4 !== 0.003) return no('Choose 3.0 mV per cm.'); return yes('The lengths are 500 and 367 cm and the error is larger.'); })
+  ];
+  window.EMP = P;
+})();
+
+</script>
+<script>
+(function () {
+  var A = window.Atlas;
+  A.top('em1', [['simulate', 'Simulate'], ['theory', 'Theory'], ['formulae', 'Formulae'], ['practice', 'Practice']]);
+  A.quiz(document.getElementById('quiz'), { module: 'em1', problems: window.EMP });
+})();
+</script>
+</body></html>
