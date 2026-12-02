@@ -57,7 +57,7 @@
       ] },
       { title: 'Mechanics and heat', items: [{ t: 'Law of parallelogram of vector addition', id: 'par1', file: 'parallelogram-of-vectors.html', problems: 55 }, { t: 'Spring–mass system', id: 'spr1', file: 'spring-mass-system.html', problems: 55 }, { t: 'Simple pendulum', id: 'pen1', file: 'simple-pendulum.html', problems: 55 }, { t: 'Boyle’s law', id: 'boy1', file: 'boyles-law.html', problems: 55 }, { t: 'Newton’s law of cooling', id: 'cool1', file: 'newtons-law-of-cooling.html', problems: 55 }, { t: 'Principle of calorimetry', id: 'cal1', file: 'calorimetry.html', problems: 55 }] },
       { title: 'Sound', items: [{ t: 'Resonance in an air column', id: 'air1', file: 'resonance-air-column.html', problems: 55 }, { t: 'Resonance in a stretched string (sonometer)', id: 'son1', file: 'sonometer.html', problems: 55 }] },
-      { title: 'Lenses', items: ['Convex lens: u–v method', 'Convex lens: displacement method', 'Convex lens: using an auxiliary convex lens', 'Concave lens: using an auxiliary convex lens'] },
+      { title: 'Lenses', items: [{ t: 'Convex lens: u–v method', id: 'uv1', file: 'convex-lens-uv-method.html', problems: 55 }, 'Convex lens: displacement method', 'Convex lens: using an auxiliary convex lens', 'Concave lens: using an auxiliary convex lens'] },
       { title: 'Electricity', items: ['Internal resistance of a cell', 'Ratio of EMFs using a potentiometer', 'Wheatstone bridge', 'Slide-wire (metre) bridge', 'Resistors in series and parallel', 'Capacitors in series and parallel', 'Inductors in series and parallel'] }
     ] }
   ];
