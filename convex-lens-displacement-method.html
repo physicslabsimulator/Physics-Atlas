@@ -1,0 +1,696 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Convex lens: displacement method</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="atlas.css">
+<style>
+.top { margin: 22px 0 18px; }
+.kicker { margin: 0 0 4px; font: 600 12px/1.4 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--disc); }
+h1 { margin: 0; font-family: var(--font-display); font-stretch: 85%; font-weight: 700; font-size: clamp(30px, 4.6vw, 46px); line-height: 1.05; letter-spacing: -0.01em; text-wrap: balance; }
+.lede { margin: 8px 0 0; max-width: 66ch; color: var(--ink-2); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 980px) {
+  .layout { grid-template-columns: 330px minmax(0, 1fr); align-items: start; }
+  .controls { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto; }
+}
+.stack { display: grid; gap: 16px; min-width: 0; }
+.duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.duo > * { min-width: 0; }
+.field { display: grid; gap: 6px; margin-bottom: 18px; }
+.field > label, .field > .lab { font-weight: 500; font-size: 14px; }
+.field .seg { width: 100%; }
+.field .seg button { flex: 1 1 0; }
+.hint { font-size: 12.5px; color: var(--ink-2); margin: 0; }
+select { width: 100%; font: 500 14px/1.3 var(--font-body); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.vrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; }
+.num { display: inline-flex; align-items: baseline; gap: 6px; }
+.num input { width: 70px; text-align: right; font: 500 14px/1.2 var(--font-mono); padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.slider { -webkit-appearance: none; appearance: none; grid-column: 1 / -1; width: 100%; height: 26px; background: transparent; margin: 0; cursor: pointer; display: block; }
+.slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; border-radius: 4px; }
+.vpre { display: flex; flex-wrap: wrap; gap: 6px; }
+.pb { flex: 1 1 52px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 4px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px/1.2 var(--font-body); }
+.pb small { font: 500 11px var(--font-mono); color: var(--ink-2); }
+.pb[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pb:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.togs { display: flex; flex-wrap: wrap; gap: 6px; }
+.togs .btn { flex: 1 1 130px; }
+.playrow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; }
+
+.stage { background: radial-gradient(ellipse 70% 95% at 50% 42%, #1c2d38 0, #070C10 100%); border-radius: 10px; border: 1px solid #1c2a33; overflow: hidden; }
+.stage svg, .plot svg { display: block; }
+.stage text, .plot text { font-family: var(--font-mono); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0 0 10px; }
+.chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; font: 500 12.5px/1.6 var(--font-mono); background: var(--panel-2); white-space: nowrap; }
+.chip b { font-weight: 600; color: var(--disc); }
+.kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 0 24px; margin: 10px 0 0; }
+.kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.kv dt { color: var(--ink-2); }
+.kv dd { margin: 0; font: 500 14px var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.sub-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 10px; }
+.sub-tools .field { margin: 0; flex: 1 1 200px; }
+.sub-tools .field.sm { flex: 0 1 120px; }
+.exp { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.exp li { padding-top: 14px; border-top: 1px solid var(--line); }
+.exp li:first-child { padding-top: 0; border-top: 0; }
+.exp p { margin: 0 0 4px; }
+.tablewrap table { min-width: 520px; }
+.tablewrap table.fsheet { min-width: 0; }
+tr.pick td { cursor: default; }
+tr.hl td { background: var(--accent-soft); }
+.theory .eq { overflow-x: auto; }
+.theory h3 small { font: 400 13px var(--font-body); color: var(--ink-2); }
+.warn { color: var(--vr); }
+.trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; }
+.trio > * { min-width: 0; }
+.cv { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: pan-y; }
+.cvwrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.cvwrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; font-size: 13px; color: var(--ink-2); align-items: center; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.legend .wheel { width: 90px; height: 12px; border-radius: 6px; display: inline-block; vertical-align: -2px; margin: 0 6px; background: linear-gradient(90deg, hsl(0,80%,60%), hsl(60,80%,55%), hsl(120,70%,50%), hsl(180,75%,50%), hsl(240,80%,65%), hsl(300,75%,60%), hsl(360,80%,60%)); }
+.eqline { margin: 12px 0 0; padding: 10px 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; font: 500 14px/1.6 var(--font-mono); text-align: center; overflow-x: auto; }
+.eqline b { color: var(--disc); }
+.mini { font-size: 12.5px; color: var(--ink-2); margin: 6px 0 0; text-align: center; }
+.mseg { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; width: 100%; }
+.mseg button { flex: 1 1 34px; font: 500 12px/1.2 var(--font-body); padding: 8px 4px; min-height: 36px; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; margin: 0 -1px -1px 0; }
+.mseg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.mseg button:focus-visible { outline: 2px solid var(--disc); outline-offset: -2px; }
+.tabrow { margin-bottom: 12px; }
+.trans td, .trans th { white-space: nowrap; }
+@media (max-width: 640px) { .fsheet td:last-child { white-space: normal; overflow-wrap: anywhere; } .fsheet td:first-child { width: 38%; } }
+
+.scene { width: 100%; display: block; border-radius: 10px; touch-action: pan-y; cursor: grab; }
+.scenewrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.scenewrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.ebar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); margin: 10px 0 4px; font: 600 12px/26px var(--font-mono); color: #07121a; }
+.ebar > div { white-space: nowrap; overflow: hidden; text-align: center; transition: none; }
+.lisgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start; }
+.lisgrid > * { min-width: 0; }
+.pillrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.pillrow .btn { padding: 6px 10px; min-height: 34px; font-size: 12.5px; }
+.state { margin: 6px 0 0; padding: 6px 10px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--line); font-size: 13px; }
+.medgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.medgrid .pb { flex: none; min-height: 52px; }
+.medgrid .pb[disabled] { opacity: 0.4; cursor: not-allowed; }
+.seg button[disabled] { opacity: 0.4; cursor: not-allowed; }
+.explain { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid var(--disc); background: var(--panel-2); border-radius: 0 8px 8px 0; font-size: 14px; }
+.sptab tr.sel td { background: var(--accent-soft); font-weight: 600; }
+.sptab { min-width: 640px; }
+.sptab td, .sptab th { text-align: left; vertical-align: top; }
+.sptab td:nth-child(3) { font-family: var(--font-mono); white-space: nowrap; }
+.sptab td:nth-child(1) { white-space: nowrap; }
+.sptab td:nth-child(2), .sptab td:nth-child(4) { white-space: normal; }
+
+.chk { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); color: var(--ink); }
+.phbox { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; margin: 0 0 10px; font: 500 13px/1.3 var(--font-mono); }
+.phbox > div { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); }
+.phbox > span { align-self: center; color: var(--ink-2); font-weight: 600; }
+.phbox b { display: block; font-size: 15px; }
+.phbox small { display: block; font: 500 11px var(--font-body); color: var(--ink-2); }
+.pb1 { border-left: 4px solid #FFB347 !important; } .pb2 { border-left: 4px solid #4FD1E0 !important; } .pb3 { border-left: 4px solid #FF86B4 !important; } .pb4 { border-left: 4px solid var(--disc) !important; }
+.phgrid { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 700px) { .phgrid { grid-template-columns: minmax(0, 1fr); } }
+.d3 { touch-action: pan-y; cursor: grab; }
+.togs .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pre { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.pre .btn { padding: 5px 10px; min-height: 32px; font-size: 12.5px; }
+
+.wsel { display: flex; flex-wrap: wrap; gap: 6px; }
+.wsel button { flex: 1 1 60px; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px var(--font-body); }
+.wsel button i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.wsel button.off i { opacity: 0.25; }
+.wsel button.off { color: var(--ink-2); font-weight: 500; }
+.wsel button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.wsel button:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.swrow { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.swrow input { width: 18px; height: 18px; accent-color: var(--disc); }
+.wlist { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font: 500 13px/1.5 var(--font-mono); }
+.wlist li { display: flex; gap: 8px; align-items: baseline; }
+.wlist i { flex: none; width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.wlist li.off { opacity: 0.4; }
+.cohgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px 18px; margin: 12px 0 0; }
+.cohgrid .field { margin: 0; }
+.bar2 { display: grid; gap: 6px; margin: 12px 0 0; font: 500 12.5px var(--font-mono); }
+.bar2 > div { display: grid; grid-template-columns: 150px minmax(0, 1fr) 70px; gap: 8px; align-items: center; }
+.bar2 .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.bar2 .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.bar2 .tr u { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ink); }
+@media (max-width: 520px) { .bar2 > div { grid-template-columns: 110px minmax(0, 1fr) 56px; } }
+
+details.grp { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 10px; }
+details.grp > summary { cursor: pointer; font: 600 12px var(--font-display); font-stretch: 90%; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); list-style: none; display: flex; justify-content: space-between; padding: 4px 0 10px; }
+details.grp > summary::after { content: '+'; font-weight: 700; }
+details.grp[open] > summary::after { content: '−'; }
+details.grp > summary::-webkit-details-marker { display: none; }
+.swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1px solid #0003; }
+.vb { display: grid; gap: 8px; margin: 6px 0 0; font: 500 13px var(--font-mono); }
+.vb > div { display: grid; grid-template-columns: 190px minmax(0, 1fr) 62px; gap: 8px; align-items: center; }
+.vb .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.vb .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.vb > div.tot { padding-top: 8px; border-top: 1px solid var(--line); font-weight: 600; }
+@media (max-width: 560px) { .vb > div { grid-template-columns: 120px minmax(0, 1fr) 54px; font-size: 12px; } }
+.mdl { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 0 0 10px; }
+.mdl .field { margin: 0; flex: 1 1 220px; }
+.phgrid.pg2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 700px) { .phgrid.pg2 { grid-template-columns: minmax(0, 1fr); } }
+
+.stages { margin: 0 0 16px; }
+.dsteps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.dstep { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: start; }
+.dn { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--disc); color: #fff; font: 700 13px var(--font-body); margin-top: 2px; }
+.dstep p { margin: 0 0 4px; }
+.dstep .eqline { text-align: left; margin: 6px 0 0; font-size: 13.5px; }
+.live { color: var(--disc); font-weight: 600; }
+.ok { color: var(--ok); font-weight: 600; }
+.predict { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.predict input { width: 110px; font: 500 14px/1.2 var(--font-mono); padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.sgn { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 8px 0 0; font-size: 13px; color: var(--ink-2); }
+.sgn b { color: var(--ink); }
+
+.brow { display: grid; grid-template-columns: 22px 1fr; gap: 6px 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.brow:first-child { border-top: 0; }
+.dotb { width: 18px; height: 18px; border-radius: 50%; display: inline-block; box-shadow: 0 0 8px currentColor; }
+.brow .num { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.brow .num input[type=text] { width: 86px; }
+.brow .rm { margin-left: auto; min-width: 32px; padding: 2px 8px; }
+.brow .slider { grid-column: 1 / -1; }
+.cvwrap canvas { touch-action: none; cursor: grab; }
+table.mini { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.mini th, table.mini td { padding: 6px 8px; border-top: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.mini th:first-child, table.mini td:first-child { text-align: left; }
+table.mini th { font: 600 11.5px var(--font-body); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); border-top: 0; }
+table.mini.lc th { text-transform: none; letter-spacing: 0; font-size: 12px; }
+table.mini td.mono { font-family: var(--font-mono); }
+.tw { overflow-x: auto; }
+.subh { margin: 14px 0 6px; font: 600 12px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.subh:first-child { margin-top: 0; }
+.gtools { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 10px; }
+.gtools .mseg { width: auto; flex: 1 1 260px; }
+.gtools select { width: auto; min-width: 110px; }
+.tmrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin: 6px 0 0; font-size: 14px; }
+.tmrow input { width: 80px; font: 500 14px var(--font-mono); padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.pre { margin: 0 0 14px; }
+@media (max-width: 560px) { table.mini { font-size: 11.5px; } table.mini th, table.mini td { padding: 5px 4px; white-space: normal; } }
+
+.cs { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line); padding: 0; cursor: pointer; position: relative; box-shadow: inset 0 -4px 6px rgba(0,0,0,.28), inset 0 3px 4px rgba(255,255,255,.35); }
+.cs[aria-pressed="true"] { border-color: var(--ink); outline: 2px solid var(--disc); outline-offset: 1px; }
+.cs:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.cs.nonec { background: repeating-linear-gradient(45deg, transparent 0 4px, var(--line) 4px 5px); box-shadow: none; }
+.bandrow { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 6px 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.bandrow:first-child { border-top: 0; }
+.bandrow > b { font-size: 13px; font-weight: 600; }
+.bandrow > b small { display: block; font: 500 11.5px var(--font-mono); color: var(--ink-2); }
+.swlist { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 560px) { .bandrow { grid-template-columns: minmax(0, 1fr); } }
+.inrow { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; margin: 0 0 12px; }
+.inrow .field { margin: 0; flex: 1 1 150px; }
+.inrow input[type=text] { width: 100%; font: 500 15px/1.2 var(--font-mono); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.bigval { font: 700 clamp(26px, 5vw, 38px)/1.1 var(--font-display); font-stretch: 85%; letter-spacing: -0.01em; }
+.bigval small { font: 500 clamp(14px, 2.4vw, 18px) var(--font-mono); color: var(--ink-2); margin-left: 8px; }
+.resrow { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: baseline; margin: 12px 0 4px; }
+.good { color: var(--ok); font-weight: 600; } .bad { color: var(--vr); font-weight: 600; }
+.stage svg text { font-family: var(--font-mono); }
+.stage > svg { max-width: 900px; margin: 0 auto; }
+.stage .key { color: #c6d6dd; }
+.explain:empty { display: none; }
+.kv.txt { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+.kv.txt > div { flex-direction: column; align-items: flex-start; gap: 2px; }
+.kv.txt dd { text-align: left; font: 400 14px/1.4 var(--font-body); }
+#btab th:nth-child(2), #btab td:nth-child(2), #btab th:nth-child(3), #btab td:nth-child(3) { text-align: left; }
+.key { margin: 10px 14px 12px; padding-left: 22px; font-size: 13.5px; color: var(--ink-2); } .key li { margin: 2px 0; } .key li::marker { color: var(--disc); font-weight: 700; }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); }
+
+.ctls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 10px 22px; margin: 0 0 10px; }
+.three { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 10px; margin: 10px 0; }
+.three > div { padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }
+.three small { display: block; font: 600 11px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.three b { display: block; font: 600 17px var(--font-display); font-stretch: 90%; margin-top: 2px; }
+.three i { display: block; font-style: normal; font-size: 12.5px; color: var(--ink-2); margin-top: 2px; }
+.sky { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: manipulation; }
+.tgl { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.cvwrap.scrollx { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.stage + .stage { margin-top: 10px; }
+.scrollnote { display: none; margin: 6px 0 0; }
+.tw { overflow-x: auto; }
+@media (max-width: 760px) {
+  #cv1, #cv2, #cv3, #cv4, #cv5, #cv6 { width: 760px; max-width: none; }
+  .scrollnote { display: block; }
+}
+.insp { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
+.insp .irow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.insp .ilab { font: 600 13px var(--font-body); color: var(--ink); min-width: 160px; }
+.insp .ifld { display: inline-flex; align-items: center; gap: 6px; font: 500 12.5px var(--font-body); color: var(--ink-2); }
+.insp .ifld input[type=text] { font: 500 13px var(--font-mono, monospace); padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.insp input.slider { flex: 1 1 160px; max-width: 300px; }
+.insp .btn:disabled { opacity: 0.45; cursor: default; }
+.insp { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
+.insp .irow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.insp .ilab { font: 600 13px var(--font-body); color: var(--ink); min-width: 160px; }
+.insp .ifld { display: inline-flex; align-items: center; gap: 6px; font: 500 12.5px var(--font-body); color: var(--ink-2); }
+.insp .ifld input[type=text] { font: 500 13px var(--font-mono, monospace); padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.insp input.slider { flex: 1 1 160px; max-width: 300px; }
+.insp .btn:disabled { opacity: 0.45; cursor: default; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="simulate" class="at-sec" style="margin-top:0">
+  <header class="top">
+    <p class="kicker">Practical · Ray optics</p>
+    <h1>Convex lens: displacement method</h1>
+    <p class="lede">With the object and the screen fixed more than 4f apart, a convex lens gives a sharp image in two positions. The distance d between the two positions gives the focal length without measuring from the lens itself. Four panels show the bench, the formula for d, the experiment with its graphs, and the sizes of the two images.</p>
+  </header>
+
+  <div class="stack" style="margin-top:16px">
+
+    <section class="panel" aria-labelledby="h-1">
+      <div class="ph"><h2 id="h-1" class="eyebrow">1 · Two positions of the lens</h2></div>
+      <div class="gtools"><div class="mseg" id="pk1" style="flex:1 1 520px"></div></div>
+      <div class="gtools"><div class="mseg" id="pk1b" style="flex:1 1 520px"></div></div>
+      <div class="ctls" id="p1sl"></div>
+      <div class="three" id="p1big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv1" aria-label="Bench with an object, a lens at one of two positions and a screen"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="pv1"></dl>
+      <p class="explain" id="px1"></p>
+    </section>
+    <section class="panel" aria-labelledby="h-2">
+      <div class="ph"><h2 id="h-2" class="eyebrow">2 · d against D</h2></div>
+      <div class="gtools"><div class="mseg" id="pk2" style="flex:1 1 520px"></div></div>
+      <div class="ctls" id="p2sl"></div>
+      <div class="three" id="p2big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv2" aria-label="Graph of the distance between the lens positions against D"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="pv2"></dl>
+      <p class="explain" id="px2"></p>
+    </section>
+    <section class="panel" aria-labelledby="h-3">
+      <div class="ph"><h2 id="h-3" class="eyebrow">3 · The experiment</h2></div>
+      <div class="gtools"><div class="mseg" id="pk3" style="flex:1 1 520px"></div></div>
+      <div class="gtools"><div class="mseg" id="pk3b" style="flex:1 1 520px"></div></div>
+      <div class="ctls" id="p3sl"></div>
+      <div class="three" id="p3big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv3" aria-label="Graph from the readings of D and d"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="pv3"></dl>
+      <p class="explain" id="px3"></p>
+    </section>
+    <section class="panel" aria-labelledby="h-4">
+      <div class="ph"><h2 id="h-4" class="eyebrow">4 · The two images</h2></div>
+      <div class="gtools"><div class="mseg" id="pk4" style="flex:1 1 520px"></div></div>
+      <div class="ctls" id="p4sl"></div>
+      <div class="three" id="p4big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv4" aria-label="Heights of the object and of the two images"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="pv4"></dl>
+      <p class="explain" id="px4"></p>
+    </section>
+
+  </div>
+</section>
+
+<section id="theory" class="at-sec">
+  <div class="at-sec-h"><h2>Theory</h2><span>Conjugate foci and the displacement formula</span></div>
+  <div class="panel theory"><div class="col">
+    <div class="callout" style="margin-top:0"><b>How to read this section.</b> It goes with the four panels above. The three lenses (10, 15 and 20 cm), the distances D of the readings (4.5 f to 8 f) and the reading errors of a few tenths of a centimetre are examples of mine, not measurements.</div>
+
+    <h3>1. Two positions of the lens (panel 1)</h3>
+    <p>Let the object and the screen be D apart, and let the lens form a sharp image when it is at distance u from the object, so that v = D − u. Then 1 ÷ u + 1 ÷ (D − u) = 1 ÷ f, which gives a quadratic equation</p>
+    <div class="eq key">u² − D u + D f = 0<span class="why">It has two real roots only if D ≥ 4f.</span></div>
+    <p>The roots are u = (D ± d) ÷ 2, where d = √(D² − 4 D f). The two positions are d apart. In one the image is large, and in the other small, and the u of one is the v of the other.</p>
+
+    <h3>2. The formula (panels 2 and 3)</h3>
+    <div class="eq key">f = (D² − d²) ÷ 4D</div>
+    <p>A graph of D² − d² against 4D is a straight line of slope f. For D = 4f, d = 0 and the two positions meet.</p>
+
+    <h3>3. The experiment</h3>
+    <ol>
+      <li>Fix a lit object and a screen on the bench a distance D apart, greater than 4f (find f roughly first).</li>
+      <li>Move the lens between them until a sharp magnified image is formed and read the position of the lens. Move it to the second sharp position (diminished image) and read again. d is the difference.</li>
+      <li>Repeat for five or six different values of D. Calculate f = (D² − d²) ÷ 4D for each and take the mean, or plot D² − d² against 4D.</li>
+    </ol>
+
+    <h3>4. The sizes of the images (panel 4)</h3>
+    <p>The magnification in the first position is m1 = v ÷ u, and in the second m2 = u ÷ v. Hence m1 × m2 = 1 and the size of the object is h = √(h1 h2), where h1 and h2 are the heights of the two images.</p>
+
+    <h3>5. Advantages, errors and precautions</h3>
+    <ul>
+      <li>Only the <b>displacement d</b> of the lens and the distance D are needed. The index error of the lens position cancels, but D must be measured between the object and the screen themselves.</li>
+      <li>The image is sharp over a small range of lens positions. Move the lens in from both sides and take the mean of the position.</li>
+      <li>D must be greater than 4f, but not so large that the image is faint or the bench too short.</li>
+      <li>Keep the object, lens and screen on the same axis and at the same height, and use a small aperture.</li>
+    </ul>
+  </div></div>
+</section>
+
+<section id="formulae" class="at-sec">
+  <div class="at-sec-h"><h2>Formulae</h2><span>Everything from the theory, ready for use</span></div>
+  <div class="panel"><div class="col">
+    <div class="tw">
+      <table class="fsheet">
+        <thead><tr><th>Quantity</th><th>Formula</th></tr></thead>
+        <tbody>
+          <tr class="grp"><td colspan="2">The method</td></tr>
+          <tr><td>Condition for two positions</td><td>D ≥ 4f</td></tr>
+          <tr><td>Distance between the positions</td><td>d = √(D² − 4 D f)</td></tr>
+          <tr><td>Focal length</td><td>f = (D² − d²) ÷ 4D</td></tr>
+          <tr><td>Object distances</td><td>u = (D − d) ÷ 2 and (D + d) ÷ 2</td></tr>
+          <tr><td>Magnifications</td><td>m1 = (D + d) ÷ (D − d),   m2 = (D − d) ÷ (D + d),   m1 m2 = 1</td></tr>
+          <tr><td>Size of the object</td><td>h = √(h1 h2)</td></tr>
+          <tr class="grp"><td colspan="2">The graph</td></tr>
+          <tr><td>D² − d² against 4D</td><td>straight line, slope f</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div></div>
+</section>
+
+<section id="practice" class="at-sec">
+  <div class="at-sec-h"><h2>Practice</h2><span>Work them out, click the answer, or set the panels above</span></div>
+  <div class="panel"><div id="quiz"></div></div>
+</section>
+
+<section id="credits" class="at-sec">
+  <div class="at-sec-h"><h2>Credits and sources</h2><span>What is used, where it comes from, and what is mine</span></div>
+  <div class="panel"><div class="col">
+    <ul>
+      <li><b>Physics.</b> The thin-lens formula, the two conjugate positions of the lens for a fixed object and screen, the displacement formula f = (D² − d²) ÷ 4D and the product of the two magnifications are the standard treatment in school and college practical courses.</li>
+      <li><b>Model values that I chose.</b> The three lenses of 10, 15 and 20 cm, the distances D of 4.5, 5, 5.5, 6, 7 and 8 times f, and the reading errors in d (+0.4, −0.3, +0.3, −0.4, +0.2 and −0.2 cm) are my own examples.</li>
+      <li><b>Limits of the model.</b> The lens is thin and perfect, and the position of the sharp image is found exactly apart from the stated errors.</li>
+    </ul>
+  </div></div>
+</section>
+
+</div>
+<script src="atlas.js"></script>
+<script>
+/* model.js: the models of the Convex lens: displacement method page */
+(function (root) {
+  'use strict';
+  var LD = {};
+  LD.FL = [10, 15, 20];                                   /* focal lengths, cm: my examples */
+  LD.DF = [4.5, 5, 5.5, 6, 6.5, 7];                         /* object-screen distance D in units of f for the readings */
+  LD.DEV = [0.4, -0.3, 0.3, -0.4, 0.2, -0.2];             /* reading errors in d, cm */
+  LD.r = function (v, d) { var m = Math.pow(10, d == null ? 4 : d); return Math.round(v * m) / m; };
+  LD.d = function (D, f) { return Math.sqrt(Math.max(0, D * D - 4 * D * f)); };   /* distance between the two lens positions */
+  LD.fOf = function (D, d) { return (D * D - d * d) / (4 * D); };
+  LD.u1 = function (D, f) { return (D - LD.d(D, f)) / 2; };   /* lens near the object */
+  LD.u2 = function (D, f) { return (D + LD.d(D, f)) / 2; };
+  LD.obs = function (fi, j) {
+    var f = LD.FL[fi], D = LD.r(f * LD.DF[j], 1), d = LD.r(LD.d(D, f) + LD.DEV[j], 1);
+    return { D: D, d: d, f: LD.r(LD.fOf(D, d), 2) };
+  };
+  LD.lin = function (xs, ys) { var n = xs.length, sx = 0, sy = 0, sxx = 0, sxy = 0, i; for (i = 0; i < n; i++) { sx += xs[i]; sy += ys[i]; sxx += xs[i] * xs[i]; sxy += xs[i] * ys[i]; } var sl = (n * sxy - sx * sy) / (n * sxx - sx * sx); return { slope: sl, icpt: (sy - sl * sx) / n }; };
+  LD.fit = function (fi, n) {
+    var xs = [], ys = [], fs = [], j, o; for (j = 0; j < n; j++) { o = LD.obs(fi, j); xs.push(4 * o.D); ys.push(o.D * o.D - o.d * o.d); fs.push(o.f); }
+    var l = LD.lin(xs, ys), mean = fs.reduce(function (a, b) { return a + b; }, 0) / n;
+    return { slope: l.slope, icpt: l.icpt, f: l.slope, mean: mean };
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = LD; else root.LD = LD;
+})(typeof window !== 'undefined' ? window : this);
+
+</script>
+<script>
+/* ui.js: the four panels of the Convex lens: u-v method page */
+(function () {
+  'use strict';
+  var M = window.LD, PI = Math.PI;
+  var $ = function (id) { return document.getElementById(id); };
+  var FONT = '"IBM Plex Mono", ui-monospace, monospace', GRID = 'rgba(160,190,205,0.16)', TXT = 'rgba(190,210,220,0.9)', BG = '#070C10';
+  var C1 = '#FF86B4', C2 = '#8CAEFF', C3 = '#6FD07E', CM = '#FFB347', METAL = '#9FB0BC';
+  var START = { f1: 1, D1: 75, p1: 1, f2: 1, D2: 75, f3: 1, m3: 'g', n3: 6, x4: 5 };
+  function copy(o) { return JSON.parse(JSON.stringify(o)); }
+  var s = copy(START), panels = [], sliders = [];
+  function slider(host, o) {
+    var id = 'sl' + sliders.length, w = document.createElement('div'); w.className = 'field'; w.style.margin = '0';
+    var l = document.createElement('label'); l.setAttribute('for', id);
+    var i = document.createElement('input'); i.type = 'range'; i.className = 'slider'; i.id = id; i.style.gridColumn = 'auto';
+    i.min = o.min; i.max = o.max; i.step = o.step;
+    i.addEventListener('input', function () { o.set(+i.value); draw(); });
+    w.appendChild(l); w.appendChild(i); host.appendChild(w);
+    sliders.push({ sync: function () { var v = o.get(); i.value = v; l.innerHTML = o.label + ': <b>' + o.fmt(v) + '</b>'; } });
+  }
+  function mseg(host, items, get, set, label) {
+    host.setAttribute('role', 'group'); host.setAttribute('aria-label', label);
+    var bs = items.map(function (it) { var b = document.createElement('button'); b.type = 'button'; b.textContent = it[1]; b.addEventListener('click', function () { set(it[0]); draw(); }); host.appendChild(b); return [it[0], b]; });
+    panels.push(function () { bs.forEach(function (x) { x[1].setAttribute('aria-pressed', String(get() === x[0])); }); });
+  }
+  function cv(id, w, h) { var c = $(id), d = Math.min(2, window.devicePixelRatio || 1); c.width = Math.round(w * d); c.height = Math.round(h * d); var x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); return { c: c, x: x, w: w, h: h }; }
+  function txt(x, str, px, py, col, al, size, bold) { x.font = (bold ? '600 ' : '500 ') + (size || 11) + 'px ' + FONT; x.fillStyle = col || TXT; x.textAlign = al || 'left'; x.textBaseline = 'middle'; x.fillText(str, px, py); }
+  function boxes(host, arr) { host.innerHTML = arr.map(function (b) { return '<div><small>' + b[0] + '</small><b>' + b[1] + '</b><i>' + b[2] + '</i></div>'; }).join(''); }
+  function kv(host, rows) { host.innerHTML = rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join(''); }
+  function rnd(v, d) { var m = Math.pow(10, d || 2); return Math.round(v * m) / m; }
+  function line(x, a, b, c, d, col, w) { x.strokeStyle = col; x.lineWidth = w || 1; x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); }
+  function arrow(x, a, b, c, d, col, w) {
+    var L = Math.hypot(c - a, d - b); if (L < 2) return; line(x, a, b, c, d, col, w || 2.5);
+    var t = Math.atan2(d - b, c - a), k = Math.min(10, L * 0.4); x.fillStyle = col; x.beginPath(); x.moveTo(c, d); x.lineTo(c - k * Math.cos(t - 0.4), d - k * Math.sin(t - 0.4)); x.lineTo(c - k * Math.cos(t + 0.4), d - k * Math.sin(t + 0.4)); x.closePath(); x.fill();
+  }
+  function f1(v) { return rnd(v, 2).toFixed(2); }
+
+  function f2(v, d) { return rnd(v, d == null ? 2 : d).toFixed(d == null ? 2 : d); }
+  var FS = M.FL.map(function (f, i) { return [i, 'f = ' + f + ' cm']; });
+  function axes(x, L, Tp, pw, ph, xmin, xmax, ymin, ymax, xt, yt, xl, yl, xd, yd) {
+    var X = function (u) { return L + pw * (u - xmin) / (xmax - xmin); }, Y = function (v) { return Tp + ph - ph * (v - ymin) / (ymax - ymin); }, i;
+    for (i = 0; i <= yt; i++) { var yv = ymin + (ymax - ymin) * i / yt; line(x, L, Y(yv), L + pw, Y(yv), GRID, 1); txt(x, f2(yv, yd || 0), L - 8, Y(yv), TXT, 'right', 10); }
+    for (i = 0; i <= xt; i++) { var xv = xmin + (xmax - xmin) * i / xt; line(x, X(xv), Tp, X(xv), Tp + ph, GRID, 1); txt(x, f2(xv, xd || 0), X(xv), Tp + ph + 14, TXT, 'center', 10); }
+    txt(x, xl, L + pw / 2, Tp + ph + 32, TXT, 'center', 11); txt(x, yl, 40, Tp - 22, TXT, 'center', 11);
+    return { X: X, Y: Y };
+  }
+
+
+
+  function ok(D, f) { return D >= 4 * f - 1e-9; }
+  /* ---------- panel 1: the bench ---------- */
+  function draw1() {
+    var W = 700, H = 320, C = cv('cv1', W, H), x = C.x, f = M.FL[s.f1], D = s.D1, K = 6, x0 = 40, ya = 150, h = 34, xs = x0 + K * D;
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    txt(x, 'object and screen ' + D + ' cm apart, lens of f = ' + f + ' cm', 10, 14, '#fff', 'left', 12, true);
+    line(x, 10, ya, W - 10, ya, GRID, 1.2);
+    arrow(x, x0, ya, x0, ya - h, C1, 3); txt(x, 'object', x0, ya + 16, C1, 'center', 10, true);
+    x.fillStyle = METAL; x.fillRect(xs - 2, ya - 70, 5, 140); txt(x, 'screen', xs, ya + 84, TXT, 'center', 10, true);
+    line(x, x0, 262, xs, 262, TXT, 1); txt(x, 'D = ' + D + ' cm', (x0 + xs) / 2, 278, TXT, 'center', 11, true);
+    if (!ok(D, f)) { txt(x, 'D is less than 4f = ' + 4 * f + ' cm: no sharp image on the screen', W / 2, 80, CM, 'center', 12, true); return; }
+    var d = M.d(D, f), us = [M.u1(D, f), M.u2(D, f)], u = us[s.p1 - 1], v = D - u, xl = x0 + K * u, m = v / u;
+    [0, 1].forEach(function (k) { var xp = x0 + K * us[k]; x.setLineDash([4, 4]); line(x, xp, ya - 66, xp, ya + 66, 'rgba(140,174,255,0.35)', 1); x.setLineDash([]); txt(x, 'position ' + (k + 1), xp, ya - 76, 'rgba(140,174,255,0.8)', 'center', 10); });
+    x.strokeStyle = C2; x.lineWidth = 3; x.beginPath(); x.moveTo(xl, ya - 58); x.quadraticCurveTo(xl + 14, ya, xl, ya + 58); x.quadraticCurveTo(xl - 14, ya, xl, ya - 58); x.stroke();
+    var tipy = ya - h; line(x, x0, tipy, xl, tipy, C3, 1.5); line(x, xl, tipy, xs, ya + h * m, C3, 1.5); line(x, x0, tipy, xs, ya + h * m, C3, 1.5);
+    arrow(x, xs, ya, xs, ya + h * m, CM, 3);
+    line(x, x0 + K * us[0], 296, x0 + K * us[1], 296, CM, 2); txt(x, 'd = ' + f2(d, 1) + ' cm', x0 + K * (us[0] + us[1]) / 2, 310, CM, 'center', 11, true);
+    txt(x, 'u = ' + f2(u, 1) + ' cm, v = ' + f2(v, 1) + ' cm', xl, ya + 100 > 250 ? 232 : ya + 100, '#fff', 'center', 11, true);
+  }
+  function text1() {
+    var f = M.FL[s.f1], D = s.D1;
+    if (!ok(D, f)) { boxes($('p1big'), [['Distance D', D + ' cm', '4f = ' + 4 * f + ' cm'], ['Lens positions', 'none', 'D is less than 4f'], ['Result', 'no real image', 'move the screen away']]); kv($('pv1'), [['Condition', 'D greater than 4f']]); }
+    else {
+      var d = M.d(D, f), u = (s.p1 === 1 ? M.u1(D, f) : M.u2(D, f)), v = D - u;
+      boxes($('p1big'), [['Gap between positions', f2(d, 2) + ' cm', 'd = √(D² − 4 D f)'], ['Object distance u, image distance v', f2(u, 1) + ', ' + f2(v, 1) + ' cm', 'u + v = D'], ['Magnification', f2(v / u, 3) + ' ×', s.p1 === 1 ? 'larger image' : 'smaller image']]);
+      kv($('pv1'), [['Lens', 'f = ' + f + ' cm'], ['Position 1', 'u = ' + f2(M.u1(D, f), 1) + ' cm, v = ' + f2(M.u2(D, f), 1) + ' cm'], ['Position 2', 'u = ' + f2(M.u2(D, f), 1) + ' cm, v = ' + f2(M.u1(D, f), 1) + ' cm'], ['f from D and d', f2(M.fOf(D, d), 2) + ' cm']]);
+    }
+    $('px1').innerHTML = 'With the object and the screen fixed at a distance D greater than 4f, there are <b>two</b> positions of the lens for which a sharp image falls on the screen. In one the image is magnified and in the other it is diminished, and the two positions are a distance d apart. The pair of positions are symmetric: the object distance in one is the image distance in the other.';
+  }
+
+  /* ---------- panel 2: d against D ---------- */
+  function draw2() {
+    var W = 700, H = 340, C = cv('cv2', W, H), x = C.x, f = M.FL[s.f2], A, i;
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    txt(x, 'd against D (f = ' + f + ' cm): d = √(D² − 4 D f)', 10, 14, '#fff', 'left', 12, true);
+    A = axes(x, 70, 56, 590, 224, 0, 140, 0, 140, 7, 7, 'D, cm', 'd, cm', 0, 0);
+    line(x, A.X(4 * f), A.Y(0), A.X(4 * f), A.Y(140), 'rgba(255,179,71,0.5)', 1.2); txt(x, 'D = 4f', A.X(4 * f) + 4, A.Y(140) + 10, CM, 'left', 10);
+    x.strokeStyle = C2; x.lineWidth = 3; x.beginPath(); for (i = 0; i <= 240; i++) { var D = 4 * f + i * (140 - 4 * f) / 240, d = M.d(D, f); if (i === 0) x.moveTo(A.X(D), A.Y(d)); else x.lineTo(A.X(D), A.Y(d)); } x.stroke();
+    if (ok(s.D2, f)) { x.fillStyle = '#fff'; x.beginPath(); x.arc(A.X(s.D2), A.Y(M.d(s.D2, f)), 6, 0, 2 * PI); x.fill(); }
+  }
+  function text2() {
+    var f = M.FL[s.f2], D = s.D2, g = ok(D, f), d = M.d(D, f);
+    boxes($('p2big'), [['D', D + ' cm', 'D ÷ f = ' + f2(D / f, 2)], ['d', g ? f2(d, 2) + ' cm' : '—', g ? 'the two lens positions' : 'D is less than 4f'], ['(D² − d²) ÷ 4D', g ? f2(M.fOf(D, d), 2) + ' cm' : '—', 'equals f']]);
+    kv($('pv2'), [['Lens', 'f = ' + f + ' cm'], ['Smallest D', '4f = ' + 4 * f + ' cm, d = 0'], ['Large D', 'd rises and approaches D'], ['Formula', 'f = (D² − d²) ÷ 4D']]);
+    $('px2').innerHTML = 'For D = 4f the two positions join into one (d = 0): the image is the same size as the object, at the distance 2f on each side. As D grows the two positions move apart. Squaring, d² = D² − 4 D f, which gives the working formula f = (D² − d²) ÷ 4D.';
+  }
+
+  /* ---------- panel 3: the experiment ---------- */
+  function rows3() { var r = [], j; for (j = 0; j < s.n3; j++) r.push(M.obs(s.f3, j)); return r; }
+  function draw3() {
+    var W = 700, H = 340, C = cv('cv3', W, H), x = C.x, r = rows3(), ft = M.fit(s.f3, s.n3), A, i, g = s.m3 === 'g';
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    if (g) {
+      txt(x, 'D² − d² against 4D: a straight line of slope f', 10, 14, '#fff', 'left', 12, true);
+      A = axes(x, 80, 56, 580, 224, 0, 600, 0, 12000, 6, 6, '4 D, cm', 'D² − d², cm²', 0, 0);
+      x.strokeStyle = C3; x.lineWidth = 2.4; x.beginPath(); x.moveTo(A.X(100), A.Y(ft.slope * 100 + ft.icpt)); x.lineTo(A.X(600), A.Y(ft.slope * 600 + ft.icpt)); x.stroke();
+      r.forEach(function (o) { x.fillStyle = '#fff'; x.beginPath(); x.arc(A.X(4 * o.D), A.Y(o.D * o.D - o.d * o.d), 5, 0, 2 * PI); x.fill(); });
+      txt(x, 'slope = ' + f2(ft.slope, 2) + ' cm', A.X(330), A.Y(ft.slope * 330 + ft.icpt) + 24, CM, 'left', 11, true);
+    } else {
+      txt(x, 'd² against D: the parabola meets d² = 0 at D = 4f', 10, 14, '#fff', 'left', 12, true);
+      A = axes(x, 80, 56, 580, 224, 0, 140, 0, 10000, 7, 5, 'D, cm', 'd², cm²', 0, 0);
+      x.strokeStyle = C3; x.lineWidth = 2.4; x.beginPath(); var first = true; for (i = 0; i <= 200; i++) { var D = 4 * ft.mean + i * (140 - 4 * ft.mean) / 200, y = D * D - 4 * D * ft.mean; if (y > 10000) continue; if (first) { x.moveTo(A.X(D), A.Y(y)); first = false; } else x.lineTo(A.X(D), A.Y(y)); } x.stroke();
+      x.fillStyle = CM; x.beginPath(); x.arc(A.X(4 * ft.mean), A.Y(0), 5, 0, 2 * PI); x.fill(); txt(x, 'D = 4f = ' + f2(4 * ft.mean, 1) + ' cm', A.X(4 * ft.mean) - 10, A.Y(0) - 14, CM, 'right', 10, true);
+      r.forEach(function (o) { x.fillStyle = '#fff'; x.beginPath(); x.arc(A.X(o.D), A.Y(o.d * o.d), 5, 0, 2 * PI); x.fill(); });
+    }
+  }
+  function text3() {
+    var f = M.FL[s.f3], r = rows3(), ft = M.fit(s.f3, s.n3), g = s.m3 === 'g', fv = g ? ft.f : ft.mean;
+    boxes($('p3big'), [['Mean of (D² − d²) ÷ 4D', f2(ft.mean, 2) + ' cm', 'from ' + s.n3 + ' readings'], ['From the slope', f2(ft.slope, 2) + ' cm', 'slope of D² − d² against 4D'], ['Difference from the lens', f2(Math.abs(fv - f) / f * 100, 1) + ' %', 'the lens is ' + f + ' cm']]);
+    kv($('pv3'), r.map(function (o, j) { return ['Reading ' + (j + 1), 'D = ' + f2(o.D, 1) + ' cm, d = ' + f2(o.d, 1) + ' cm, f = ' + f2(o.f, 2) + ' cm']; }));
+    $('px3').innerHTML = 'Fix the object and the screen at a distance D greater than 4f. Move the lens until the image is sharp (a large one near the object) and read its position, then move it to the second sharp position (a small image near the screen). The difference is d. Repeat for several values of D. Because only <b>the distance moved</b> is needed, the index error of the lens holder cancels out, which is the advantage of the method.';
+  }
+
+  /* ---------- panel 4: the two images ---------- */
+  function draw4() {
+    var W = 700, H = 320, C = cv('cv4', W, H), x = C.x, f = 15, D = s.x4 * f, d = M.d(D, f), m1 = M.u2(D, f) / M.u1(D, f), m2 = 1 / m1, ho = 2, base = 270, sc = 28;
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    txt(x, 'the two images for D = ' + s.x4 + ' f (f = 15 cm, object 2 cm tall)', 10, 14, '#fff', 'left', 12, true);
+    line(x, 60, base, 640, base, GRID, 1.2);
+    [['object', ho, C1, 130], ['image 1 (large)', ho * m1, CM, 330], ['image 2 (small)', ho * m2, C3, 530]].forEach(function (b) { var hh = Math.min(220, b[1] * sc); x.fillStyle = b[2]; x.fillRect(b[3] - 22, base - hh, 44, hh); txt(x, b[0], b[3], base + 16, TXT, 'center', 11); txt(x, f2(b[1], 2) + ' cm', b[3], base - hh - 12, '#fff', 'center', 11, true); });
+    txt(x, 'h1 × h2 = ' + f2(ho * m1 * ho * m2, 2) + ' = h² = ' + f2(ho * ho, 2) + ' cm²', 350, 40, CM, 'center', 12, true);
+  }
+  function text4() {
+    var f = 15, D = s.x4 * f, d = M.d(D, f), m1 = M.u2(D, f) / M.u1(D, f);
+    boxes($('p4big'), [['D', D + ' cm', s.x4 + ' f'], ['Magnifications', f2(m1, 3) + ' and ' + f2(1 / m1, 3), 'm1 = v1 ÷ u1 = u2 ÷ v2'], ['m1 × m2', '1', 'so the object size is √(h1 h2)']]);
+    kv($('pv4'), [['d', f2(d, 2) + ' cm'], ['Object distance, position 1', f2(M.u1(D, f), 2) + ' cm'], ['Object distance, position 2', f2(M.u2(D, f), 2) + ' cm'], ['Ratio of the two', f2(m1, 3)]]);
+    $('px4').innerHTML = 'The two positions are mirror images of each other: the u of one is the v of the other, so the magnifications are m1 = v1 ÷ u1 and m2 = u1 ÷ v1, with <b>m1 × m2 = 1</b>. If the two image sizes h1 and h2 are measured, the size of the object is h = √(h1 h2). The nearer D is to 4f, the closer the two sizes are to the size of the object.';
+  }
+
+  function draw() { sliders.forEach(function (r) { r.sync(); }); panels.forEach(function (p) { p(); }); draw1(); text1(); draw2(); text2(); draw3(); text3(); draw4(); text4(); }
+  function build() {
+    mseg($('pk1'), FS, function () { return s.f1; }, function (v) { s.f1 = v; }, 'Lens');
+    mseg($('pk1b'), [[1, 'Lens at position 1 (near the object)'], [2, 'Lens at position 2 (near the screen)']], function () { return s.p1; }, function (v) { s.p1 = v; }, 'Position of the lens');
+    slider($('p1sl'), { label: 'Distance from object to screen, D', min: 40, max: 140, step: 1, get: function () { return s.D1; }, set: function (v) { s.D1 = v; }, fmt: function (v) { return v + ' cm'; } });
+    mseg($('pk2'), FS, function () { return s.f2; }, function (v) { s.f2 = v; }, 'Lens');
+    slider($('p2sl'), { label: 'Distance from object to screen, D', min: 40, max: 140, step: 1, get: function () { return s.D2; }, set: function (v) { s.D2 = v; }, fmt: function (v) { return v + ' cm'; } });
+    mseg($('pk3'), FS, function () { return s.f3; }, function (v) { s.f3 = v; }, 'Lens');
+    mseg($('pk3b'), [['g', 'Graph of D² − d² against 4D'], ['d2', 'Graph of d² against D']], function () { return s.m3; }, function (v) { s.m3 = v; }, 'Graph');
+    slider($('p3sl'), { label: 'Number of readings', min: 3, max: 6, step: 1, get: function () { return s.n3; }, set: function (v) { s.n3 = v; }, fmt: function (v) { return String(v); } });
+    mseg($('pk4'), [[4.5, 'D = 4.5 f'], [5, 'D = 5 f'], [6, 'D = 6 f'], [8, 'D = 8 f']], function () { return s.x4; }, function (v) { s.x4 = v; }, 'Distance D');
+    draw();
+  }
+  window.DS = { set: function (o) { Object.keys(o).forEach(function (k) { s[k] = o[k]; }); draw(); }, reset: function () { s = copy(START); draw(); }, snap: function () { return copy(s); }, M: M };
+  build();
+})();
+
+</script>
+<script>
+/* problems.js: practice problems of the Convex lens: displacement method page (mcq, num, task) */
+(function () {
+  'use strict';
+  var DS = window.DS, M = DS.M;
+  function Q(id, group, q, opts, explain, hint) { return { id: id, group: group, kind: 'mcq', q: q, options: opts, answer: 0, explain: explain, hint: hint }; }
+  function N(id, group, unit, answer, rel, q, hint, explain) { return { id: id, group: group, kind: 'num', unit: unit, answer: answer, rel: rel, abs: 0, q: q, hint: hint, explain: explain }; }
+  function T(id, group, q, setup, hint, check) { return { id: id, group: group, kind: 'task', q: q, setupLabel: 'Set up the panels', setup: setup, hint: hint, check: check }; }
+  function no(m) { return { ok: false, msg: m }; }
+  function yes(m) { return { ok: true, msg: m }; }
+  function ld(o) { return function () { DS.reset(); if (o) DS.set(o); }; }
+  function S() { return DS.snap(); }
+  var P = [
+    Q('a1', 'Theory', "In the displacement method the object and the screen are fixed at a distance D which must be:", ["greater than 4f", "equal to f", "less than 2f", "equal to 2f only"],
+      "For D less than 4f the quadratic for u has no real root and no sharp image can be found.", "Two real roots."),
+    Q('a2', 'Theory', "When D = 4f there is:", ["only one position of the lens, at the middle", "no position", "three positions", "two positions far apart"],
+      "d = 0, so the two positions join.", "d is zero."),
+    Q('a3', 'Theory', "The distance between the two positions of the lens is:", ["d = √(D² − 4 D f)", "d = D − 4f", "d = D ÷ 2", "d = 4 D f"],
+      "From the roots u = (D ± d) ÷ 2.", "Quadratic roots."),
+    Q('a4', 'Theory', "The focal length is found from:", ["f = (D² − d²) ÷ 4D", "f = (D + d) ÷ 4", "f = D d ÷ 4", "f = D² ÷ 4d"],
+      "Square d = √(D² − 4 D f) and solve for f.", "Rearrange d²."),
+    Q('a5', 'Theory', "In one position the image is large and in the other:", ["small", "also large", "virtual", "at infinity"],
+      "The two positions are conjugate: u and v are exchanged.", "Reversed distances."),
+    Q('a6', 'Theory', "The product of the two magnifications is:", ["1", "D ÷ d", "f", "2"],
+      "m1 = v ÷ u and m2 = u ÷ v.", "They are reciprocals."),
+    Q('a7', 'Theory', "The size of the object can be found from the two image sizes h1 and h2 by:", ["h = √(h1 h2)", "h = h1 + h2", "h = h1 − h2", "h = (h1 + h2) ÷ 2"],
+      "Since h1 = m1 h and h2 = m2 h, h1 h2 = h².", "Geometric mean."),
+    Q('a8', 'Theory', "The method is useful because it avoids:", ["measuring the distances from the lens itself, which is hard to do", "a screen", "an object", "a bench"],
+      "Only the displacement d and the object–screen distance D are measured, so the index error of the lens holder does not matter.", "Index error."),
+    Q('a9', 'Theory', "The graph of D² − d² against 4D is:", ["a straight line of slope f", "a parabola", "a hyperbola", "a straight line of slope 1"],
+      "D² − d² = 4 D f.", "Rewrite the formula."),
+    Q('a10', 'Theory', "As D increases the distance d between the two positions:", ["increases", "decreases", "stays constant", "becomes zero"],
+      "d = √(D² − 4 D f) grows with D.", "Look at the curve."),
+    Q('a11', 'Theory', "In the experiment the sharpest image is judged by:", ["moving the lens in from both sides and taking the mean", "one reading only", "using a brighter lamp", "using a larger lens"],
+      "The eye accepts a range of positions as sharp.", "Both directions."),
+    Q('a12', 'Theory', "At D = 4f each position of the lens is at:", ["2f from the object and 2f from the screen", "f from the object", "4f from the object", "at the screen"],
+      "u = v = 2f.", "Symmetry."),
+    Q('a13', 'Theory', "If the screen is moved further away, the two sharp positions of the lens:", ["move farther apart", "come together", "do not change", "disappear"],
+      "d grows with D.", "See panel 2."),
+    Q('a14', 'Theory', "In this method the object and the screen:", ["stay fixed while the lens moves", "move together", "are not needed", "are both moved"],
+      "Only the lens is moved.", "Fixed."),
+    Q('a15', 'Theory', "Which statement is true of the two positions?", ["The object distance of one is the image distance of the other", "u is the same in both", "v is the same in both", "the image sizes are equal"],
+      "The roots are u = (D ± d) ÷ 2 with u + v = D.", "Conjugate foci."),
+    Q('a16', 'Theory', "The reading errors in d affect f most when:", ["d is large compared with D", "d is zero", "D is large", "f is large"],
+      "f = (D² − d²) ÷ 4D: when d nearly equals D the numerator is small and an error in d matters more.", "Look at the numerator."),
+    Q('a17', 'Theory', "Using a lens with a larger f needs:", ["a longer bench", "a shorter bench", "no bench", "a smaller D"],
+      "D must be greater than 4f.", "D > 4f."),
+    Q('a18', 'Theory', "A small aperture is used to:", ["reduce the spherical aberration", "make the image brighter", "make the image larger", "reduce the focal length"],
+      "Only the rays near the axis are used.", "Paraxial."),
+    Q('a19', 'Theory', "When D = 4f the image size compared with the object is:", ["equal", "double", "half", "zero"],
+      "u = v, so m = 1.", "Equal distances."),
+    Q('a20', 'Theory', "Compared with the u–v method, the displacement method gives:", ["f without needing the distances from the lens", "only a rough value", "a virtual image", "f from one reading only"],
+      "Only the displacement d and the total D are used.", "Index error."),
+
+    N('n1', 'Theory', "cm", 34.64, 0.01, "A lens of f = 10 cm and D = 60 cm. Find d.", "d = √(D² − 4 D f).", "d = √(3600 − 2400) = 34.64 cm."),
+    N('n2', 'Theory', "cm", 63.25, 0.01, "A lens of f = 15 cm and D = 100 cm. Find d.", "d = √(D² − 4 D f).", "d = √(10000 − 6000) = 63.25 cm."),
+    N('n3', 'Theory', "cm", 15, 0.01, "D = 80 cm and d = 40 cm. Find f.", "f = (D² − d²) ÷ 4D.", "f = (6400 − 1600) ÷ 320 = 15 cm."),
+    N('n4', 'Theory', "cm", 16, 0.01, "D = 100 cm and d = 60 cm. Find f.", "f = (D² − d²) ÷ 4D.", "f = (10000 − 3600) ÷ 400 = 16 cm."),
+    N('n5', 'Theory', "cm", 13.82, 0.01, "For f = 10 cm and D = 50 cm find the object distance at the first position (near the object).", "u = (D − d) ÷ 2, d = √(D² − 4 D f).", "d = 22.36, u = (50 − 22.36) ÷ 2 = 13.82 cm."),
+    N('n6', 'Theory', "cm", 36.18, 0.01, "For f = 10 cm and D = 50 cm find the object distance at the second position.", "u = (D + d) ÷ 2.", "u = (50 + 22.36) ÷ 2 = 36.18 cm."),
+    N('n7', 'Theory', "", 1, 0.01, "The magnifications of the two images are m1 and m2. Find m1 × m2.", "They are reciprocals.", "m1 m2 = 1."),
+    N('n8', 'Theory', "", 0.3333, 0.01, "The magnification in the first position is 3. Find it in the second position.", "m2 = 1 ÷ m1.", "m2 = 1 ÷ 3 = 0.3333."),
+    N('n9', 'Theory', "mm", 6, 0.01, "The two images of an object have heights 9 mm and 4 mm. Find the height of the object.", "h = √(h1 h2).", "h = √36 = 6 mm."),
+    N('n10', 'Theory', "cm", 48, 0.01, "Find the smallest D for which a lens of f = 12 cm gives a sharp real image.", "D = 4f.", "D = 48 cm."),
+    N('n11', 'Theory', "cm", 100, 0.01, "Find the smallest object–screen distance for a lens of f = 25 cm.", "D = 4f.", "D = 100 cm."),
+    N('n12', 'Theory', "cm", 72, 0.01, "d = 0 at what D for a lens of f = 18 cm?", "D = 4f.", "D = 72 cm."),
+    N('n13', 'Theory', "", 2.618, 0.01, "For f = 10 cm and D = 50 cm find the magnification at the first position (large image).", "m = v ÷ u with u = 13.82, v = 36.18.", "m = 36.18 ÷ 13.82 = 2.618."),
+    N('n14', 'Theory', "", 0.382, 0.01, "For f = 10 cm and D = 50 cm find the magnification at the second position (small image).", "m = 1 ÷ 2.618.", "m = 0.382."),
+    N('n15', 'Theory', "cm", 20, 0.01, "D = 90 cm and d = 30 cm. Find f.", "f = (D² − d²) ÷ 4D.", "f = (8100 − 900) ÷ 360 = 20 cm."),
+    N('n16', 'Theory', "cm", 15.01, 0.01, "D = 100 cm and d = 63.2 cm. Find f.", "f = (D² − d²) ÷ 4D.", "f = (10000 − 3994.24) ÷ 400 = 15.01 cm."),
+    N('n17', 'Theory', "cm", 12.5, 0.01, "The slope of the graph of D² − d² against 4D is 12.5 cm. Find f.", "Slope = f.", "f = 12.5 cm."),
+    N('n18', 'Theory', "cm", 15, 0.01, "Three readings give f = 14.9, 15.1 and 15.0 cm. Find the mean.", "Add and divide by 3.", "(14.9 + 15.1 + 15.0) ÷ 3 = 15.0 cm."),
+    N('n19', 'Theory', "D", 6.25, 0.01, "Find the power of a lens of f = 16 cm.", "P = 1 ÷ f in metres.", "P = 1 ÷ 0.16 = 6.25 D."),
+    N('n20', 'Theory', "cm", 33.54, 0.01, "A lens of f = 15 cm and D = 75 cm. Find d.", "d = √(D² − 4 D f).", "d = √(5625 − 4500) = 33.54 cm."),
+
+    T('t1', 'Practical', "In panel 1 choose the 10 cm lens and set D = 50 cm.", ld(), "Lens 1, slider to 50.",
+      function () { var s = S(); if (s.f1 !== 0) return no('Choose the 10 cm lens.'); if (s.D1 !== 50) return no('D is ' + s.D1 + ' cm; set 50.'); return yes('d = ' + M.d(50, 10).toFixed(2) + ' cm and the two object distances are 13.8 and 36.2 cm.'); }),
+    T('t2', 'Practical', "In panel 1 choose the 15 cm lens and set D = 60 cm, equal to 4f.", ld(), "4f = 60.",
+      function () { var s = S(); if (s.f1 !== 1) return no('Choose the 15 cm lens.'); if (s.D1 !== 60) return no('D is ' + s.D1 + ' cm; set 60.'); return yes('d = 0: the two lens positions join at the middle.'); }),
+    T('t3', 'Practical', "In panel 1 choose the 20 cm lens and set D = 70 cm, which is less than 4f.", ld(), "Less than 80.",
+      function () { var s = S(); if (s.f1 !== 2) return no('Choose the 20 cm lens.'); if (s.D1 !== 70) return no('D is ' + s.D1 + ' cm; set 70.'); return yes('D is less than 4f = 80 cm, so no lens position gives a sharp image.'); }),
+    T('t4', 'Practical', "In panel 1 choose the 15 cm lens, D = 90 cm and the second position of the lens.", ld(), "Position 2.",
+      function () { var s = S(); if (s.f1 !== 1) return no('Choose the 15 cm lens.'); if (s.D1 !== 90) return no('D is ' + s.D1 + ' cm; set 90.'); if (s.p1 !== 2) return no('Choose position 2.'); return yes('The lens is near the screen and the image is smaller than the object.'); }),
+    T('t5', 'Practical', "In panel 1 choose the 20 cm lens, D = 100 cm and the second position.", ld(), "Lens 3, position 2.",
+      function () { var s = S(); if (s.f1 !== 2) return no('Choose the 20 cm lens.'); if (s.D1 !== 100) return no('D is ' + s.D1 + ' cm; set 100.'); if (s.p1 !== 2) return no('Choose position 2.'); return yes('d = ' + M.d(100, 20).toFixed(1) + ' cm.'); }),
+    T('t6', 'Practical', "In panel 2 choose the 10 cm lens and set D = 40 cm, which is 4f.", ld(), "D = 4f.",
+      function () { var s = S(); if (s.f2 !== 0) return no('Choose the 10 cm lens.'); if (s.D2 !== 40) return no('D is ' + s.D2 + ' cm; set 40.'); return yes('d = 0 at D = 4f.'); }),
+    T('t7', 'Practical', "In panel 2 choose the 20 cm lens and set D = 100 cm.", ld(), "Lens 3.",
+      function () { var s = S(); if (s.f2 !== 2) return no('Choose the 20 cm lens.'); if (s.D2 !== 100) return no('D is ' + s.D2 + ' cm; set 100.'); return yes('d = ' + M.d(100, 20).toFixed(1) + ' cm.'); }),
+    T('t8', 'Practical', "In panel 2 choose the 15 cm lens and set D = 90 cm.", ld(), "Lens 2, 90.",
+      function () { var s = S(); if (s.f2 !== 1) return no('Choose the 15 cm lens.'); if (s.D2 !== 90) return no('D is ' + s.D2 + ' cm; set 90.'); return yes('d = ' + M.d(90, 15).toFixed(1) + ' cm.'); }),
+    T('t9', 'Practical', "In panel 3 choose the graph of d² against D.", ld(), "Second button.",
+      function () { var s = S(); if (s.m3 !== 'd2') return no('Choose the graph of d² against D.'); var f = M.fit(s.f3, s.n3); return yes('The parabola meets d² = 0 at D = 4f = ' + (4 * f.mean).toFixed(1) + ' cm.'); }),
+    T('t10', 'Practical', "In panel 3 use only three readings.", ld(), "Reduce the number of readings.",
+      function () { var s = S(); if (s.n3 !== 3) return no('You are using ' + s.n3 + ' readings; use 3.'); var f = M.fit(s.f3, 3); return yes('Three readings give f = ' + f.mean.toFixed(2) + ' cm from the mean.'); }),
+    T('t11', 'Practical', "In panel 3 choose the 20 cm lens.", ld(), "Third lens.",
+      function () { var s = S(); if (s.f3 !== 2) return no('Choose the 20 cm lens.'); var f = M.fit(2, s.n3); return yes('The slope gives f = ' + f.slope.toFixed(2) + ' cm.'); }),
+    T('t12', 'Practical', "In panel 3 choose the 10 cm lens and the graph of d² against D.", ld(), "First lens, second graph.",
+      function () { var s = S(); if (s.f3 !== 0) return no('Choose the 10 cm lens.'); if (s.m3 !== 'd2') return no('Choose the graph of d² against D.'); return yes('The parabola meets zero near D = 40 cm.'); }),
+    T('t13', 'Practical', "In panel 4 choose D = 6 f.", ld(), "Third button.",
+      function () { var s = S(); if (s.x4 !== 6) return no('Choose D = 6 f.'); return yes('The magnifications are ' + (M.u2(90, 15) / M.u1(90, 15)).toFixed(2) + ' and its reciprocal.'); }),
+    T('t14', 'Practical', "In panel 4 choose D = 8 f.", ld(), "Last button.",
+      function () { var s = S(); if (s.x4 !== 8) return no('Choose D = 8 f.'); return yes('The two images differ more in size: m1 = ' + (M.u2(120, 15) / M.u1(120, 15)).toFixed(2) + '.'); }),
+    T('t15', 'Practical', "In panel 4 choose D = 4.5 f.", ld(), "First button.",
+      function () { var s = S(); if (s.x4 !== 4.5) return no('Choose D = 4.5 f.'); return yes('The two images are closest in size to the object.'); })
+  ];
+  window.DSP = P;
+})();
+
+</script>
+<script>
+(function () {
+  var A = window.Atlas;
+  A.top('ds1', [['simulate', 'Simulate'], ['theory', 'Theory'], ['formulae', 'Formulae'], ['practice', 'Practice']]);
+  A.quiz(document.getElementById('quiz'), { module: 'ds1', problems: window.DSP });
+})();
+</script>
+</body></html>
