@@ -1,0 +1,717 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Compton effect</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="atlas.css">
+<style>
+.top { margin: 22px 0 18px; }
+.kicker { margin: 0 0 4px; font: 600 12px/1.4 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--disc); }
+h1 { margin: 0; font-family: var(--font-display); font-stretch: 85%; font-weight: 700; font-size: clamp(30px, 4.6vw, 46px); line-height: 1.05; letter-spacing: -0.01em; text-wrap: balance; }
+.lede { margin: 8px 0 0; max-width: 66ch; color: var(--ink-2); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 980px) {
+  .layout { grid-template-columns: 330px minmax(0, 1fr); align-items: start; }
+  .controls { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto; }
+}
+.stack { display: grid; gap: 16px; min-width: 0; }
+.duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.duo > * { min-width: 0; }
+.field { display: grid; gap: 6px; margin-bottom: 18px; }
+.field > label, .field > .lab { font-weight: 500; font-size: 14px; }
+.field .seg { width: 100%; }
+.field .seg button { flex: 1 1 0; }
+.hint { font-size: 12.5px; color: var(--ink-2); margin: 0; }
+select { width: 100%; font: 500 14px/1.3 var(--font-body); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.vrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; }
+.num { display: inline-flex; align-items: baseline; gap: 6px; }
+.num input { width: 70px; text-align: right; font: 500 14px/1.2 var(--font-mono); padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.slider { -webkit-appearance: none; appearance: none; grid-column: 1 / -1; width: 100%; height: 26px; background: transparent; margin: 0; cursor: pointer; display: block; }
+.slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; border-radius: 4px; }
+.vpre { display: flex; flex-wrap: wrap; gap: 6px; }
+.pb { flex: 1 1 52px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 4px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px/1.2 var(--font-body); }
+.pb small { font: 500 11px var(--font-mono); color: var(--ink-2); }
+.pb[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pb:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.togs { display: flex; flex-wrap: wrap; gap: 6px; }
+.togs .btn { flex: 1 1 130px; }
+.playrow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; }
+
+.stage { background: radial-gradient(ellipse 70% 95% at 50% 42%, #1c2d38 0, #070C10 100%); border-radius: 10px; border: 1px solid #1c2a33; overflow: hidden; }
+.stage svg, .plot svg { display: block; }
+.stage text, .plot text { font-family: var(--font-mono); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0 0 10px; }
+.chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; font: 500 12.5px/1.6 var(--font-mono); background: var(--panel-2); white-space: nowrap; }
+.chip b { font-weight: 600; color: var(--disc); }
+.kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 0 24px; margin: 10px 0 0; }
+.kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.kv dt { color: var(--ink-2); }
+.kv dd { margin: 0; font: 500 14px var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.sub-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 10px; }
+.sub-tools .field { margin: 0; flex: 1 1 200px; }
+.sub-tools .field.sm { flex: 0 1 120px; }
+.exp { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.exp li { padding-top: 14px; border-top: 1px solid var(--line); }
+.exp li:first-child { padding-top: 0; border-top: 0; }
+.exp p { margin: 0 0 4px; }
+.tablewrap table { min-width: 520px; }
+.tablewrap table.fsheet { min-width: 0; }
+tr.pick td { cursor: default; }
+tr.hl td { background: var(--accent-soft); }
+.theory .eq { overflow-x: auto; }
+.theory h3 small { font: 400 13px var(--font-body); color: var(--ink-2); }
+.warn { color: var(--vr); }
+.trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; }
+.trio > * { min-width: 0; }
+.cv { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: pan-y; }
+.cvwrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.cvwrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; font-size: 13px; color: var(--ink-2); align-items: center; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.legend .wheel { width: 90px; height: 12px; border-radius: 6px; display: inline-block; vertical-align: -2px; margin: 0 6px; background: linear-gradient(90deg, hsl(0,80%,60%), hsl(60,80%,55%), hsl(120,70%,50%), hsl(180,75%,50%), hsl(240,80%,65%), hsl(300,75%,60%), hsl(360,80%,60%)); }
+.eqline { margin: 12px 0 0; padding: 10px 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; font: 500 14px/1.6 var(--font-mono); text-align: center; overflow-x: auto; }
+.eqline b { color: var(--disc); }
+.mini { font-size: 12.5px; color: var(--ink-2); margin: 6px 0 0; text-align: center; }
+.mseg { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; width: 100%; }
+.mseg button { flex: 1 1 34px; font: 500 12px/1.2 var(--font-body); padding: 8px 4px; min-height: 36px; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; margin: 0 -1px -1px 0; }
+.mseg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.mseg button:focus-visible { outline: 2px solid var(--disc); outline-offset: -2px; }
+.tabrow { margin-bottom: 12px; }
+.trans td, .trans th { white-space: nowrap; }
+@media (max-width: 640px) { .fsheet td:last-child { white-space: normal; overflow-wrap: anywhere; } .fsheet td:first-child { width: 38%; } }
+
+.scene { width: 100%; display: block; border-radius: 10px; touch-action: pan-y; cursor: grab; }
+.scenewrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.scenewrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.ebar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); margin: 10px 0 4px; font: 600 12px/26px var(--font-mono); color: #07121a; }
+.ebar > div { white-space: nowrap; overflow: hidden; text-align: center; transition: none; }
+.lisgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start; }
+.lisgrid > * { min-width: 0; }
+.pillrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.pillrow .btn { padding: 6px 10px; min-height: 34px; font-size: 12.5px; }
+.state { margin: 6px 0 0; padding: 6px 10px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--line); font-size: 13px; }
+.medgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.medgrid .pb { flex: none; min-height: 52px; }
+.medgrid .pb[disabled] { opacity: 0.4; cursor: not-allowed; }
+.seg button[disabled] { opacity: 0.4; cursor: not-allowed; }
+.explain { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid var(--disc); background: var(--panel-2); border-radius: 0 8px 8px 0; font-size: 14px; }
+.sptab tr.sel td { background: var(--accent-soft); font-weight: 600; }
+.sptab { min-width: 640px; }
+.sptab td, .sptab th { text-align: left; vertical-align: top; }
+.sptab td:nth-child(3) { font-family: var(--font-mono); white-space: nowrap; }
+.sptab td:nth-child(1) { white-space: nowrap; }
+.sptab td:nth-child(2), .sptab td:nth-child(4) { white-space: normal; }
+
+.chk { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); color: var(--ink); }
+.phbox { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; margin: 0 0 10px; font: 500 13px/1.3 var(--font-mono); }
+.phbox > div { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); }
+.phbox > span { align-self: center; color: var(--ink-2); font-weight: 600; }
+.phbox b { display: block; font-size: 15px; }
+.phbox small { display: block; font: 500 11px var(--font-body); color: var(--ink-2); }
+.pb1 { border-left: 4px solid #FFB347 !important; } .pb2 { border-left: 4px solid #4FD1E0 !important; } .pb3 { border-left: 4px solid #FF86B4 !important; } .pb4 { border-left: 4px solid var(--disc) !important; }
+.phgrid { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 700px) { .phgrid { grid-template-columns: minmax(0, 1fr); } }
+.d3 { touch-action: pan-y; cursor: grab; }
+.togs .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pre { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.pre .btn { padding: 5px 10px; min-height: 32px; font-size: 12.5px; }
+
+.wsel { display: flex; flex-wrap: wrap; gap: 6px; }
+.wsel button { flex: 1 1 60px; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px var(--font-body); }
+.wsel button i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.wsel button.off i { opacity: 0.25; }
+.wsel button.off { color: var(--ink-2); font-weight: 500; }
+.wsel button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.wsel button:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.swrow { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.swrow input { width: 18px; height: 18px; accent-color: var(--disc); }
+.wlist { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font: 500 13px/1.5 var(--font-mono); }
+.wlist li { display: flex; gap: 8px; align-items: baseline; }
+.wlist i { flex: none; width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.wlist li.off { opacity: 0.4; }
+.cohgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px 18px; margin: 12px 0 0; }
+.cohgrid .field { margin: 0; }
+.bar2 { display: grid; gap: 6px; margin: 12px 0 0; font: 500 12.5px var(--font-mono); }
+.bar2 > div { display: grid; grid-template-columns: 150px minmax(0, 1fr) 70px; gap: 8px; align-items: center; }
+.bar2 .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.bar2 .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.bar2 .tr u { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ink); }
+@media (max-width: 520px) { .bar2 > div { grid-template-columns: 110px minmax(0, 1fr) 56px; } }
+
+details.grp { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 10px; }
+details.grp > summary { cursor: pointer; font: 600 12px var(--font-display); font-stretch: 90%; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); list-style: none; display: flex; justify-content: space-between; padding: 4px 0 10px; }
+details.grp > summary::after { content: '+'; font-weight: 700; }
+details.grp[open] > summary::after { content: '−'; }
+details.grp > summary::-webkit-details-marker { display: none; }
+.swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1px solid #0003; }
+.vb { display: grid; gap: 8px; margin: 6px 0 0; font: 500 13px var(--font-mono); }
+.vb > div { display: grid; grid-template-columns: 190px minmax(0, 1fr) 62px; gap: 8px; align-items: center; }
+.vb .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.vb .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.vb > div.tot { padding-top: 8px; border-top: 1px solid var(--line); font-weight: 600; }
+@media (max-width: 560px) { .vb > div { grid-template-columns: 120px minmax(0, 1fr) 54px; font-size: 12px; } }
+.mdl { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 0 0 10px; }
+.mdl .field { margin: 0; flex: 1 1 220px; }
+.phgrid.pg2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 700px) { .phgrid.pg2 { grid-template-columns: minmax(0, 1fr); } }
+
+.stages { margin: 0 0 16px; }
+.dsteps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.dstep { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: start; }
+.dn { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--disc); color: #fff; font: 700 13px var(--font-body); margin-top: 2px; }
+.dstep p { margin: 0 0 4px; }
+.dstep .eqline { text-align: left; margin: 6px 0 0; font-size: 13.5px; }
+.live { color: var(--disc); font-weight: 600; }
+.ok { color: var(--ok); font-weight: 600; }
+.predict { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.predict input { width: 110px; font: 500 14px/1.2 var(--font-mono); padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.sgn { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 8px 0 0; font-size: 13px; color: var(--ink-2); }
+.sgn b { color: var(--ink); }
+
+.brow { display: grid; grid-template-columns: 22px 1fr; gap: 6px 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.brow:first-child { border-top: 0; }
+.dotb { width: 18px; height: 18px; border-radius: 50%; display: inline-block; box-shadow: 0 0 8px currentColor; }
+.brow .num { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.brow .num input[type=text] { width: 86px; }
+.brow .rm { margin-left: auto; min-width: 32px; padding: 2px 8px; }
+.brow .slider { grid-column: 1 / -1; }
+.cvwrap canvas { touch-action: none; cursor: grab; }
+table.mini { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.mini th, table.mini td { padding: 6px 8px; border-top: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.mini th:first-child, table.mini td:first-child { text-align: left; }
+table.mini th { font: 600 11.5px var(--font-body); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); border-top: 0; }
+table.mini.lc th { text-transform: none; letter-spacing: 0; font-size: 12px; }
+table.mini td.mono { font-family: var(--font-mono); }
+.tw { overflow-x: auto; }
+.subh { margin: 14px 0 6px; font: 600 12px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.subh:first-child { margin-top: 0; }
+.gtools { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 10px; }
+.gtools .mseg { width: auto; flex: 1 1 260px; }
+.gtools select { width: auto; min-width: 110px; }
+.tmrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin: 6px 0 0; font-size: 14px; }
+.tmrow input { width: 80px; font: 500 14px var(--font-mono); padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.pre { margin: 0 0 14px; }
+@media (max-width: 560px) { table.mini { font-size: 11.5px; } table.mini th, table.mini td { padding: 5px 4px; white-space: normal; } }
+
+.cs { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line); padding: 0; cursor: pointer; position: relative; box-shadow: inset 0 -4px 6px rgba(0,0,0,.28), inset 0 3px 4px rgba(255,255,255,.35); }
+.cs[aria-pressed="true"] { border-color: var(--ink); outline: 2px solid var(--disc); outline-offset: 1px; }
+.cs:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.cs.nonec { background: repeating-linear-gradient(45deg, transparent 0 4px, var(--line) 4px 5px); box-shadow: none; }
+.bandrow { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 6px 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.bandrow:first-child { border-top: 0; }
+.bandrow > b { font-size: 13px; font-weight: 600; }
+.bandrow > b small { display: block; font: 500 11.5px var(--font-mono); color: var(--ink-2); }
+.swlist { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 560px) { .bandrow { grid-template-columns: minmax(0, 1fr); } }
+.inrow { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; margin: 0 0 12px; }
+.inrow .field { margin: 0; flex: 1 1 150px; }
+.inrow input[type=text] { width: 100%; font: 500 15px/1.2 var(--font-mono); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.bigval { font: 700 clamp(26px, 5vw, 38px)/1.1 var(--font-display); font-stretch: 85%; letter-spacing: -0.01em; }
+.bigval small { font: 500 clamp(14px, 2.4vw, 18px) var(--font-mono); color: var(--ink-2); margin-left: 8px; }
+.resrow { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: baseline; margin: 12px 0 4px; }
+.good { color: var(--ok); font-weight: 600; } .bad { color: var(--vr); font-weight: 600; }
+.stage svg text { font-family: var(--font-mono); }
+.stage > svg { max-width: 900px; margin: 0 auto; }
+.stage .key { color: #c6d6dd; }
+.explain:empty { display: none; }
+.kv.txt { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+.kv.txt > div { flex-direction: column; align-items: flex-start; gap: 2px; }
+.kv.txt dd { text-align: left; font: 400 14px/1.4 var(--font-body); }
+#btab th:nth-child(2), #btab td:nth-child(2), #btab th:nth-child(3), #btab td:nth-child(3) { text-align: left; }
+.key { margin: 10px 14px 12px; padding-left: 22px; font-size: 13.5px; color: var(--ink-2); } .key li { margin: 2px 0; } .key li::marker { color: var(--disc); font-weight: 700; }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); }
+
+.ctls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 10px 22px; margin: 0 0 10px; }
+.three { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 10px; margin: 10px 0; }
+.three > div { padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }
+.three small { display: block; font: 600 11px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.three b { display: block; font: 600 17px var(--font-display); font-stretch: 90%; margin-top: 2px; }
+.three i { display: block; font-style: normal; font-size: 12.5px; color: var(--ink-2); margin-top: 2px; }
+.sky { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: manipulation; }
+.tgl { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.cvwrap.scrollx { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.stage + .stage { margin-top: 10px; }
+.scrollnote { display: none; margin: 6px 0 0; }
+.tw { overflow-x: auto; }
+@media (max-width: 760px) {
+  #cv1, #cv2, #cv3, #cv4, #cv5, #cv6 { width: 760px; max-width: none; }
+  .scrollnote { display: block; }
+}
+.insp { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
+.insp .irow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.insp .ilab { font: 600 13px var(--font-body); color: var(--ink); min-width: 160px; }
+.insp .ifld { display: inline-flex; align-items: center; gap: 6px; font: 500 12.5px var(--font-body); color: var(--ink-2); }
+.insp .ifld input[type=text] { font: 500 13px var(--font-mono, monospace); padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.insp input.slider { flex: 1 1 160px; max-width: 300px; }
+.insp .btn:disabled { opacity: 0.45; cursor: default; }
+.insp { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
+.insp .irow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.insp .ilab { font: 600 13px var(--font-body); color: var(--ink); min-width: 160px; }
+.insp .ifld { display: inline-flex; align-items: center; gap: 6px; font: 500 12.5px var(--font-body); color: var(--ink-2); }
+.insp .ifld input[type=text] { font: 500 13px var(--font-mono, monospace); padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.insp input.slider { flex: 1 1 160px; max-width: 300px; }
+.insp .btn:disabled { opacity: 0.45; cursor: default; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="simulate" class="at-sec" style="margin-top:0">
+  <header class="top">
+    <p class="kicker">Modern Physics · Dual nature of radiation and matter</p>
+    <h1>Compton effect</h1>
+    <p class="lede">When an X-ray or gamma-ray photon strikes an electron, it bounces off like a billiard ball, and the scattered ray has a longer wavelength. The wave theory of light cannot explain this; the photon picture does it exactly. Four panels show the collision, the shift against angle, the two lines of Compton's experiment, and why visible light shows no effect.</p>
+  </header>
+
+  <div class="stack" style="margin-top:16px">
+
+    <section class="panel" aria-labelledby="h-1">
+      <div class="ph"><h2 id="h-1" class="eyebrow">1 · A photon scatters off an electron at rest</h2></div>
+      <div class="ctls" id="k1sl"></div>
+      <div class="three" id="k1big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv1" aria-label="A photon arriving from the left scatters off an electron: the scattered photon leaves at the scattering angle with a longer wavelength and the electron recoils"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv1"></dl>
+      <p class="explain" id="ex1"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-2">
+      <div class="ph"><h2 id="h-2" class="eyebrow">2 · The wavelength shift against the angle</h2></div>
+      <div class="ctls" id="k2sl"></div>
+      <div class="three" id="k2big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv2" aria-label="The wavelength shift in picometres against the scattering angle: zero at 0 degrees and 4.85 picometres at 180 degrees"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv2"></dl>
+      <p class="explain" id="ex2"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-3">
+      <div class="ph"><h2 id="h-3" class="eyebrow">3 · Compton's experiment: the scattered spectrum</h2></div>
+      <div class="ctls" id="k3sl"></div>
+      <div class="three" id="k3big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv3" aria-label="Intensity against wavelength of the scattered X-rays, with an unshifted peak and a shifted peak"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv3"></dl>
+      <p class="explain" id="ex3"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-4">
+      <div class="ph"><h2 id="h-4" class="eyebrow">4 · Why we do not see it with visible light</h2></div>
+      <div class="ctls" id="k4sl"></div>
+      <div class="three" id="k4big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv4" aria-label="The shift as a fraction of the wavelength against the wavelength, on logarithmic scales"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="kv4"></dl>
+      <p class="explain" id="ex4"></p>
+    </section>
+
+  </div>
+</section>
+
+<section id="theory" class="at-sec">
+  <div class="at-sec-h"><h2>Theory</h2><span>A collision between a photon and an electron</span></div>
+  <div class="panel theory"><div class="col">
+    <div class="callout" style="margin-top:0"><b>How to read this section.</b> It goes with the four panels above. It builds on the photon idea of the photoelectric effect: energy E = h f = h c ÷ λ. The constants used are listed in Credits, with the ones that are from memory.</div>
+
+    <h3>1. What Compton found (panels 1 and 3)</h3>
+    <p>In 1923 A. H. Compton scattered X-rays of wavelength 71.1 pm from graphite and measured the wavelength of the scattered rays at different angles θ. He found <b>two components</b>: one with the original wavelength and one with a <b>longer wavelength, which depends on the angle</b> but not on the target material.</p>
+    <p>The wave theory of light says that an electron driven by a wave oscillates at the wave's frequency and re-radiates at the same frequency, so the scattered wavelength should equal the original. It cannot explain the shift.</p>
+
+    <h3>2. The photon collision (panel 1)</h3>
+    <p>Treat the X-ray as a photon of energy E = h c ÷ λ and momentum p = h ÷ λ = E ÷ c. It collides with an electron that is free and at rest (its binding energy, a few eV, is small compared with the photon's tens of keV). Energy and momentum are conserved:</p>
+    <div class="eq">E + m c² = E′ + (K + m c²),    p = p′ cos θ + p_e cos φ,    0 = p′ sin θ − p_e sin φ</div>
+    <p>Here E′ and p′ belong to the scattered photon, K is the kinetic energy of the electron, and φ is its recoil angle. The electron has to be treated relativistically, because K is a noticeable fraction of its rest energy. Solving gives</p>
+    <div class="eq key">Δλ = λ′ − λ = (h ÷ m c)(1 − cos θ)<span class="why">h ÷ m c = λc = 2.426 pm is the Compton wavelength of the electron. Δλ = 0 at θ = 0, λc at 90° and 2 λc = 4.85 pm at 180°.</span></div>
+    <p>Then the scattered photon has E′ = h c ÷ λ′ and the electron has</p>
+    <div class="eq key">K = E − E′,    cot φ = (1 + E ÷ m c²) tan (θ ÷ 2)</div>
+
+    <h3>3. Why the shift is the same for every wavelength (panel 2)</h3>
+    <p>The formula has only the angle and the electron's mass in it. Plotted against θ, Δλ rises from zero as 1 − cos θ, to its largest value at 180° (the photon is thrown back). For a heavier target particle the Compton wavelength h ÷ M c is smaller by the ratio of the masses.</p>
+
+    <h3>4. The unshifted line (panel 3)</h3>
+    <p>Inner electrons are bound to the atom by energies of keV, much more than the energy given in the collision. The photon then collides, in effect, with the whole atom, with a mass about 10⁵ times that of an electron. Putting M for m in the formula gives a shift 10⁵ times smaller, too small to see. That is the unshifted line, and it is why both lines appear together. In light elements the outer electrons are almost free, so the shifted line is strong.</p>
+
+    <h3>5. Why X-rays, not light (panel 4)</h3>
+    <p>What decides whether the effect can be seen is Δλ ÷ λ. For λ = 500 nm and θ = 90° it is 2.43 pm ÷ 500 nm ≈ 5 × 10⁻⁶. For 71 pm X-rays it is 3.4 %. In terms of energy, the effect is large when E is a fair fraction of m c² = 511 keV. In the photoelectric effect the whole photon is absorbed (a few eV, light to near ultraviolet); in Compton scattering the photon is scattered and keeps most of its energy (tens of keV and above). Both show that light has particle properties. Together with the wave effects of interference and diffraction, they show the dual nature of radiation.</p>
+  </div></div>
+</section>
+
+<section id="formulae" class="at-sec">
+  <div class="at-sec-h"><h2>Formulae</h2><span>Everything from the theory, ready for use</span></div>
+  <div class="panel"><div class="col">
+    <div class="tw">
+      <table class="fsheet">
+        <thead><tr><th>Quantity</th><th>Formula</th></tr></thead>
+        <tbody>
+          <tr class="grp"><td colspan="2">The photon</td></tr>
+          <tr><td>Energy and momentum</td><td>E = h f = h c ÷ λ;  p = h ÷ λ = E ÷ c</td></tr>
+          <tr><td>Wavelength from the energy</td><td>λ (pm) = 1239.84 ÷ E (keV)</td></tr>
+          <tr class="grp"><td colspan="2">Compton scattering</td></tr>
+          <tr><td>Wavelength shift</td><td>Δλ = λ′ − λ = (h ÷ m c)(1 − cos θ)</td></tr>
+          <tr><td>Compton wavelength of the electron</td><td>λc = h ÷ m c = 2.426 pm</td></tr>
+          <tr><td>Largest shift</td><td>Δλ = 2 λc = 4.85 pm at θ = 180°</td></tr>
+          <tr><td>Scattered photon</td><td>E′ = h c ÷ λ′ = E ÷ [1 + (E ÷ m c²)(1 − cos θ)]</td></tr>
+          <tr><td>Kinetic energy of the electron</td><td>K = E − E′</td></tr>
+          <tr><td>Recoil angle of the electron</td><td>cot φ = (1 + E ÷ m c²) tan (θ ÷ 2)</td></tr>
+          <tr><td>Electron rest energy</td><td>m c² = 511 keV</td></tr>
+          <tr class="grp"><td colspan="2">Size of the effect</td></tr>
+          <tr><td>Fractional shift</td><td>Δλ ÷ λ = λc (1 − cos θ) ÷ λ</td></tr>
+          <tr><td>Target of mass M instead of an electron</td><td>Δλ = (h ÷ M c)(1 − cos θ)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div></div>
+</section>
+
+<section id="practice" class="at-sec">
+  <div class="at-sec-h"><h2>Practice</h2><span>Work them out, click the answer, or set the simulation above</span></div>
+  <div class="panel"><div id="quiz"></div></div>
+</section>
+
+<section id="credits" class="at-sec">
+  <div class="at-sec-h"><h2>Credits and sources</h2><span>What is used, where it comes from, and what is mine</span></div>
+  <div class="panel"><div class="col">
+    <ul>
+      <li><b>Physics.</b> The Compton formula for the wavelength shift, the energy and recoil angle of the electron, and the explanation of the two lines are standard results of modern physics (Compton, 1923).</li>
+      <li><b>From memory.</b> The Compton wavelength h ÷ m c = 2.4263 pm; the electron rest energy 511 keV (510.999 keV); h c = 1239.84 eV nm; the wavelength of the Mo Kα line, 71.1 pm, used by Compton (0.0711 nm); h = 6.626 × 10⁻³⁴ J s; the electron mass 9.109 × 10⁻³¹ kg; c = 2.998 × 10⁸ m/s. Check any value you rely on against a data table.</li>
+      <li><b>Model values that I chose.</b> The two peaks in panel 3 are drawn as simple bell shapes; their positions follow the formula, but their widths and the relative heights (the shifted peak grows with the angle) are my choice to show the idea and are not data. The sketch of the momentum triangle in panel 1 is to scale for the photon and electron momenta. The ranges of the sliders and the starting values are mine.</li>
+      <li><b>Limits of the model.</b> The electron is taken to be free and at rest. Binding, the motion of the electrons in the atom (which broadens the shifted line) and the scattering probability (the Klein–Nishina formula) are not included. The unshifted line is taken to be as narrow as the experiment's resolution.</li>
+    </ul>
+  </div></div>
+</section>
+
+</div>
+<script src="atlas.js"></script>
+<script>
+/* model.js: the models of the Compton effect page */
+(function (root) {
+  'use strict';
+  var CM = {};
+  CM.HC = 1239.84;     /* h c in eV nm, so λ in pm = 1239.84 ÷ E in keV */
+  CM.LC = 2.4263;      /* the Compton wavelength h ÷ (m c), in pm */
+  CM.MC2 = 510.999;    /* electron rest energy, keV */
+  CM.E = 1.602e-19; CM.C = 2.998e8;
+  CM.eOf = function (l) { return Math.pow(10, l); };                          /* keV from the slider */
+  CM.lam = function (E) { return CM.HC / E; };                                /* pm from keV */
+  CM.shift = function (th) { return CM.LC * (1 - Math.cos(th * Math.PI / 180)); }; /* pm */
+  CM.lam2 = function (E, th) { return CM.lam(E) + CM.shift(th); };
+  CM.E2 = function (E, th) { return CM.HC / CM.lam2(E, th); };                /* scattered photon, keV */
+  CM.K = function (E, th) { return E - CM.E2(E, th); };                       /* kinetic energy of the electron, keV */
+  CM.phi = function (E, th) { /* recoil angle of the electron, degrees (below the axis) */
+    var t = th * Math.PI / 180; if (th >= 179.999) return 0; return Math.atan(1 / ((1 + E / CM.MC2) * Math.tan(t / 2))) * 180 / Math.PI;
+  };
+  CM.sup = function (n) { var m = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻' }; return String(n).split('').map(function (c) { return m[c]; }).join(''); };
+  CM.sig = function (v, d) { d = d || 3; if (v === 0) return '0'; var e = Math.floor(Math.log10(Math.abs(v))); if (e >= 5 || e <= -3) { return (v / Math.pow(10, e)).toFixed(d - 1) + ' × 10' + CM.sup(e); } return String(parseFloat(v.toPrecision(d))); };
+  root.CM = CM;
+  if (typeof module !== 'undefined') module.exports = CM;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* ui.js: the four panels of the Compton effect page */
+(function () {
+  'use strict';
+  var CM = window.CM, PI = Math.PI, sig = CM.sig, sup = CM.sup;
+  var $ = function (id) { return document.getElementById(id); };
+  var FONT = '"IBM Plex Mono", ui-monospace, monospace', GRID = 'rgba(160,190,205,0.16)', TXT = 'rgba(190,210,220,0.9)', BG = '#070C10';
+  var C1 = '#FF86B4', C2 = '#8CAEFF', C3 = '#6FD07E', CMk = '#FFB347';
+  var START = { lE: 1.5, th1: 60, th2: 90, lam3: 71.1, th3: 90, ll4: 0, th4: 90 };
+  function copy(o) { return JSON.parse(JSON.stringify(o)); }
+  var s = copy(START), sliders = [];
+  function slider(host, o) {
+    var id = 'sl' + sliders.length, w = document.createElement('div'); w.className = 'field'; w.style.margin = '0';
+    var l = document.createElement('label'); l.setAttribute('for', id);
+    var i = document.createElement('input'); i.type = 'range'; i.className = 'slider'; i.id = id; i.style.gridColumn = 'auto';
+    i.min = o.min; i.max = o.max; i.step = o.step;
+    i.addEventListener('input', function () { o.set(+i.value); draw(); });
+    w.appendChild(l); w.appendChild(i); host.appendChild(w);
+    sliders.push({ sync: function () { var v = o.get(); i.value = v; l.innerHTML = o.label + ': <b>' + o.fmt(v) + '</b>'; } });
+  }
+  function cv(id, w, h) { var c = $(id), d = Math.min(2, window.devicePixelRatio || 1); c.width = Math.round(w * d); c.height = Math.round(h * d); var x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); return { c: c, x: x, w: w, h: h }; }
+  function txt(x, str, px, py, col, al, size, bold) { x.font = (bold ? '600 ' : '500 ') + (size || 11) + 'px ' + FONT; x.fillStyle = col || TXT; x.textAlign = al || 'left'; x.textBaseline = 'middle'; x.fillText(str, px, py); }
+  function boxes(host, arr) { host.innerHTML = arr.map(function (b) { return '<div><small>' + b[0] + '</small><b>' + b[1] + '</b><i>' + b[2] + '</i></div>'; }).join(''); }
+  function kv(host, rows) { host.innerHTML = rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join(''); }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function rnd(v, d) { var m = Math.pow(10, d || 2); return Math.round(v * m) / m; }
+  function dot(x, px, py, col, r) { x.fillStyle = col || '#fff'; x.beginPath(); x.arc(px, py, r || 5.5, 0, 2 * PI); x.fill(); x.strokeStyle = '#070C10'; x.lineWidth = 1.5; x.stroke(); }
+  function hgrid(x, L, T, pw, ph, n, lab) { for (var i = 0; i <= n; i++) { var yy = T + ph * (1 - i / n); x.strokeStyle = GRID; x.lineWidth = 1; x.beginPath(); x.moveTo(L, yy + 0.5); x.lineTo(L + pw, yy + 0.5); x.stroke(); txt(x, lab(i / n), L - 6, yy, TXT, 'right', 10); } }
+  function vgrid(x, L, T, pw, ph, n, lab, xlab) { for (var k = 0; k <= n; k++) { var xx = L + pw * k / n; x.strokeStyle = GRID; x.lineWidth = 1; x.beginPath(); x.moveTo(xx + 0.5, T); x.lineTo(xx + 0.5, T + ph); x.stroke(); txt(x, lab(k / n), xx, T + ph + 12, TXT, 'center', 10); } txt(x, xlab, L + pw / 2, T + ph + 30, TXT, 'center', 11); }
+  function fE(E) { return E >= 1000 ? sig(E / 1000, 3) + ' MeV' : sig(E, 3) + ' keV'; }
+  function fL(pm) { return pm >= 1000 ? sig(pm / 1000, 3) + ' nm' : sig(pm, 3) + ' pm'; }
+  function arrow(x, x0, y0, x1, y1, col, w) { x.strokeStyle = col; x.fillStyle = col; x.lineWidth = w || 2.5; x.beginPath(); x.moveTo(x0, y0); x.lineTo(x1, y1); x.stroke(); var a = Math.atan2(y1 - y0, x1 - x0); x.beginPath(); x.moveTo(x1, y1); x.lineTo(x1 - 11 * Math.cos(a - 0.4), y1 - 11 * Math.sin(a - 0.4)); x.lineTo(x1 - 11 * Math.cos(a + 0.4), y1 - 11 * Math.sin(a + 0.4)); x.closePath(); x.fill(); }
+  function wave(x, x0, y0, ang, len, per, amp, col) { x.strokeStyle = col; x.lineWidth = 2.2; x.beginPath(); for (var d = 0; d <= len; d += 2) { var off = amp * Math.sin(2 * PI * d / per), px = x0 + d * Math.cos(ang) - off * Math.sin(ang), py = y0 + d * Math.sin(ang) + off * Math.cos(ang); if (d === 0) x.moveTo(px, py); else x.lineTo(px, py); } x.stroke(); }
+
+  /* ---------- panel 1: the collision ---------- */
+  function draw1() {
+    var W = 700, H = 340, C = cv('cv1', W, H), x = C.x, E = CM.eOf(s.lE), th = s.th1, E2 = CM.E2(E, th), lam = CM.lam(E), lam2 = CM.lam2(E, th), ph = CM.phi(E, th);
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    var cx = 300, cy = 190, t = th * PI / 180, per = 24, per2 = per * lam2 / lam;
+    wave(x, 30, cy, 0, cx - 30 - 12, per, 9, C2); txt(x, 'photon in: ' + fE(E) + ', λ = ' + fL(lam), 40, cy - 30, C2, 'left', 11, true);
+    x.fillStyle = '#E8EEF2'; x.beginPath(); x.arc(cx, cy, 10, 0, 2 * PI); x.fill(); txt(x, 'electron at rest', cx - 16, cy + 24, TXT, 'right', 11);
+    var Lout = 250, a1 = -t;
+    wave(x, cx + 12 * Math.cos(a1), cy + 12 * Math.sin(a1), a1, Lout, per2, 9, C1);
+    txt(x, 'photon out: ' + fE(E2) + ', λ′ = ' + fL(lam2), cx + 90 * Math.cos(a1) + 18, cy + 150 * Math.sin(a1) - 22, C1, 'left', 11, true);
+    x.setLineDash([3, 4]); x.strokeStyle = 'rgba(255,255,255,0.35)'; x.lineWidth = 1; x.beginPath(); x.arc(cx, cy, 52, -t, 0); x.stroke(); x.setLineDash([]);
+    txt(x, 'θ = ' + sig(th, 3) + '°', cx + 60, cy - 8 - 14 * Math.sin(t / 2), '#fff', 'left', 11, true);
+    var pe = CM.K(E, th) > 0 ? 1 : 0;
+    /* electron recoil arrow, length drawn from its momentum relative to the photon's */
+    var p0 = E, p2 = E2, pex = p0 - p2 * Math.cos(t), pey = p2 * Math.sin(t), pel = Math.sqrt(pex * pex + pey * pey), sc = 150 / Math.max(p0, 1e-9);
+    if (pel > 1e-6) { var ang = Math.atan2(pey, pex); arrow(x, cx + 12 * Math.cos(ang), cy + 12 * Math.sin(ang), cx + 12 * Math.cos(ang) + sc * pel * Math.cos(ang), cy + 12 * Math.sin(ang) + sc * pel * Math.sin(ang), C3, 3); txt(x, 'electron: K = ' + (CM.K(E, th) < 1 ? sig(CM.K(E, th) * 1000, 3) + ' eV' : fE(CM.K(E, th))) + ',  φ = ' + sig(ph, 3) + '°', cx + 100, cy + 100, C3, 'left', 11, true); }
+    /* momentum triangle */
+    var tx = 560, ty = 280;
+    var s2 = 95 / Math.max(p0, 1e-9); arrow(x, tx - 40, ty + 20, tx - 40 + p0 * s2, ty + 20, C2, 2);
+    var ox = tx - 40, oy = ty + 20;
+    arrow(x, ox, oy, ox + p2 * s2 * Math.cos(t), oy - p2 * s2 * Math.sin(t), C1, 2);
+    arrow(x, ox + p2 * s2 * Math.cos(t), oy - p2 * s2 * Math.sin(t), ox + p0 * s2, oy, C3, 2);
+    txt(x, 'momentum: in = out + electron', ox - 60, oy + 24, TXT, 'left', 10);
+  }
+  function text1() {
+    var E = CM.eOf(s.lE), th = s.th1, E2 = CM.E2(E, th), K = CM.K(E, th);
+    boxes($('k1big'), [['Wavelength shift', sig(CM.shift(th), 3) + ' pm', 'Δλ = λc (1 − cos θ);  λc = 2.426 pm'], ['Photon after', fE(E2), 'wavelength ' + fL(CM.lam2(E, th)) + ';  it lost ' + sig(100 * K / E, 3) + ' % of its energy'], ['Electron recoils with', K < 1 ? sig(K * 1000, 3) + ' eV' : fE(K), 'at ' + sig(CM.phi(E, th), 3) + '° below the original direction']]);
+    kv($('kv1'), [['Photon before', fE(E) + ', λ = ' + fL(CM.lam(E))], ['Scattering angle θ', sig(th, 3) + '°'], ['Electron rest energy m c²', '511 keV'], ['E ÷ m c²', sig(E / CM.MC2, 3) + (E / CM.MC2 < 0.2 ? ' (small: the electron gets little energy)' : ' (large: the electron gets a good share)')]]);
+    $('ex1').innerHTML = 'Treat the X-ray as a <b>particle</b> (a photon of energy E = h c ÷ λ and momentum p = E ÷ c) that collides with a free electron at rest. <b>Energy and momentum are conserved</b>, and the electron picks up part of both. The photon that leaves has lost energy, so its wavelength is longer: <b>Δλ = (h ÷ m c)(1 − cos θ)</b>. The shift depends only on the angle, not on the starting wavelength. The green arrow is the electron; the small triangle on the right shows the momentum in = momentum out + momentum of the electron.';
+  }
+
+  /* ---------- panel 2: shift against angle ---------- */
+  function draw2() {
+    var W = 700, H = 330, C = cv('cv2', W, H), x = C.x, L = 56, T = 34, pw = 610, ph = 230, i, ymax = 5;
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    hgrid(x, L, T, pw, ph, 5, function (f) { return String(Math.round(ymax * f)); });
+    vgrid(x, L, T, pw, ph, 6, function (f) { return String(Math.round(180 * f)); }, 'scattering angle θ, in degrees');
+    txt(x, 'wavelength shift Δλ in pm = 2.426 (1 − cos θ)', L, T - 16, '#fff', 'left', 12, true);
+    x.strokeStyle = C1; x.lineWidth = 2.6; x.beginPath(); for (i = 0; i <= 180; i++) { var px = L + pw * i / 180, py = T + ph * (1 - CM.shift(i) / ymax); if (i === 0) x.moveTo(px, py); else x.lineTo(px, py); } x.stroke();
+    [[90, 'λc at 90°'], [180, '2 λc at 180°']].forEach(function (m) { x.setLineDash([4, 4]); x.strokeStyle = 'rgba(255,255,255,0.4)'; x.lineWidth = 1; x.beginPath(); x.moveTo(L + pw * m[0] / 180, T + ph); x.lineTo(L + pw * m[0] / 180, T + ph * (1 - CM.shift(m[0]) / ymax)); x.lineTo(L, T + ph * (1 - CM.shift(m[0]) / ymax)); x.stroke(); x.setLineDash([]); });
+    dot(x, L + pw * s.th2 / 180, T + ph * (1 - CM.shift(s.th2) / ymax), '#fff');
+  }
+  function text2() {
+    var th = s.th2, d = CM.shift(th);
+    boxes($('k2big'), [['Scattering angle', sig(th, 3) + '°', '1 − cos θ = ' + sig(1 - Math.cos(th * PI / 180), 3)], ['Shift Δλ', sig(d, 3) + ' pm', 'in nm: ' + sig(d / 1000, 3)], ['Compton wavelength λc', '2.426 pm', 'h ÷ (m c) = ' + sig(6.626e-34 / (9.109e-31 * 2.998e8) * 1e12, 4) + ' pm']]);
+    kv($('kv2'), [['At 0° (straight on)', 'no shift'], ['At 90°', 'Δλ = λc = 2.43 pm'], ['At 180° (back-scatter)', 'Δλ = 2 λc = 4.85 pm, the largest'], ['Depends on the incident wavelength?', 'No']]);
+    $('ex2').innerHTML = 'The shift is <b>zero straight ahead</b>, grows with the angle, equals one Compton wavelength h ÷ m c = 2.43 pm at 90° and is the <b>largest, 4.85 pm</b>, when the photon bounces straight back. It is <b>the same for every starting wavelength</b>, and the same for any free electron: the target matters only through its mass. A heavier particle, such as a proton, has a Compton wavelength about 1840 times smaller.';
+  }
+
+  /* ---------- panel 3: the scattered spectrum ---------- */
+  function draw3() {
+    var W = 700, H = 330, C = cv('cv3', W, H), x = C.x, L = 56, T = 34, pw = 610, ph = 230, l0 = s.lam3, d = CM.shift(s.th3), lo = l0 - 3, hi = l0 + 8, i;
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    hgrid(x, L, T, pw, ph, 4, function (f) { return f.toFixed(1); });
+    vgrid(x, L, T, pw, ph, 11, function (f) { return sig(lo + (hi - lo) * f, 4); }, 'wavelength of the scattered X-rays, in pm');
+    txt(x, 'relative intensity of the scattered beam at θ = ' + sig(s.th3, 3) + '°', L, T - 16, '#fff', 'left', 12, true);
+    var hs = s.th3 > 0.5 ? 0.35 + 0.65 * (1 - Math.cos(s.th3 * PI / 180)) / 2 : 0;
+    function g(l, c, sg) { return Math.exp(-0.5 * (l - c) * (l - c) / (sg * sg)); }
+    x.beginPath(); x.strokeStyle = C2; x.lineWidth = 2.6; for (i = 0; i <= 400; i++) { var l = lo + (hi - lo) * i / 400, y = g(l, l0, 0.28) + (hs > 0 ? hs * g(l, l0 + d, 0.42) : 0); var py = T + ph * (1 - clamp(y / 1.15, 0, 1)); if (i === 0) x.moveTo(L + pw * i / 400, py); else x.lineTo(L + pw * i / 400, py); } x.stroke();
+    var X = function (l) { return L + pw * (l - lo) / (hi - lo); };
+    x.setLineDash([4, 4]); x.strokeStyle = C2; x.lineWidth = 1.2; x.beginPath(); x.moveTo(X(l0), T + ph); x.lineTo(X(l0), T + 20); x.stroke();
+    if (hs > 0) { x.strokeStyle = C1; x.beginPath(); x.moveTo(X(l0 + d), T + ph); x.lineTo(X(l0 + d), T + 20); x.stroke(); }
+    x.setLineDash([]); txt(x, 'λ = ' + sig(l0, 4) + ' (unshifted)', X(l0) - 6, T + 10, C2, 'right', 11, true);
+    if (hs > 0) txt(x, 'λ′ = ' + sig(l0 + d, 4) + ' (shifted)', X(l0 + d) + 6, T + 10, C1, 'left', 11, true);
+  }
+  function text3() {
+    var l0 = s.lam3, d = CM.shift(s.th3);
+    boxes($('k3big'), [['Incident wavelength', sig(l0, 4) + ' pm', 'photon energy ' + fE(CM.HC / l0)], ['Shifted line at', sig(l0 + d, 4) + ' pm', 'shift ' + sig(d, 3) + ' pm = ' + sig(100 * d / l0, 3) + ' % of λ'], ['Unshifted line', 'present', 'from electrons held firmly in the atom']]);
+    kv($('kv3'), [['Scattering angle', sig(s.th3, 3) + '°'], ['Why two lines', 'the shifted one: a nearly free electron; the unshifted one: the whole atom takes the recoil, so almost nothing is lost'], ['Atom recoil', 'm is about 10⁵ times that of an electron, so Δλ is about 10⁵ times smaller'], ['Source of the data', 'Compton 1923: Mo Kα X-rays (71.1 pm) on graphite']]);
+    $('ex3').innerHTML = 'Compton\'s 1923 experiment sent X-rays of wavelength 71.1 pm onto graphite and measured the scattered wavelength at several angles. At each angle <b>two lines</b> appeared: one at the original wavelength and one at a longer wavelength, shifted exactly by λc (1 − cos θ). The shifted line comes from the <b>nearly free outer electrons</b>. The unshifted line comes from electrons bound so firmly that the whole atom recoils, and an atom is so heavy that the photon loses almost no energy. The wave theory expected only the unshifted line. The peak shapes here are drawn by me; their positions come from the formula.';
+  }
+
+  /* ---------- panel 4: why visible light shows no shift ---------- */
+  function draw4() {
+    var W = 700, H = 340, C = cv('cv4', W, H), x = C.x, L = 56, T = 34, pw = 610, ph = 230, lx0 = -4, lx1 = 4, ly0 = -9, ly1 = 3, i;
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    for (i = ly0; i <= ly1; i += 2) { var yy = T + ph * (1 - (i - ly0) / (ly1 - ly0)); x.strokeStyle = GRID; x.lineWidth = 1; x.beginPath(); x.moveTo(L, yy + 0.5); x.lineTo(L + pw, yy + 0.5); x.stroke(); txt(x, '10' + sup(i), L - 6, yy, TXT, 'right', 10); }
+    for (i = lx0; i <= lx1; i++) { var xx = L + pw * (i - lx0) / (lx1 - lx0); x.strokeStyle = GRID; x.beginPath(); x.moveTo(xx + 0.5, T); x.lineTo(xx + 0.5, T + ph); x.stroke(); txt(x, '10' + sup(i), xx, T + ph + 12, TXT, 'center', 10); }
+    txt(x, 'wavelength of the radiation, in nm (log scale)', L + pw / 2, T + ph + 30, TXT, 'center', 11);
+    txt(x, 'fractional shift Δλ ÷ λ (log scale)', L, T - 16, '#fff', 'left', 12, true);
+    var X = function (l) { return L + pw * (l - lx0) / (lx1 - lx0); }, Y = function (v) { return T + ph * (1 - (clamp(Math.log10(v), ly0, ly1) - ly0) / (ly1 - ly0)); };
+    var fr = function (ll) { return CM.shift(s.th4) / 1000 / Math.pow(10, ll); };
+    x.strokeStyle = C1; x.lineWidth = 2.6; x.beginPath(); for (i = 0; i <= 200; i++) { var ll = lx0 + (lx1 - lx0) * i / 200, v = Math.max(fr(ll), 1e-12); if (i === 0) x.moveTo(X(ll), Y(v)); else x.lineTo(X(ll), Y(v)); } x.stroke();
+    [[-3, 'γ-rays'], [-1, 'X-rays'], [2.7, 'visible'], [4, 'IR']].forEach(function (m) { txt(x, m[1], X(m[0]) + (m[0] > 3.5 ? -4 : 4), T + ph - 10, 'rgba(255,255,255,0.65)', m[0] > 3.5 ? 'right' : 'left', 11); });
+    dot(x, X(s.ll4), Y(Math.max(fr(s.ll4), 1e-12)), '#fff');
+  }
+  function text4() {
+    var lam = Math.pow(10, s.ll4), d = CM.shift(s.th4) / 1000, f = d / lam;
+    boxes($('k4big'), [['Wavelength', lam < 0.001 ? sig(lam * 1000, 3) + ' pm' : lam >= 1000 ? sig(lam / 1000, 3) + ' µm' : sig(lam, 3) + ' nm', 'photon energy ' + (CM.HC / (lam * 1000) >= 1000 ? sig(CM.HC / (lam * 1000) / 1000, 3) + ' MeV' : sig(CM.HC / (lam * 1000), 3) + ' keV')], ['Shift Δλ', sig(d * 1000, 3) + ' pm', 'the same for every wavelength at this angle'], ['Shift ÷ wavelength', f >= 0.01 ? sig(100 * f, 3) + ' %' : sig(f, 3), f < 1e-3 ? 'too small to measure: no Compton effect seen' : f < 0.1 ? 'measurable' : 'huge: the photon changes completely']]);
+    kv($('kv4'), [['Scattering angle', sig(s.th4, 3) + '°'], ['Visible light, 500 nm, at 90°', 'Δλ ÷ λ = ' + sig(2.4263e-3 / 500, 3)], ['X-rays, 71 pm, at 90°', 'Δλ ÷ λ = ' + sig(2.4263 / 71.1, 3) + ' (3.4 %)'], ['Gamma rays, 1 pm, at 90°', 'Δλ ÷ λ = ' + sig(2.4263 / 1, 3) + ' (243 %)']]);
+    $('ex4').innerHTML = 'The shift is always a few picometres at most, so what matters is its size <b>compared with the wavelength</b>. For visible light (500 nm) it is about five parts in a million: far too small to see, which is why Compton scattering was never noticed with light. For X-rays of about 70 pm it is a few percent, easily measured. For gamma rays it is as large as the wavelength itself. That is why the effect needs <b>high-energy photons</b>, whose energy is not small beside the 511 keV rest energy of the electron.';
+  }
+
+  function draw() { sliders.forEach(function (r) { r.sync(); }); draw1(); text1(); draw2(); text2(); draw3(); text3(); draw4(); text4(); }
+  function build() {
+    slider($('k1sl'), { label: 'Energy of the incoming photon', min: 0.7, max: 3.3, step: 0.02, get: function () { return s.lE; }, set: function (v) { s.lE = rnd(v, 2); }, fmt: function (v) { return fE(CM.eOf(v)); } });
+    slider($('k1sl'), { label: 'Scattering angle θ', min: 0, max: 180, step: 1, get: function () { return s.th1; }, set: function (v) { s.th1 = v; }, fmt: function (v) { return v + '°'; } });
+    slider($('k2sl'), { label: 'Scattering angle θ', min: 0, max: 180, step: 1, get: function () { return s.th2; }, set: function (v) { s.th2 = v; }, fmt: function (v) { return v + '°'; } });
+    slider($('k3sl'), { label: 'Incident wavelength', min: 20, max: 150, step: 0.1, get: function () { return s.lam3; }, set: function (v) { s.lam3 = rnd(v, 1); }, fmt: function (v) { return v.toFixed(1) + ' pm'; } });
+    slider($('k3sl'), { label: 'Scattering angle θ', min: 0, max: 180, step: 1, get: function () { return s.th3; }, set: function (v) { s.th3 = v; }, fmt: function (v) { return v + '°'; } });
+    slider($('k4sl'), { label: 'Wavelength of the radiation', min: -4, max: 4, step: 0.05, get: function () { return s.ll4; }, set: function (v) { s.ll4 = rnd(v, 2); }, fmt: function (v) { var l = Math.pow(10, v); return l < 0.001 ? sig(l * 1000, 3) + ' pm' : l >= 1000 ? sig(l / 1000, 3) + ' µm' : sig(l, 3) + ' nm'; } });
+    slider($('k4sl'), { label: 'Scattering angle θ', min: 0, max: 180, step: 1, get: function () { return s.th4; }, set: function (v) { s.th4 = v; }, fmt: function (v) { return v + '°'; } });
+    draw();
+  }
+  window.CMP = { set: function (o) { Object.keys(o).forEach(function (k) { s[k] = o[k]; }); draw(); }, reset: function () { s = copy(START); draw(); }, snap: function () { return copy(s); }, M: CM };
+  build();
+})();
+
+</script>
+<script>
+/* problems.js: practice problems of the Compton effect page (mcq, num, task) */
+(function () {
+  'use strict';
+  var CMP = window.CMP, CM = CMP.M;
+  function Q(id, group, q, opts, explain, hint) { return { id: id, group: group, kind: 'mcq', q: q, options: opts, answer: 0, explain: explain, hint: hint }; }
+  function N(id, group, unit, answer, rel, q, hint, explain) { return { id: id, group: group, kind: 'num', unit: unit, answer: answer, rel: rel, abs: 0, q: q, hint: hint, explain: explain }; }
+  function T(id, group, q, setup, hint, check) { return { id: id, group: group, kind: 'task', q: q, setupLabel: 'Set up the panels', setup: setup, hint: hint, check: check }; }
+  function no(m) { return { ok: false, msg: m }; }
+  function yes(m) { return { ok: true, msg: m }; }
+  function ld(o) { return function () { CMP.reset(); if (o) CMP.set(o); }; }
+  function S() { return CMP.snap(); }
+
+  var P = [
+    /* ---------- multiple choice ---------- */
+    Q('a1', 'Theory', 'In Compton scattering the scattered X-ray, compared with the incident one, has:', ['a longer wavelength', 'a shorter wavelength', 'the same wavelength', 'a higher frequency'],
+      'The photon gives some of its energy to the electron, so it leaves with less energy, a lower frequency and a longer wavelength.',
+      'Where does the electron\'s kinetic energy come from?'),
+    Q('a2', 'Theory', 'The wave theory of light could not explain the Compton effect because it predicted that the scattered radiation has:', ['the same wavelength as the incident radiation', 'a longer wavelength that depends on the angle', 'no wavelength', 'twice the wavelength'],
+      'In the wave theory the electron oscillates at the frequency of the wave and re-radiates at that frequency, so the wavelength is unchanged.',
+      'Think of a driven oscillator.'),
+    Q('a3', 'Theory', 'The Compton shift Δλ depends on:', ['the scattering angle only (for a given target particle)', 'the wavelength of the incident X-ray only', 'the intensity of the X-ray', 'the target material and the wavelength'],
+      'Δλ = (h ÷ m c)(1 − cos θ) has only the angle and the mass of the target particle in it.',
+      'Look at the formula for Δλ.'),
+    Q('a4', 'Theory', 'The Compton wavelength h ÷ m c of the electron is about:', ['2.43 pm', '2.43 nm', '2.43 µm', '2.43 fm'],
+      'h ÷ m c = 6.626 × 10⁻³⁴ ÷ (9.109 × 10⁻³¹ × 2.998 × 10⁸) = 2.43 × 10⁻¹² m = 2.43 pm.',
+      'It is of the order of the size of an X-ray wavelength.'),
+    Q('a5', 'Theory', 'The wavelength shift is <b>zero</b> when the scattering angle is:', ['0°', '90°', '180°', '45°'],
+      '1 − cos 0° = 0. The photon goes straight on without a collision that changes its direction.',
+      'cos θ must be 1.'),
+    Q('a6', 'Theory', 'The largest wavelength shift happens when the scattering angle is:', ['180°', '90°', '0°', '45°'],
+      '1 − cos θ is largest, 2, at θ = 180°, where the photon bounces straight back. Δλ = 2 λc = 4.85 pm.',
+      'cos θ must be −1.'),
+    Q('a7', 'Theory', 'In the collision of a photon with a free electron at rest, the conserved quantities are:', ['the total energy and the total momentum', 'the kinetic energy only', 'the momentum of the photon only', 'the number of photons'],
+      'It is an ordinary collision: the total energy and the total momentum, as vectors, before and after are equal. The photon is scattered, and the electron recoils.',
+      'The system is isolated.'),
+    Q('a8', 'Theory', 'The momentum of a photon of wavelength λ is:', ['h ÷ λ', 'h λ', 'h c λ', 'λ ÷ h'],
+      'From E = h c ÷ λ and E = p c, p = h ÷ λ.',
+      'p = E ÷ c.'),
+    Q('a9', 'Theory', 'Compton scattering is easy to see with X-rays but not with visible light because:', ['the shift is a measurable fraction of the wavelength for X-rays and a tiny one for light', 'visible light has no momentum', 'visible light does not scatter', 'the electrons absorb visible light completely'],
+      'The shift is a few pm in both cases, but 3 % of 71 pm is easy to measure, while 2.4 pm out of 500 nm is five parts in a million.',
+      'Compare Δλ with λ.'),
+    Q('a10', 'Theory', 'Two lines appear in the scattered X-ray spectrum: one shifted and one unshifted. The unshifted one comes from:', ['electrons so strongly bound that the whole atom recoils', 'free electrons', 'the neutrons', 'the walls of the apparatus'],
+      'An atom is about 10⁵ times heavier than an electron, so the shift (which goes as 1 ÷ mass) is about 10⁵ times smaller and cannot be seen.',
+      'Replace m by the mass of the atom.'),
+    Q('a11', 'Theory', 'The photoelectric effect and the Compton effect are both evidence that:', ['light behaves like particles', 'light is only a wave', 'electrons are waves', 'the speed of light changes'],
+      'In both, a single photon with energy h f and momentum h ÷ λ interacts with a single electron.',
+      'Both treat light as photons.'),
+    Q('a12', 'Theory', 'The photoelectric effect happens with photons of a few eV; the Compton effect needs photons of tens of keV or more because:', ['the shift must be a measurable fraction of the wavelength', 'low-energy photons do not exist', 'electrons have no mass', 'the shift is larger for low energies'],
+      'For low energies the shift is a tiny fraction of the wavelength. In the photoelectric effect the photon is absorbed entirely, not scattered.',
+      'What decides whether the shift is observable?'),
+    Q('a13', 'Theory', 'A photon scatters through 90° from a free electron. The shift Δλ is equal to:', ['the Compton wavelength h ÷ m c', 'twice the Compton wavelength', 'zero', 'half the Compton wavelength'],
+      '1 − cos 90° = 1, so Δλ = h ÷ m c.',
+      'cos 90° = 0.'),
+    Q('a14', 'Theory', 'A heavier target particle (for example a proton) scatters a photon. The Compton shift is:', ['smaller, in the ratio of the masses', 'larger', 'the same as for an electron', 'infinite'],
+      'Δλ = (h ÷ M c)(1 − cos θ) has the mass M of the target; a proton\'s Compton wavelength is about 1840 times smaller.',
+      'Mass is in the denominator.'),
+    Q('a15', 'Theory', 'As the angle of scattering increases from 0° to 180°, the energy of the scattered photon:', ['decreases', 'increases', 'stays the same', 'first decreases and then increases'],
+      'The shift Δλ increases, so λ′ increases and E′ = h c ÷ λ′ decreases. The electron gets more energy.',
+      'More shift, longer wavelength.'),
+    Q('a16', 'Theory', 'In the collision the electron recoils on the side opposite to the scattered photon. This is needed because of:', ['conservation of momentum (the sideways components cancel)', 'conservation of charge', 'the uncertainty principle', 'the wave nature of the electron'],
+      'The incident photon has no sideways momentum, so the sideways momentum of the scattered photon must be cancelled by the electron\'s.',
+      'The incident momentum is along the axis.'),
+    Q('a17', 'Theory', 'Photon energy and rest energy are compared in the Compton effect. The effect is large when the photon energy E is:', ['a fair fraction of m c² = 511 keV or more', 'much less than 1 eV', 'exactly 1 eV', 'zero'],
+      'E′ = E ÷ [1 + (E ÷ m c²)(1 − cos θ)] differs much from E only when E ÷ m c² is not small.',
+      'Look at E ÷ m c² in the formula.'),
+    Q('a18', 'Theory', 'The kinetic energy given to the electron in a Compton collision is:', ['E − E′, the energy lost by the photon', 'E + E′', 'E ÷ E′', 'zero for all angles'],
+      'By conservation of energy for a free electron at rest, K = E − E′.',
+      'Energy lost by the photon.'),
+    Q('a19', 'Theory', 'The Compton shift Δλ = 2.43 pm (1 − cos θ) is independent of the incident wavelength. A larger incident wavelength therefore gives:', ['a smaller fractional shift Δλ ÷ λ', 'a larger fractional shift', 'a larger absolute shift', 'a shift that is zero'],
+      'The absolute shift is fixed by the angle. Dividing by a longer λ gives a smaller fraction.',
+      'Fraction = Δλ ÷ λ.'),
+    Q('a20', 'Theory', 'The free-electron assumption in the Compton formula is a good one because the energy of the photon is:', ['much greater than the binding energy of an outer electron', 'much less than the binding energy', 'equal to the binding energy', 'zero'],
+      'Binding energies of outer electrons are a few eV, much less than the tens of keV of the X-ray, so the electron behaves as if it were free.',
+      'Compare keV with eV.'),
+
+    /* ---------- numerical ---------- */
+    N('n1', 'Theory', 'pm', 2.43, 0.01, 'Find the Compton wavelength h ÷ m c of the electron, in pm. (h = 6.626 × 10⁻³⁴ J s, m = 9.109 × 10⁻³¹ kg, c = 2.998 × 10⁸ m/s.)', 'The denominator m c = 9.109 × 10⁻³¹ × 2.998 × 10⁸.', 'm c = 2.731 × 10⁻²² kg m/s; h ÷ m c = 6.626 × 10⁻³⁴ ÷ 2.731 × 10⁻²² = 2.426 × 10⁻¹² m = 2.43 pm.'),
+    N('n2', 'Theory', 'pm', 2.43, 0.01, 'X-rays scatter from electrons through 90°. Find the shift in wavelength.', 'cos 90° = 0.', 'Δλ = 2.426 × (1 − 0) = 2.43 pm.'),
+    N('n3', 'Theory', 'pm', 4.85, 0.01, 'Find the shift in wavelength when the photon is scattered straight back (180°).', 'cos 180° = −1.', 'Δλ = 2.426 × (1 + 1) = 4.85 pm.'),
+    N('n4', 'Theory', 'pm', 1.21, 0.01, 'Find the wavelength shift when the scattering angle is 60°.', '1 − cos 60° = 0.5.', 'Δλ = 2.426 × 0.5 = 1.21 pm.'),
+    N('n5', 'Theory', 'pm', 73.5, 0.01, 'X-rays of wavelength 71.1 pm are scattered through 90°. Find the wavelength of the scattered X-rays.', 'λ′ = λ + Δλ, with Δλ = 2.43 pm.', 'λ′ = 71.1 + 2.43 = 73.5 pm.'),
+    N('n6', 'Theory', 'keV', 16.86, 0.01, 'The incident X-ray of 71.1 pm has the energy 17.44 keV (λ = 1239.84 ÷ E). Find the energy of the photon scattered through 90°, with λ′ = 73.53 pm.', 'E′ = 1239.84 ÷ λ′, with λ′ in pm.', 'E′ = 1239.84 ÷ 73.53 = 16.86 keV.'),
+    N('n7', 'Theory', 'eV', 575, 0.01, 'In the same collision, find the kinetic energy of the recoiling electron, in eV. (E = 17.44 keV, E′ = 16.86 keV.)', 'K = E − E′; use more digits: E = 17.438 keV, E′ = 16.863 keV.', 'K = 17.438 − 16.863 = 0.575 keV = 575 eV.'),
+    N('n8', 'Theory', '%', 3.41, 0.01, 'For 71.1 pm X-rays scattered through 90°, find the shift as a percentage of the incident wavelength.', 'Δλ ÷ λ = 2.426 ÷ 71.1.', 'Δλ ÷ λ = 2.426 ÷ 71.1 = 0.0341 = 3.41 %.'),
+    N('n9', 'Theory', '× 10⁻⁶', 4.85, 0.01, 'For visible light of wavelength 500 nm scattered through 90°, find Δλ ÷ λ in units of 10⁻⁶.', '2.426 pm = 2.426 × 10⁻³ nm.', 'Δλ ÷ λ = 2.426 × 10⁻³ nm ÷ 500 nm = 4.85 × 10⁻⁶.'),
+    N('n10', 'Theory', 'degrees', 53.9, 0.01, 'At what scattering angle is the shift 1.00 pm?', '1 − cos θ = 1.00 ÷ 2.426.', '1 − cos θ = 0.4121, so cos θ = 0.5879, θ = 53.9°.'),
+    N('n11', 'Theory', 'keV', 511, 0.01, 'A photon has a wavelength equal to the Compton wavelength, 2.426 pm. What is its energy?', 'E (keV) = 1239.84 ÷ λ (pm).', 'E = 1239.84 ÷ 2.426 = 511 keV, equal to the rest energy m c² of the electron.'),
+    N('n12', 'Theory', 'MeV', 0.797, 0.01, 'A photon of 1.00 MeV is scattered through 180°. Find the kinetic energy given to the electron. Use E′ = E ÷ [1 + (E ÷ m c²)(1 − cos θ)] with m c² = 0.511 MeV.', 'For 180°, 1 − cos θ = 2, so E′ = E ÷ (1 + 2E ÷ m c²).', 'E′ = 1.00 ÷ (1 + 2 × 1.957) = 1.00 ÷ 4.914 = 0.2035 MeV. K = 1.000 − 0.2035 = 0.797 MeV.'),
+    N('n13', 'Theory', 'degrees', 44.0, 0.01, 'A 17.44 keV photon is scattered through 90°. Find the recoil angle φ of the electron from cot φ = (1 + E ÷ m c²) tan (θ ÷ 2), with m c² = 511 keV.', 'tan 45° = 1. E ÷ m c² = 0.03413.', 'cot φ = 1.03413 × 1, so tan φ = 0.9670 and φ = 44.0°.'),
+    N('n14', 'Theory', '× 10⁻²⁴ kg m/s', 9.32, 0.01, 'Find the momentum of a 17.44 keV photon, in units of 10⁻²⁴ kg m/s. (p = E ÷ c, 1 eV = 1.602 × 10⁻¹⁹ J, c = 2.998 × 10⁸ m/s.)', 'First change the energy to joules.', 'E = 17 438 × 1.602 × 10⁻¹⁹ = 2.794 × 10⁻¹⁵ J; p = 2.794 × 10⁻¹⁵ ÷ 2.998 × 10⁸ = 9.32 × 10⁻²⁴ kg m/s.'),
+    N('n15', 'Theory', 'pm', 12.4, 0.01, 'What is the wavelength of a 100 keV photon?', 'λ (pm) = 1239.84 ÷ E (keV).', 'λ = 1239.84 ÷ 100 = 12.4 pm.'),
+    N('n16', 'Theory', 'keV', 83.6, 0.01, 'The 100 keV photon is scattered through 90°. Find the energy of the scattered photon.', 'λ′ = 12.40 + 2.43 pm; E′ = 1239.84 ÷ λ′.', 'λ′ = 12.398 + 2.426 = 14.824 pm; E′ = 1239.84 ÷ 14.824 = 83.6 keV.'),
+    N('n17', 'Theory', '%', 16.4, 0.01, 'What percentage of its energy does the 100 keV photon lose in that collision (90°)?', '(E − E′) ÷ E.', '(100 − 83.63) ÷ 100 = 0.164 = 16.4 %.'),
+    N('n18', 'Theory', 'pm', 0.325, 0.01, 'Find the wavelength shift when the scattering angle is 30°.', '1 − cos 30° = 1 − 0.8660.', 'Δλ = 2.426 × 0.1340 = 0.325 pm.'),
+    N('n19', 'Theory', 'degrees', 120, 0.01, 'At what angle is the shift 3.64 pm (one and a half Compton wavelengths)?', '1 − cos θ = 1.5.', 'cos θ = −0.5, so θ = 120°.'),
+    N('n20', 'Theory', 'keV', 181, 0.01, 'A photon of wavelength 2.00 pm is scattered through 180°. Find the energy of the scattered photon.', 'λ′ = 2.00 + 4.853 pm.', 'λ′ = 6.853 pm; E′ = 1239.84 ÷ 6.853 = 181 keV (the incident photon had 620 keV).'),
+
+    /* ---------- practical tasks ---------- */
+    T('t1', 'Practical', 'In panel 1 set the photon energy to about <b>17 keV</b> (the Mo Kα X-ray of Compton, within 2 keV) and the angle to <b>90°</b>.', ld(),
+      'The energy slider is logarithmic; 17 keV is a little above 1 on the scale of the powers of ten.',
+      function () { var s = S(), E = CM.eOf(s.lE); if (Math.abs(E - 17.4) > 2) return no('The energy is ' + CM.sig(E, 3) + ' keV; set about 17.'); if (Math.abs(s.th1 - 90) > 2) return no('The angle is ' + s.th1 + '°; set 90.'); return yes('The photon\'s wavelength goes from 71.1 pm to 73.5 pm, and the electron recoils with 575 eV at 44°.'); }),
+    T('t2', 'Practical', 'In panel 1 set the energy to <b>100 keV</b> and the angle to <b>180°</b> (back-scatter).', ld(),
+      'The energy slider is logarithmic; 100 keV is at the position 2.',
+      function () { var s = S(), E = CM.eOf(s.lE); if (Math.abs(E - 100) > 8) return no('The energy is ' + CM.sig(E, 3) + ' keV; set 100.'); if (Math.abs(s.th1 - 180) > 1) return no('The angle is ' + s.th1 + '°; set 180.'); return yes('The scattered photon has ' + CM.sig(CM.E2(100, 180), 3) + ' keV; the electron gets ' + CM.sig(CM.K(100, 180), 3) + ' keV and moves straight ahead.'); }),
+    T('t3', 'Practical', 'In panel 1 set the angle to <b>0°</b>. What happens to the photon and the electron?', ld(),
+      'At 0° the photon goes straight on.',
+      function () { var s = S(); if (s.th1 !== 0) return no('The angle is ' + s.th1 + '°; set 0.'); return yes('No shift and no energy transferred: the photon passes on unchanged and the electron stays at rest.'); }),
+    T('t4', 'Practical', 'In panel 2 set the angle to <b>60°</b> and read the shift.', ld(),
+      '1 − cos 60° = 0.5.',
+      function () { var s = S(); if (Math.abs(s.th2 - 60) > 1) return no('The angle is ' + s.th2 + '°; set 60.'); return yes('Δλ = 1.21 pm.'); }),
+    T('t5', 'Practical', 'In panel 2 find the angle at which the shift is <b>3.64 pm</b> (within 3°).', ld(),
+      '3.64 pm is 1.5 λc, so 1 − cos θ = 1.5.',
+      function () { var s = S(); if (Math.abs(s.th2 - 120) > 3) return no('The angle is ' + s.th2 + '°, shift ' + CM.sig(CM.shift(s.th2), 3) + ' pm; look for 3.64 pm.'); return yes('At 120° the shift is 3.64 pm.'); }),
+    T('t6', 'Practical', 'In panel 2 set the angle to give the <b>largest possible shift</b>.', ld(),
+      'The photon bounces straight back.',
+      function () { var s = S(); if (s.th2 < 179) return no('The angle is ' + s.th2 + '°; the largest shift is at the end of the slider.'); return yes('At 180° the shift is 2 λc = 4.85 pm.'); }),
+    T('t7', 'Practical', 'In panel 3 keep the incident wavelength at <b>71.1 pm</b> and set the angle to <b>135°</b>. Read where the shifted line is.', ld(),
+      'The shift is 2.426 (1 − cos 135°) pm.',
+      function () { var s = S(); if (Math.abs(s.lam3 - 71.1) > 0.6) return no('Set the incident wavelength to 71.1 pm.'); if (Math.abs(s.th3 - 135) > 2) return no('The angle is ' + s.th3 + '°; set 135.'); return yes('The shifted line is at 75.2 pm, 4.14 pm above the unshifted one.'); }),
+    T('t8', 'Practical', 'In panel 3 (71.1 pm) set the angle to <b>45°</b>. How far apart are the two lines?', ld(),
+      'The shift is 2.426 (1 − cos 45°) pm.',
+      function () { var s = S(); if (Math.abs(s.lam3 - 71.1) > 0.6) return no('Set the incident wavelength to 71.1 pm.'); if (Math.abs(s.th3 - 45) > 2) return no('The angle is ' + s.th3 + '°; set 45.'); return yes('The lines are 0.71 pm apart.'); }),
+    T('t9', 'Practical', 'In panel 3 set the incident wavelength to <b>20 pm</b> and the angle to <b>90°</b>. What share of the wavelength is the shift?', ld({ th3: 60 }),
+      'Δλ ÷ λ = 2.43 ÷ 20.',
+      function () { var s = S(); if (Math.abs(s.lam3 - 20) > 0.6) return no('The wavelength is ' + s.lam3 + ' pm; set 20.'); if (Math.abs(s.th3 - 90) > 2) return no('Set the angle to 90°.'); return yes('The shift is 2.43 pm, 12 % of the wavelength: a short wavelength gives a larger fractional shift.'); }),
+    T('t10', 'Practical', 'In panel 4 set the wavelength to that of <b>visible light, 500 nm</b>, and read the fractional shift.', ld(),
+      'The slider is logarithmic: 500 nm is 10 to the power 2.7.',
+      function () { var s = S(); if (Math.abs(s.ll4 - 2.7) > 0.07) return no('The wavelength is 10^' + s.ll4 + ' nm; set about 10^2.7 = 500 nm.'); return yes('Δλ ÷ λ is about 5 × 10⁻⁶: far too small to measure, so visible light shows no Compton effect.'); }),
+    T('t11', 'Practical', 'In panel 4 set the wavelength to <b>0.07 nm</b> (X-rays, about 70 pm).', ld(),
+      '0.07 nm is 10 to the power −1.15.',
+      function () { var s = S(); if (Math.abs(s.ll4 + 1.15) > 0.07) return no('The wavelength is 10^' + s.ll4 + ' nm; set about 10^−1.15 = 0.07 nm.'); return yes('The shift is about 3.4 % of the wavelength: measurable.'); }),
+    T('t12', 'Practical', 'In panel 4 set the wavelength to <b>1 pm</b> (a gamma ray, 0.001 nm).', ld(),
+      '1 pm = 10⁻³ nm.',
+      function () { var s = S(); if (Math.abs(s.ll4 + 3) > 0.07) return no('The wavelength is 10^' + s.ll4 + ' nm; set 10^−3 = 0.001 nm.'); return yes('The shift (2.43 pm) is more than twice the wavelength: the photon is changed completely.'); }),
+    T('t13', 'Practical', 'In panel 1 set the energy to <b>511 keV</b> (the rest energy of the electron) and the angle to <b>90°</b>.', ld(),
+      'The energy slider is logarithmic; 511 keV is 10 to the power 2.71.',
+      function () { var s = S(), E = CM.eOf(s.lE); if (Math.abs(E - 511) > 30) return no('The energy is ' + CM.sig(E, 3) + ' keV; set 511.'); if (Math.abs(s.th1 - 90) > 2) return no('Set the angle to 90°.'); return yes('The scattered photon has 255 keV: it kept half of its energy (λ′ = 2 λc).'); }),
+    T('t14', 'Practical', 'In panel 1 set the energy to <b>1 MeV</b> and the angle to <b>180°</b>.', ld(),
+      '1 MeV is the position 3 of the energy slider.',
+      function () { var s = S(), E = CM.eOf(s.lE); if (Math.abs(E - 1000) > 70) return no('The energy is ' + CM.sig(E, 3) + ' keV; set 1000.'); if (Math.abs(s.th1 - 180) > 1) return no('Set the angle to 180°.'); return yes('The electron gets 797 keV and the photon keeps 203 keV.'); }),
+    T('t15', 'Practical', 'In panel 1 set the energy to its lowest value, <b>5 keV</b>, and the angle to <b>90°</b>.', ld(),
+      'The lowest value of the energy slider is 5 keV.',
+      function () { var s = S(), E = CM.eOf(s.lE); if (E > 5.6) return no('The energy is ' + CM.sig(E, 3) + ' keV; set 5.'); if (Math.abs(s.th1 - 90) > 2) return no('Set the angle to 90°.'); return yes('The photon (λ = 248 pm) is shifted by 2.43 pm, only 1 %: the electron gets about 49 eV.'); })
+  ];
+  window.CMPP = P;
+})();
+
+</script>
+<script>
+(function () {
+  var A = window.Atlas;
+  A.top('cmp1', [['simulate', 'Simulate'], ['theory', 'Theory'], ['formulae', 'Formulae'], ['practice', 'Practice']]);
+  A.quiz(document.getElementById('quiz'), { module: 'cmp1', problems: window.CMPP });
+})();
+</script>
+</body></html>
