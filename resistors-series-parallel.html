@@ -1,0 +1,721 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Resistors in series and parallel</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="atlas.css">
+<style>
+.top { margin: 22px 0 18px; }
+.kicker { margin: 0 0 4px; font: 600 12px/1.4 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--disc); }
+h1 { margin: 0; font-family: var(--font-display); font-stretch: 85%; font-weight: 700; font-size: clamp(30px, 4.6vw, 46px); line-height: 1.05; letter-spacing: -0.01em; text-wrap: balance; }
+.lede { margin: 8px 0 0; max-width: 66ch; color: var(--ink-2); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 980px) {
+  .layout { grid-template-columns: 330px minmax(0, 1fr); align-items: start; }
+  .controls { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto; }
+}
+.stack { display: grid; gap: 16px; min-width: 0; }
+.duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.duo > * { min-width: 0; }
+.field { display: grid; gap: 6px; margin-bottom: 18px; }
+.field > label, .field > .lab { font-weight: 500; font-size: 14px; }
+.field .seg { width: 100%; }
+.field .seg button { flex: 1 1 0; }
+.hint { font-size: 12.5px; color: var(--ink-2); margin: 0; }
+select { width: 100%; font: 500 14px/1.3 var(--font-body); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.vrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; }
+.num { display: inline-flex; align-items: baseline; gap: 6px; }
+.num input { width: 70px; text-align: right; font: 500 14px/1.2 var(--font-mono); padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.slider { -webkit-appearance: none; appearance: none; grid-column: 1 / -1; width: 100%; height: 26px; background: transparent; margin: 0; cursor: pointer; display: block; }
+.slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; border-radius: 4px; }
+.vpre { display: flex; flex-wrap: wrap; gap: 6px; }
+.pb { flex: 1 1 52px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 4px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px/1.2 var(--font-body); }
+.pb small { font: 500 11px var(--font-mono); color: var(--ink-2); }
+.pb[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pb:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.togs { display: flex; flex-wrap: wrap; gap: 6px; }
+.togs .btn { flex: 1 1 130px; }
+.playrow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; }
+
+.stage { background: radial-gradient(ellipse 70% 95% at 50% 42%, #1c2d38 0, #070C10 100%); border-radius: 10px; border: 1px solid #1c2a33; overflow: hidden; }
+.stage svg, .plot svg { display: block; }
+.stage text, .plot text { font-family: var(--font-mono); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0 0 10px; }
+.chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; font: 500 12.5px/1.6 var(--font-mono); background: var(--panel-2); white-space: nowrap; }
+.chip b { font-weight: 600; color: var(--disc); }
+.kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 0 24px; margin: 10px 0 0; }
+.kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.kv dt { color: var(--ink-2); }
+.kv dd { margin: 0; font: 500 14px var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.sub-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 10px; }
+.sub-tools .field { margin: 0; flex: 1 1 200px; }
+.sub-tools .field.sm { flex: 0 1 120px; }
+.exp { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.exp li { padding-top: 14px; border-top: 1px solid var(--line); }
+.exp li:first-child { padding-top: 0; border-top: 0; }
+.exp p { margin: 0 0 4px; }
+.tablewrap table { min-width: 520px; }
+.tablewrap table.fsheet { min-width: 0; }
+tr.pick td { cursor: default; }
+tr.hl td { background: var(--accent-soft); }
+.theory .eq { overflow-x: auto; }
+.theory h3 small { font: 400 13px var(--font-body); color: var(--ink-2); }
+.warn { color: var(--vr); }
+.trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; }
+.trio > * { min-width: 0; }
+.cv { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: pan-y; }
+.cvwrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.cvwrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; font-size: 13px; color: var(--ink-2); align-items: center; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.legend .wheel { width: 90px; height: 12px; border-radius: 6px; display: inline-block; vertical-align: -2px; margin: 0 6px; background: linear-gradient(90deg, hsl(0,80%,60%), hsl(60,80%,55%), hsl(120,70%,50%), hsl(180,75%,50%), hsl(240,80%,65%), hsl(300,75%,60%), hsl(360,80%,60%)); }
+.eqline { margin: 12px 0 0; padding: 10px 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; font: 500 14px/1.6 var(--font-mono); text-align: center; overflow-x: auto; }
+.eqline b { color: var(--disc); }
+.mini { font-size: 12.5px; color: var(--ink-2); margin: 6px 0 0; text-align: center; }
+.mseg { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; width: 100%; }
+.mseg button { flex: 1 1 34px; font: 500 12px/1.2 var(--font-body); padding: 8px 4px; min-height: 36px; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; margin: 0 -1px -1px 0; }
+.mseg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.mseg button:focus-visible { outline: 2px solid var(--disc); outline-offset: -2px; }
+.tabrow { margin-bottom: 12px; }
+.trans td, .trans th { white-space: nowrap; }
+@media (max-width: 640px) { .fsheet td:last-child { white-space: normal; overflow-wrap: anywhere; } .fsheet td:first-child { width: 38%; } }
+
+.scene { width: 100%; display: block; border-radius: 10px; touch-action: pan-y; cursor: grab; }
+.scenewrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.scenewrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.ebar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); margin: 10px 0 4px; font: 600 12px/26px var(--font-mono); color: #07121a; }
+.ebar > div { white-space: nowrap; overflow: hidden; text-align: center; transition: none; }
+.lisgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start; }
+.lisgrid > * { min-width: 0; }
+.pillrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.pillrow .btn { padding: 6px 10px; min-height: 34px; font-size: 12.5px; }
+.state { margin: 6px 0 0; padding: 6px 10px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--line); font-size: 13px; }
+.medgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.medgrid .pb { flex: none; min-height: 52px; }
+.medgrid .pb[disabled] { opacity: 0.4; cursor: not-allowed; }
+.seg button[disabled] { opacity: 0.4; cursor: not-allowed; }
+.explain { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid var(--disc); background: var(--panel-2); border-radius: 0 8px 8px 0; font-size: 14px; }
+.sptab tr.sel td { background: var(--accent-soft); font-weight: 600; }
+.sptab { min-width: 640px; }
+.sptab td, .sptab th { text-align: left; vertical-align: top; }
+.sptab td:nth-child(3) { font-family: var(--font-mono); white-space: nowrap; }
+.sptab td:nth-child(1) { white-space: nowrap; }
+.sptab td:nth-child(2), .sptab td:nth-child(4) { white-space: normal; }
+
+.chk { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); color: var(--ink); }
+.phbox { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; margin: 0 0 10px; font: 500 13px/1.3 var(--font-mono); }
+.phbox > div { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); }
+.phbox > span { align-self: center; color: var(--ink-2); font-weight: 600; }
+.phbox b { display: block; font-size: 15px; }
+.phbox small { display: block; font: 500 11px var(--font-body); color: var(--ink-2); }
+.pb1 { border-left: 4px solid #FFB347 !important; } .pb2 { border-left: 4px solid #4FD1E0 !important; } .pb3 { border-left: 4px solid #FF86B4 !important; } .pb4 { border-left: 4px solid var(--disc) !important; }
+.phgrid { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 700px) { .phgrid { grid-template-columns: minmax(0, 1fr); } }
+.d3 { touch-action: pan-y; cursor: grab; }
+.togs .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pre { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.pre .btn { padding: 5px 10px; min-height: 32px; font-size: 12.5px; }
+
+.wsel { display: flex; flex-wrap: wrap; gap: 6px; }
+.wsel button { flex: 1 1 60px; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px var(--font-body); }
+.wsel button i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.wsel button.off i { opacity: 0.25; }
+.wsel button.off { color: var(--ink-2); font-weight: 500; }
+.wsel button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.wsel button:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.swrow { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.swrow input { width: 18px; height: 18px; accent-color: var(--disc); }
+.wlist { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font: 500 13px/1.5 var(--font-mono); }
+.wlist li { display: flex; gap: 8px; align-items: baseline; }
+.wlist i { flex: none; width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.wlist li.off { opacity: 0.4; }
+.cohgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px 18px; margin: 12px 0 0; }
+.cohgrid .field { margin: 0; }
+.bar2 { display: grid; gap: 6px; margin: 12px 0 0; font: 500 12.5px var(--font-mono); }
+.bar2 > div { display: grid; grid-template-columns: 150px minmax(0, 1fr) 70px; gap: 8px; align-items: center; }
+.bar2 .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.bar2 .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.bar2 .tr u { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ink); }
+@media (max-width: 520px) { .bar2 > div { grid-template-columns: 110px minmax(0, 1fr) 56px; } }
+
+details.grp { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 10px; }
+details.grp > summary { cursor: pointer; font: 600 12px var(--font-display); font-stretch: 90%; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); list-style: none; display: flex; justify-content: space-between; padding: 4px 0 10px; }
+details.grp > summary::after { content: '+'; font-weight: 700; }
+details.grp[open] > summary::after { content: '−'; }
+details.grp > summary::-webkit-details-marker { display: none; }
+.swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1px solid #0003; }
+.vb { display: grid; gap: 8px; margin: 6px 0 0; font: 500 13px var(--font-mono); }
+.vb > div { display: grid; grid-template-columns: 190px minmax(0, 1fr) 62px; gap: 8px; align-items: center; }
+.vb .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.vb .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.vb > div.tot { padding-top: 8px; border-top: 1px solid var(--line); font-weight: 600; }
+@media (max-width: 560px) { .vb > div { grid-template-columns: 120px minmax(0, 1fr) 54px; font-size: 12px; } }
+.mdl { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 0 0 10px; }
+.mdl .field { margin: 0; flex: 1 1 220px; }
+.phgrid.pg2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 700px) { .phgrid.pg2 { grid-template-columns: minmax(0, 1fr); } }
+
+.stages { margin: 0 0 16px; }
+.dsteps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.dstep { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: start; }
+.dn { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--disc); color: #fff; font: 700 13px var(--font-body); margin-top: 2px; }
+.dstep p { margin: 0 0 4px; }
+.dstep .eqline { text-align: left; margin: 6px 0 0; font-size: 13.5px; }
+.live { color: var(--disc); font-weight: 600; }
+.ok { color: var(--ok); font-weight: 600; }
+.predict { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.predict input { width: 110px; font: 500 14px/1.2 var(--font-mono); padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.sgn { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 8px 0 0; font-size: 13px; color: var(--ink-2); }
+.sgn b { color: var(--ink); }
+
+.brow { display: grid; grid-template-columns: 22px 1fr; gap: 6px 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.brow:first-child { border-top: 0; }
+.dotb { width: 18px; height: 18px; border-radius: 50%; display: inline-block; box-shadow: 0 0 8px currentColor; }
+.brow .num { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.brow .num input[type=text] { width: 86px; }
+.brow .rm { margin-left: auto; min-width: 32px; padding: 2px 8px; }
+.brow .slider { grid-column: 1 / -1; }
+.cvwrap canvas { touch-action: none; cursor: grab; }
+table.mini { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.mini th, table.mini td { padding: 6px 8px; border-top: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.mini th:first-child, table.mini td:first-child { text-align: left; }
+table.mini th { font: 600 11.5px var(--font-body); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); border-top: 0; }
+table.mini.lc th { text-transform: none; letter-spacing: 0; font-size: 12px; }
+table.mini td.mono { font-family: var(--font-mono); }
+.tw { overflow-x: auto; }
+.subh { margin: 14px 0 6px; font: 600 12px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.subh:first-child { margin-top: 0; }
+.gtools { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 10px; }
+.gtools .mseg { width: auto; flex: 1 1 260px; }
+.gtools select { width: auto; min-width: 110px; }
+.tmrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin: 6px 0 0; font-size: 14px; }
+.tmrow input { width: 80px; font: 500 14px var(--font-mono); padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.pre { margin: 0 0 14px; }
+@media (max-width: 560px) { table.mini { font-size: 11.5px; } table.mini th, table.mini td { padding: 5px 4px; white-space: normal; } }
+
+.cs { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line); padding: 0; cursor: pointer; position: relative; box-shadow: inset 0 -4px 6px rgba(0,0,0,.28), inset 0 3px 4px rgba(255,255,255,.35); }
+.cs[aria-pressed="true"] { border-color: var(--ink); outline: 2px solid var(--disc); outline-offset: 1px; }
+.cs:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.cs.nonec { background: repeating-linear-gradient(45deg, transparent 0 4px, var(--line) 4px 5px); box-shadow: none; }
+.bandrow { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 6px 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.bandrow:first-child { border-top: 0; }
+.bandrow > b { font-size: 13px; font-weight: 600; }
+.bandrow > b small { display: block; font: 500 11.5px var(--font-mono); color: var(--ink-2); }
+.swlist { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 560px) { .bandrow { grid-template-columns: minmax(0, 1fr); } }
+.inrow { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; margin: 0 0 12px; }
+.inrow .field { margin: 0; flex: 1 1 150px; }
+.inrow input[type=text] { width: 100%; font: 500 15px/1.2 var(--font-mono); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.bigval { font: 700 clamp(26px, 5vw, 38px)/1.1 var(--font-display); font-stretch: 85%; letter-spacing: -0.01em; }
+.bigval small { font: 500 clamp(14px, 2.4vw, 18px) var(--font-mono); color: var(--ink-2); margin-left: 8px; }
+.resrow { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: baseline; margin: 12px 0 4px; }
+.good { color: var(--ok); font-weight: 600; } .bad { color: var(--vr); font-weight: 600; }
+.stage svg text { font-family: var(--font-mono); }
+.stage > svg { max-width: 900px; margin: 0 auto; }
+.stage .key { color: #c6d6dd; }
+.explain:empty { display: none; }
+.kv.txt { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+.kv.txt > div { flex-direction: column; align-items: flex-start; gap: 2px; }
+.kv.txt dd { text-align: left; font: 400 14px/1.4 var(--font-body); }
+#btab th:nth-child(2), #btab td:nth-child(2), #btab th:nth-child(3), #btab td:nth-child(3) { text-align: left; }
+.key { margin: 10px 14px 12px; padding-left: 22px; font-size: 13.5px; color: var(--ink-2); } .key li { margin: 2px 0; } .key li::marker { color: var(--disc); font-weight: 700; }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); }
+
+.ctls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 10px 22px; margin: 0 0 10px; }
+.three { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 10px; margin: 10px 0; }
+.three > div { padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }
+.three small { display: block; font: 600 11px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.three b { display: block; font: 600 17px var(--font-display); font-stretch: 90%; margin-top: 2px; }
+.three i { display: block; font-style: normal; font-size: 12.5px; color: var(--ink-2); margin-top: 2px; }
+.sky { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: manipulation; }
+.tgl { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.cvwrap.scrollx { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.stage + .stage { margin-top: 10px; }
+.scrollnote { display: none; margin: 6px 0 0; }
+.tw { overflow-x: auto; }
+@media (max-width: 760px) {
+  #cv1, #cv2, #cv3, #cv4, #cv5, #cv6 { width: 760px; max-width: none; }
+  .scrollnote { display: block; }
+}
+.insp { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
+.insp .irow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.insp .ilab { font: 600 13px var(--font-body); color: var(--ink); min-width: 160px; }
+.insp .ifld { display: inline-flex; align-items: center; gap: 6px; font: 500 12.5px var(--font-body); color: var(--ink-2); }
+.insp .ifld input[type=text] { font: 500 13px var(--font-mono, monospace); padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.insp input.slider { flex: 1 1 160px; max-width: 300px; }
+.insp .btn:disabled { opacity: 0.45; cursor: default; }
+.insp { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
+.insp .irow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.insp .ilab { font: 600 13px var(--font-body); color: var(--ink); min-width: 160px; }
+.insp .ifld { display: inline-flex; align-items: center; gap: 6px; font: 500 12.5px var(--font-body); color: var(--ink-2); }
+.insp .ifld input[type=text] { font: 500 13px var(--font-mono, monospace); padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.insp input.slider { flex: 1 1 160px; max-width: 300px; }
+.insp .btn:disabled { opacity: 0.45; cursor: default; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="simulate" class="at-sec" style="margin-top:0">
+  <header class="top">
+    <p class="kicker">Practical · Current electricity</p>
+    <h1>Resistors in series and parallel</h1>
+    <p class="lede">Resistors can be joined end to end (series) or side by side (parallel). A single resistor that has the same effect is the equivalent resistance. Four panels show the circuit and the currents in it, the V–I lines, the ammeter and voltmeter experiment that verifies the laws, and how the equivalent resistance changes as one resistor is varied.</p>
+  </header>
+
+  <div class="stack" style="margin-top:16px">
+
+    <section class="panel" aria-labelledby="h-1">
+      <div class="ph"><h2 id="h-1" class="eyebrow">1 · The circuit</h2></div>
+      <div class="gtools"><div class="mseg" id="pk1" style="flex:1 1 520px"></div></div>
+      <div class="ctls" id="p1sl"></div>
+      <div class="three" id="p1big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv1" aria-label="A circuit with a battery, an ammeter, a voltmeter and resistors in series or in parallel"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="pv1"></dl>
+      <p class="explain" id="px1"></p>
+    </section>
+    <section class="panel" aria-labelledby="h-2">
+      <div class="ph"><h2 id="h-2" class="eyebrow">2 · V against I</h2></div>
+      <div class="gtools"><div class="mseg" id="pk2" style="flex:1 1 520px"></div></div>
+      <div class="ctls" id="p2sl"></div>
+      <div class="three" id="p2big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv2" aria-label="Graph of potential difference against current for each resistor and for the combination"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="pv2"></dl>
+      <p class="explain" id="px2"></p>
+    </section>
+    <section class="panel" aria-labelledby="h-3">
+      <div class="ph"><h2 id="h-3" class="eyebrow">3 · The experiment</h2></div>
+      <div class="gtools"><div class="mseg" id="pk3" style="flex:1 1 520px"></div></div>
+      <div class="gtools"><div class="mseg" id="pk3b" style="flex:1 1 520px"></div></div>
+      <div class="ctls" id="p3sl"></div>
+      <div class="three" id="p3big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv3" aria-label="Graph of the voltmeter and ammeter readings"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="pv3"></dl>
+      <p class="explain" id="px3"></p>
+    </section>
+    <section class="panel" aria-labelledby="h-4">
+      <div class="ph"><h2 id="h-4" class="eyebrow">4 · Series and parallel as R2 changes</h2></div>
+      <div class="gtools"><div class="mseg" id="pk4" style="flex:1 1 520px"></div></div>
+      <div class="ctls" id="p4sl"></div>
+      <div class="three" id="p4big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv4" aria-label="Graph of the equivalent resistance against the second resistor"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="pv4"></dl>
+      <p class="explain" id="px4"></p>
+    </section>
+
+  </div>
+</section>
+
+<section id="theory" class="at-sec">
+  <div class="at-sec-h"><h2>Theory</h2><span>Combining resistors, and verifying the rules</span></div>
+  <div class="panel theory"><div class="col">
+    <div class="callout" style="margin-top:0"><b>How to read this section.</b> It goes with the four panels above. The resistors (10, 15 and 30 Ω), the voltages (2 to 12 V) and the small reading errors in the current (about 1 %) are examples of mine, not measurements. The battery, ammeter and voltmeter are taken as ideal.</div>
+
+    <h3>1. Resistors in series (panel 1)</h3>
+    <p>When resistors are joined end to end there is only one path, so the same current I flows through all of them. The potential differences add to the battery voltage:</p>
+    <div class="eq key">V = V1 + V2 + V3 = I (R1 + R2 + R3)   so   R = R1 + R2 + R3</div>
+    <p>The equivalent resistance is greater than the largest resistor. The potential difference across each resistor is in proportion to its resistance (a potential divider).</p>
+
+    <h3>2. Resistors in parallel (panel 1)</h3>
+    <p>When the resistors are joined between the same two points each has the same potential difference V. The currents add at the junction:</p>
+    <div class="eq key">I = I1 + I2 + I3 = V (1 ÷ R1 + 1 ÷ R2 + 1 ÷ R3)   so   1 ÷ R = 1 ÷ R1 + 1 ÷ R2 + 1 ÷ R3</div>
+    <p>For two resistors this is R = R1 R2 ÷ (R1 + R2). The equivalent resistance is less than the smallest resistor. The current divides in inverse proportion to the resistances. Household appliances are joined in parallel so that each has the full supply voltage and works independently of the others.</p>
+
+    <h3>3. Verifying the rules (panels 2 and 3)</h3>
+    <ol>
+      <li>Connect the combination in series with an ammeter and a rheostat, and the voltmeter across the combination.</li>
+      <li>Adjust the rheostat to get six values of V and read the matching I.</li>
+      <li>Calculate V ÷ I for each reading and take the mean, or plot V against I: the line passes through the origin and its slope is the resistance of the combination.</li>
+      <li>Compare with R1 + R2 + … (series) or with 1 ÷ (1 ÷ R1 + 1 ÷ R2 + …) (parallel).</li>
+      <li>Find the resistances of R1, R2 and R3 separately in the same way first.</li>
+    </ol>
+
+    <h3>4. Errors and precautions (panel 4)</h3>
+    <ul>
+      <li>The fractional error in R = V ÷ I is δV ÷ V + δI ÷ I. Use readings in the upper part of the scale of each meter.</li>
+      <li>Close the key only while taking readings, so that the resistors do not heat up and change their values.</li>
+      <li>Check the zero error of both meters. A real ammeter has a small resistance and a real voltmeter a large but finite one, which gives small systematic errors.</li>
+      <li>Parallel is below the smallest and series is above the largest: a result outside these limits shows a wiring or reading mistake.</li>
+    </ul>
+  </div></div>
+</section>
+
+<section id="formulae" class="at-sec">
+  <div class="at-sec-h"><h2>Formulae</h2><span>Everything from the theory, ready for use</span></div>
+  <div class="panel"><div class="col">
+    <div class="tw">
+      <table class="fsheet">
+        <thead><tr><th>Quantity</th><th>Formula</th></tr></thead>
+        <tbody>
+          <tr class="grp"><td colspan="2">Series</td></tr>
+          <tr><td>Equivalent resistance</td><td>R = R1 + R2 + R3</td></tr>
+          <tr><td>Current</td><td>the same in each resistor, I = V ÷ R</td></tr>
+          <tr><td>Potential difference across Rk</td><td>Vk = V Rk ÷ R</td></tr>
+          <tr class="grp"><td colspan="2">Parallel</td></tr>
+          <tr><td>Equivalent resistance</td><td>1 ÷ R = 1 ÷ R1 + 1 ÷ R2 + 1 ÷ R3</td></tr>
+          <tr><td>Two resistors</td><td>R = R1 R2 ÷ (R1 + R2)</td></tr>
+          <tr><td>Current in Rk</td><td>Ik = V ÷ Rk</td></tr>
+          <tr class="grp"><td colspan="2">Other</td></tr>
+          <tr><td>Ohm’s law</td><td>V = I R</td></tr>
+          <tr><td>Power</td><td>P = V I = I² R = V² ÷ R</td></tr>
+          <tr><td>n equal resistors R</td><td>series nR, parallel R ÷ n</td></tr>
+          <tr><td>Fractional error in R</td><td>δR ÷ R = δV ÷ V + δI ÷ I</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div></div>
+</section>
+
+<section id="practice" class="at-sec">
+  <div class="at-sec-h"><h2>Practice</h2><span>Work them out, click the answer, or set the panels above</span></div>
+  <div class="panel"><div id="quiz"></div></div>
+</section>
+
+<section id="credits" class="at-sec">
+  <div class="at-sec-h"><h2>Credits and sources</h2><span>What is used, where it comes from, and what is mine</span></div>
+  <div class="panel"><div class="col">
+    <ul>
+      <li><b>Physics.</b> Ohm’s law, the rules for resistors in series and in parallel, the ammeter and voltmeter method and the error estimate are the standard treatment in school and college practical courses.</li>
+      <li><b>Model values that I chose.</b> The resistors R1 = 10 Ω, R2 = 15 Ω and R3 = 30 Ω, the voltages 2 to 12 V, and the fractional reading errors in the current (+1.0, −1.2, +0.8, −0.6, +1.2 and −1.0 %) are my own examples.</li>
+      <li><b>Limits of the model.</b> The battery has no internal resistance, the meters are ideal, the resistors do not heat up and the wires have no resistance.</li>
+    </ul>
+  </div></div>
+</section>
+
+</div>
+<script src="atlas.js"></script>
+<script>
+/* model.js: the models of the Resistors in series and parallel page */
+(function (root) {
+  'use strict';
+  var RS = {};
+  RS.R = [10, 15, 30];                                     /* three resistors, ohm: my examples */
+  RS.CB = [
+    { n: 'R1 and R2 in series', k: 's', idx: [0, 1] },
+    { n: 'R1 and R2 in parallel', k: 'p', idx: [0, 1] },
+    { n: 'R1, R2 and R3 in series', k: 's', idx: [0, 1, 2] },
+    { n: 'R1, R2 and R3 in parallel', k: 'p', idx: [0, 1, 2] }
+  ];
+  RS.IMAX = [0.6, 2.4, 0.3, 3.0];                          /* axis limit for the current in panels 2 and 3, A */
+  RS.VS = [2, 4, 6, 8, 10, 12];                            /* potential differences set in the experiment, V */
+  RS.E = [0.01, -0.012, 0.008, -0.006, 0.012, -0.01];      /* fractional reading errors in the current */
+  RS.r = function (v, d) { var m = Math.pow(10, d == null ? 4 : d); return Math.round(v * m) / m; };
+  RS.ser = function (a, b) { return a + b; };
+  RS.par = function (a, b) { return a * b / (a + b); };
+  RS.req = function (ci) {
+    var c = RS.CB[ci], t = 0;
+    c.idx.forEach(function (i) { t += c.k === 's' ? RS.R[i] : 1 / RS.R[i]; });
+    return c.k === 's' ? t : 1 / t;
+  };
+  RS.branches = function (ci, V) {                          /* current and p.d. in each resistor of the combination */
+    var c = RS.CB[ci], I = V / RS.req(ci);
+    return c.idx.map(function (i) { var R = RS.R[i], vi = c.k === 's' ? I * R : V, ii = c.k === 's' ? I : V / R; return { i: i, R: R, V: vi, I: ii, P: vi * ii }; });
+  };
+  RS.obs = function (ci, j) {
+    var V = RS.VS[j], I = RS.r(V / RS.req(ci) * (1 + RS.E[j]), 4);
+    return { V: V, I: I, R: RS.r(V / I, 3) };
+  };
+  RS.lin = function (xs, ys) { var n = xs.length, sx = 0, sy = 0, sxx = 0, sxy = 0, i; for (i = 0; i < n; i++) { sx += xs[i]; sy += ys[i]; sxx += xs[i] * xs[i]; sxy += xs[i] * ys[i]; } var sl = (n * sxy - sx * sy) / (n * sxx - sx * sx); return { slope: sl, icpt: (sy - sl * sx) / n }; };
+  RS.fit = function (ci, n) {
+    var xs = [], ys = [], Rs = [], j, o; for (j = 0; j < n; j++) { o = RS.obs(ci, j); xs.push(o.I); ys.push(o.V); Rs.push(o.R); }
+    var l = RS.lin(xs, ys), mean = Rs.reduce(function (a, b) { return a + b; }, 0) / n;
+    return { slope: l.slope, icpt: l.icpt, mean: mean };
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = RS; else root.RS = RS;
+})(typeof window !== 'undefined' ? window : this);
+
+</script>
+<script>
+/* ui.js: the four panels of the Resistors in series and parallel page */
+(function () {
+  'use strict';
+  var M = window.RS, PI = Math.PI;
+  var $ = function (id) { return document.getElementById(id); };
+  var FONT = '"IBM Plex Mono", ui-monospace, monospace', GRID = 'rgba(160,190,205,0.16)', TXT = 'rgba(190,210,220,0.9)', BG = '#070C10';
+  var C1 = '#FF86B4', C2 = '#8CAEFF', C3 = '#6FD07E', CM = '#FFB347', METAL = '#9FB0BC';
+  var START = { c1: 0, V1: 6, c2: 0, V2: 6, c3: 0, m3: 'g', n3: 6, a4: 0, R4: 10 };
+  function copy(o) { return JSON.parse(JSON.stringify(o)); }
+  var s = copy(START), panels = [], sliders = [];
+  function slider(host, o) {
+    var id = 'sl' + sliders.length, w = document.createElement('div'); w.className = 'field'; w.style.margin = '0';
+    var l = document.createElement('label'); l.setAttribute('for', id);
+    var i = document.createElement('input'); i.type = 'range'; i.className = 'slider'; i.id = id; i.style.gridColumn = 'auto';
+    i.min = o.min; i.max = o.max; i.step = o.step;
+    i.addEventListener('input', function () { o.set(+i.value); draw(); });
+    w.appendChild(l); w.appendChild(i); host.appendChild(w);
+    sliders.push({ sync: function () { var v = o.get(); i.value = v; l.innerHTML = o.label + ': <b>' + o.fmt(v) + '</b>'; } });
+  }
+  function mseg(host, items, get, set, label) {
+    host.setAttribute('role', 'group'); host.setAttribute('aria-label', label);
+    var bs = items.map(function (it) { var b = document.createElement('button'); b.type = 'button'; b.textContent = it[1]; b.addEventListener('click', function () { set(it[0]); draw(); }); host.appendChild(b); return [it[0], b]; });
+    panels.push(function () { bs.forEach(function (x) { x[1].setAttribute('aria-pressed', String(get() === x[0])); }); });
+  }
+  function cv(id, w, h) { var c = $(id), d = Math.min(2, window.devicePixelRatio || 1); c.width = Math.round(w * d); c.height = Math.round(h * d); var x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); return { c: c, x: x, w: w, h: h }; }
+  function txt(x, str, px, py, col, al, size, bold) { x.font = (bold ? '600 ' : '500 ') + (size || 11) + 'px ' + FONT; x.fillStyle = col || TXT; x.textAlign = al || 'left'; x.textBaseline = 'middle'; x.fillText(str, px, py); }
+  function boxes(host, arr) { host.innerHTML = arr.map(function (b) { return '<div><small>' + b[0] + '</small><b>' + b[1] + '</b><i>' + b[2] + '</i></div>'; }).join(''); }
+  function kv(host, rows) { host.innerHTML = rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join(''); }
+  function rnd(v, d) { var m = Math.pow(10, d || 2); return Math.round(v * m) / m; }
+  function line(x, a, b, c, d, col, w) { x.strokeStyle = col; x.lineWidth = w || 1; x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); }
+  function arrow(x, a, b, c, d, col, w) {
+    var L = Math.hypot(c - a, d - b); if (L < 2) return; line(x, a, b, c, d, col, w || 2.5);
+    var t = Math.atan2(d - b, c - a), k = Math.min(10, L * 0.4); x.fillStyle = col; x.beginPath(); x.moveTo(c, d); x.lineTo(c - k * Math.cos(t - 0.4), d - k * Math.sin(t - 0.4)); x.lineTo(c - k * Math.cos(t + 0.4), d - k * Math.sin(t + 0.4)); x.closePath(); x.fill();
+  }
+  function f1(v) { return rnd(v, 2).toFixed(2); }
+
+  function f2(v, d) { return rnd(v, d == null ? 2 : d).toFixed(d == null ? 2 : d); }
+  var US = M.CB.map(function (u, i) { return [i, u.n]; });
+  function axes(x, L, Tp, pw, ph, xmin, xmax, ymin, ymax, xt, yt, xl, yl, xd, yd) {
+    var X = function (u) { return L + pw * (u - xmin) / (xmax - xmin); }, Y = function (v) { return Tp + ph - ph * (v - ymin) / (ymax - ymin); }, i;
+    for (i = 0; i <= yt; i++) { var yv = ymin + (ymax - ymin) * i / yt; line(x, L, Y(yv), L + pw, Y(yv), GRID, 1); txt(x, f2(yv, yd || 0), L - 8, Y(yv), TXT, 'right', 10); }
+    for (i = 0; i <= xt; i++) { var xv = xmin + (xmax - xmin) * i / xt; line(x, X(xv), Tp, X(xv), Tp + ph, GRID, 1); txt(x, f2(xv, xd || 0), X(xv), Tp + ph + 14, TXT, 'center', 10); }
+    txt(x, xl, L + pw / 2, Tp + ph + 32, TXT, 'center', 11); txt(x, yl, 40, Tp - 22, TXT, 'center', 11);
+    return { X: X, Y: Y };
+  }
+
+
+
+
+
+
+  var CL = [C1, C2, C3];
+  function rbox(x, cx, cy, lab, col) { x.fillStyle = BG; x.fillRect(cx - 30, cy - 14, 60, 28); x.strokeStyle = col; x.lineWidth = 2; x.strokeRect(cx - 30, cy - 14, 60, 28); txt(x, lab, cx, cy, col, 'center', 11, true); }
+  function circ(x, cx, cy, lab, col) { x.fillStyle = BG; x.beginPath(); x.arc(cx, cy, 13, 0, 2 * PI); x.fill(); x.strokeStyle = col; x.lineWidth = 2; x.beginPath(); x.arc(cx, cy, 13, 0, 2 * PI); x.stroke(); txt(x, lab, cx, cy, col, 'center', 12, true); }
+
+  /* ---------- panel 1: the circuit ---------- */
+  function draw1() {
+    var W = 700, H = 330, C = cv('cv1', W, H), x = C.x, c = M.CB[s.c1], V = s.V1, n = c.idx.length, B = M.branches(s.c1, V), Req = M.req(s.c1), I = V / Req, ser = c.k === 's', TY = 100, BY = 270, i, bx;
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    txt(x, ser ? 'in series: the same current in each resistor, the potential differences add' : 'in parallel: the same potential difference across each, the currents add', 10, 14, '#fff', 'left', 12, true);
+    line(x, 60, TY, 590, TY, METAL, 2); line(x, 60, BY, 590, BY, METAL, 2); line(x, 60, TY, 60, BY, METAL, 2);
+    if (ser) line(x, 590, TY, 590, BY, METAL, 2);
+    x.fillStyle = BG; x.fillRect(46, 166, 28, 22); line(x, 46, 171, 74, 171, C2, 3); line(x, 52, 183, 68, 183, C2, 3); txt(x, '+', 82, 171, C2, 'left', 12, true);
+    txt(x, 'battery', 68, 148, C2, 'left', 10, true); txt(x, V + ' V', 68, 212, C2, 'left', 11, true);
+    circ(x, 85, TY, 'A', CM); txt(x, 'I = ' + f2(I, 3) + ' A', 85, 76, CM, 'center', 11, true);
+    if (ser) {
+      line(x, 110, TY, 110, 44, METAL, 1.5); line(x, 110, 44, 337, 44, METAL, 1.5); line(x, 363, 44, 590, 44, METAL, 1.5); line(x, 590, 44, 590, TY, METAL, 1.5); circ(x, 350, 44, 'V', C2);
+      B.forEach(function (b, k) { var cx = 60 + (k + 1) * 530 / (n + 1); rbox(x, cx, TY, f2(b.R, 0) + ' Ω', CL[b.i]); txt(x, 'R' + (b.i + 1), cx, TY - 26, CL[b.i], 'center', 11, true); txt(x, 'V = ' + f2(b.V, 2) + ' V', cx, TY + 28, CL[b.i], 'center', 11, true); });
+      arrow(x, 590, 150, 590, 200, CM, 2.5);
+    } else {
+      line(x, 135, TY, 135, 172, METAL, 1.5); line(x, 135, 198, 135, BY, METAL, 1.5); circ(x, 135, 185, 'V', C2);
+      B.forEach(function (b, k) { bx = 135 + (k + 1) * 455 / (n + 1); line(x, bx, TY, bx, BY, METAL, 2); rbox(x, bx, 185, f2(b.R, 0) + ' Ω', CL[b.i]); arrow(x, bx, 112, bx, 156, CM, 2.2); txt(x, 'R' + (b.i + 1), bx + 36, 168, CL[b.i], 'left', 11, true); txt(x, 'I = ' + f2(b.I, 3) + ' A', bx + 36, 202, CL[b.i], 'left', 10, true); });
+    }
+    txt(x, 'equivalent resistance = ' + f2(Req, 2) + ' Ω', 10, 312, '#fff', 'left', 12, true);
+  }
+  function text1() {
+    var c = M.CB[s.c1], V = s.V1, B = M.branches(s.c1, V), Req = M.req(s.c1), I = V / Req, ser = c.k === 's';
+    boxes($('p1big'), [['Equivalent resistance', f2(Req, 2) + ' Ω', ser ? 'R = R1 + R2' + (c.idx.length > 2 ? ' + R3' : '') : '1 ÷ R = 1 ÷ R1 + 1 ÷ R2' + (c.idx.length > 2 ? ' + 1 ÷ R3' : '')], ['Total current', f2(I, 3) + ' A', 'I = V ÷ R'], ['Power from the battery', f2(V * I, 2) + ' W', 'P = V I']]);
+    kv($('pv1'), B.map(function (b) { return ['R' + (b.i + 1) + ' = ' + b.R + ' Ω', 'I = ' + f2(b.I, 3) + ' A, V = ' + f2(b.V, 2) + ' V, P = ' + f2(b.P, 2) + ' W']; }));
+    $('px1').innerHTML = ser ? 'In a series chain there is one path, so the <b>same current</b> I flows through every resistor. The battery voltage is shared in proportion to the resistances, V = V1 + V2 + …, and so <b>R = R1 + R2 + …</b>. The largest resistor takes the largest share of the voltage and the most power.' : 'In a parallel group every resistor is joined across the same two points, so each has the <b>same potential difference</b> V. The currents add, I = I1 + I2 + …, and so <b>1 ÷ R = 1 ÷ R1 + 1 ÷ R2 + …</b>. The smallest resistor carries the largest current, and the group is smaller than any one of them.';
+  }
+
+  /* ---------- panel 2: V against I ---------- */
+  function draw2() {
+    var W = 700, H = 340, C = cv('cv2', W, H), x = C.x, ci = s.c2, Req = M.req(ci), im = M.IMAX[ci], A, I = s.V2 / Req;
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    txt(x, 'V against I: the slope of each line is its resistance', 10, 14, '#fff', 'left', 12, true);
+    A = axes(x, 80, 56, 580, 224, 0, im, 0, 12, 6, 6, 'current I, A', 'V, volt', 2, 0);
+    M.R.forEach(function (R, k) { var e = Math.min(im, 12 / R); line(x, A.X(0), A.Y(0), A.X(e), A.Y(R * e), CL[k], 1.2); });
+    M.CB[ci].idx.forEach(function (k) { txt(x, 'R' + (k + 1) + ' = ' + M.R[k] + ' Ω', A.X(Math.min(im, 12 / M.R[k])) - 4, A.Y(Math.min(12, M.R[k] * im)) + (12 / M.R[k] < im ? -10 : 14), CL[k], 'right', 10, true); });
+    line(x, A.X(0), A.Y(0), A.X(Math.min(im, 12 / Req)), A.Y(Math.min(12, Req * im)), '#fff', 3);
+    x.fillStyle = CM; x.beginPath(); x.arc(A.X(I), A.Y(s.V2), 6, 0, 2 * PI); x.fill();
+    txt(x, 'combination: ' + f2(Req, 2) + ' Ω', A.X(0) + 10, A.Y(11), '#fff', 'left', 11, true);
+  }
+  function text2() {
+    var ci = s.c2, Req = M.req(ci), V = s.V2, I = V / Req;
+    boxes($('p2big'), [['V', V + ' V', 'across the combination'], ['I', f2(I, 3) + ' A', 'I = V ÷ R'], ['Slope V ÷ I', f2(V / I, 2) + ' Ω', 'the equivalent resistance']]);
+    kv($('pv2'), M.CB[ci].idx.map(function (k) { return ['R' + (k + 1), M.R[k] + ' Ω: slope of its own line']; }).concat([['Combination', f2(Req, 2) + ' Ω: ' + (M.CB[ci].k === 's' ? 'steeper than every single resistor' : 'less steep than every single resistor')]]));
+    $('px2').innerHTML = 'Ohm’s law, V = I R, gives a straight line through the origin for each resistor, with slope R. The white line is the combination. Joined in series the resistors give a line <b>steeper</b> than any one of them (more volts for the same current). Joined in parallel they give a line <b>less steep</b> than any one of them (more current for the same volts).';
+  }
+
+  /* ---------- panel 3: the experiment ---------- */
+  function rows3() { var r = [], j; for (j = 0; j < s.n3; j++) r.push(M.obs(s.c3, j)); return r; }
+  function draw3() {
+    var W = 700, H = 340, C = cv('cv3', W, H), x = C.x, r = rows3(), ft = M.fit(s.c3, s.n3), Req = M.req(s.c3), im = M.IMAX[s.c3], A, g = s.m3 === 'g';
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    if (g) {
+      txt(x, 'readings of the voltmeter and the ammeter: a line through the origin', 10, 14, '#fff', 'left', 12, true);
+      A = axes(x, 80, 56, 580, 224, 0, im, 0, 12, 6, 6, 'current I, A', 'V, volt', 2, 0);
+      x.strokeStyle = C3; x.lineWidth = 2.4; x.beginPath(); x.moveTo(A.X(0), A.Y(ft.icpt)); x.lineTo(A.X(im), A.Y(Math.min(12, ft.icpt + ft.slope * im))); x.stroke();
+      r.forEach(function (o) { x.fillStyle = '#fff'; x.beginPath(); x.arc(A.X(o.I), A.Y(o.V), 5, 0, 2 * PI); x.fill(); });
+      txt(x, 'slope = ' + f2(ft.slope, 2) + ' Ω', A.X(im * 0.55), A.Y(Math.min(11, ft.slope * im * 0.55)) + 28, CM, 'left', 11, true);
+    } else {
+      txt(x, 'the resistance found from each reading, R = V ÷ I', 10, 14, '#fff', 'left', 12, true);
+      var lo = Req * 0.94, hi = Req * 1.06; A = axes(x, 80, 56, 580, 224, 0, 7, lo, hi, 7, 4, 'reading', 'R, Ω', 0, 2);
+      x.setLineDash([5, 4]); line(x, A.X(0), A.Y(Req), A.X(7), A.Y(Req), CM, 1.2); x.setLineDash([]); txt(x, 'dashed line: ' + f2(Req, 2) + ' Ω from the law', A.X(7) - 4, A.Y(hi) + 14, CM, 'right', 10, true);
+      r.forEach(function (o, j) { x.fillStyle = '#fff'; x.beginPath(); x.arc(A.X(j + 1), A.Y(Math.max(lo, Math.min(hi, o.R))), 6, 0, 2 * PI); x.fill(); txt(x, f2(o.R, 3), A.X(j + 1), A.Y(o.R) - 14, TXT, 'center', 10); });
+    }
+  }
+  function text3() {
+    var Req = M.req(s.c3), r = rows3(), ft = M.fit(s.c3, s.n3), g = s.m3 === 'g', v = g ? ft.slope : ft.mean;
+    boxes($('p3big'), [['Mean of V ÷ I', f2(ft.mean, 3) + ' Ω', 'from ' + s.n3 + ' readings'], ['From the slope', f2(ft.slope, 3) + ' Ω', 'slope of V against I'], ['Difference from the law', f2(Math.abs(v - Req) / Req * 100, 2) + ' %', 'the law gives ' + f2(Req, 3) + ' Ω']]);
+    kv($('pv3'), r.map(function (o, j) { return ['Reading ' + (j + 1), 'V = ' + f2(o.V, 1) + ' V, I = ' + f2(o.I, 4) + ' A, R = ' + f2(o.R, 3) + ' Ω']; }));
+    $('px3').innerHTML = 'Join the resistors as chosen, put an ammeter in series with the combination and a voltmeter across it. Set the voltage with the rheostat (or a battery selector), and read V and I. The ratio V ÷ I is the resistance of the combination, and a graph of V against I is a line through the origin whose slope is the same. The result is compared with the value from <b>R = R1 + R2 + …</b> or <b>1 ÷ R = 1 ÷ R1 + 1 ÷ R2 + …</b>.';
+  }
+
+  /* ---------- panel 4: equivalent resistance against R2 ---------- */
+  function draw4() {
+    var W = 700, H = 330, C = cv('cv4', W, H), x = C.x, R1 = M.R[s.a4], A, i;
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    txt(x, 'equivalent resistance of R1 = ' + R1 + ' Ω and a second resistor R2', 10, 14, '#fff', 'left', 12, true);
+    A = axes(x, 80, 46, 580, 224, 0, 50, 0, 80, 10, 8, 'R2, Ω', 'R, Ω', 0, 0);
+    x.setLineDash([5, 4]); line(x, A.X(0), A.Y(R1), A.X(50), A.Y(R1), 'rgba(255,179,71,0.6)', 1.2); x.setLineDash([]); txt(x, 'R1 = ' + R1 + ' Ω', A.X(49), A.Y(R1) - 10, CM, 'right', 10, true);
+    x.strokeStyle = C1; x.lineWidth = 3; x.beginPath(); x.moveTo(A.X(0), A.Y(R1)); x.lineTo(A.X(50), A.Y(R1 + 50)); x.stroke(); txt(x, 'series', A.X(34), A.Y(R1 + 34) - 12, C1, 'right', 11, true);
+    x.strokeStyle = C3; x.lineWidth = 3; x.beginPath(); for (i = 0; i <= 100; i++) { var r2 = i * 0.5, e = M.par(R1, r2 || 1e-9); if (i === 0) x.moveTo(A.X(r2), A.Y(e)); else x.lineTo(A.X(r2), A.Y(e)); } x.stroke(); txt(x, 'parallel', A.X(36), A.Y(M.par(R1, 36)) - 14, C3, 'left', 11, true);
+    x.fillStyle = '#fff'; x.beginPath(); x.arc(A.X(s.R4), A.Y(R1 + s.R4), 6, 0, 2 * PI); x.fill(); x.beginPath(); x.arc(A.X(s.R4), A.Y(M.par(R1, s.R4)), 6, 0, 2 * PI); x.fill();
+  }
+  function text4() {
+    var R1 = M.R[s.a4], R2 = s.R4, sr = M.ser(R1, R2), pr = M.par(R1, R2);
+    boxes($('p4big'), [['In series', f2(sr, 2) + ' Ω', 'R1 + R2'], ['In parallel', f2(pr, 2) + ' Ω', 'R1 R2 ÷ (R1 + R2)'], ['Parallel is below', f2(Math.min(R1, R2), 0) + ' Ω', 'the smaller of R1 and R2']]);
+    kv($('pv4'), [['R1', R1 + ' Ω (fixed)'], ['R2', R2 + ' Ω'], ['Series', 'always more than the larger one'], ['Parallel', 'always less than the smaller one, ' + f2(pr / Math.min(R1, R2) * 100, 0) + ' % of it here']]);
+    $('px4').innerHTML = 'Adding a resistor in <b>series</b> always raises the resistance, by exactly its own value. Adding one in <b>parallel</b> always lowers it, because it gives the current another path. When R2 is very large the parallel value approaches R1 (the second path hardly matters), and when R2 equals R1 the parallel value is exactly R1 ÷ 2.';
+  }
+
+  function draw() { sliders.forEach(function (r) { r.sync(); }); panels.forEach(function (p) { p(); }); draw1(); text1(); draw2(); text2(); draw3(); text3(); draw4(); text4(); }
+  function build() {
+    mseg($('pk1'), US, function () { return s.c1; }, function (v) { s.c1 = v; }, 'Combination');
+    slider($('p1sl'), { label: 'Battery voltage, V', min: 1, max: 12, step: 1, get: function () { return s.V1; }, set: function (v) { s.V1 = v; }, fmt: function (v) { return v + ' V'; } });
+    mseg($('pk2'), US, function () { return s.c2; }, function (v) { s.c2 = v; }, 'Combination');
+    slider($('p2sl'), { label: 'Voltage across the combination, V', min: 1, max: 12, step: 1, get: function () { return s.V2; }, set: function (v) { s.V2 = v; }, fmt: function (v) { return v + ' V'; } });
+    mseg($('pk3'), US, function () { return s.c3; }, function (v) { s.c3 = v; }, 'Combination');
+    mseg($('pk3b'), [['g', 'Graph of V against I'], ['dot', 'R from each reading']], function () { return s.m3; }, function (v) { s.m3 = v; }, 'Graph');
+    slider($('p3sl'), { label: 'Number of readings', min: 3, max: 6, step: 1, get: function () { return s.n3; }, set: function (v) { s.n3 = v; }, fmt: function (v) { return String(v); } });
+    mseg($('pk4'), M.R.map(function (R, k) { return [k, 'R1 = ' + R + ' Ω']; }), function () { return s.a4; }, function (v) { s.a4 = v; }, 'The fixed resistor');
+    slider($('p4sl'), { label: 'Second resistor, R2', min: 1, max: 50, step: 1, get: function () { return s.R4; }, set: function (v) { s.R4 = v; }, fmt: function (v) { return v + ' Ω'; } });
+    draw();
+  }
+  window.RSR = { set: function (o) { Object.keys(o).forEach(function (k) { s[k] = o[k]; }); draw(); }, reset: function () { s = copy(START); draw(); }, snap: function () { return copy(s); }, M: M };
+  build();
+})();
+
+</script>
+<script>
+/* problems.js: practice problems of the Resistors in series and parallel page (mcq, num, task) */
+(function () {
+  'use strict';
+  var RSR = window.RSR, M = RSR.M;
+  function Q(id, group, q, opts, explain, hint) { return { id: id, group: group, kind: 'mcq', q: q, options: opts, answer: 0, explain: explain, hint: hint }; }
+  function N(id, group, unit, answer, rel, q, hint, explain) { return { id: id, group: group, kind: 'num', unit: unit, answer: answer, rel: rel, abs: 0, q: q, hint: hint, explain: explain }; }
+  function T(id, group, q, setup, hint, check) { return { id: id, group: group, kind: 'task', q: q, setupLabel: 'Set up the panels', setup: setup, hint: hint, check: check }; }
+  function no(m) { return { ok: false, msg: m }; }
+  function yes(m) { return { ok: true, msg: m }; }
+  function ld(o) { return function () { RSR.reset(); if (o) RSR.set(o); }; }
+  function S() { return RSR.snap(); }
+  function near(a, b) { return Math.abs(a - b) < 0.001; }
+  var P = [
+    Q('a1', 'Theory', "In a series combination the quantity that is the same for every resistor is the:", ["current", "potential difference", "power", "resistance"],
+      "There is only one path, so the same current flows through all of them.", "One path."),
+    Q('a2', 'Theory', "In a parallel combination the quantity that is the same for every resistor is the:", ["potential difference", "current", "power", "resistance"],
+      "All are joined across the same two points.", "Same two points."),
+    Q('a3', 'Theory', "For resistors in series the equivalent resistance is:", ["R1 + R2 + R3", "1 ÷ R1 + 1 ÷ R2 + 1 ÷ R3", "R1 R2 R3", "(R1 + R2 + R3) ÷ 3"],
+      "The potential differences add while the current is the same.", "Add them."),
+    Q('a4', 'Theory', "For resistors in parallel the equivalent resistance R satisfies:", ["1 ÷ R = 1 ÷ R1 + 1 ÷ R2 + 1 ÷ R3", "R = R1 + R2 + R3", "R = R1 R2 R3", "R = (R1 + R2 + R3) ÷ 3"],
+      "The currents add while the potential difference is the same.", "Reciprocals."),
+    Q('a5', 'Theory', "For two resistors in parallel the equivalent resistance is:", ["R1 R2 ÷ (R1 + R2)", "R1 + R2", "R1 − R2", "(R1 + R2) ÷ (R1 R2)"],
+      "Take 1 ÷ R = 1 ÷ R1 + 1 ÷ R2 and combine.", "Product over sum."),
+    Q('a6', 'Theory', "The equivalent resistance of resistors in parallel is always:", ["less than the smallest resistance", "more than the largest resistance", "equal to their mean", "equal to the largest resistance"],
+      "Each added path lowers the resistance.", "More paths."),
+    Q('a7', 'Theory', "The equivalent resistance of resistors in series is always:", ["more than the largest resistance", "less than the smallest resistance", "equal to their mean", "equal to the smallest resistance"],
+      "It is the sum of positive terms.", "Sum."),
+    Q('a8', 'Theory', "In a series circuit the resistor with the largest resistance has the:", ["largest potential difference across it", "smallest potential difference across it", "largest current in it", "smallest current in it"],
+      "V = I R with the same I.", "V = IR."),
+    Q('a9', 'Theory', "In a parallel circuit the resistor with the largest resistance carries the:", ["smallest current", "largest current", "same current as the others", "no current"],
+      "I = V ÷ R with the same V.", "I = V ÷ R."),
+    Q('a10', 'Theory', "To verify the rules, the ammeter and the voltmeter are connected respectively:", ["in series with the combination and across it", "across the combination and in series with it", "both in series with it", "both across it"],
+      "An ammeter measures the current through it; a voltmeter the p.d. across.", "Meter rules."),
+    Q('a11', 'Theory', "The slope of a graph of V against I for a resistor is its:", ["resistance", "conductance", "power", "charge"],
+      "V = I R.", "Ohm."),
+    Q('a12', 'Theory', "An ideal ammeter has:", ["zero resistance", "infinite resistance", "resistance equal to the circuit", "a resistance of 1 Ω"],
+      "It must not change the current it measures.", "Series meter."),
+    Q('a13', 'Theory', "An ideal voltmeter has:", ["infinite resistance", "zero resistance", "resistance equal to the circuit", "a resistance of 1 Ω"],
+      "It must not draw current from the circuit.", "Parallel meter."),
+    Q('a14', 'Theory', "Two equal resistors R in parallel have the equivalent resistance:", ["R ÷ 2", "2 R", "R", "R²"],
+      "R × R ÷ (R + R) = R ÷ 2.", "Two equal paths."),
+    Q('a15', 'Theory', "n equal resistors R joined in series have the equivalent resistance:", ["n R", "R ÷ n", "R ÷ n²", "n² R"],
+      "Add n equal terms.", "Sum."),
+    Q('a16', 'Theory', "Household appliances are joined in parallel because each then:", ["has the full supply voltage and works independently", "carries the same current", "adds to the resistance of the circuit", "saves energy"],
+      "The p.d. across each is that of the supply.", "Same p.d."),
+    Q('a17', 'Theory', "A string of lamps joined in series: if one lamp burns out (open circuit) the others:", ["all go out", "get brighter", "are not affected", "carry double the current"],
+      "The only path is broken.", "One path."),
+    Q('a18', 'Theory', "If a resistor is removed from a parallel combination the equivalent resistance:", ["increases", "decreases", "does not change", "becomes zero"],
+      "There is one path fewer for the current.", "Fewer paths."),
+    Q('a19', 'Theory', "A wire of resistance R is cut into n equal pieces which are joined in parallel. The resistance is:", ["R ÷ n²", "R ÷ n", "n R", "R"],
+      "Each piece is R ÷ n, and n of them in parallel give (R ÷ n) ÷ n.", "Cut then combine."),
+    Q('a20', 'Theory', "In a series combination the power dissipated in each resistor is proportional to:", ["its resistance", "the reciprocal of its resistance", "the square of its resistance", "nothing: it is the same in each"],
+      "P = I² R with the same I.", "P = I²R."),
+
+    N('n1', 'Theory', "Ω", 10, 0.01, "A 4 Ω and a 6 Ω resistor are joined in series. What is the equivalent resistance, in Ω?", "R = R1 + R2.", "4 + 6 = 10 Ω."),
+    N('n2', 'Theory', "Ω", 3, 0.01, "A 4 Ω and a 12 Ω resistor are joined in parallel. What is the equivalent resistance, in Ω?", "Product over sum.", "4 × 12 ÷ 16 = 3 Ω."),
+    N('n3', 'Theory', "Ω", 5, 0.01, "Resistors of 10 Ω, 15 Ω and 30 Ω are joined in parallel. What is the equivalent resistance, in Ω?", "Add the reciprocals.", "1 ÷ R = 0.1 + 0.0667 + 0.0333 = 0.2, so R = 5 Ω."),
+    N('n4', 'Theory', "Ω", 6.666666666666667, 0.01, "Three 20 Ω resistors are joined in parallel. What is the equivalent resistance, in Ω?", "R ÷ n.", "20 ÷ 3 = 6.67 Ω."),
+    N('n5', 'Theory', "A", 0.2, 0.01, "A 10 Ω and a 15 Ω resistor are joined in series across a 5 V battery. What is the current, in A?", "I = V ÷ R with R = 25 Ω.", "5 ÷ 25 = 0.2 A."),
+    N('n6', 'Theory', "A", 1, 0.01, "A 10 Ω and a 15 Ω resistor are joined in parallel across a 6 V battery. What is the total current, in A?", "The equivalent resistance is 6 Ω.", "6 ÷ 6 = 1 A (0.6 A + 0.4 A)."),
+    N('n7', 'Theory', "V", 9, 0.01, "A 10 Ω and a 30 Ω resistor are joined in series across 12 V. What is the potential difference across the 30 Ω resistor, in V?", "Potential divider.", "12 × 30 ÷ 40 = 9 V."),
+    N('n8', 'Theory', "A", 0.4, 0.01, "A 10 Ω and a 15 Ω resistor are joined in parallel across 6 V. What is the current in the 15 Ω resistor, in A?", "I = V ÷ R for that resistor.", "6 ÷ 15 = 0.4 A."),
+    N('n9', 'Theory', "Ω", 2, 0.01, "A 6 Ω and a 3 Ω resistor are joined in parallel. What is the equivalent resistance, in Ω?", "Product over sum.", "18 ÷ 9 = 2 Ω."),
+    N('n10', 'Theory', "Ω", 4, 0.01, "A 2 Ω resistor is joined in series with a parallel pair of 6 Ω and 3 Ω. What is the equivalent resistance, in Ω?", "Find the parallel pair first.", "The pair is 2 Ω, and 2 + 2 = 4 Ω."),
+    N('n11', 'Theory', "Ω", 25, 0.01, "The line of V against I for a combination passes through V = 12 V at I = 0.48 A. What is the resistance, in Ω?", "Slope = V ÷ I.", "12 ÷ 0.48 = 25 Ω."),
+    N('n12', 'Theory', "A", 2.4, 0.01, "A 10 Ω, a 15 Ω and a 30 Ω resistor are joined in parallel across 12 V. What is the total current, in A?", "The equivalent is 5 Ω.", "12 ÷ 5 = 2.4 A."),
+    N('n13', 'Theory', "W", 2.4, 0.01, "A 10 Ω and a 15 Ω resistor are joined in series across 10 V. What is the power in the 15 Ω resistor, in W?", "P = I² R.", "I = 10 ÷ 25 = 0.4 A, P = 0.16 × 15 = 2.4 W."),
+    N('n14', 'Theory', "W", 6, 0.01, "A 10 Ω and a 15 Ω resistor are joined in parallel across 6 V. What is the total power, in W?", "P = V² ÷ R.", "36 ÷ 6 = 6 W."),
+    N('n15', 'Theory', "Ω", 1, 0.01, "A wire of resistance 16 Ω is cut into 4 equal pieces which are joined in parallel. What is the resistance, in Ω?", "R ÷ n².", "16 ÷ 16 = 1 Ω."),
+    N('n16', 'Theory', "Ω", 30, 0.01, "What resistance must be joined in parallel with 20 Ω to give 12 Ω, in Ω?", "1 ÷ R = 1 ÷ 12 − 1 ÷ 20.", "1 ÷ R = 1 ÷ 30, so R = 30 Ω."),
+    N('n17', 'Theory', "Ω", 20, 0.01, "A 40 Ω lamp is to carry 0.1 A from a 6 V battery. What series resistance is needed, in Ω?", "Total R = V ÷ I.", "6 ÷ 0.1 = 60 Ω in total, so 20 Ω."),
+    N('n18', 'Theory', "Ω", 15, 0.01, "A voltmeter reads 9.0 V and an ammeter 1.5 A across a parallel pair, one resistor being 10 Ω. What is the other, in Ω?", "R = V ÷ I = 6 Ω.", "1 ÷ R2 = 1 ÷ 6 − 1 ÷ 10 = 1 ÷ 15, so 15 Ω."),
+    N('n19', 'Theory', "", 5.333333333333333, 0.01, "Resistors of 12 Ω and 4 Ω are joined in series and then in parallel. What is the ratio of the series to the parallel resistance?", "16 Ω and 3 Ω.", "16 ÷ 3 = 5.33."),
+    N('n20', 'Theory', "%", 4.166666666666667, 0.01, "In finding R = V ÷ I, V = 6.0 V with an error of 0.1 V, and I = 0.40 A with an error of 0.01 A. What is the percentage error in R, in %?", "δR ÷ R = δV ÷ V + δI ÷ I.", "1.67 % + 2.5 % = 4.17 %."),
+
+    T('t1', 'Practical', "In panel 1 choose R1 and R2 in parallel and set the battery to 12 V.", ld(), "Second button; slider to 12.",
+      function () { var s = S(); if (s.c1 !== 1) return no('Choose R1 and R2 in parallel.'); if (s.V1 !== 12) return no('The battery is ' + s.V1 + ' V; set 12.'); return yes('The total current is ' + (12 / M.req(1)).toFixed(2) + ' A.'); }),
+    T('t2', 'Practical', "In panel 1 choose R1, R2 and R3 in series and set the battery to 11 V.", ld(), "Third button; slider to 11.",
+      function () { var s = S(); if (s.c1 !== 2) return no('Choose R1, R2 and R3 in series.'); if (s.V1 !== 11) return no('The battery is ' + s.V1 + ' V; set 11.'); return yes('The current is ' + (11 / M.req(2)).toFixed(3) + ' A.'); }),
+    T('t3', 'Practical', "In panel 1 choose R1, R2 and R3 in parallel and set the battery to 3 V.", ld(), "Fourth button; slider to 3.",
+      function () { var s = S(); if (s.c1 !== 3) return no('Choose R1, R2 and R3 in parallel.'); if (s.V1 !== 3) return no('The battery is ' + s.V1 + ' V; set 3.'); return yes('The total current is ' + (3 / M.req(3)).toFixed(2) + ' A.'); }),
+    T('t4', 'Practical', "In panel 1 choose R1 and R2 in series and set the battery to 10 V.", ld(), "First button; slider to 10.",
+      function () { var s = S(); if (s.c1 !== 0) return no('Choose R1 and R2 in series.'); if (s.V1 !== 10) return no('The battery is ' + s.V1 + ' V; set 10.'); return yes('The current is ' + (10 / M.req(0)).toFixed(2) + ' A.'); }),
+    T('t5', 'Practical', "In panel 1 choose R1 and R2 in parallel and set the battery to 1 V.", ld(), "Second button; slider to 1.",
+      function () { var s = S(); if (s.c1 !== 1) return no('Choose R1 and R2 in parallel.'); if (s.V1 !== 1) return no('The battery is ' + s.V1 + ' V; set 1.'); return yes('The total current is ' + (1 / M.req(1)).toFixed(3) + ' A.'); }),
+    T('t6', 'Practical', "In panel 2 choose R1, R2 and R3 in parallel and set 12 V.", ld(), "Fourth button; slider to 12.",
+      function () { var s = S(); if (s.c2 !== 3) return no('Choose R1, R2 and R3 in parallel.'); if (s.V2 !== 12) return no('The voltage is ' + s.V2 + ' V; set 12.'); return yes('I = ' + (12 / M.req(3)).toFixed(2) + ' A, the steepest rise of current.'); }),
+    T('t7', 'Practical', "In panel 2 choose R1 and R2 in series and set 12 V.", ld(), "First button; slider to 12.",
+      function () { var s = S(); if (s.c2 !== 0) return no('Choose R1 and R2 in series.'); if (s.V2 !== 12) return no('The voltage is ' + s.V2 + ' V; set 12.'); return yes('I = ' + (12 / M.req(0)).toFixed(2) + ' A.'); }),
+    T('t8', 'Practical', "In panel 2 choose R1, R2 and R3 in series and set 5 V.", ld(), "Third button; slider to 5.",
+      function () { var s = S(); if (s.c2 !== 2) return no('Choose R1, R2 and R3 in series.'); if (s.V2 !== 5) return no('The voltage is ' + s.V2 + ' V; set 5.'); return yes('I = ' + (5 / M.req(2)).toFixed(3) + ' A.'); }),
+    T('t9', 'Practical', "In panel 2 choose R1 and R2 in parallel and set 9 V.", ld(), "Second button; slider to 9.",
+      function () { var s = S(); if (s.c2 !== 1) return no('Choose R1 and R2 in parallel.'); if (s.V2 !== 9) return no('The voltage is ' + s.V2 + ' V; set 9.'); return yes('I = ' + (9 / M.req(1)).toFixed(2) + ' A.'); }),
+    T('t10', 'Practical', "In panel 3 choose R from each reading.", ld(), "Second button of the pair.",
+      function () { var s = S(); if (s.m3 !== 'dot') return no('Choose R from each reading.'); var f = M.fit(s.c3, s.n3); return yes('The mean is R = ' + f.mean.toFixed(3) + ' Ω.'); }),
+    T('t11', 'Practical', "In panel 3 choose R1, R2 and R3 in parallel and use 3 readings.", ld(), "Fourth button; slider to 3.",
+      function () { var s = S(); if (s.c3 !== 3) return no('Choose R1, R2 and R3 in parallel.'); if (s.n3 !== 3) return no('You are using ' + s.n3 + ' readings; use 3.'); var f = M.fit(3, 3); return yes('The slope of the three-point line is ' + f.slope.toFixed(3) + ' Ω.'); }),
+    T('t12', 'Practical', "In panel 3 choose R1 and R2 in parallel.", ld(), "Second button.",
+      function () { var s = S(); if (s.c3 !== 1) return no('Choose R1 and R2 in parallel.'); var f = M.fit(1, s.n3); return yes('The slope gives R = ' + f.slope.toFixed(3) + ' Ω; the law gives 6 Ω.'); }),
+    T('t13', 'Practical', "In panel 3 choose R1, R2 and R3 in series and R from each reading.", ld(), "Third button; second graph button.",
+      function () { var s = S(); if (s.c3 !== 2) return no('Choose R1, R2 and R3 in series.'); if (s.m3 !== 'dot') return no('Choose R from each reading.'); return yes('The readings scatter about 55 Ω.'); }),
+    T('t14', 'Practical', "In panel 4 choose R1 = 30 Ω and set R2 = 30 Ω.", ld(), "Third button; slider to 30.",
+      function () { var s = S(); if (s.a4 !== 2) return no('Choose R1 = 30 Ω.'); if (s.R4 !== 30) return no('R2 is ' + s.R4 + ' Ω; set 30.'); return yes('Series gives 60 Ω and parallel exactly 15 Ω, half of R1.'); }),
+    T('t15', 'Practical', "In panel 4 choose R1 = 10 Ω and set R2 = 40 Ω.", ld(), "First button; slider to 40.",
+      function () { var s = S(); if (s.a4 !== 0) return no('Choose R1 = 10 Ω.'); if (s.R4 !== 40) return no('R2 is ' + s.R4 + ' Ω; set 40.'); return yes('Series gives 50 Ω and parallel ' + M.par(10, 40).toFixed(0) + ' Ω.'); })
+  ];
+  window.RSP = P;
+})();
+
+</script>
+<script>
+(function () {
+  var A = window.Atlas;
+  A.top('rs1', [['simulate', 'Simulate'], ['theory', 'Theory'], ['formulae', 'Formulae'], ['practice', 'Practice']]);
+  A.quiz(document.getElementById('quiz'), { module: 'rs1', problems: window.RSP });
+})();
+</script>
+</body></html>
