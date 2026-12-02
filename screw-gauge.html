@@ -1,0 +1,798 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Screw gauge</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="atlas.css">
+<style>
+.top { margin: 22px 0 18px; }
+.kicker { margin: 0 0 4px; font: 600 12px/1.4 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--disc); }
+h1 { margin: 0; font-family: var(--font-display); font-stretch: 85%; font-weight: 700; font-size: clamp(30px, 4.6vw, 46px); line-height: 1.05; letter-spacing: -0.01em; text-wrap: balance; }
+.lede { margin: 8px 0 0; max-width: 66ch; color: var(--ink-2); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 980px) {
+  .layout { grid-template-columns: 330px minmax(0, 1fr); align-items: start; }
+  .controls { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto; }
+}
+.stack { display: grid; gap: 16px; min-width: 0; }
+.duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.duo > * { min-width: 0; }
+.field { display: grid; gap: 6px; margin-bottom: 18px; }
+.field > label, .field > .lab { font-weight: 500; font-size: 14px; }
+.field .seg { width: 100%; }
+.field .seg button { flex: 1 1 0; }
+.hint { font-size: 12.5px; color: var(--ink-2); margin: 0; }
+select { width: 100%; font: 500 14px/1.3 var(--font-body); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.vrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; }
+.num { display: inline-flex; align-items: baseline; gap: 6px; }
+.num input { width: 70px; text-align: right; font: 500 14px/1.2 var(--font-mono); padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.slider { -webkit-appearance: none; appearance: none; grid-column: 1 / -1; width: 100%; height: 26px; background: transparent; margin: 0; cursor: pointer; display: block; }
+.slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; border-radius: 4px; }
+.vpre { display: flex; flex-wrap: wrap; gap: 6px; }
+.pb { flex: 1 1 52px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 4px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px/1.2 var(--font-body); }
+.pb small { font: 500 11px var(--font-mono); color: var(--ink-2); }
+.pb[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pb:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.togs { display: flex; flex-wrap: wrap; gap: 6px; }
+.togs .btn { flex: 1 1 130px; }
+.playrow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; }
+
+.stage { background: radial-gradient(ellipse 70% 95% at 50% 42%, #1c2d38 0, #070C10 100%); border-radius: 10px; border: 1px solid #1c2a33; overflow: hidden; }
+.stage svg, .plot svg { display: block; }
+.stage text, .plot text { font-family: var(--font-mono); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0 0 10px; }
+.chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; font: 500 12.5px/1.6 var(--font-mono); background: var(--panel-2); white-space: nowrap; }
+.chip b { font-weight: 600; color: var(--disc); }
+.kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 0 24px; margin: 10px 0 0; }
+.kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.kv dt { color: var(--ink-2); }
+.kv dd { margin: 0; font: 500 14px var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.sub-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 10px; }
+.sub-tools .field { margin: 0; flex: 1 1 200px; }
+.sub-tools .field.sm { flex: 0 1 120px; }
+.exp { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.exp li { padding-top: 14px; border-top: 1px solid var(--line); }
+.exp li:first-child { padding-top: 0; border-top: 0; }
+.exp p { margin: 0 0 4px; }
+.tablewrap table { min-width: 520px; }
+.tablewrap table.fsheet { min-width: 0; }
+tr.pick td { cursor: default; }
+tr.hl td { background: var(--accent-soft); }
+.theory .eq { overflow-x: auto; }
+.theory h3 small { font: 400 13px var(--font-body); color: var(--ink-2); }
+.warn { color: var(--vr); }
+.trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; }
+.trio > * { min-width: 0; }
+.cv { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: pan-y; }
+.cvwrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.cvwrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; font-size: 13px; color: var(--ink-2); align-items: center; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.legend .wheel { width: 90px; height: 12px; border-radius: 6px; display: inline-block; vertical-align: -2px; margin: 0 6px; background: linear-gradient(90deg, hsl(0,80%,60%), hsl(60,80%,55%), hsl(120,70%,50%), hsl(180,75%,50%), hsl(240,80%,65%), hsl(300,75%,60%), hsl(360,80%,60%)); }
+.eqline { margin: 12px 0 0; padding: 10px 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; font: 500 14px/1.6 var(--font-mono); text-align: center; overflow-x: auto; }
+.eqline b { color: var(--disc); }
+.mini { font-size: 12.5px; color: var(--ink-2); margin: 6px 0 0; text-align: center; }
+.mseg { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; width: 100%; }
+.mseg button { flex: 1 1 34px; font: 500 12px/1.2 var(--font-body); padding: 8px 4px; min-height: 36px; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; margin: 0 -1px -1px 0; }
+.mseg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.mseg button:focus-visible { outline: 2px solid var(--disc); outline-offset: -2px; }
+.tabrow { margin-bottom: 12px; }
+.trans td, .trans th { white-space: nowrap; }
+@media (max-width: 640px) { .fsheet td:last-child { white-space: normal; overflow-wrap: anywhere; } .fsheet td:first-child { width: 38%; } }
+
+.scene { width: 100%; display: block; border-radius: 10px; touch-action: pan-y; cursor: grab; }
+.scenewrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.scenewrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.ebar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); margin: 10px 0 4px; font: 600 12px/26px var(--font-mono); color: #07121a; }
+.ebar > div { white-space: nowrap; overflow: hidden; text-align: center; transition: none; }
+.lisgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start; }
+.lisgrid > * { min-width: 0; }
+.pillrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.pillrow .btn { padding: 6px 10px; min-height: 34px; font-size: 12.5px; }
+.state { margin: 6px 0 0; padding: 6px 10px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--line); font-size: 13px; }
+.medgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.medgrid .pb { flex: none; min-height: 52px; }
+.medgrid .pb[disabled] { opacity: 0.4; cursor: not-allowed; }
+.seg button[disabled] { opacity: 0.4; cursor: not-allowed; }
+.explain { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid var(--disc); background: var(--panel-2); border-radius: 0 8px 8px 0; font-size: 14px; }
+.sptab tr.sel td { background: var(--accent-soft); font-weight: 600; }
+.sptab { min-width: 640px; }
+.sptab td, .sptab th { text-align: left; vertical-align: top; }
+.sptab td:nth-child(3) { font-family: var(--font-mono); white-space: nowrap; }
+.sptab td:nth-child(1) { white-space: nowrap; }
+.sptab td:nth-child(2), .sptab td:nth-child(4) { white-space: normal; }
+
+.chk { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); color: var(--ink); }
+.phbox { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; margin: 0 0 10px; font: 500 13px/1.3 var(--font-mono); }
+.phbox > div { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); }
+.phbox > span { align-self: center; color: var(--ink-2); font-weight: 600; }
+.phbox b { display: block; font-size: 15px; }
+.phbox small { display: block; font: 500 11px var(--font-body); color: var(--ink-2); }
+.pb1 { border-left: 4px solid #FFB347 !important; } .pb2 { border-left: 4px solid #4FD1E0 !important; } .pb3 { border-left: 4px solid #FF86B4 !important; } .pb4 { border-left: 4px solid var(--disc) !important; }
+.phgrid { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 700px) { .phgrid { grid-template-columns: minmax(0, 1fr); } }
+.d3 { touch-action: pan-y; cursor: grab; }
+.togs .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pre { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.pre .btn { padding: 5px 10px; min-height: 32px; font-size: 12.5px; }
+
+.wsel { display: flex; flex-wrap: wrap; gap: 6px; }
+.wsel button { flex: 1 1 60px; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px var(--font-body); }
+.wsel button i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.wsel button.off i { opacity: 0.25; }
+.wsel button.off { color: var(--ink-2); font-weight: 500; }
+.wsel button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.wsel button:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.swrow { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.swrow input { width: 18px; height: 18px; accent-color: var(--disc); }
+.wlist { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font: 500 13px/1.5 var(--font-mono); }
+.wlist li { display: flex; gap: 8px; align-items: baseline; }
+.wlist i { flex: none; width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.wlist li.off { opacity: 0.4; }
+.cohgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px 18px; margin: 12px 0 0; }
+.cohgrid .field { margin: 0; }
+.bar2 { display: grid; gap: 6px; margin: 12px 0 0; font: 500 12.5px var(--font-mono); }
+.bar2 > div { display: grid; grid-template-columns: 150px minmax(0, 1fr) 70px; gap: 8px; align-items: center; }
+.bar2 .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.bar2 .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.bar2 .tr u { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ink); }
+@media (max-width: 520px) { .bar2 > div { grid-template-columns: 110px minmax(0, 1fr) 56px; } }
+
+details.grp { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 10px; }
+details.grp > summary { cursor: pointer; font: 600 12px var(--font-display); font-stretch: 90%; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); list-style: none; display: flex; justify-content: space-between; padding: 4px 0 10px; }
+details.grp > summary::after { content: '+'; font-weight: 700; }
+details.grp[open] > summary::after { content: '−'; }
+details.grp > summary::-webkit-details-marker { display: none; }
+.swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1px solid #0003; }
+.vb { display: grid; gap: 8px; margin: 6px 0 0; font: 500 13px var(--font-mono); }
+.vb > div { display: grid; grid-template-columns: 190px minmax(0, 1fr) 62px; gap: 8px; align-items: center; }
+.vb .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.vb .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.vb > div.tot { padding-top: 8px; border-top: 1px solid var(--line); font-weight: 600; }
+@media (max-width: 560px) { .vb > div { grid-template-columns: 120px minmax(0, 1fr) 54px; font-size: 12px; } }
+.mdl { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 0 0 10px; }
+.mdl .field { margin: 0; flex: 1 1 220px; }
+.phgrid.pg2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 700px) { .phgrid.pg2 { grid-template-columns: minmax(0, 1fr); } }
+
+.stages { margin: 0 0 16px; }
+.dsteps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.dstep { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: start; }
+.dn { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--disc); color: #fff; font: 700 13px var(--font-body); margin-top: 2px; }
+.dstep p { margin: 0 0 4px; }
+.dstep .eqline { text-align: left; margin: 6px 0 0; font-size: 13.5px; }
+.live { color: var(--disc); font-weight: 600; }
+.ok { color: var(--ok); font-weight: 600; }
+.predict { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.predict input { width: 110px; font: 500 14px/1.2 var(--font-mono); padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.sgn { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 8px 0 0; font-size: 13px; color: var(--ink-2); }
+.sgn b { color: var(--ink); }
+
+.brow { display: grid; grid-template-columns: 22px 1fr; gap: 6px 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.brow:first-child { border-top: 0; }
+.dotb { width: 18px; height: 18px; border-radius: 50%; display: inline-block; box-shadow: 0 0 8px currentColor; }
+.brow .num { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.brow .num input[type=text] { width: 86px; }
+.brow .rm { margin-left: auto; min-width: 32px; padding: 2px 8px; }
+.brow .slider { grid-column: 1 / -1; }
+.cvwrap canvas { touch-action: none; cursor: grab; }
+table.mini { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.mini th, table.mini td { padding: 6px 8px; border-top: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.mini th:first-child, table.mini td:first-child { text-align: left; }
+table.mini th { font: 600 11.5px var(--font-body); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); border-top: 0; }
+table.mini.lc th { text-transform: none; letter-spacing: 0; font-size: 12px; }
+table.mini td.mono { font-family: var(--font-mono); }
+.tw { overflow-x: auto; }
+.subh { margin: 14px 0 6px; font: 600 12px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.subh:first-child { margin-top: 0; }
+.gtools { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 10px; }
+.gtools .mseg { width: auto; flex: 1 1 260px; }
+.gtools select { width: auto; min-width: 110px; }
+.tmrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin: 6px 0 0; font-size: 14px; }
+.tmrow input { width: 80px; font: 500 14px var(--font-mono); padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.pre { margin: 0 0 14px; }
+@media (max-width: 560px) { table.mini { font-size: 11.5px; } table.mini th, table.mini td { padding: 5px 4px; white-space: normal; } }
+
+.cs { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line); padding: 0; cursor: pointer; position: relative; box-shadow: inset 0 -4px 6px rgba(0,0,0,.28), inset 0 3px 4px rgba(255,255,255,.35); }
+.cs[aria-pressed="true"] { border-color: var(--ink); outline: 2px solid var(--disc); outline-offset: 1px; }
+.cs:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.cs.nonec { background: repeating-linear-gradient(45deg, transparent 0 4px, var(--line) 4px 5px); box-shadow: none; }
+.bandrow { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 6px 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.bandrow:first-child { border-top: 0; }
+.bandrow > b { font-size: 13px; font-weight: 600; }
+.bandrow > b small { display: block; font: 500 11.5px var(--font-mono); color: var(--ink-2); }
+.swlist { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 560px) { .bandrow { grid-template-columns: minmax(0, 1fr); } }
+.inrow { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; margin: 0 0 12px; }
+.inrow .field { margin: 0; flex: 1 1 150px; }
+.inrow input[type=text] { width: 100%; font: 500 15px/1.2 var(--font-mono); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.bigval { font: 700 clamp(26px, 5vw, 38px)/1.1 var(--font-display); font-stretch: 85%; letter-spacing: -0.01em; }
+.bigval small { font: 500 clamp(14px, 2.4vw, 18px) var(--font-mono); color: var(--ink-2); margin-left: 8px; }
+.resrow { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: baseline; margin: 12px 0 4px; }
+.good { color: var(--ok); font-weight: 600; } .bad { color: var(--vr); font-weight: 600; }
+.stage svg text { font-family: var(--font-mono); }
+.stage > svg { max-width: 900px; margin: 0 auto; }
+.stage .key { color: #c6d6dd; }
+.explain:empty { display: none; }
+.kv.txt { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+.kv.txt > div { flex-direction: column; align-items: flex-start; gap: 2px; }
+.kv.txt dd { text-align: left; font: 400 14px/1.4 var(--font-body); }
+#btab th:nth-child(2), #btab td:nth-child(2), #btab th:nth-child(3), #btab td:nth-child(3) { text-align: left; }
+.key { margin: 10px 14px 12px; padding-left: 22px; font-size: 13.5px; color: var(--ink-2); } .key li { margin: 2px 0; } .key li::marker { color: var(--disc); font-weight: 700; }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); }
+
+.ctls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 10px 22px; margin: 0 0 10px; }
+.three { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 10px; margin: 10px 0; }
+.three > div { padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }
+.three small { display: block; font: 600 11px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.three b { display: block; font: 600 17px var(--font-display); font-stretch: 90%; margin-top: 2px; }
+.three i { display: block; font-style: normal; font-size: 12.5px; color: var(--ink-2); margin-top: 2px; }
+.sky { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: manipulation; }
+.tgl { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.cvwrap.scrollx { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.stage + .stage { margin-top: 10px; }
+.scrollnote { display: none; margin: 6px 0 0; }
+.tw { overflow-x: auto; }
+@media (max-width: 760px) {
+  #cv1, #cv2, #cv3, #cv4, #cv5, #cv6 { width: 760px; max-width: none; }
+  .scrollnote { display: block; }
+}
+.insp { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
+.insp .irow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.insp .ilab { font: 600 13px var(--font-body); color: var(--ink); min-width: 160px; }
+.insp .ifld { display: inline-flex; align-items: center; gap: 6px; font: 500 12.5px var(--font-body); color: var(--ink-2); }
+.insp .ifld input[type=text] { font: 500 13px var(--font-mono, monospace); padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.insp input.slider { flex: 1 1 160px; max-width: 300px; }
+.insp .btn:disabled { opacity: 0.45; cursor: default; }
+.insp { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
+.insp .irow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.insp .ilab { font: 600 13px var(--font-body); color: var(--ink); min-width: 160px; }
+.insp .ifld { display: inline-flex; align-items: center; gap: 6px; font: 500 12.5px var(--font-body); color: var(--ink-2); }
+.insp .ifld input[type=text] { font: 500 13px var(--font-mono, monospace); padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.insp input.slider { flex: 1 1 160px; max-width: 300px; }
+.insp .btn:disabled { opacity: 0.45; cursor: default; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="simulate" class="at-sec" style="margin-top:0">
+  <header class="top">
+    <p class="kicker">Practical · Measuring instruments</p>
+    <h1>Screw gauge</h1>
+    <p class="lede">A screw gauge measures sizes of a fraction of a millimetre: the diameter of a wire, the thickness of a sheet. Four panels show how to read it, how to find its zero error, how to measure an object, and why it is worth having.</p>
+  </header>
+
+  <div class="stack" style="margin-top:16px">
+
+    <section class="panel" aria-labelledby="h-0">
+      <div class="ph"><h2 id="h-0" class="eyebrow">Choose the screw gauge (used in panels 1 to 3)</h2></div>
+      <div class="gtools"><div class="mseg" id="gty" style="flex:1 1 520px"></div></div>
+      <p class="hint">The first two are the usual school gauges with a least count of 0.01 mm. The third is a coarser one with 0.02 mm.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-1">
+      <div class="ph"><h2 id="h-1" class="eyebrow">1 · Reading the gauge</h2></div>
+      <div class="ctls" id="g1sl"></div>
+      <div class="three" id="g1big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv1" aria-label="A screw gauge with a zoom on the sleeve scale and the circular scale of the thimble"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="gv1"></dl>
+      <p class="explain" id="gx1"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-2">
+      <div class="ph"><h2 id="h-2" class="eyebrow">2 · Zero error</h2></div>
+      <div class="ctls" id="g2sl"></div>
+      <div class="three" id="g2big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv2" aria-label="A screw gauge with its jaws closed and a zero error, with a zoom on the circular scale"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="gv2"></dl>
+      <p class="explain" id="gx2"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-3">
+      <div class="ph"><h2 id="h-3" class="eyebrow">3 · Measuring a wire, a sheet or a ball</h2></div>
+      <div class="gtools"><div class="mseg" id="g3m" style="flex:1 1 520px"></div></div>
+      <div class="ctls" id="g3sl"></div>
+      <div class="three" id="g3big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv3" aria-label="An object held between the anvil and the spindle of a screw gauge, with the reading and the correction for zero error"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="gv3"></dl>
+      <p class="explain" id="gx3"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-4">
+      <div class="ph"><h2 id="h-4" class="eyebrow">4 · Why a screw gauge? The uncertainty of a reading</h2></div>
+      <div class="gtools"><div class="mseg" id="g4m" style="flex:1 1 520px"></div></div>
+      <div class="ctls" id="g4sl"></div>
+      <div class="three" id="g4big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv4" aria-label="Per cent uncertainty against the size of the object for a metre rule, a vernier caliper and a screw gauge, on logarithmic scales"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="gv4"></dl>
+      <p class="explain" id="gx4"></p>
+    </section>
+
+  </div>
+</section>
+
+<section id="theory" class="at-sec">
+  <div class="at-sec-h"><h2>Theory</h2><span>Pitch, least count, the reading, zero error and care</span></div>
+  <div class="panel theory"><div class="col">
+    <div class="callout" style="margin-top:0"><b>How to read this section.</b> It goes with the four panels above. The sizes of the objects in the panels are examples of mine, not measured values.</div>
+
+    <h3>1. The instrument and its principle</h3>
+    <p>A screw gauge (micrometer screw gauge) is a U-shaped frame with a fixed stud, the <b>anvil</b>, at one end and a screw, the <b>spindle</b>, at the other. The spindle turns inside a fixed tube, the <b>sleeve</b>, which carries the main scale along a <b>datum line</b>. A drum, the <b>thimble</b>, is fixed to the spindle and carries the <b>circular scale</b> round its edge. The ratchet at the end of the thimble slips when the jaws grip the object with the right force.</p>
+    <p>The principle is that a screw turns a small turn into a very small movement along its axis: the movement for one full turn is the <b>pitch</b>.</p>
+    <div class="eq key">pitch = distance moved by the spindle in one complete turn of the thimble</div>
+
+    <h3>2. Least count (panel 1)</h3>
+    <p>The circular scale has N divisions. Turning the thimble by one division moves the spindle by 1 ÷ N of the pitch.</p>
+    <div class="eq key">LC = pitch ÷ number of circular scale divisions<span class="why">For pitch 0.5 mm and N = 50: LC = 0.5 ÷ 50 = 0.01 mm. For pitch 1 mm and N = 100: LC = 0.01 mm. For pitch 1 mm and N = 50: LC = 0.02 mm.</span></div>
+    <p>To find the pitch of a gauge, turn the thimble through a few complete turns and divide the distance moved along the sleeve by the number of turns.</p>
+
+    <h3>3. Taking a reading</h3>
+    <ol>
+      <li>The <b>pitch scale reading</b> (PSR, or main scale reading) is the last mark of the sleeve scale visible before the edge of the thimble.</li>
+      <li>The <b>circular scale reading</b> (CSR) is the number of the thimble division that is level with the datum line.</li>
+      <li>The observed reading is the sum of the two:</li>
+    </ol>
+    <div class="eq key">observed reading = PSR + CSR × LC<span class="why">Example: PSR = 5.5 mm, CSR = 28, LC = 0.01 mm: reading = 5.5 + 0.28 = 5.78 mm.</span></div>
+
+    <h3>4. Zero error (panel 2)</h3>
+    <p>With the jaws closed the reading should be zero. If it is not, the gauge has a zero error. Close the jaws with the ratchet and note the circular scale reading <i>n</i> at the datum line. The sleeve reading is zero.</p>
+    <ul>
+      <li><b>Positive zero error.</b> The zero of the circular scale is <i>below</i> the datum line and the n-th division is level with it (n is small, up to N ÷ 2): <b>ZE = + n × LC</b>. Every observed reading is too large.</li>
+      <li><b>Negative zero error.</b> The zero of the circular scale is <i>above</i> the datum line and the reading at the datum line is a number n close to N: <b>ZE = −(N − n) × LC</b>. Every observed reading is too small.</li>
+    </ul>
+    <div class="eq key">true reading = observed reading − ZE   (ZE with its sign)</div>
+    <p>The zero correction is −ZE: a positive error is subtracted, and a negative error is added.</p>
+    <div class="callout"><b>Example.</b> Closed gauge with N = 50, LC = 0.01 mm: the datum line is at division 45. ZE = −(50 − 45) × 0.01 = −0.05 mm. An observed 1.37 mm becomes 1.37 − (−0.05) = 1.42 mm.</div>
+    <p>In this page the circular scale numbers increase upwards. If the numbers on a real gauge run the other way, count the divisions: a small n at the datum line (up to N ÷ 2) is a positive error and a number near N is a negative one.</p>
+
+    <h3>5. Measuring (panel 3)</h3>
+    <ol>
+      <li>Find the least count, and the zero error as in section 4 (do it two or three times).</li>
+      <li>Open the gauge, place the wire between the anvil and the spindle, and close it with the <b>ratchet</b> until it clicks. Do not turn the thimble itself: that squeezes the wire and wears the screw.</li>
+      <li>Note PSR and CSR and calculate the observed reading.</li>
+      <li>Subtract the zero error.</li>
+      <li>Repeat at five different places along the wire, and at each place in two directions at right angles (a wire is not exactly round).</li>
+      <li>Take the mean. Quote it as d = (mean ± LC) mm.</li>
+    </ol>
+    <p>The percentage error of the measurement is (LC ÷ d) × 100. Once d is known, the cross-section of a wire is A = π d² ÷ 4, and the volume of a ball is V = π d³ ÷ 6.</p>
+
+    <h3>6. Why a screw gauge (panel 4)</h3>
+    <p>The uncertainty of a single reading is the least count, so the fractional uncertainty is LC ÷ d. A 0.5 mm wire measured with a vernier caliper (LC = 0.1 mm) has a 20 % uncertainty, and with a screw gauge (LC = 0.01 mm) it has 2 %. As a rule of thumb the size should be at least 100 times the least count to give a 1 % result.</p>
+
+    <h3>7. Sources of error and precautions</h3>
+    <ul>
+      <li><b>Zero error:</b> removed by the correction above.</li>
+      <li><b>Backlash:</b> the screw has a little play between its thread and nut. Always turn the thimble in the same direction when closing on the object, and when finding the zero error, so that the play is taken up in the same way.</li>
+      <li><b>Squeezing:</b> use the ratchet. Over-tightening compresses soft wires and can damage the screw.</li>
+      <li><b>Parallax</b> when reading the datum line from the side: look straight at it.</li>
+      <li><b>Non-uniform wire:</b> measure at several places and in two perpendicular directions.</li>
+      <li><b>Dirt or burrs</b> on the faces of the anvil and spindle: wipe them before use.</li>
+    </ul>
+  </div></div>
+</section>
+
+<section id="formulae" class="at-sec">
+  <div class="at-sec-h"><h2>Formulae</h2><span>Everything from the theory, ready for use</span></div>
+  <div class="panel"><div class="col">
+    <div class="tw">
+      <table class="fsheet">
+        <thead><tr><th>Quantity</th><th>Formula</th></tr></thead>
+        <tbody>
+          <tr class="grp"><td colspan="2">The gauge</td></tr>
+          <tr><td>Pitch</td><td>distance along the sleeve ÷ number of turns</td></tr>
+          <tr><td>Least count</td><td>LC = pitch ÷ N (number of circular divisions)</td></tr>
+          <tr><td>Common gauges</td><td>0.5 mm ÷ 50 = 0.01 mm;  1 mm ÷ 100 = 0.01 mm;  1 mm ÷ 50 = 0.02 mm</td></tr>
+          <tr class="grp"><td colspan="2">Reading</td></tr>
+          <tr><td>Observed reading</td><td>PSR + CSR × LC</td></tr>
+          <tr><td>Movement for n divisions</td><td>n × LC</td></tr>
+          <tr><td>Turns for a distance s</td><td>s ÷ pitch</td></tr>
+          <tr class="grp"><td colspan="2">Zero error</td></tr>
+          <tr><td>Positive (n small)</td><td>ZE = + n × LC</td></tr>
+          <tr><td>Negative (n near N)</td><td>ZE = −(N − n) × LC</td></tr>
+          <tr><td>True reading</td><td>observed − ZE  (zero correction = −ZE)</td></tr>
+          <tr class="grp"><td colspan="2">Results</td></tr>
+          <tr><td>Mean of n readings</td><td>d̄ = (d₁ + d₂ + … + d<sub>n</sub>) ÷ n</td></tr>
+          <tr><td>Uncertainty of one reading</td><td>Δd = LC</td></tr>
+          <tr><td>Fractional and percentage error</td><td>Δd ÷ d = LC ÷ d;  % error = (LC ÷ d) × 100</td></tr>
+          <tr><td>Area of cross-section of a wire</td><td>A = π d² ÷ 4</td></tr>
+          <tr><td>Volume of a ball</td><td>V = π d³ ÷ 6</td></tr>
+          <tr><td>Rule of thumb</td><td>for a 1 % result, d ≥ 100 × LC</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div></div>
+</section>
+
+<section id="practice" class="at-sec">
+  <div class="at-sec-h"><h2>Practice</h2><span>Work them out, click the answer, or set the gauge above</span></div>
+  <div class="panel"><div id="quiz"></div></div>
+</section>
+
+<section id="credits" class="at-sec">
+  <div class="at-sec-h"><h2>Credits and sources</h2><span>What is used, where it comes from, and what is mine</span></div>
+  <div class="panel"><div class="col">
+    <ul>
+      <li><b>Physics.</b> The pitch, the least count, the reading PSR + CSR × LC, the zero error and its correction, and the uncertainty LC ÷ d are the standard treatment of the screw gauge in school practical courses.</li>
+      <li><b>Model values that I chose.</b> The objects (copper wire 0.82 mm, steel wire 0.46 mm, pencil lead 1.18 mm, paper 0.09 mm, glass slide 1.17 mm and steel ball 6.35 mm), their small variations from place to place, and the range of the sliders are examples of mine, not measurements. The third gauge (pitch 1 mm, 50 divisions) is a variation of mine to show a different least count.</li>
+      <li><b>Limits of the model.</b> The gauge reads exactly to the nearest division; a real reading is judged by eye and the lines are thick. Backlash, a worn screw and the ratchet force are not simulated, and the thimble edge is shown with a sharp edge.</li>
+    </ul>
+  </div></div>
+</section>
+
+</div>
+<script src="atlas.js"></script>
+<script>
+/* model.js: the models of the Screw gauge page */
+(function (root) {
+  'use strict';
+  var GM = {};
+  GM.G = {
+    a: { n: 'Pitch 0.5 mm, 50 divisions', p: 0.5, N: 50 },
+    b: { n: 'Pitch 1 mm, 100 divisions', p: 1, N: 100 },
+    c: { n: 'Pitch 1 mm, 50 divisions', p: 1, N: 50 }
+  };
+  GM.TY = ['a', 'b', 'c'];
+  GM.OBJ = [
+    { n: 'Copper wire (diameter)', d: 0.82 }, { n: 'Steel wire (diameter)', d: 0.46 }, { n: 'Pencil lead (diameter)', d: 1.18 },
+    { n: 'Paper sheet (thickness)', d: 0.09 }, { n: 'Glass slide (thickness)', d: 1.17 }, { n: 'Steel ball (diameter)', d: 6.35 }
+  ];
+  GM.DEV = [0, 0.01, -0.01, 0.02, -0.02];        /* variation from place to place, mm */
+  GM.r = function (v, d) { var m = Math.pow(10, d == null ? 4 : d); return Math.round(v * m) / m; };
+  GM.lc = function (ty) { return GM.r(GM.G[ty].p / GM.G[ty].N, 5); };
+  /* reading of the gauge: the true opening 'gap' (mm) and the zero error in divisions (+ reads too much) */
+  GM.read = function (ty, gap, zeDiv) {
+    var g = GM.G[ty], lc = GM.lc(ty), q = Math.round(gap / lc + zeDiv), turns, csr;
+    if (q < 0) { csr = g.N + q; return { q: q, turns: 0, psr: 0, csr: csr, obs: GM.r(csr * lc), edge: q * lc }; }
+    turns = Math.floor(q / g.N); csr = q - turns * g.N;
+    return { q: q, turns: turns, psr: GM.r(turns * g.p), csr: csr, obs: GM.r(turns * g.p + csr * lc), edge: q * lc };
+  };
+  /* zero error (mm, signed) from the closed reading csr */
+  GM.zeFrom = function (ty, csr) { var N = GM.G[ty].N, lc = GM.lc(ty); return csr <= N / 2 ? GM.r(csr * lc) : GM.r(-(N - csr) * lc); };
+  GM.fmt = function (v, d) { return v.toFixed(d == null ? 2 : d); };
+  GM.pct = function (lc, d) { return 100 * lc / d; };
+  root.GM = GM;
+  if (typeof module !== 'undefined') module.exports = GM;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* ui.js: the four panels of the Screw gauge page */
+(function () {
+  'use strict';
+  var GM = window.GM, PI = Math.PI;
+  var $ = function (id) { return document.getElementById(id); };
+  var FONT = '"IBM Plex Mono", ui-monospace, monospace', GRID = 'rgba(160,190,205,0.16)', TXT = 'rgba(190,210,220,0.9)', BG = '#070C10';
+  var C1 = '#FF86B4', C2 = '#8CAEFF', C3 = '#6FD07E', CM = '#FFB347', METAL = '#9FB0BC', METAL2 = '#6F7F8A';
+  var START = { ty: 'a', g1: 5.0, ze1: 0, ze2: 0, ob: 0, ps: 1, ze3: 0, ty4: 'a', ld4: 0.5 };
+  function copy(o) { return JSON.parse(JSON.stringify(o)); }
+  var s = copy(START), panels = [], sliders = [];
+  function slider(host, o) {
+    var id = 'sl' + sliders.length, w = document.createElement('div'); w.className = 'field'; w.style.margin = '0';
+    var l = document.createElement('label'); l.setAttribute('for', id);
+    var i = document.createElement('input'); i.type = 'range'; i.className = 'slider'; i.id = id; i.style.gridColumn = 'auto';
+    i.min = o.min; i.max = o.max; i.step = o.step;
+    i.addEventListener('input', function () { o.set(+i.value); draw(); });
+    w.appendChild(l); w.appendChild(i); host.appendChild(w);
+    sliders.push({ sync: function () { var v = o.get(); i.value = v; l.innerHTML = o.label + ': <b>' + o.fmt(v) + '</b>'; } });
+  }
+  function mseg(host, items, get, set, label) {
+    host.setAttribute('role', 'group'); host.setAttribute('aria-label', label);
+    var bs = items.map(function (it) { var b = document.createElement('button'); b.type = 'button'; b.textContent = it[1]; b.addEventListener('click', function () { set(it[0]); draw(); }); host.appendChild(b); return [it[0], b]; });
+    panels.push(function () { bs.forEach(function (x) { x[1].setAttribute('aria-pressed', String(get() === x[0])); }); });
+  }
+  function cv(id, w, h) { var c = $(id), d = Math.min(2, window.devicePixelRatio || 1); c.width = Math.round(w * d); c.height = Math.round(h * d); var x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); return { c: c, x: x, w: w, h: h }; }
+  function txt(x, str, px, py, col, al, size, bold) { x.font = (bold ? '600 ' : '500 ') + (size || 11) + 'px ' + FONT; x.fillStyle = col || TXT; x.textAlign = al || 'left'; x.textBaseline = 'middle'; x.fillText(str, px, py); }
+  function boxes(host, arr) { host.innerHTML = arr.map(function (b) { return '<div><small>' + b[0] + '</small><b>' + b[1] + '</b><i>' + b[2] + '</i></div>'; }).join(''); }
+  function kv(host, rows) { host.innerHTML = rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join(''); }
+  function rnd(v, d) { var m = Math.pow(10, d || 2); return Math.round(v * m) / m; }
+  function sg(v, d) { return (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(d == null ? 2 : d); }
+  function rect(x, a, b, w, h, f, st) { x.fillStyle = f; x.fillRect(a, b, w, h); if (st) { x.strokeStyle = st; x.lineWidth = 1; x.strokeRect(a + 0.5, b + 0.5, w, h); } }
+  function line(x, a, b, c, d, col, w) { x.strokeStyle = col; x.lineWidth = w || 1; x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); }
+
+  /* ---- the gauge, drawn in two parts: the whole instrument (top) and a zoom on the scales (bottom) ---- */
+  var XA = 90, ROD = 240, PXMM = 9;
+  function overview(x, ty, r, gap, obj) {
+    var cy = 86, lc = GM.lc(ty), xt = XA + PXMM * gap, xe = XA + ROD + PXMM * r.edge;
+    /* frame */
+    x.strokeStyle = METAL2; x.lineWidth = 9; x.lineCap = 'round'; x.beginPath(); x.moveTo(XA - 16, cy); x.lineTo(XA - 16, cy - 36); x.lineTo(XA + ROD, cy - 36); x.lineTo(XA + ROD, cy - 13); x.stroke(); x.lineCap = 'butt';
+    rect(x, XA - 12, cy - 12, 12, 24, METAL, '#51606A');                       /* anvil */
+    rect(x, xt, cy - 5, xe - xt + 2, 10, '#C9D3DA');                            /* spindle */
+    rect(x, xt - 8, cy - 9, 8, 18, METAL, '#51606A');                           /* spindle tip */
+    rect(x, XA + ROD, cy - 13, Math.max(8, xe - (XA + ROD) + 6), 26, '#D9E1E6', '#51606A');                  /* sleeve */
+    for (var m = 0; m * GM.G[ty].p <= 25; m++) { var xm = XA + ROD + PXMM * m * GM.G[ty].p; if (xm > xe) break; line(x, xm, cy - 13, xm, cy - 5 - (m % (ty === 'a' ? 2 : 1) === 0 ? 3 : 0), '#51606A', 1); }
+    var thk = Math.min(170, 696 - xe); rect(x, xe, cy - 22, thk, 44, '#7E8E99', '#51606A');   /* thimble */
+    for (var k = 0; k < 8; k++) line(x, xe + 4 + k * 12, cy - 22, xe + 4 + k * 12, cy + 22, 'rgba(255,255,255,0.18)', 1);
+    if (obj) { var dd = Math.max(3, PXMM * obj.d); x.fillStyle = obj.ball ? '#E9C46A' : '#C77D3A'; x.beginPath(); if (obj.ball) x.arc(XA + PXMM * gap / 2, cy, PXMM * obj.d / 2, 0, 2 * PI); else x.rect(XA, cy - 14, dd, 28); x.fill(); }
+    txt(x, 'anvil', XA - 12, cy + 24, TXT, 'center', 10); txt(x, 'spindle', XA + 80, cy + 24, TXT, 'left', 10); txt(x, 'sleeve', XA + ROD - 4, cy + 28, TXT, 'right', 10); txt(x, 'thimble', xe + 8, cy + 36, TXT, 'left', 10);
+    if (gap > 0.05) { line(x, XA, cy - 44, xt - 8, cy - 44, C2, 1.5); txt(x, 'opening ' + gap.toFixed(2) + ' mm', (XA + xt - 8) / 2, cy - 52, C2, 'center', 10, true); }
+  }
+  function zoom(x, ty, r, top, zeCaption) {
+    var g = GM.G[ty], lc = GM.lc(ty), cx = 330, ZP = 60, dy = 7, yd = top + 62, xz = function (mm) { return cx + ZP * (mm - r.edge); };
+    rect(x, 0, top, 700, 124, 'rgba(255,255,255,0.03)');
+    /* sleeve */
+    rect(x, 0, yd - 26, cx, 52, '#D9E1E6'); line(x, 0, yd, cx, yd, '#1f2a31', 1.4);
+    var lim = Math.min(r.edge, 40), mm, i;
+    for (i = 0; i * g.p <= r.edge + 1e-9; i++) { mm = i * g.p; var xm = xz(mm); if (xm < 0) continue; var isMm = Math.abs(mm - Math.round(mm)) < 1e-9; if (g.p === 0.5 && !isMm) { line(x, xm, yd, xm, yd + 12, '#1f2a31', 1.2); } else { line(x, xm, yd, xm, yd - 14, '#1f2a31', 1.6); txt(x, String(Math.round(mm)), xm, yd - 20, '#1f2a31', 'center', 10, true); } }
+    txt(x, 'sleeve (main) scale, mm', 6, top + 10, TXT, 'left', 10);
+    /* thimble */
+    rect(x, cx, top + 2, 700 - cx, 120, '#7E8E99'); line(x, cx, top + 2, cx, top + 122, '#2d3a42', 3);
+    for (i = -9; i <= 9; i++) {
+      var yy = yd - dy * i, idx = ((r.csr + i) % g.N + g.N) % g.N, big = idx % 5 === 0;
+      if (yy < top + 6 || yy > top + 118) continue;
+      line(x, cx, yy, cx + (big ? 26 : 16), yy, i === 0 ? CM : '#0b1216', i === 0 ? 3 : 1.2);
+      if ((big && Math.abs(i) !== 1) || i === 0) txt(x, String(idx), cx + 36, yy, i === 0 ? CM : '#0b1216', 'left', i === 0 ? 13 : 11, true);
+    }
+    line(x, 0, yd, cx, yd, CM, 1.2); x.fillStyle = CM; x.beginPath(); x.moveTo(cx - 6, yd); x.lineTo(cx - 16, yd - 6); x.lineTo(cx - 16, yd + 6); x.closePath(); x.fill();
+    txt(x, 'datum line', cx - 24, yd + 22, CM, 'right', 10, true); txt(x, 'circular scale', cx + 80, top + 12, '#0b1216', 'left', 10, true);
+    if (zeCaption) txt(x, zeCaption, 6, top + 114, TXT, 'left', 10);
+  }
+
+  /* ---------- panel 1: reading the gauge ---------- */
+  function draw1() {
+    var C = cv('cv1', 700, 330), x = C.x, r = GM.read(s.ty, s.g1, s.ze1);
+    x.fillStyle = BG; x.fillRect(0, 0, 700, 330);
+    txt(x, 'the whole gauge', 10, 12, '#fff', 'left', 12, true);
+    overview(x, s.ty, r, s.g1, null);
+    txt(x, 'zoom: thimble edge = main scale, datum line = circular scale', 10, 170, '#fff', 'left', 12, true);
+    zoom(x, s.ty, r, 186, s.ze1 ? 'this gauge has a zero error: see panel 2' : null);
+  }
+  function text1() {
+    var lc = GM.lc(s.ty), r = GM.read(s.ty, s.g1, s.ze1), G = GM.G[s.ty];
+    boxes($('g1big'), [['Main scale reading (PSR)', r.psr.toFixed(2) + ' mm', 'last sleeve mark visible before the thimble edge'], ['Circular scale reading (CSR)', String(r.csr) + ' div', 'the thimble division at the datum line'], ['Observed reading', r.obs.toFixed(2) + ' mm', r.psr.toFixed(2) + ' + ' + r.csr + ' × ' + lc + ' = ' + r.obs.toFixed(2) + ' mm']]);
+    kv($('gv1'), [['Gauge', G.n], ['Pitch', G.p + ' mm (one turn of the thimble)'], ['Least count', G.p + ' ÷ ' + G.N + ' = ' + lc + ' mm'], ['Full turns from zero', String(r.turns) + ' (' + r.turns + ' × ' + G.p + ' = ' + r.psr.toFixed(2) + ' mm)'], ['True opening', s.g1.toFixed(2) + ' mm'], ['Zero error built in', s.ze1 === 0 ? 'none' : sg(s.ze1 * lc) + ' mm']]);
+    $('gx1').innerHTML = 'Turn the thimble once and the spindle moves one <b>pitch</b>. The thimble edge shows how many whole pitches have been uncovered on the <b>sleeve</b>; the <b>datum line</b> along the sleeve meets the thimble at one division of the <b>circular scale</b>, and each of those divisions is worth <b>pitch ÷ number of divisions</b>, the least count. The reading is <b>PSR + CSR × LC</b>. With a hidden zero error the instrument reads too much or too little by a fixed amount; panel 2 shows how to find it.';
+  }
+
+  /* ---------- panel 2: zero error ---------- */
+  function draw2() {
+    var C = cv('cv2', 700, 390), x = C.x, r = GM.read(s.ty, 0, s.ze2);
+    x.fillStyle = BG; x.fillRect(0, 0, 700, 390);
+    txt(x, 'jaws closed: the spindle touches the anvil', 10, 12, '#fff', 'left', 12, true);
+    overview(x, s.ty, r, 0, null);
+    txt(x, 'zoom: which division is at the datum line?', 10, 170, '#fff', 'left', 12, true);
+    zoom(x, s.ty, r, 186, null);
+    var N = GM.G[s.ty].N, lc = GM.lc(s.ty), ze = GM.zeFrom(s.ty, r.csr), pos = r.csr <= N / 2;
+    txt(x, r.csr === 0 ? 'zero at the datum line: no zero error' : pos ? 'zero mark is BELOW the datum line: positive error' : 'zero mark is ABOVE the datum line: negative error', 10, 328, r.csr === 0 ? C3 : C1, 'left', 12, true);
+    txt(x, 'closed reading: CSR = ' + r.csr + ',   ZE = ' + (r.csr === 0 ? '0' : pos ? '+' + r.csr + ' × ' + lc + ' = ' + sg(ze) + ' mm' : '−(' + N + ' − ' + r.csr + ') × ' + lc + ' = ' + sg(ze) + ' mm'), 10, 350, TXT, 'left', 11);
+    txt(x, 'correction to every reading = −ZE = ' + sg(-ze) + ' mm', 10, 370, CM, 'left', 11, true);
+  }
+  function text2() {
+    var r = GM.read(s.ty, 0, s.ze2), N = GM.G[s.ty].N, lc = GM.lc(s.ty), ze = GM.zeFrom(s.ty, r.csr);
+    boxes($('g2big'), [['Closed reading', r.csr + ' div', 'CSR at the datum line, PSR = 0'], ['Zero error (ZE)', r.csr === 0 ? '0' : sg(ze) + ' mm', r.csr === 0 ? 'none' : r.csr <= N / 2 ? '+n × LC, n = ' + r.csr : '−(N − n) × LC, N − n = ' + (N - r.csr)], ['Zero correction', sg(-ze) + ' mm', 'subtract ZE from every observed reading']]);
+    kv($('gv2'), [['Gauge', GM.G[s.ty].n], ['Least count', lc + ' mm'], ['Rule', 'if n is up to N ÷ 2 the error is positive, otherwise negative'], ['Example', 'an observed 2.50 mm becomes ' + (2.5 - ze).toFixed(2) + ' mm']]);
+    $('gx2').innerHTML = 'Close the jaws on the anvil, using the <b>ratchet</b>, and read the circular scale at the datum line. It should be zero. If it is a small number <i>n</i> above the zero, the thimble has turned too far and the gauge reads too much: <b>ZE = + n × LC</b>. If it is a number just short of the full <i>N</i>, the thimble has not reached zero and the gauge reads too little: <b>ZE = −(N − n) × LC</b>. The true size is always <b>observed − ZE</b>, using the sign.';
+  }
+
+  /* ---------- panel 3: measure an object ---------- */
+  function trueSize(j) { return GM.r(GM.OBJ[s.ob].d + GM.DEV[j - 1], 3); }
+  function draw3() {
+    var C = cv('cv3', 700, 350), x = C.x, o = GM.OBJ[s.ob], d = trueSize(s.ps), r = GM.read(s.ty, d, s.ze3), lc = GM.lc(s.ty);
+    x.fillStyle = BG; x.fillRect(0, 0, 700, 350);
+    txt(x, o.n.toLowerCase() + ' held between the anvil and the spindle (position ' + s.ps + ' of 5)', 10, 12, '#fff', 'left', 12, true);
+    overview(x, s.ty, r, d, { d: d, ball: /ball/.test(o.n) });
+    txt(x, 'zoom on the scales', 10, 170, '#fff', 'left', 12, true);
+    zoom(x, s.ty, r, 186, 'hidden zero error of the gauge: ' + sg(s.ze3 * lc) + ' mm');
+    txt(x, 'observed ' + r.obs.toFixed(2) + ' mm  −  ZE (' + sg(s.ze3 * lc) + ')  =  ' + (r.obs - s.ze3 * lc).toFixed(2) + ' mm', 10, 330, CM, 'left', 12, true);
+  }
+  function text3() {
+    var o = GM.OBJ[s.ob], lc = GM.lc(s.ty), ze = GM.r(s.ze3 * lc, 3), rows = [], tot = 0, j, rr;
+    for (j = 1; j <= 5; j++) { rr = GM.read(s.ty, trueSize(j), s.ze3); var cr = GM.r(rr.obs - ze, 3); tot += cr; rows.push([j, rr.obs, cr]); }
+    var mean = tot / 5, r = rows[s.ps - 1];
+    boxes($('g3big'), [['Observed at position ' + s.ps, r[1].toFixed(2) + ' mm', 'PSR + CSR × LC'], ['Corrected reading', r[2].toFixed(2) + ' mm', 'observed − ZE = ' + r[1].toFixed(2) + ' − (' + sg(ze) + ')'], ['Mean of five', mean.toFixed(3) + ' mm', 'quoted as (' + mean.toFixed(2) + ' ± ' + lc + ') mm, error ' + GM.pct(lc, mean).toFixed(1) + ' %']]);
+    kv($('gv3'), rows.map(function (q) { return ['Position ' + q[0], 'observed ' + q[1].toFixed(2) + ' mm → corrected ' + q[2].toFixed(2) + ' mm']; }).concat([['Object', o.n + '; a wire or sheet is not quite uniform, so the five places differ a little']]));
+    $('gx3').innerHTML = 'To measure a wire, close the gauge on it <b>with the ratchet</b> (so that it is not squeezed), read PSR and CSR, and subtract the zero error. Repeat at five places along the wire and in two directions across it; the <b>mean</b> is the result, quoted with the least count as its uncertainty. A thin sheet is measured the same way; for a ball, the diameter is the opening between the anvil and the spindle.';
+  }
+
+  /* ---------- panel 4: why use a screw gauge ---------- */
+  var RUL = 1, VER = 0.1;
+  function draw4() {
+    var W = 700, H = 360, C = cv('cv4', W, H), x = C.x, L = 70, T = 40, pw = 600, ph = 250, lc = GM.lc(s.ty4), d = Math.pow(10, s.ld4);
+    var X = function (l) { return L + pw * (l + 1.3) / 3.0; }, Y = function (l) { return T + ph - ph * (l + 2) / 5; };
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    txt(x, 'uncertainty of one reading = least count ÷ size, in per cent (log scales)', 10, 14, '#fff', 'left', 12, true);
+    var e;
+    for (e = -2; e <= 3; e++) { line(x, L, Y(e), L + pw, Y(e), GRID, 1); txt(x, e >= 0 ? String(Math.pow(10, e)) : String(Math.pow(10, e)), L - 6, Y(e), TXT, 'right', 10); }
+    [-1, 0, 1].forEach(function (e2) { line(x, X(e2), T, X(e2), T + ph, GRID, 1); txt(x, String(Math.pow(10, e2)), X(e2), T + ph + 12, TXT, 'center', 10); });
+    txt(x, 'size of the object, mm', L + pw / 2, T + ph + 30, TXT, 'center', 11); txt(x, '%', L - 40, T + ph / 2, TXT, 'center', 11);
+    var one = function (lcv, col, w, label, ly) { x.strokeStyle = col; x.lineWidth = w; x.beginPath(); for (var i = 0; i <= 120; i++) { var l = -1.3 + 3.0 * i / 120, yy = Math.log10(100 * lcv / Math.pow(10, l)); var py = Y(yy); if (i === 0) x.moveTo(X(l), py); else x.lineTo(X(l), py); } x.stroke(); txt(x, label, X(0.15), Y(Math.log10(100 * lcv / Math.pow(10, 0.15))) - 10, col, 'left', 10, true); };
+    one(RUL, 'rgba(160,190,205,0.6)', 1.6, 'metre rule, 1 mm', -9); one(VER, 'rgba(160,190,205,0.9)', 1.8, 'vernier caliper, 0.1 mm', -9); one(lc, C2, 3, 'screw gauge, ' + lc + ' mm', 10);
+    x.setLineDash([5, 4]); line(x, L, Y(0), L + pw, Y(0), CM, 1.4); x.setLineDash([]); txt(x, '1 %', L + 6, Y(0) - 8, CM, 'left', 11, true);
+    var yy2 = Math.log10(100 * lc / d); x.fillStyle = '#fff'; x.beginPath(); x.arc(X(s.ld4), Y(yy2), 6, 0, 2 * PI); x.fill(); line(x, X(s.ld4), Y(yy2), X(s.ld4), T + ph, 'rgba(255,255,255,0.5)', 1);
+  }
+  function text4() {
+    var lc = GM.lc(s.ty4), d = Math.pow(10, s.ld4), pe = GM.pct(lc, d), pv = GM.pct(VER, d), pr = GM.pct(RUL, d);
+    var f = function (v) { return v >= 100 ? v.toFixed(0) + ' %' : v >= 10 ? v.toFixed(1) + ' %' : v >= 1 ? v.toFixed(2) + ' %' : v.toFixed(3) + ' %'; };
+    boxes($('g4big'), [['Screw gauge', f(pe), 'LC ÷ d = ' + lc + ' ÷ ' + (d >= 1 ? d.toFixed(2) : d.toFixed(3)) + ' mm'], ['Vernier caliper', f(pv), 'LC = 0.1 mm'], ['Metre rule', f(pr), 'smallest division 1 mm']]);
+    kv($('gv4'), [['Size of the object', (d >= 1 ? d.toFixed(2) : d.toFixed(3)) + ' mm'], ['Gauge', GM.G[s.ty4].n], ['Gives 1 % or better?', pe <= 1 ? 'yes, for a size of ' + (100 * lc).toFixed(2) + ' mm or more' : 'no: it needs a size of at least ' + (100 * lc).toFixed(2) + ' mm'], ['Rule of thumb', 'size ≥ 100 × LC for a 1 % result']]);
+    $('gx4').innerHTML = 'The error in one reading is the least count, so the <b>fractional error is LC ÷ size</b>. A wire 0.5 mm thick measured with a vernier caliper (0.1 mm) has a 20 % uncertainty, with a metre rule 200 %, but with a screw gauge only 2 %. That is the reason for the screw gauge: it is made for <b>small sizes</b> such as wires, sheets and hair. For large objects the vernier caliper is as good.';
+  }
+
+  function draw() { sliders.forEach(function (r) { r.sync(); }); panels.forEach(function (p) { p(); }); draw1(); text1(); draw2(); text2(); draw3(); text3(); draw4(); text4(); }
+  function build() {
+    mseg($('gty'), GM.TY.map(function (k) { return [k, GM.G[k].n]; }), function () { return s.ty; }, function (v) { s.ty = v; }, 'Gauge');
+    slider($('g1sl'), { label: 'Opening between anvil and spindle', min: 0, max: 25, step: 0.01, get: function () { return s.g1; }, set: function (v) { s.g1 = rnd(v, 2); }, fmt: function (v) { return v.toFixed(2) + ' mm'; } });
+    slider($('g1sl'), { label: 'Zero error built into the gauge', min: -10, max: 10, step: 1, get: function () { return s.ze1; }, set: function (v) { s.ze1 = v; }, fmt: function (v) { return v === 0 ? 'none' : (v > 0 ? '+' : '−') + Math.abs(v) + ' divisions'; } });
+    slider($('g2sl'), { label: 'Zero error of this gauge', min: -10, max: 10, step: 1, get: function () { return s.ze2; }, set: function (v) { s.ze2 = v; }, fmt: function (v) { return v === 0 ? 'none' : (v > 0 ? '+' : '−') + Math.abs(v) + ' divisions'; } });
+    mseg($('g3m'), GM.OBJ.map(function (o, i) { return [i, o.n.split(' (')[0]]; }), function () { return s.ob; }, function (v) { s.ob = v; }, 'Object');
+    slider($('g3sl'), { label: 'Position along the object', min: 1, max: 5, step: 1, get: function () { return s.ps; }, set: function (v) { s.ps = v; }, fmt: function (v) { return String(v) + ' of 5'; } });
+    slider($('g3sl'), { label: 'Zero error of the gauge', min: -10, max: 10, step: 1, get: function () { return s.ze3; }, set: function (v) { s.ze3 = v; }, fmt: function (v) { return v === 0 ? 'none' : (v > 0 ? '+' : '−') + Math.abs(v) + ' divisions'; } });
+    mseg($('g4m'), GM.TY.map(function (k) { return [k, GM.G[k].n]; }), function () { return s.ty4; }, function (v) { s.ty4 = v; }, 'Gauge for the comparison');
+    slider($('g4sl'), { label: 'Size of the object', min: -1.3, max: 1.7, step: 0.05, get: function () { return s.ld4; }, set: function (v) { s.ld4 = rnd(v, 2); }, fmt: function (v) { var d = Math.pow(10, v); return (d >= 1 ? d.toFixed(2) : d.toFixed(3)) + ' mm'; } });
+    draw();
+  }
+  window.SG = { set: function (o) { Object.keys(o).forEach(function (k) { s[k] = o[k]; }); draw(); }, reset: function () { s = copy(START); draw(); }, snap: function () { return copy(s); }, M: GM };
+  build();
+})();
+
+</script>
+<script>
+/* problems.js: practice problems of the Screw gauge page (mcq, num, task) */
+(function () {
+  'use strict';
+  var SG = window.SG, GM = SG.M;
+  function Q(id, group, q, opts, explain, hint) { return { id: id, group: group, kind: 'mcq', q: q, options: opts, answer: 0, explain: explain, hint: hint }; }
+  function N(id, group, unit, answer, rel, q, hint, explain) { return { id: id, group: group, kind: 'num', unit: unit, answer: answer, rel: rel, abs: 0, q: q, hint: hint, explain: explain }; }
+  function T(id, group, q, setup, hint, check) { return { id: id, group: group, kind: 'task', q: q, setupLabel: 'Set up the panels', setup: setup, hint: hint, check: check }; }
+  function no(m) { return { ok: false, msg: m }; }
+  function yes(m) { return { ok: true, msg: m }; }
+  function ld(o) { return function () { SG.reset(); if (o) SG.set(o); }; }
+  function S() { return SG.snap(); }
+  function near(a, b, t) { return Math.abs(a - b) <= t; }
+
+  var P = [
+    /* ---------- multiple choice ---------- */
+    Q('a1', 'Theory', 'The <b>pitch</b> of a screw gauge is:', ['the distance the spindle moves in one complete turn of the thimble', 'the distance between two circular scale divisions', 'the diameter of the spindle', 'the smallest length that the gauge can measure'],
+      'The pitch is the advance of the screw for one full turn. The smallest length the gauge can measure is the <i>least count</i>, a fraction of the pitch.',
+      'Think of the thread of an ordinary screw.'),
+    Q('a2', 'Theory', 'The least count of a screw gauge is:', ['pitch ÷ number of divisions on the circular scale', 'pitch × number of divisions on the circular scale', 'number of divisions ÷ pitch', 'the length of the sleeve ÷ the pitch'],
+      'One division of the circular scale is 1 ÷ N of a turn, so it moves the spindle by pitch ÷ N.',
+      'LC is the movement for one division.'),
+    Q('a3', 'Theory', 'A gauge has a pitch of 0.5 mm and 50 divisions on the circular scale. Turning the thimble by 10 divisions moves the spindle by:', ['0.1 mm', '0.5 mm', '0.05 mm', '1 mm'],
+      'Each division is 0.5 ÷ 50 = 0.01 mm, so 10 divisions are 0.10 mm.',
+      'First find the least count.'),
+    Q('a4', 'Theory', 'The reading of a screw gauge is:', ['PSR + CSR × LC', 'PSR × CSR × LC', 'PSR − CSR × LC', 'CSR ÷ LC'],
+      'The sleeve gives the whole number of pitches (PSR); the circular scale gives the extra fraction (CSR × LC).',
+      'Add the two parts.'),
+    Q('a5', 'Theory', 'With the jaws closed, the 4th division of the circular scale is at the datum line and the zero is below it. The zero error is:', ['positive, and 4 × LC is subtracted from every reading', 'negative, and 4 × LC is added to every reading', 'positive, and 4 × LC is added to every reading', 'zero'],
+      'The gauge reads +4 divisions when it should read 0: every reading is too large by 4 × LC, so the correction is minus 4 × LC.',
+      'The gauge reads more than the true value.'),
+    Q('a6', 'Theory', 'With the jaws closed the reading at the datum line is a number just below N (for example 47 of 50). The error is:', ['negative: the magnitude of the error is added to the observed readings', 'positive: it is subtracted from the readings', 'zero, as the thimble is almost at 50', 'impossible'],
+      'ZE = −(N − n) × LC = −3 × LC. Every reading is too small, so the true reading is observed − (−3 LC) = observed + 3 LC.',
+      'The gauge reads less than the true value.'),
+    Q('a7', 'Theory', 'The <b>ratchet</b> of the screw gauge is used to:', ['close the jaws on the object with a steady, small force', 'lock the thimble in place', 'read the main scale', 'zero the circular scale'],
+      'It slips when the force reaches a set value, so a soft wire is not squeezed and the screw is not strained.',
+      'Think about the squeezing of a soft wire.'),
+    Q('a8', 'Theory', 'The <b>pitch scale reading</b> (PSR) is:', ['the last mark on the sleeve visible before the edge of the thimble', 'the division of the thimble at the datum line', 'the zero error', 'the number of turns of the thimble made since the last reading'],
+      'The edge of the thimble uncovers the sleeve scale as the spindle moves out. The last visible mark gives the whole number of pitches.',
+      'It is read from the sleeve, not the thimble.'),
+    Q('a9', 'Theory', 'Backlash errors in a screw gauge are reduced by:', ['always turning the thimble in the same direction when closing on the object and on the anvil', 'turning it back and forth many times', 'tightening it as hard as possible', 'wiping the faces'],
+      'Backlash is the play between the screw and its nut. If the screw always approaches from the same side the play is taken up in the same way each time.',
+      'The play matters when the direction changes.'),
+    Q('a10', 'Theory', 'A wire is measured at several places and in two perpendicular directions because:', ['it may not be uniform or exactly round', 'the gauge wears out', 'the zero error changes from place to place', 'the least count is different at each place'],
+      'Real wires vary a little along their length and across, so the mean of several readings is a better value.',
+      'Wires are not perfect.'),
+    Q('a11', 'Theory', 'Compared with a vernier caliper (LC = 0.1 mm), a screw gauge with LC = 0.01 mm:', ['has a smaller percentage error for a thin wire', 'cannot measure a wire at all', 'has a larger least count', 'is no better for small sizes'],
+      'The fractional error is LC ÷ d, so the smaller LC gives the smaller error for the same wire.',
+      'Fractional error = LC ÷ size.'),
+    Q('a12', 'Theory', 'A gauge has a pitch of 1 mm. After 5 complete turns of the thimble, the spindle has moved:', ['5 mm', '0.5 mm', '1 mm', '50 mm'],
+      'Each turn is one pitch.',
+      'turns × pitch'),
+    Q('a13', 'Theory', 'The jaws of a screw gauge are closed, and the reading is PSR = 0 and CSR = 0. The zero error is:', ['zero', 'positive', 'negative', 'equal to the least count'],
+      'The thimble zero is at the datum line when the jaws touch: the gauge has no zero error.',
+      'The gauge reads exactly what it should.'),
+    Q('a14', 'Theory', 'A screw gauge with a negative zero error is used to measure a wire. The observed reading is:', ['smaller than the true diameter', 'larger than the true diameter', 'equal to the true diameter', 'unrelated to the true diameter'],
+      'A negative error means that the gauge reads too little, so the correction is added.',
+      'Observed − ZE = true.'),
+    Q('a15', 'Theory', 'To find the pitch of a screw gauge you should:', ['turn the thimble through several complete turns and divide the distance moved by the number of turns', 'count the circular scale divisions', 'measure the thimble diameter', 'close the jaws and read the zero error'],
+      'Distance moved ÷ number of turns gives the pitch directly.',
+      'Pitch is distance per turn.'),
+    Q('a16', 'Theory', 'The result of measuring a wire with the gauge (LC = 0.01 mm) is best written as:', ['(0.82 ± 0.01) mm', '0.8200000 mm', '0.82 mm exactly', '(0.8 ± 0.5) mm'],
+      'The reading is quoted with the least count as its uncertainty: it should not have more digits than the gauge can give.',
+      'The last digit is uncertain by one LC.'),
+    Q('a17', 'Theory', 'The observed reading with a zero error of +0.03 mm is 2.57 mm. The true reading is:', ['2.54 mm', '2.60 mm', '2.57 mm', '2.54 cm'],
+      'True reading = observed − ZE = 2.57 − 0.03 = 2.54 mm.',
+      'Subtract a positive error.'),
+    Q('a18', 'Theory', 'Why should the datum line be looked at straight on?', ['to avoid parallax error', 'to avoid zero error', 'to avoid backlash', 'to avoid squeezing'],
+      'Seen from the side, the datum line appears against a different division of the thimble.',
+      'The error depends on the viewing angle.'),
+    Q('a19', 'Theory', 'When the thimble is turned through one complete turn, the circular scale moves past the datum line by:', ['N divisions (all the divisions of the circular scale)', 'one division', 'N ÷ 2 divisions', 'pitch ÷ N divisions'],
+      'One turn brings the same division back to the datum line: N divisions have passed, and the spindle has moved one pitch.',
+      'It comes back to the same mark.'),
+    Q('a20', 'Theory', 'A screw gauge is a better instrument than a metre rule for a thin wire because:', ['its least count is much smaller', 'it is larger', 'it needs no zero correction', 'it measures lengths in metres'],
+      'A metre rule reads to about 1 mm, which is more than the thickness of the wire itself; a screw gauge reads to 0.01 mm.',
+      'Compare the least counts.'),
+
+    /* ---------- numerical ---------- */
+    N('n1', 'Theory', 'mm', 0.01, 0.01, 'Find the least count of a screw gauge of pitch 0.5 mm with 50 divisions on the circular scale.', 'LC = pitch ÷ N.', 'LC = 0.5 ÷ 50 = 0.01 mm.'),
+    N('n2', 'Theory', 'cm', 0.001, 0.01, 'A screw gauge has a pitch of 1 mm and 100 circular divisions. Give its least count in cm.', 'LC = 1 ÷ 100 mm, then change to cm.', 'LC = 1 ÷ 100 = 0.01 mm = 0.001 cm.'),
+    N('n3', 'Theory', 'mm', 0.02, 0.01, 'A screw gauge has a pitch of 1 mm and 50 circular divisions. Find its least count.', 'LC = pitch ÷ N.', 'LC = 1 ÷ 50 = 0.02 mm.'),
+    N('n4', 'Theory', 'mm', 0.005, 0.01, 'A screw gauge has a pitch of 0.5 mm and 100 circular divisions. Find its least count.', 'LC = pitch ÷ N.', 'LC = 0.5 ÷ 100 = 0.005 mm.'),
+    N('n5', 'Theory', 'mm', 5.78, 0.003, 'The sleeve reading is 5.5 mm and the 28th division of the circular scale is at the datum line (LC = 0.01 mm). Find the observed reading.', 'Reading = PSR + CSR × LC.', 'Reading = 5.5 + 28 × 0.01 = 5.78 mm.'),
+    N('n6', 'Theory', 'mm', 7.46, 0.003, 'PSR = 7.0 mm, CSR = 46, LC = 0.01 mm. Find the observed reading.', 'PSR + CSR × LC.', '7.0 + 46 × 0.01 = 7.46 mm.'),
+    N('n7', 'Theory', 'mm', 0.04, 0.01, 'The jaws are closed. The 4th division of the circular scale is at the datum line and the zero is below it (a positive error). The gauge has a pitch of 0.5 mm with 50 divisions. Find the zero error.', 'ZE = + n × LC.', 'LC = 0.01 mm, so ZE = +4 × 0.01 = +0.04 mm.'),
+    N('n8', 'Theory', 'mm', 0.04, 0.01, 'The jaws of a gauge (pitch 1 mm, 100 divisions) are closed and the 96th division is at the datum line. Find the <b>magnitude</b> of the zero error. (It is negative.)', 'ZE = −(N − n) × LC.', 'ZE = −(100 − 96) × 0.01 = −0.04 mm, so the magnitude is 0.04 mm.'),
+    N('n9', 'Theory', 'mm', 3.24, 0.003, 'The observed reading is 3.27 mm and the zero error is +0.03 mm. Find the true reading.', 'True = observed − ZE.', '3.27 − 0.03 = 3.24 mm.'),
+    N('n10', 'Theory', 'mm', 2.19, 0.003, 'The observed reading is 2.14 mm and the zero error is −0.05 mm. Find the true reading.', 'True = observed − ZE, with the sign.', '2.14 − (−0.05) = 2.19 mm.'),
+    N('n11', 'Theory', 'mm', 1.34, 0.004, 'A wire is measured with a gauge of pitch 0.5 mm and 50 divisions. PSR = 1.0 mm and CSR = 36. The zero error is +0.02 mm. Find the diameter of the wire.', 'Observed = PSR + CSR × LC; then subtract ZE.', 'Observed = 1.0 + 36 × 0.01 = 1.36 mm; true = 1.36 − 0.02 = 1.34 mm.'),
+    N('n12', 'Theory', '', 9, 0.001, 'A gauge has a pitch of 0.5 mm. How many complete turns of the thimble open the jaws by 4.5 mm?', 'Turns = distance ÷ pitch.', '4.5 ÷ 0.5 = 9 turns.'),
+    N('n13', 'Theory', 'mm', 0.24, 0.01, 'A gauge has a pitch of 0.5 mm and 50 divisions. How far does the spindle move when the thimble is turned through 24 divisions?', 'Movement = divisions × LC.', '24 × 0.01 = 0.24 mm.'),
+    N('n14', 'Theory', '%', 1.22, 0.01, 'A wire of diameter 0.82 mm is measured with a screw gauge of LC = 0.01 mm. Find the percentage error of the reading.', '% error = (LC ÷ d) × 100.', '(0.01 ÷ 0.82) × 100 = 1.22 %.'),
+    N('n15', 'Theory', '%', 12.2, 0.01, 'The same wire (0.82 mm) is measured with a vernier caliper of LC = 0.1 mm. Find the percentage error.', '% error = (LC ÷ d) × 100.', '(0.1 ÷ 0.82) × 100 = 12.2 %: ten times larger than with the screw gauge.'),
+    N('n16', 'Theory', 'mm', 1.344, 0.003, 'Five corrected readings of the diameter of a wire are 1.34, 1.35, 1.33, 1.36 and 1.34 mm. Find the mean.', 'Add and divide by five.', '(1.34 + 1.35 + 1.33 + 1.36 + 1.34) ÷ 5 = 6.72 ÷ 5 = 1.344 mm.'),
+    N('n17', 'Theory', 'mm³', 134, 0.01, 'The diameter of a steel ball is 6.35 mm. Find its volume, V = π d³ ÷ 6.', 'd³ = 6.35³ = 256.0.', 'V = 3.1416 × 256.05 ÷ 6 = 134 mm³.'),
+    N('n18', 'Theory', 'mm²', 0.528, 0.01, 'Find the area of cross-section of a wire of diameter 0.82 mm, A = π d² ÷ 4.', 'd² = 0.6724.', 'A = 3.1416 × 0.6724 ÷ 4 = 0.528 mm².'),
+    N('n19', 'Theory', 'div', 47, 0.001, 'A gauge has a pitch of 1 mm and 100 divisions. The opening is 3.47 mm and there is no zero error. What is the circular scale reading?', 'Remove the whole turns: 3 mm of the opening are 3 turns.', 'Three complete turns give 3 mm; the remaining 0.47 mm is 47 divisions of 0.01 mm. CSR = 47.'),
+    N('n20', 'Theory', 'mm', 1.0, 0.01, 'What is the smallest size that a gauge of LC = 0.01 mm can measure with an error of not more than 1 %?', 'LC ÷ d ≤ 0.01.', 'd ≥ 0.01 ÷ 0.01 = 1 mm (100 times the least count).'),
+
+    /* ---------- tasks ---------- */
+    T('t1', 'Practical', 'In panel 1 choose the gauge with <b>pitch 0.5 mm and 50 divisions</b> and set the opening to <b>3.27 mm</b> (no zero error). Read PSR and CSR.', ld(),
+      'The sleeve shows 3.0 mm and the circular scale the rest.',
+      function () { var s = S(); if (s.ty !== 'a') return no('Choose the gauge with pitch 0.5 mm and 50 divisions.'); if (!near(s.g1, 3.27, 0.006)) return no('The opening is ' + s.g1.toFixed(2) + ' mm; set 3.27.'); if (s.ze1 !== 0) return no('Set the zero error to none.'); return yes('PSR = 3.0 mm, CSR = 27: 3.0 + 27 × 0.01 = 3.27 mm.'); }),
+    T('t2', 'Practical', 'In panel 1 choose the gauge with <b>pitch 1 mm and 100 divisions</b> and set the opening to <b>4.63 mm</b> (no zero error).', ld(),
+      'The sleeve gives whole millimetres.',
+      function () { var s = S(); if (s.ty !== 'b') return no('Choose the gauge with pitch 1 mm and 100 divisions.'); if (!near(s.g1, 4.63, 0.006)) return no('The opening is ' + s.g1.toFixed(2) + ' mm; set 4.63.'); if (s.ze1 !== 0) return no('Set the zero error to none.'); return yes('PSR = 4 mm, CSR = 63: 4 + 63 × 0.01 = 4.63 mm.'); }),
+    T('t3', 'Practical', 'In panel 1 choose the gauge with <b>pitch 1 mm and 50 divisions</b> and set the opening to <b>2.46 mm</b>. What is its least count?', ld(),
+      'LC = 1 ÷ 50.',
+      function () { var s = S(); if (s.ty !== 'c') return no('Choose the gauge with pitch 1 mm and 50 divisions.'); if (!near(s.g1, 2.46, 0.006)) return no('The opening is ' + s.g1.toFixed(2) + ' mm; set 2.46.'); if (s.ze1 !== 0) return no('Set the zero error to none.'); return yes('LC = 0.02 mm; PSR = 2 mm and CSR = 23: 2 + 23 × 0.02 = 2.46 mm.'); }),
+    T('t4', 'Practical', 'In panel 1 choose the 0.5 mm / 50 gauge, set the opening to <b>5.00 mm</b> and the zero error to <b>+4 divisions</b>. What does the gauge read?', ld(),
+      'A positive error adds to the reading.',
+      function () { var s = S(); if (s.ty !== 'a') return no('Choose the gauge with pitch 0.5 mm and 50 divisions.'); if (!near(s.g1, 5, 0.006)) return no('The opening is ' + s.g1.toFixed(2) + ' mm; set 5.00.'); if (s.ze1 !== 4) return no('The zero error is ' + s.ze1 + ' divisions; set +4.'); return yes('It reads 5.04 mm (PSR 5.0, CSR 4): 0.04 mm too much. Subtracting the error gives back 5.00 mm.'); }),
+    T('t5', 'Practical', 'In panel 1 choose the 0.5 mm / 50 gauge, set the opening to <b>5.00 mm</b> and the zero error to <b>−3 divisions</b>. What does the gauge read?', ld(),
+      'A negative error takes from the reading.',
+      function () { var s = S(); if (s.ty !== 'a') return no('Choose the gauge with pitch 0.5 mm and 50 divisions.'); if (!near(s.g1, 5, 0.006)) return no('The opening is ' + s.g1.toFixed(2) + ' mm; set 5.00.'); if (s.ze1 !== -3) return no('The zero error is ' + s.ze1 + ' divisions; set −3.'); return yes('It reads 4.97 mm (PSR 4.5, CSR 47): 0.03 mm too little. Adding 0.03 mm gives back 5.00 mm.'); }),
+    T('t6', 'Practical', 'In panel 2 choose the 0.5 mm / 50 gauge and give it a zero error of <b>+5 divisions</b>. Read the closed reading and the zero error.', ld(),
+      'The zero mark is below the datum line.',
+      function () { var s = S(); if (s.ty !== 'a') return no('Choose the gauge with pitch 0.5 mm and 50 divisions.'); if (s.ze2 !== 5) return no('The zero error is ' + s.ze2 + ' divisions; set +5.'); return yes('CSR = 5, so ZE = +5 × 0.01 = +0.05 mm. The correction is −0.05 mm.'); }),
+    T('t7', 'Practical', 'In panel 2 choose the 0.5 mm / 50 gauge and give it a zero error of <b>−7 divisions</b>.', ld(),
+      'The reading at the datum line is a number close to 50.',
+      function () { var s = S(); if (s.ty !== 'a') return no('Choose the gauge with pitch 0.5 mm and 50 divisions.'); if (s.ze2 !== -7) return no('The zero error is ' + s.ze2 + ' divisions; set −7.'); return yes('CSR = 43, so ZE = −(50 − 43) × 0.01 = −0.07 mm. The zero mark is above the datum line and every reading is too small.'); }),
+    T('t8', 'Practical', 'In panel 2 choose the <b>1 mm / 100</b> gauge and give it a zero error of <b>−6 divisions</b>.', ld(),
+      'N is now 100.',
+      function () { var s = S(); if (s.ty !== 'b') return no('Choose the gauge with pitch 1 mm and 100 divisions.'); if (s.ze2 !== -6) return no('The zero error is ' + s.ze2 + ' divisions; set −6.'); return yes('CSR = 94, so ZE = −(100 − 94) × 0.01 = −0.06 mm.'); }),
+    T('t9', 'Practical', 'In panel 3 choose the <b>steel ball</b> with no zero error. What diameter does the mean of five readings give?', ld(),
+      'The mean of five.',
+      function () { var s = S(); if (s.ob !== 5) return no('Choose the steel ball.'); if (s.ze3 !== 0) return no('Set the zero error to none.'); return yes('The five corrected readings are all close to 6.35 mm, and the mean is 6.350 mm.'); }),
+    T('t10', 'Practical', 'In panel 3 choose the <b>copper wire</b> (0.5 mm / 50 gauge), position <b>3</b>, with a zero error of <b>+3 divisions</b>.', ld(),
+      'Observed − ZE.',
+      function () { var s = S(); if (s.ty !== 'a') return no('Choose the 0.5 mm / 50 gauge.'); if (s.ob !== 0) return no('Choose the copper wire.'); if (s.ps !== 3) return no('The position is ' + s.ps + '; set 3.'); if (s.ze3 !== 3) return no('The zero error is ' + s.ze3 + '; set +3.'); return yes('Observed 0.84 mm, corrected 0.84 − 0.03 = 0.81 mm.'); }),
+    T('t11', 'Practical', 'In panel 3 choose the <b>pencil lead</b>, position <b>1</b>, with a zero error of <b>−4 divisions</b> (0.5 mm / 50 gauge).', ld(),
+      'A negative error is added back.',
+      function () { var s = S(); if (s.ty !== 'a') return no('Choose the 0.5 mm / 50 gauge.'); if (s.ob !== 2) return no('Choose the pencil lead.'); if (s.ps !== 1) return no('The position is ' + s.ps + '; set 1.'); if (s.ze3 !== -4) return no('The zero error is ' + s.ze3 + '; set −4.'); return yes('Observed 1.14 mm, corrected 1.14 + 0.04 = 1.18 mm.'); }),
+    T('t12', 'Practical', 'In panel 3 choose the <b>paper sheet</b>, position <b>4</b>, with no zero error (0.5 mm / 50 gauge).', ld(),
+      'A very thin sheet: the PSR is zero.',
+      function () { var s = S(); if (s.ty !== 'a') return no('Choose the 0.5 mm / 50 gauge.'); if (s.ob !== 3) return no('Choose the paper sheet.'); if (s.ps !== 4) return no('The position is ' + s.ps + '; set 4.'); if (s.ze3 !== 0) return no('Set the zero error to none.'); return yes('PSR = 0 and CSR = 11, so the thickness here is 0.11 mm. The sheet is thicker at this place than the 0.09 mm average.'); }),
+    T('t13', 'Practical', 'In panel 4 choose the <b>1 mm / 50</b> gauge and set the size of the object to <b>1.00 mm</b>.', ld(),
+      'LC ÷ d.',
+      function () { var s = S(); if (s.ty4 !== 'c') return no('Choose the gauge with pitch 1 mm and 50 divisions.'); if (!near(s.ld4, 0, 0.03)) return no('The size is ' + Math.pow(10, s.ld4).toFixed(2) + ' mm; set 1.00.'); return yes('The error of the gauge is 2 % (0.02 ÷ 1), of the vernier caliper 10 % and of the metre rule 100 %.'); }),
+    T('t14', 'Practical', 'In panel 4 choose the <b>0.5 mm / 50</b> gauge and set the size of the object to <b>0.10 mm</b>, about the thickness of a hair.', ld(),
+      'A tiny object.',
+      function () { var s = S(); if (s.ty4 !== 'a') return no('Choose the gauge with pitch 0.5 mm and 50 divisions.'); if (!near(s.ld4, -1, 0.03)) return no('The size is ' + Math.pow(10, s.ld4).toFixed(2) + ' mm; set 0.10.'); return yes('Even the screw gauge has a 10 % error here; the vernier caliper has 100 % (it cannot measure it) and the metre rule 1000 %.'); }),
+    T('t15', 'Practical', 'In panel 4 choose the <b>1 mm / 100</b> gauge and set the size to <b>10 mm</b>.', ld(),
+      'Large objects.',
+      function () { var s = S(); if (s.ty4 !== 'b') return no('Choose the gauge with pitch 1 mm and 100 divisions.'); if (!near(s.ld4, 1, 0.03)) return no('The size is ' + Math.pow(10, s.ld4).toFixed(2) + ' mm; set 10.'); return yes('The screw gauge gives 0.1 % and the vernier caliper 1 %: for a size this big the vernier caliper is already good enough.'); })
+  ];
+  window.SGP = P;
+})();
+
+</script>
+<script>
+(function () {
+  var A = window.Atlas;
+  A.top('sg1', [['simulate', 'Simulate'], ['theory', 'Theory'], ['formulae', 'Formulae'], ['practice', 'Practice']]);
+  A.quiz(document.getElementById('quiz'), { module: 'sg1', problems: window.SGP });
+})();
+</script>
+</body></html>

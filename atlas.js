@@ -53,7 +53,7 @@
     { key: 'exp', title: 'Experiments', blurb: 'The practical syllabus, done on screen', glyph: G.exp, groups: [
       { title: 'Measuring instruments', items: [
         { t: 'Vernier calipers', id: 'vernier', file: 'vernier-calipers.html', problems: 9 },
-        'Screw gauge', 'Spherometer', 'Multimeter', 'LCR meter'
+        { t: 'Screw gauge', id: 'sg1', file: 'screw-gauge.html', problems: 55 }, 'Spherometer', 'Multimeter', 'LCR meter'
       ] },
       { title: 'Mechanics and heat', items: ['Law of parallelogram of vector addition', 'Spring–mass system', 'Simple pendulum', 'Boyle’s law', 'Newton’s law of cooling', 'Principle of calorimetry'] },
       { title: 'Sound', items: ['Resonance in an air column', 'Resonance in a stretched string (sonometer)'] },
