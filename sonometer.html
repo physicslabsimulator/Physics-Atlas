@@ -1,0 +1,700 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sonometer</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="atlas.css">
+<style>
+.top { margin: 22px 0 18px; }
+.kicker { margin: 0 0 4px; font: 600 12px/1.4 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--disc); }
+h1 { margin: 0; font-family: var(--font-display); font-stretch: 85%; font-weight: 700; font-size: clamp(30px, 4.6vw, 46px); line-height: 1.05; letter-spacing: -0.01em; text-wrap: balance; }
+.lede { margin: 8px 0 0; max-width: 66ch; color: var(--ink-2); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 980px) {
+  .layout { grid-template-columns: 330px minmax(0, 1fr); align-items: start; }
+  .controls { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto; }
+}
+.stack { display: grid; gap: 16px; min-width: 0; }
+.duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.duo > * { min-width: 0; }
+.field { display: grid; gap: 6px; margin-bottom: 18px; }
+.field > label, .field > .lab { font-weight: 500; font-size: 14px; }
+.field .seg { width: 100%; }
+.field .seg button { flex: 1 1 0; }
+.hint { font-size: 12.5px; color: var(--ink-2); margin: 0; }
+select { width: 100%; font: 500 14px/1.3 var(--font-body); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.vrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; }
+.num { display: inline-flex; align-items: baseline; gap: 6px; }
+.num input { width: 70px; text-align: right; font: 500 14px/1.2 var(--font-mono); padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.slider { -webkit-appearance: none; appearance: none; grid-column: 1 / -1; width: 100%; height: 26px; background: transparent; margin: 0; cursor: pointer; display: block; }
+.slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; background: var(--disc); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--disc); }
+.slider:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; border-radius: 4px; }
+.vpre { display: flex; flex-wrap: wrap; gap: 6px; }
+.pb { flex: 1 1 52px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 4px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px/1.2 var(--font-body); }
+.pb small { font: 500 11px var(--font-mono); color: var(--ink-2); }
+.pb[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pb:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.togs { display: flex; flex-wrap: wrap; gap: 6px; }
+.togs .btn { flex: 1 1 130px; }
+.playrow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; }
+
+.stage { background: radial-gradient(ellipse 70% 95% at 50% 42%, #1c2d38 0, #070C10 100%); border-radius: 10px; border: 1px solid #1c2a33; overflow: hidden; }
+.stage svg, .plot svg { display: block; }
+.stage text, .plot text { font-family: var(--font-mono); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0 0 10px; }
+.chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; font: 500 12.5px/1.6 var(--font-mono); background: var(--panel-2); white-space: nowrap; }
+.chip b { font-weight: 600; color: var(--disc); }
+.kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 0 24px; margin: 10px 0 0; }
+.kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.kv dt { color: var(--ink-2); }
+.kv dd { margin: 0; font: 500 14px var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.sub-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 10px; }
+.sub-tools .field { margin: 0; flex: 1 1 200px; }
+.sub-tools .field.sm { flex: 0 1 120px; }
+.exp { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.exp li { padding-top: 14px; border-top: 1px solid var(--line); }
+.exp li:first-child { padding-top: 0; border-top: 0; }
+.exp p { margin: 0 0 4px; }
+.tablewrap table { min-width: 520px; }
+.tablewrap table.fsheet { min-width: 0; }
+tr.pick td { cursor: default; }
+tr.hl td { background: var(--accent-soft); }
+.theory .eq { overflow-x: auto; }
+.theory h3 small { font: 400 13px var(--font-body); color: var(--ink-2); }
+.warn { color: var(--vr); }
+.trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; }
+.trio > * { min-width: 0; }
+.cv { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: pan-y; }
+.cvwrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.cvwrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; font-size: 13px; color: var(--ink-2); align-items: center; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.legend .wheel { width: 90px; height: 12px; border-radius: 6px; display: inline-block; vertical-align: -2px; margin: 0 6px; background: linear-gradient(90deg, hsl(0,80%,60%), hsl(60,80%,55%), hsl(120,70%,50%), hsl(180,75%,50%), hsl(240,80%,65%), hsl(300,75%,60%), hsl(360,80%,60%)); }
+.eqline { margin: 12px 0 0; padding: 10px 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; font: 500 14px/1.6 var(--font-mono); text-align: center; overflow-x: auto; }
+.eqline b { color: var(--disc); }
+.mini { font-size: 12.5px; color: var(--ink-2); margin: 6px 0 0; text-align: center; }
+.mseg { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; width: 100%; }
+.mseg button { flex: 1 1 34px; font: 500 12px/1.2 var(--font-body); padding: 8px 4px; min-height: 36px; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; margin: 0 -1px -1px 0; }
+.mseg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.mseg button:focus-visible { outline: 2px solid var(--disc); outline-offset: -2px; }
+.tabrow { margin-bottom: 12px; }
+.trans td, .trans th { white-space: nowrap; }
+@media (max-width: 640px) { .fsheet td:last-child { white-space: normal; overflow-wrap: anywhere; } .fsheet td:first-child { width: 38%; } }
+
+.scene { width: 100%; display: block; border-radius: 10px; touch-action: pan-y; cursor: grab; }
+.scenewrap { background: #070C10; border: 1px solid #1c2a33; border-radius: 10px; overflow: hidden; position: relative; }
+.scenewrap .tag { position: absolute; left: 10px; top: 8px; font: 500 11.5px/1.3 var(--font-mono); color: #c6d6dd; pointer-events: none; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.ebar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); margin: 10px 0 4px; font: 600 12px/26px var(--font-mono); color: #07121a; }
+.ebar > div { white-space: nowrap; overflow: hidden; text-align: center; transition: none; }
+.lisgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start; }
+.lisgrid > * { min-width: 0; }
+.pillrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.pillrow .btn { padding: 6px 10px; min-height: 34px; font-size: 12.5px; }
+.state { margin: 6px 0 0; padding: 6px 10px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--line); font-size: 13px; }
+.medgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.medgrid .pb { flex: none; min-height: 52px; }
+.medgrid .pb[disabled] { opacity: 0.4; cursor: not-allowed; }
+.seg button[disabled] { opacity: 0.4; cursor: not-allowed; }
+.explain { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid var(--disc); background: var(--panel-2); border-radius: 0 8px 8px 0; font-size: 14px; }
+.sptab tr.sel td { background: var(--accent-soft); font-weight: 600; }
+.sptab { min-width: 640px; }
+.sptab td, .sptab th { text-align: left; vertical-align: top; }
+.sptab td:nth-child(3) { font-family: var(--font-mono); white-space: nowrap; }
+.sptab td:nth-child(1) { white-space: nowrap; }
+.sptab td:nth-child(2), .sptab td:nth-child(4) { white-space: normal; }
+
+.chk { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); color: var(--ink); }
+.phbox { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; margin: 0 0 10px; font: 500 13px/1.3 var(--font-mono); }
+.phbox > div { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); }
+.phbox > span { align-self: center; color: var(--ink-2); font-weight: 600; }
+.phbox b { display: block; font-size: 15px; }
+.phbox small { display: block; font: 500 11px var(--font-body); color: var(--ink-2); }
+.pb1 { border-left: 4px solid #FFB347 !important; } .pb2 { border-left: 4px solid #4FD1E0 !important; } .pb3 { border-left: 4px solid #FF86B4 !important; } .pb4 { border-left: 4px solid var(--disc) !important; }
+.phgrid { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 700px) { .phgrid { grid-template-columns: minmax(0, 1fr); } }
+.d3 { touch-action: pan-y; cursor: grab; }
+.togs .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.pre { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.pre .btn { padding: 5px 10px; min-height: 32px; font-size: 12.5px; }
+
+.wsel { display: flex; flex-wrap: wrap; gap: 6px; }
+.wsel button { flex: 1 1 60px; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); cursor: pointer; font: 600 13px var(--font-body); }
+.wsel button i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.wsel button.off i { opacity: 0.25; }
+.wsel button.off { color: var(--ink-2); font-weight: 500; }
+.wsel button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--disc); }
+.wsel button:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.swrow { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.swrow input { width: 18px; height: 18px; accent-color: var(--disc); }
+.wlist { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font: 500 13px/1.5 var(--font-mono); }
+.wlist li { display: flex; gap: 8px; align-items: baseline; }
+.wlist i { flex: none; width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.wlist li.off { opacity: 0.4; }
+.cohgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px 18px; margin: 12px 0 0; }
+.cohgrid .field { margin: 0; }
+.bar2 { display: grid; gap: 6px; margin: 12px 0 0; font: 500 12.5px var(--font-mono); }
+.bar2 > div { display: grid; grid-template-columns: 150px minmax(0, 1fr) 70px; gap: 8px; align-items: center; }
+.bar2 .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.bar2 .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.bar2 .tr u { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ink); }
+@media (max-width: 520px) { .bar2 > div { grid-template-columns: 110px minmax(0, 1fr) 56px; } }
+
+details.grp { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 10px; }
+details.grp > summary { cursor: pointer; font: 600 12px var(--font-display); font-stretch: 90%; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); list-style: none; display: flex; justify-content: space-between; padding: 4px 0 10px; }
+details.grp > summary::after { content: '+'; font-weight: 700; }
+details.grp[open] > summary::after { content: '−'; }
+details.grp > summary::-webkit-details-marker { display: none; }
+.swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1px solid #0003; }
+.vb { display: grid; gap: 8px; margin: 6px 0 0; font: 500 13px var(--font-mono); }
+.vb > div { display: grid; grid-template-columns: 190px minmax(0, 1fr) 62px; gap: 8px; align-items: center; }
+.vb .tr { height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.vb .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--disc); }
+.vb > div.tot { padding-top: 8px; border-top: 1px solid var(--line); font-weight: 600; }
+@media (max-width: 560px) { .vb > div { grid-template-columns: 120px minmax(0, 1fr) 54px; font-size: 12px; } }
+.mdl { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 0 0 10px; }
+.mdl .field { margin: 0; flex: 1 1 220px; }
+.phgrid.pg2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 700px) { .phgrid.pg2 { grid-template-columns: minmax(0, 1fr); } }
+
+.stages { margin: 0 0 16px; }
+.dsteps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.dstep { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: start; }
+.dn { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--disc); color: #fff; font: 700 13px var(--font-body); margin-top: 2px; }
+.dstep p { margin: 0 0 4px; }
+.dstep .eqline { text-align: left; margin: 6px 0 0; font-size: 13.5px; }
+.live { color: var(--disc); font-weight: 600; }
+.ok { color: var(--ok); font-weight: 600; }
+.predict { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.predict input { width: 110px; font: 500 14px/1.2 var(--font-mono); padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.sgn { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 8px 0 0; font-size: 13px; color: var(--ink-2); }
+.sgn b { color: var(--ink); }
+
+.brow { display: grid; grid-template-columns: 22px 1fr; gap: 6px 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.brow:first-child { border-top: 0; }
+.dotb { width: 18px; height: 18px; border-radius: 50%; display: inline-block; box-shadow: 0 0 8px currentColor; }
+.brow .num { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.brow .num input[type=text] { width: 86px; }
+.brow .rm { margin-left: auto; min-width: 32px; padding: 2px 8px; }
+.brow .slider { grid-column: 1 / -1; }
+.cvwrap canvas { touch-action: none; cursor: grab; }
+table.mini { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.mini th, table.mini td { padding: 6px 8px; border-top: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.mini th:first-child, table.mini td:first-child { text-align: left; }
+table.mini th { font: 600 11.5px var(--font-body); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); border-top: 0; }
+table.mini.lc th { text-transform: none; letter-spacing: 0; font-size: 12px; }
+table.mini td.mono { font-family: var(--font-mono); }
+.tw { overflow-x: auto; }
+.subh { margin: 14px 0 6px; font: 600 12px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.subh:first-child { margin-top: 0; }
+.gtools { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 10px; }
+.gtools .mseg { width: auto; flex: 1 1 260px; }
+.gtools select { width: auto; min-width: 110px; }
+.tmrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin: 6px 0 0; font-size: 14px; }
+.tmrow input { width: 80px; font: 500 14px var(--font-mono); padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.pre { margin: 0 0 14px; }
+@media (max-width: 560px) { table.mini { font-size: 11.5px; } table.mini th, table.mini td { padding: 5px 4px; white-space: normal; } }
+
+.cs { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line); padding: 0; cursor: pointer; position: relative; box-shadow: inset 0 -4px 6px rgba(0,0,0,.28), inset 0 3px 4px rgba(255,255,255,.35); }
+.cs[aria-pressed="true"] { border-color: var(--ink); outline: 2px solid var(--disc); outline-offset: 1px; }
+.cs:focus-visible { outline: 2px solid var(--disc); outline-offset: 2px; }
+.cs.nonec { background: repeating-linear-gradient(45deg, transparent 0 4px, var(--line) 4px 5px); box-shadow: none; }
+.bandrow { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 6px 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.bandrow:first-child { border-top: 0; }
+.bandrow > b { font-size: 13px; font-weight: 600; }
+.bandrow > b small { display: block; font: 500 11.5px var(--font-mono); color: var(--ink-2); }
+.swlist { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 560px) { .bandrow { grid-template-columns: minmax(0, 1fr); } }
+.inrow { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; margin: 0 0 12px; }
+.inrow .field { margin: 0; flex: 1 1 150px; }
+.inrow input[type=text] { width: 100%; font: 500 15px/1.2 var(--font-mono); padding: 9px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.bigval { font: 700 clamp(26px, 5vw, 38px)/1.1 var(--font-display); font-stretch: 85%; letter-spacing: -0.01em; }
+.bigval small { font: 500 clamp(14px, 2.4vw, 18px) var(--font-mono); color: var(--ink-2); margin-left: 8px; }
+.resrow { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: baseline; margin: 12px 0 4px; }
+.good { color: var(--ok); font-weight: 600; } .bad { color: var(--vr); font-weight: 600; }
+.stage svg text { font-family: var(--font-mono); }
+.stage > svg { max-width: 900px; margin: 0 auto; }
+.stage .key { color: #c6d6dd; }
+.explain:empty { display: none; }
+.kv.txt { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+.kv.txt > div { flex-direction: column; align-items: flex-start; gap: 2px; }
+.kv.txt dd { text-align: left; font: 400 14px/1.4 var(--font-body); }
+#btab th:nth-child(2), #btab td:nth-child(2), #btab th:nth-child(3), #btab td:nth-child(3) { text-align: left; }
+.key { margin: 10px 14px 12px; padding-left: 22px; font-size: 13.5px; color: var(--ink-2); } .key li { margin: 2px 0; } .key li::marker { color: var(--disc); font-weight: 700; }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 11.5px var(--font-mono); background: var(--accent-soft); }
+
+.ctls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 10px 22px; margin: 0 0 10px; }
+.three { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 10px; margin: 10px 0; }
+.three > div { padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }
+.three small { display: block; font: 600 11px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.three b { display: block; font: 600 17px var(--font-display); font-stretch: 90%; margin-top: 2px; }
+.three i { display: block; font-style: normal; font-size: 12.5px; color: var(--ink-2); margin-top: 2px; }
+.sky { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: manipulation; }
+.tgl { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.cvwrap.scrollx { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.stage + .stage { margin-top: 10px; }
+.scrollnote { display: none; margin: 6px 0 0; }
+.tw { overflow-x: auto; }
+@media (max-width: 760px) {
+  #cv1, #cv2, #cv3, #cv4, #cv5, #cv6 { width: 760px; max-width: none; }
+  .scrollnote { display: block; }
+}
+.insp { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
+.insp .irow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.insp .ilab { font: 600 13px var(--font-body); color: var(--ink); min-width: 160px; }
+.insp .ifld { display: inline-flex; align-items: center; gap: 6px; font: 500 12.5px var(--font-body); color: var(--ink-2); }
+.insp .ifld input[type=text] { font: 500 13px var(--font-mono, monospace); padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.insp input.slider { flex: 1 1 160px; max-width: 300px; }
+.insp .btn:disabled { opacity: 0.45; cursor: default; }
+.insp { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
+.insp .irow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.insp .ilab { font: 600 13px var(--font-body); color: var(--ink); min-width: 160px; }
+.insp .ifld { display: inline-flex; align-items: center; gap: 6px; font: 500 12.5px var(--font-body); color: var(--ink-2); }
+.insp .ifld input[type=text] { font: 500 13px var(--font-mono, monospace); padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink); }
+.insp input.slider { flex: 1 1 160px; max-width: 300px; }
+.insp .btn:disabled { opacity: 0.45; cursor: default; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="simulate" class="at-sec" style="margin-top:0">
+  <header class="top">
+    <p class="kicker">Practical · Sound and waves</p>
+    <h1>Resonance in a stretched string (sonometer)</h1>
+    <p class="lede">A wire stretched over two bridges vibrates in loops, and its frequency depends on the length, the tension and the mass per metre. Four panels show the standing wave, the law of length, the experiments with tuning forks and loads, and the three laws that raise or lower a note.</p>
+  </header>
+
+  <div class="stack" style="margin-top:16px">
+
+    <section class="panel" aria-labelledby="h-1">
+      <div class="ph"><h2 id="h-1" class="eyebrow">1 · The vibrating wire</h2></div>
+      <div class="gtools"><div class="mseg" id="pk1" style="flex:1 1 520px"></div></div>
+      <div class="ctls" id="p1sl"></div>
+      <div class="three" id="p1big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv1" aria-label="A wire between two bridges vibrating in loops with a hanging weight"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="pv1"></dl>
+      <p class="explain" id="px1"></p>
+    </section>
+    <section class="panel" aria-labelledby="h-2">
+      <div class="ph"><h2 id="h-2" class="eyebrow">2 · Frequency and length</h2></div>
+      <div class="gtools"><div class="mseg" id="pk2" style="flex:1 1 520px"></div></div>
+      <div class="ctls" id="p2sl"></div>
+      <div class="three" id="p2big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv2" aria-label="Graph of the fundamental frequency against the length with the lines of the tuning forks"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="pv2"></dl>
+      <p class="explain" id="px2"></p>
+    </section>
+    <section class="panel" aria-labelledby="h-3">
+      <div class="ph"><h2 id="h-3" class="eyebrow">3 · The experiments with forks and loads</h2></div>
+      <div class="gtools"><div class="mseg" id="pk3" style="flex:1 1 520px"></div></div>
+      <div class="gtools"><div class="mseg" id="pk3b" style="flex:1 1 520px"></div></div>
+      <div class="ctls" id="p3sl"></div>
+      <div class="three" id="p3big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv3" aria-label="Resonant length against 1 over f or the square root of the tension with a straight line"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="pv3"></dl>
+      <p class="explain" id="px3"></p>
+    </section>
+    <section class="panel" aria-labelledby="h-4">
+      <div class="ph"><h2 id="h-4" class="eyebrow">4 · What raises the note?</h2></div>
+      <div class="gtools"><div class="mseg" id="pk4" style="flex:1 1 520px"></div></div>
+      <div class="gtools"><div class="mseg" id="pk4b" style="flex:1 1 520px"></div></div>
+      <div class="ctls" id="p4sl"></div>
+      <div class="three" id="p4big"></div>
+      <div class="stage"><div class="cvwrap scrollx"><canvas class="sky" id="cv4" aria-label="Graph of the frequency multiple against the factor applied to length, tension or mass per metre"></canvas></div></div>
+      <p class="hint scrollnote">The drawing is wide: slide it sideways.</p>
+      <dl class="kv" id="pv4"></dl>
+      <p class="explain" id="px4"></p>
+    </section>
+
+  </div>
+</section>
+
+<section id="theory" class="at-sec">
+  <div class="at-sec-h"><h2>Theory</h2><span>Waves on a string, the three laws and the experiments</span></div>
+  <div class="panel theory"><div class="col">
+    <div class="callout" style="margin-top:0"><b>How to read this section.</b> It goes with the four panels above. The three wires (0.8, 1.6 and 3.2 g/m), the loads of 1 to 5 kg, the forks (256, 288, 320, 384 and 512 Hz) and the reading errors of a few tenths of a centimetre are examples of mine, not measurements. g is taken as 9.8 m/s².</div>
+
+    <h3>1. Waves on a string (panel 1)</h3>
+    <p>A transverse wave travels along a stretched string with the speed</p>
+    <div class="eq key">v = √(T ÷ μ)<span class="why">T is the tension in newtons and μ the mass per unit length in kg/m.</span></div>
+    <p>The wire is fixed at two bridges, so each is a <b>node</b>. A standing wave has an integer number n of loops, each half a wavelength long:</p>
+    <div class="eq key">L = n λ ÷ 2,   f = n v ÷ 2L = (n ÷ 2L) √(T ÷ μ)</div>
+    <p>The fundamental (n = 1) has one loop. The tension is T = M g, with M the hanging mass.</p>
+
+    <h3>2. The three laws (panels 2 and 4)</h3>
+    <ul>
+      <li><b>Law of length</b>: for a given wire and tension, f ∝ 1 ÷ L.</li>
+      <li><b>Law of tension</b>: for a given wire and length, f ∝ √T.</li>
+      <li><b>Law of mass</b>: for a given length and tension, f ∝ 1 ÷ √μ.</li>
+    </ul>
+
+    <h3>3. The experiments (panel 3)</h3>
+    <ol>
+      <li>Stretch the wire over the two fixed bridges with a load M hanging from it. Put a movable bridge under the wire and a paper rider (a small folded strip of paper) on it at the middle.</li>
+      <li>Sound a tuning fork by striking it on a rubber pad and press its stem on the sonometer box. Move the bridge slowly until the wire resonates: the rider is thrown off. Measure the length between the bridges.</li>
+      <li>Repeat for several forks with a constant load. Plot L against 1 ÷ f. The graph is a straight line with slope v ÷ 2, so v = 2 × slope and μ = T ÷ v².</li>
+      <li>For the law of tension, keep one fork and change the load. Plot L against √T: a straight line of slope 1 ÷ (2 f √μ).</li>
+    </ol>
+
+    <h3>4. Sources of error and precautions</h3>
+    <ul>
+      <li><b>Friction at the pulley</b> makes the tension a little different from M g: use a light, well-oiled pulley.</li>
+      <li><b>The ends of the wire are not exactly nodes</b>: the bridges must be sharp and firm.</li>
+      <li><b>Judging the resonance</b>: the rider moves most at resonance; take the mean of the lengths found moving the bridge in and out.</li>
+      <li><b>The wire's stiffness</b> and any kink raise the frequency a little.</li>
+      <li><b>The load must hang freely</b> and the wire must be straight and horizontal.</li>
+    </ul>
+  </div></div>
+</section>
+
+<section id="formulae" class="at-sec">
+  <div class="at-sec-h"><h2>Formulae</h2><span>Everything from the theory, ready for use</span></div>
+  <div class="panel"><div class="col">
+    <div class="tw">
+      <table class="fsheet">
+        <thead><tr><th>Quantity</th><th>Formula</th></tr></thead>
+        <tbody>
+          <tr class="grp"><td colspan="2">The string</td></tr>
+          <tr><td>Speed of waves</td><td>v = √(T ÷ μ)</td></tr>
+          <tr><td>Tension</td><td>T = M g</td></tr>
+          <tr><td>Wavelength with n loops</td><td>λ = 2L ÷ n</td></tr>
+          <tr><td>Frequency with n loops</td><td>f = n v ÷ 2L = (n ÷ 2L) √(T ÷ μ)</td></tr>
+          <tr><td>Fundamental</td><td>f1 = (1 ÷ 2L) √(T ÷ μ)</td></tr>
+          <tr class="grp"><td colspan="2">The laws and the experiments</td></tr>
+          <tr><td>Law of length</td><td>f ∝ 1 ÷ L</td></tr>
+          <tr><td>Law of tension</td><td>f ∝ √T</td></tr>
+          <tr><td>Law of mass</td><td>f ∝ 1 ÷ √μ</td></tr>
+          <tr><td>L against 1 ÷ f</td><td>slope = v ÷ 2,   μ = T ÷ v²</td></tr>
+          <tr><td>L against √T</td><td>slope = 1 ÷ (2 f √μ)</td></tr>
+          <tr><td>Mass per metre of a round wire</td><td>μ = ρ π d² ÷ 4</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div></div>
+</section>
+
+<section id="practice" class="at-sec">
+  <div class="at-sec-h"><h2>Practice</h2><span>Work them out, click the answer, or set the panels above</span></div>
+  <div class="panel"><div id="quiz"></div></div>
+</section>
+
+<section id="credits" class="at-sec">
+  <div class="at-sec-h"><h2>Credits and sources</h2><span>What is used, where it comes from, and what is mine</span></div>
+  <div class="panel"><div class="col">
+    <ul>
+      <li><b>Physics.</b> The speed of transverse waves on a string, the standing waves between two fixed points, the three laws of a stretched string and the sonometer experiments with tuning forks and a paper rider are the standard treatment in school and college practical courses.</li>
+      <li><b>Model values that I chose.</b> The three wires of 0.8, 1.6 and 3.2 g/m, the five forks, the loads of 1 to 5 kg, the fixed load of 3 kg in the fork experiment, the fixed fork of 384 Hz in the load experiment and the reading errors (+0.2, −0.3, +0.1, −0.1 and +0.2 cm) are my own examples.</li>
+      <li><b>Limits of the model.</b> The wire is perfectly flexible and uniform, the pulley has no friction, the ends are perfect nodes, and the tension is exactly M g.</li>
+    </ul>
+  </div></div>
+</section>
+
+</div>
+<script src="atlas.js"></script>
+<script>
+/* model.js: the models of the Resonance in a stretched string (sonometer) page */
+(function (root) {
+  'use strict';
+  var SO = {};
+  SO.G = 9.8;
+  SO.W = [{ n: 'Thin wire', mu: 0.8e-3 }, { n: 'Medium wire', mu: 1.6e-3 }, { n: 'Thick wire', mu: 3.2e-3 }];   /* mass per metre in kg/m: my examples */
+  SO.FK = [256, 288, 320, 384, 512];                       /* tuning forks, Hz */
+  SO.MS = [1, 2, 3, 4, 5];                                 /* hanging masses, kg */
+  SO.DEVL = [0.2, -0.3, 0.1, -0.1, 0.2];                   /* error in the resonant length, cm */
+  SO.r = function (v, d) { var m = Math.pow(10, d == null ? 4 : d); return Math.round(v * m) / m; };
+  SO.v = function (T, mu) { return Math.sqrt(T / mu); };    /* speed of waves on the string, m/s */
+  SO.f = function (n, L, T, mu) { return n * SO.v(T, mu) / (2 * L); };   /* L in m */
+  SO.lenFor = function (f, T, mu) { return SO.v(T, mu) / (2 * f); };    /* resonant length for the fundamental, m */
+  SO.obsLen = function (w, j) {                           /* fixed tension (3 kg), fork j */
+    var T = 3 * SO.G, f = SO.FK[j], L = SO.r(SO.lenFor(f, T, SO.W[w].mu) * 100 + SO.DEVL[j], 1);
+    return { f: f, T: T, L: L };
+  };
+  SO.obsTen = function (w, j) {                           /* fixed fork (384 Hz), mass j */
+    var T = SO.MS[j] * SO.G, f = 384, L = SO.r(SO.lenFor(f, T, SO.W[w].mu) * 100 + SO.DEVL[j], 1);
+    return { f: f, T: T, M: SO.MS[j], L: L };
+  };
+  SO.lin = function (xs, ys) { var n = xs.length, sx = 0, sy = 0, sxx = 0, sxy = 0, i; for (i = 0; i < n; i++) { sx += xs[i]; sy += ys[i]; sxx += xs[i] * xs[i]; sxy += xs[i] * ys[i]; } var sl = (n * sxy - sx * sy) / (n * sxx - sx * sx); return { slope: sl, icpt: (sy - sl * sx) / n }; };
+  SO.fitLen = function (w, n) {                           /* L against 1/f: slope = v / 2 */
+    var xs = [], ys = [], j, o; for (j = 0; j < n; j++) { o = SO.obsLen(w, j); xs.push(1 / o.f); ys.push(o.L / 100); }
+    var l = SO.lin(xs, ys), v = 2 * l.slope, T = 3 * SO.G; return { slope: l.slope, icpt: l.icpt, v: v, mu: T / (v * v) };
+  };
+  SO.fitTen = function (w, n) {                           /* L against sqrt(T): slope = 1 / (2 f sqrt(mu)) */
+    var xs = [], ys = [], j, o; for (j = 0; j < n; j++) { o = SO.obsTen(w, j); xs.push(Math.sqrt(o.T)); ys.push(o.L / 100); }
+    var l = SO.lin(xs, ys), mu = Math.pow(1 / (2 * 384 * l.slope), 2); return { slope: l.slope, icpt: l.icpt, mu: mu };
+  };
+  root.SO = SO;
+  if (typeof module !== 'undefined') module.exports = SO;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* ui.js: the four panels of the Sonometer page */
+(function () {
+  'use strict';
+  var M = window.SO, PI = Math.PI;
+  var $ = function (id) { return document.getElementById(id); };
+  var FONT = '"IBM Plex Mono", ui-monospace, monospace', GRID = 'rgba(160,190,205,0.16)', TXT = 'rgba(190,210,220,0.9)', BG = '#070C10';
+  var C1 = '#FF86B4', C2 = '#8CAEFF', C3 = '#6FD07E', CM = '#FFB347', METAL = '#9FB0BC';
+  var START = { w1: 0, L1: 60, M1: 3, n1: 1, w2: 0, M2: 3, L2: 60, w3: 0, m3: 'len', n3: 5, v4: 'L', x4: 2 };
+  function copy(o) { return JSON.parse(JSON.stringify(o)); }
+  var s = copy(START), panels = [], sliders = [];
+  function slider(host, o) {
+    var id = 'sl' + sliders.length, w = document.createElement('div'); w.className = 'field'; w.style.margin = '0';
+    var l = document.createElement('label'); l.setAttribute('for', id);
+    var i = document.createElement('input'); i.type = 'range'; i.className = 'slider'; i.id = id; i.style.gridColumn = 'auto';
+    i.min = o.min; i.max = o.max; i.step = o.step;
+    i.addEventListener('input', function () { o.set(+i.value); draw(); });
+    w.appendChild(l); w.appendChild(i); host.appendChild(w);
+    sliders.push({ sync: function () { var v = o.get(); i.value = v; l.innerHTML = o.label + ': <b>' + o.fmt(v) + '</b>'; } });
+  }
+  function mseg(host, items, get, set, label) {
+    host.setAttribute('role', 'group'); host.setAttribute('aria-label', label);
+    var bs = items.map(function (it) { var b = document.createElement('button'); b.type = 'button'; b.textContent = it[1]; b.addEventListener('click', function () { set(it[0]); draw(); }); host.appendChild(b); return [it[0], b]; });
+    panels.push(function () { bs.forEach(function (x) { x[1].setAttribute('aria-pressed', String(get() === x[0])); }); });
+  }
+  function cv(id, w, h) { var c = $(id), d = Math.min(2, window.devicePixelRatio || 1); c.width = Math.round(w * d); c.height = Math.round(h * d); var x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); return { c: c, x: x, w: w, h: h }; }
+  function txt(x, str, px, py, col, al, size, bold) { x.font = (bold ? '600 ' : '500 ') + (size || 11) + 'px ' + FONT; x.fillStyle = col || TXT; x.textAlign = al || 'left'; x.textBaseline = 'middle'; x.fillText(str, px, py); }
+  function boxes(host, arr) { host.innerHTML = arr.map(function (b) { return '<div><small>' + b[0] + '</small><b>' + b[1] + '</b><i>' + b[2] + '</i></div>'; }).join(''); }
+  function kv(host, rows) { host.innerHTML = rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join(''); }
+  function rnd(v, d) { var m = Math.pow(10, d || 2); return Math.round(v * m) / m; }
+  function line(x, a, b, c, d, col, w) { x.strokeStyle = col; x.lineWidth = w || 1; x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); }
+  function arrow(x, a, b, c, d, col, w) {
+    var L = Math.hypot(c - a, d - b); if (L < 2) return; line(x, a, b, c, d, col, w || 2.5);
+    var t = Math.atan2(d - b, c - a), k = Math.min(10, L * 0.4); x.fillStyle = col; x.beginPath(); x.moveTo(c, d); x.lineTo(c - k * Math.cos(t - 0.4), d - k * Math.sin(t - 0.4)); x.lineTo(c - k * Math.cos(t + 0.4), d - k * Math.sin(t + 0.4)); x.closePath(); x.fill();
+  }
+  function arc(x, cx, cy, r, a0, a1, col) { x.strokeStyle = col; x.lineWidth = 1.5; x.beginPath(); x.arc(cx, cy, r, -M.rad(a1), -M.rad(a0)); x.stroke(); }
+  function f1(v) { return rnd(v, 2).toFixed(2); }
+
+  function f2(v, d) { return rnd(v, d == null ? 2 : d).toFixed(d == null ? 2 : d); }
+  var WS = M.W.map(function (o, i) { return [i, o.n + ' (' + (o.mu * 1000).toFixed(1) + ' g/m)']; });
+  function axes(x, L, Tp, pw, ph, xmin, xmax, ymin, ymax, xt, yt, xl, yl, xd, yd) {
+    var X = function (u) { return L + pw * (u - xmin) / (xmax - xmin); }, Y = function (v) { return Tp + ph - ph * (v - ymin) / (ymax - ymin); }, i;
+    for (i = 0; i <= yt; i++) { var yv = ymin + (ymax - ymin) * i / yt; line(x, L, Y(yv), L + pw, Y(yv), GRID, 1); txt(x, f2(yv, yd || 0), L - 8, Y(yv), TXT, 'right', 10); }
+    for (i = 0; i <= xt; i++) { var xv = xmin + (xmax - xmin) * i / xt; line(x, X(xv), Tp, X(xv), Tp + ph, GRID, 1); txt(x, f2(xv, xd || 0), X(xv), Tp + ph + 14, TXT, 'center', 10); }
+    txt(x, xl, L + pw / 2, Tp + ph + 32, TXT, 'center', 11); txt(x, yl, 40, Tp - 22, TXT, 'center', 11);
+    return { X: X, Y: Y };
+  }
+
+  /* ---------- panel 1: the vibrating string ---------- */
+  function draw1() {
+    var W = 700, H = 320, C = cv('cv1', W, H), x = C.x, w = M.W[s.w1], T = s.M1 * M.G, L = s.L1 / 100, K = 5.2, x0 = 60, i, k;
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    txt(x, 'a stretched wire between two bridges, vibrating in ' + s.n1 + (s.n1 === 1 ? ' loop' : ' loops'), 10, 14, '#fff', 'left', 12, true);
+    x.fillStyle = METAL; x.fillRect(x0 - 4, 130, 10, 80); x.fillRect(x0 + K * s.L1 - 4, 130, 10, 80); txt(x, 'bridge', x0, 226, TXT, 'center', 10); txt(x, 'bridge', x0 + K * s.L1, 226, TXT, 'center', 10);
+    x.fillStyle = 'rgba(255,255,255,0.05)'; x.fillRect(x0 - 20, 190, 640, 22);
+    [1, -1].forEach(function (sg) { x.strokeStyle = sg > 0 ? C2 : 'rgba(140,174,255,0.5)'; x.lineWidth = 2.4; x.beginPath(); for (i = 0; i <= 200; i++) { var u = i / 200, px = x0 + K * s.L1 * u, y = 150 - sg * 34 * Math.sin(s.n1 * PI * u); if (i === 0) x.moveTo(px, y); else x.lineTo(px, y); } x.stroke(); });
+    for (k = 0; k <= s.n1; k++) { x.fillStyle = C1; x.beginPath(); x.arc(x0 + K * s.L1 * k / s.n1, 150, 4, 0, 2 * PI); x.fill(); }
+    var xe = x0 + K * s.L1; line(x, xe + 6, 150, xe + 70, 150, METAL, 2); x.strokeStyle = METAL; x.lineWidth = 3; x.beginPath(); x.arc(xe + 78, 158, 8, 0, 2 * PI); x.stroke(); line(x, xe + 86, 158, xe + 86, 240, METAL, 2); x.fillStyle = C3; x.fillRect(xe + 70, 240, 32, 30); txt(x, s.M1 + ' kg', xe + 86, 255, '#0b1216', 'center', 11, true);
+    txt(x, 'T = ' + f2(T, 1) + ' N', xe + 86, 288, C3, 'center', 11, true);
+    txt(x, 'dots mark the nodes; L = ' + s.L1 + ' cm = ' + s.n1 + ' × λ/2', x0, 262, '#fff', 'left', 12, true); txt(x, 'wavelength λ = ' + f2(2 * s.L1 / s.n1, 1) + ' cm', x0, 284, CM, 'left', 12, true);
+  }
+  function text1() {
+    var w = M.W[s.w1], T = s.M1 * M.G, L = s.L1 / 100, v = M.v(T, w.mu);
+    boxes($('p1big'), [['Speed of waves on the wire', f2(v, 1) + ' m/s', 'v = √(T ÷ μ) = √(' + f2(T, 1) + ' ÷ ' + w.mu + ')'], ['Fundamental', f2(M.f(1, L, T, w.mu), 1) + ' Hz', 'f1 = v ÷ 2L'], ['Frequency in ' + s.n1 + (s.n1 === 1 ? ' loop' : ' loops'), f2(M.f(s.n1, L, T, w.mu), 1) + ' Hz', 'f = n v ÷ 2L']]);
+    kv($('pv1'), [['Wire', w.n + ', mass per metre ' + (w.mu * 1000).toFixed(1) + ' g/m'], ['Tension', f2(T, 1) + ' N (from ' + s.M1 + ' kg)'], ['First four frequencies', [1, 2, 3, 4].map(function (n) { return f2(M.f(n, L, T, w.mu), 0); }).join(', ') + ' Hz'], ['Wavelength of the fundamental', f2(2 * s.L1, 1) + ' cm']]);
+    $('px1').innerHTML = 'The wire is fixed at the two bridges, which are <b>nodes</b>. It vibrates in loops, each half a wavelength long, so L = n λ ÷ 2. The waves travel on it at v = √(T ÷ μ), where T is the tension and μ the mass per unit length, so the frequency is f = (n ÷ 2L) √(T ÷ μ). The fundamental has one loop.';
+  }
+
+  /* ---------- panel 2: frequency and length ---------- */
+  function draw2() {
+    var W = 700, H = 340, C = cv('cv2', W, H), x = C.x, w = M.W[s.w2], T = s.M2 * M.G, A, i;
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    txt(x, 'fundamental frequency against the length of the ' + w.n.toLowerCase() + ', tension ' + f2(T, 1) + ' N', 10, 14, '#fff', 'left', 12, true);
+    A = axes(x, 70, 38, 590, 240, 20, 110, 0, 800, 9, 4, 'length L, cm', 'f1, Hz');
+    M.FK.forEach(function (f) { line(x, 70, A.Y(f), 660, A.Y(f), 'rgba(255,179,71,0.35)', 1); txt(x, f + ' Hz fork', 656, A.Y(f) - 6, CM, 'right', 9); });
+    x.strokeStyle = C2; x.lineWidth = 2.8; x.beginPath(); for (i = 0; i <= 180; i++) { var l = 20 + i * 0.5, y = A.Y(M.f(1, l / 100, T, w.mu)); if (i === 0) x.moveTo(A.X(l), y); else x.lineTo(A.X(l), y); } x.stroke();
+    x.fillStyle = '#fff'; x.beginPath(); x.arc(A.X(s.L2), A.Y(M.f(1, s.L2 / 100, T, w.mu)), 6, 0, 2 * PI); x.fill();
+  }
+  function text2() {
+    var w = M.W[s.w2], T = s.M2 * M.G, L = s.L2 / 100, f = M.f(1, L, T, w.mu);
+    boxes($('p2big'), [['Fundamental at ' + s.L2 + ' cm', f2(f, 1) + ' Hz', 'f1 = (1 ÷ 2L) √(T ÷ μ)'], ['f × L', f2(f * L, 1) + ' Hz m', 'constant for one wire and tension: f ∝ 1 ÷ L'], ['Length for the forks', M.FK.map(function (q) { return f2(M.lenFor(q, T, w.mu) * 100, 1); }).join(', ') + ' cm', '256, 288, 320, 384, 512 Hz']]);
+    kv($('pv2'), [['Wire', w.n + ', ' + (w.mu * 1000).toFixed(1) + ' g/m'], ['Tension', f2(T, 1) + ' N'], ['Speed on the wire', f2(M.v(T, w.mu), 1) + ' m/s'], ['Half the length', 'double the frequency: ' + f2(2 * f, 1) + ' Hz']]);
+    $('px2').innerHTML = 'For a given wire and tension the frequency is <b>inversely proportional to the length</b>: halve the length and the note rises an octave. The dashed lines show the tuning forks: the length at which the curve crosses a fork\'s line is the length at which the wire is in resonance with that fork, which is what the experiment finds with a paper rider.';
+  }
+
+  /* ---------- panel 3: the experiment ---------- */
+  function draw3() {
+    var W = 700, H = 340, C = cv('cv3', W, H), x = C.x, w = s.w3, len = s.m3 === 'len', A, j, o, f = len ? M.fitLen(w, s.n3) : M.fitTen(w, s.n3), pts = [];
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    txt(x, len ? 'resonant length against 1 ÷ f (tension 29.4 N): a straight line, slope v ÷ 2' : 'resonant length against √T (fork 384 Hz): a straight line', 10, 14, '#fff', 'left', 12, true);
+    if (len) A = axes(x, 70, 56, 590, 224, 0, 0.005, 0, 0.5, 5, 5, '1 ÷ f, s', 'L, m', 3, 1); else A = axes(x, 70, 56, 590, 224, 0, 8, 0, 0.5, 8, 5, '√T, √N', 'L, m', 0, 1);
+    for (j = 0; j < s.n3; j++) { o = len ? M.obsLen(w, j) : M.obsTen(w, j); pts.push([len ? 1 / o.f : Math.sqrt(o.T), o.L / 100]); }
+    var xmax = len ? 0.005 : 8; x.strokeStyle = VCOL(); x.lineWidth = 2; x.beginPath(); x.moveTo(A.X(0), A.Y(f.icpt)); x.lineTo(A.X(xmax), A.Y(f.icpt + f.slope * xmax)); x.stroke();
+    pts.forEach(function (p) { x.fillStyle = '#fff'; x.beginPath(); x.arc(A.X(p[0]), A.Y(p[1]), 5, 0, 2 * PI); x.fill(); });
+    function VCOL() { return C3; }
+  }
+  function text3() {
+    var w = s.w3, len = s.m3 === 'len', rows = [], j, o, f = len ? M.fitLen(w, s.n3) : M.fitTen(w, s.n3), mu = M.W[w].mu;
+    for (j = 0; j < s.n3; j++) { o = len ? M.obsLen(w, j) : M.obsTen(w, j); rows.push([len ? 'Fork ' + o.f + ' Hz' : 'Mass ' + o.M + ' kg, T = ' + f2(o.T, 1) + ' N', 'L = ' + f2(o.L, 1) + ' cm' + (len ? ', v = 2 f L = ' + f2(2 * o.f * o.L / 100, 1) + ' m/s' : ', L ÷ √T = ' + f2(o.L / 100 / Math.sqrt(o.T), 4))]); }
+    boxes($('p3big'), [[len ? 'Speed on the wire' : 'Slope of L against √T', len ? f2(f.v, 1) + ' m/s' : f2(f.slope, 4) + ' m/√N', len ? 'v = 2 × slope' : 'slope = 1 ÷ (2 f √μ)'], ['Mass per metre found', f2(f.mu * 1000, 3) + ' g/m', len ? 'μ = T ÷ v²' : 'μ = (1 ÷ 2 f slope)²'], ['Difference from the wire', f2(100 * Math.abs(f.mu - mu) / mu, 1) + ' %', 'the wire has ' + f2(mu * 1000, 1) + ' g/m']]);
+    kv($('pv3'), rows);
+    $('px3').innerHTML = len ? 'Keep the tension fixed (a 3 kg load). For each tuning fork, sound the fork on the table and press its stem on the sonometer; move the bridge until the wire resonates with it, shown when a <b>paper rider</b> on the wire is thrown off. The length L is f-dependent: L = v ÷ 2f, so a graph of L against 1 ÷ f is a straight line of slope v ÷ 2, and μ = T ÷ v².' : 'Keep one fork (384 Hz) and change the load. For each load find the resonant length. L = (1 ÷ 2f) √(T ÷ μ), so L is proportional to √T: the graph of L against √T is a straight line, and its slope gives μ = (1 ÷ 2 f slope)².';
+  }
+
+  /* ---------- panel 4: what raises the note? ---------- */
+  function draw4() {
+    var W = 700, H = 340, C = cv('cv4', W, H), x = C.x, A, i, v = s.v4;
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    txt(x, 'frequency after the change, as a multiple of the original', 10, 14, '#fff', 'left', 12, true);
+    A = axes(x, 70, 38, 590, 240, 0, 4.5, 0, 3, 9, 6, 'factor by which the length, tension or mass per metre is multiplied', 'f ÷ f0', 1, 1);
+    var fn = { L: function (k) { return 1 / k; }, T: function (k) { return Math.sqrt(k); }, mu: function (k) { return 1 / Math.sqrt(k); } }, nm = { L: 'length L: f ∝ 1/L', T: 'tension T: f ∝ √T', mu: 'mass per metre μ: f ∝ 1/√μ' }, cols = { L: C1, T: C3, mu: C2 };
+    Object.keys(fn).forEach(function (k) { var sel = k === v; x.strokeStyle = sel ? cols[k] : 'rgba(160,190,205,0.4)'; x.lineWidth = sel ? 3 : 1.4; x.beginPath(); for (i = 0; i <= 180; i++) { var u = 0.25 + i * 0.025, y = A.Y(Math.min(3, fn[k](u))); if (i === 0) x.moveTo(A.X(u), y); else x.lineTo(A.X(u), y); } x.stroke(); txt(x, nm[k], 76, 50 + (k === 'L' ? 0 : k === 'T' ? 16 : 32), sel ? cols[k] : TXT, 'left', 10, sel); });
+    x.fillStyle = '#fff'; x.beginPath(); x.arc(A.X(s.x4), A.Y(fn[v](s.x4)), 6, 0, 2 * PI); x.fill();
+  }
+  function text4() {
+    var v = s.v4, k = s.x4, f = v === 'L' ? 1 / k : v === 'T' ? Math.sqrt(k) : 1 / Math.sqrt(k), nm = { L: 'the length', T: 'the tension', mu: 'the mass per metre' };
+    boxes($('p4big'), [['Change', nm[v] + ' × ' + k, v === 'T' ? 'T → ' + k + ' T' : v === 'L' ? 'L → ' + k + ' L' : 'μ → ' + k + ' μ'], ['Frequency becomes', f2(f, 3) + ' × f0', v === 'L' ? '1 ÷ ' + k : v === 'T' ? '√' + k : '1 ÷ √' + k], ['Note', f > 1.0001 ? 'higher' : f < 0.9999 ? 'lower' : 'unchanged', f2(12 * Math.log(f) / Math.LN2, 1) + ' semitones']]);
+    kv($('pv4'), [['To double f by the length', 'halve L'], ['To double f by the tension', 'make T four times as great'], ['To double f by the wire', 'use a wire with a quarter of the mass per metre'], ['An octave', 'a frequency ratio of 2']]);
+    $('px4').innerHTML = 'The three laws of a stretched string: the frequency is inversely proportional to the <b>length</b> (f ∝ 1 ÷ L), proportional to the square root of the <b>tension</b> (f ∝ √T), and inversely proportional to the square root of the <b>mass per unit length</b> (f ∝ 1 ÷ √μ). This is how a guitar is tuned: a tighter string is higher, a thicker string is lower, and pressing on a fret shortens it.';
+  }
+
+  function draw() { sliders.forEach(function (r) { r.sync(); }); panels.forEach(function (p) { p(); }); draw1(); text1(); draw2(); text2(); draw3(); text3(); draw4(); text4(); }
+  function build() {
+    mseg($('pk1'), WS, function () { return s.w1; }, function (v) { s.w1 = v; }, 'Wire');
+    slider($('p1sl'), { label: 'Length between the bridges, L', min: 30, max: 100, step: 5, get: function () { return s.L1; }, set: function (v) { s.L1 = v; }, fmt: function (v) { return v + ' cm'; } });
+    slider($('p1sl'), { label: 'Hanging mass', min: 1, max: 5, step: 1, get: function () { return s.M1; }, set: function (v) { s.M1 = v; }, fmt: function (v) { return v + ' kg'; } });
+    slider($('p1sl'), { label: 'Number of loops, n', min: 1, max: 4, step: 1, get: function () { return s.n1; }, set: function (v) { s.n1 = v; }, fmt: function (v) { return String(v); } });
+    mseg($('pk2'), WS, function () { return s.w2; }, function (v) { s.w2 = v; }, 'Wire');
+    slider($('p2sl'), { label: 'Hanging mass', min: 1, max: 5, step: 1, get: function () { return s.M2; }, set: function (v) { s.M2 = v; }, fmt: function (v) { return v + ' kg'; } });
+    slider($('p2sl'), { label: 'Length of the wire, L', min: 20, max: 110, step: 1, get: function () { return s.L2; }, set: function (v) { s.L2 = v; }, fmt: function (v) { return v + ' cm'; } });
+    mseg($('pk3'), WS, function () { return s.w3; }, function (v) { s.w3 = v; }, 'Wire');
+    mseg($('pk3b'), [['len', 'Vary the fork: L against 1 ÷ f'], ['ten', 'Vary the load: L against √T']], function () { return s.m3; }, function (v) { s.m3 = v; }, 'Experiment');
+    slider($('p3sl'), { label: 'Number of readings', min: 3, max: 5, step: 1, get: function () { return s.n3; }, set: function (v) { s.n3 = v; }, fmt: function (v) { return String(v); } });
+    mseg($('pk4'), [['L', 'Change the length'], ['T', 'Change the tension'], ['mu', 'Change the mass per metre']], function () { return s.v4; }, function (v) { s.v4 = v; }, 'What to change');
+    mseg($('pk4b'), [[0.5, '× 0.5'], [2, '× 2'], [4, '× 4']], function () { return s.x4; }, function (v) { s.x4 = v; }, 'Factor');
+    draw();
+  }
+  window.SON = { set: function (o) { Object.keys(o).forEach(function (k) { s[k] = o[k]; }); draw(); }, reset: function () { s = copy(START); draw(); }, snap: function () { return copy(s); }, M: M };
+  build();
+})();
+
+</script>
+<script>
+/* problems.js: practice problems of the Sonometer page (mcq, num, task) */
+(function () {
+  'use strict';
+  var SON = window.SON, M = SON.M;
+  function Q(id, group, q, opts, explain, hint) { return { id: id, group: group, kind: 'mcq', q: q, options: opts, answer: 0, explain: explain, hint: hint }; }
+  function N(id, group, unit, answer, rel, q, hint, explain) { return { id: id, group: group, kind: 'num', unit: unit, answer: answer, rel: rel, abs: 0, q: q, hint: hint, explain: explain }; }
+  function T(id, group, q, setup, hint, check) { return { id: id, group: group, kind: 'task', q: q, setupLabel: 'Set up the panels', setup: setup, hint: hint, check: check }; }
+  function no(m) { return { ok: false, msg: m }; }
+  function yes(m) { return { ok: true, msg: m }; }
+  function ld(o) { return function () { SON.reset(); if (o) SON.set(o); }; }
+  function S() { return SON.snap(); }
+  function fr(s, k) { return M.f(1, s['L' + k] / 100, (k === 1 ? s.M1 : s.M2) * M.G, M.W[s['w' + k]].mu); }
+  var P = [
+    Q('a1', 'Theory', "A stretched string fixed at both ends vibrates in its fundamental mode with:", ["a node at each end and one antinode", "an antinode at each end", "a node at one end only", "no nodes"],
+      "The ends are fixed, so they are nodes; the simplest pattern has one loop between them.", "Fixed ends."),
+    Q('a2', 'Theory', "The fundamental frequency of a string of length L is given by:", ["f = (1 ÷ 2L) √(T ÷ μ)", "f = (1 ÷ 4L) √(T ÷ μ)", "f = (1 ÷ L) √(T × μ)", "f = 2L √(T ÷ μ)"],
+      "The wavelength is 2L and the speed is √(T ÷ μ).", "λ = 2L."),
+    Q('a3', 'Theory', "The speed of a transverse wave on a string is:", ["√(T ÷ μ)", "√(μ ÷ T)", "T ÷ μ", "T × μ"],
+      "A greater tension gives a faster wave and a heavier string a slower wave.", "Tension over mass per metre, under a root."),
+    Q('a4', 'Theory', "If the length of a string is halved at the same tension, the fundamental frequency:", ["doubles", "halves", "stays the same", "becomes four times"],
+      "f is inversely proportional to L.", "First law."),
+    Q('a5', 'Theory', "If the tension is made four times as great, the frequency:", ["doubles", "becomes four times", "halves", "stays the same"],
+      "f ∝ √T.", "Square root."),
+    Q('a6', 'Theory', "A wire with four times the mass per metre, at the same L and T, gives a frequency:", ["half as great", "twice as great", "one quarter", "four times"],
+      "f ∝ 1 ÷ √μ.", "Heavier means lower."),
+    Q('a7', 'Theory', "In the sonometer experiment, resonance is recognised by:", ["a paper rider on the wire being thrown off", "the wire breaking", "the fork stopping", "the weights swinging"],
+      "At resonance the wire vibrates with a large amplitude at the midpoint, and the rider falls off.", "A light rider."),
+    Q('a8', 'Theory', "The rider is placed:", ["at the middle of the wire, between the bridges", "at the bridge", "on the fork", "at the weight"],
+      "The antinode of the fundamental is at the middle.", "Where the amplitude is greatest."),
+    Q('a9', 'Theory', "The tuning fork is held:", ["with its stem on the sonometer box", "far from the wire", "in water", "against the weight"],
+      "The box carries the vibration to the wire and the air inside it.", "The wooden box is a sounding board."),
+    Q('a10', 'Theory', "The weight hung from the wire gives:", ["the tension, T = M g", "the mass per metre", "the length", "the frequency"],
+      "The wire pulls up with the weight of the load.", "T = M g."),
+    Q('a11', 'Theory', "The mass per metre μ of the wire can be found by:", ["weighing a measured length", "measuring the frequency of the fork", "weighing the load", "measuring the bridge"],
+      "Divide the mass of a known length by that length.", "Mass over length."),
+    Q('a12', 'Theory', "In the experiment with the fork changed and T fixed, the graph that is a straight line is:", ["L against 1 ÷ f", "L against f", "L against f²", "f against L"],
+      "L = v ÷ 2f, so L is proportional to 1 ÷ f.", "Inverse relation."),
+    Q('a13', 'Theory', "The slope of the graph of L against 1 ÷ f is:", ["v ÷ 2", "2 v", "v", "v²"],
+      "L = (v ÷ 2)(1 ÷ f).", "From L = v ÷ 2f."),
+    Q('a14', 'Theory', "In the experiment with the load changed and the fork fixed, the straight line is:", ["L against √T", "L against T", "L against T²", "L against 1 ÷ T"],
+      "L = √T ÷ (2 f √μ).", "Square root of the tension."),
+    Q('a15', 'Theory', "Compared with the first harmonic on a wire of length L, the second harmonic has:", ["one extra node in the middle and twice the frequency", "no nodes", "the same frequency", "half the frequency"],
+      "Two loops, wavelength L.", "Two loops."),
+    Q('a16', 'Theory', "The sound board (hollow wooden box) of the sonometer:", ["makes the sound of the wire louder", "makes the wire longer", "changes μ", "reduces the tension"],
+      "The box vibrates with the wire and sends out more sound.", "Like the body of a guitar."),
+    Q('a17', 'Theory', "The friction at the bridges and pulley affects the result because:", ["the actual tension is slightly different from M g", "the fork changes", "the wire is longer", "μ changes"],
+      "A wire dragging over the pulley carries less tension than the load.", "Tension is not exactly M g."),
+    Q('a18', 'Theory', "In panel 4, a wire of four times the length at the same T and μ has a frequency:", ["one quarter", "four times", "one half", "double"],
+      "f ∝ 1 ÷ L.", "Inverse."),
+    Q('a19', 'Theory', "A guitarist presses a string on a fret to raise the note, which:", ["shortens the vibrating length", "increases the tension", "reduces μ", "adds a node"],
+      "A shorter string has a higher fundamental.", "First law."),
+    Q('a20', 'Theory', "In panel 4, to double the frequency by changing only the mass per metre you must:", ["use a wire of one quarter the mass per metre", "use a wire of half the mass per metre", "double the mass per metre", "quadruple the mass per metre"],
+      "f ∝ 1 ÷ √μ, so μ must be divided by 4.", "Square root."),
+
+    N('n1', 'Theory', "m/s", 158.1, 0.01, "Find the speed of a wave on a wire of mass per metre 0.8 g/m under a tension of 20 N.", "v = √(T ÷ μ), with μ = 0.0008 kg/m.", "v = √(20 ÷ 0.0008) = √25000 = 158.1 m/s."),
+    N('n2', 'Theory', "Hz", 131.8, 0.01, "Find the fundamental frequency of the wire of question 1 when its vibrating length is 0.60 m.", "f = v ÷ 2L.", "f = 158.1 ÷ 1.2 = 131.8 Hz."),
+    N('n3', 'Theory', "N", 10, 0.01, "A wire of μ = 1 g/m carries waves of speed 100 m/s. Find the tension.", "T = μ v².", "T = 0.001 × 10000 = 10 N."),
+    N('n4', 'Theory', "g/m", 0.7975, 0.01, "The tension is 29.4 N and the wave speed is 192 m/s. Find the mass per metre in g/m.", "μ = T ÷ v².", "μ = 29.4 ÷ 36864 = 7.975 × 10⁻⁴ kg/m = 0.7975 g/m."),
+    N('n5', 'Theory', "cm", 37.44, 0.01, "A wire has v = 191.7 m/s. Find the resonant length for the 256 Hz fork.", "L = v ÷ 2f.", "L = 191.7 ÷ 512 = 0.3744 m = 37.44 cm."),
+    N('n6', 'Theory', "Hz", 400, 0.01, "The fundamental of a string is 200 Hz. Find it after the length is halved.", "f ∝ 1 ÷ L.", "f = 2 × 200 = 400 Hz."),
+    N('n7', 'Theory', "Hz", 400, 0.01, "The fundamental of a string is 200 Hz. Find it after the tension is made four times as great.", "f ∝ √T.", "f = 200 × √4 = 400 Hz."),
+    N('n8', 'Theory', "Hz", 100, 0.01, "The fundamental of a string is 200 Hz. Find it when the wire is changed for one of four times the μ.", "f ∝ 1 ÷ √μ.", "f = 200 ÷ √4 = 100 Hz."),
+    N('n9', 'Theory', "Hz", 300, 0.01, "The fundamental of a string is 150 Hz. Find the frequency of the second harmonic.", "Twice the fundamental.", "f2 = 2 × 150 = 300 Hz."),
+    N('n10', 'Theory', "m/s", 96, 0.01, "A wire carries waves of speed 192 m/s. Find the slope of the graph of L (in m) against 1 ÷ f (in s).", "Slope = v ÷ 2.", "Slope = 192 ÷ 2 = 96 m/s."),
+    N('n11', 'Theory', "m/s", 180, 0.01, "On a graph of L against 1 ÷ f the slope is 90 m/s. Find the wave speed.", "v = 2 × slope.", "v = 180 m/s."),
+    N('n12', 'Theory', "N", 29.4, 0.01, "Find the tension produced by a hanging mass of 3.0 kg (g = 9.8 m/s²).", "T = M g.", "T = 3 × 9.8 = 29.4 N."),
+    N('n13', 'Theory', "m", 1.2, 0.01, "A string 0.60 m long vibrates in its fundamental. Find the wavelength.", "λ = 2L.", "λ = 1.2 m."),
+    N('n14', 'Theory', "Hz", 191.7, 0.01, "A wire has v = 191.7 m/s and a vibrating length of 0.50 m. Find the fundamental.", "f = v ÷ 2L.", "f = 191.7 ÷ 1.0 = 191.7 Hz."),
+    N('n15', 'Theory', "cm", 21.62, 0.01, "Find the resonant length for 512 Hz on the thin wire (μ = 0.8 g/m) with a 4 kg load (g = 9.8 m/s²).", "T = 39.2 N, v = √(T ÷ μ), L = v ÷ 2f.", "v = √(39.2 ÷ 0.0008) = 221.4 m/s; L = 221.4 ÷ 1024 = 0.2162 m = 21.62 cm."),
+    N('n16', 'Theory', "%", 10, 0.02, "The tension is increased by 21 %. By how many per cent does the frequency rise?", "f ∝ √T.", "√1.21 = 1.10, so the frequency rises by 10 %."),
+    N('n17', 'Theory', "cm", 40, 0.01, "A wire of length 60 cm vibrates in 3 loops. Find the wavelength.", "λ = 2L ÷ n.", "λ = 120 ÷ 3 = 40 cm."),
+    N('n18', 'Theory', "g/m", 0.794, 0.01, "A wire of mass 1.588 g and length 2.00 m is measured. Find μ.", "Mass divided by length.", "μ = 1.588 ÷ 2.00 = 0.794 g/m."),
+    N('n19', 'Theory', "cm", 18.72, 0.01, "A wire has v = 191.7 m/s. Find the resonant length for the 512 Hz fork.", "L = v ÷ 2f.", "L = 191.7 ÷ 1024 = 0.1872 m = 18.72 cm."),
+    N('n20', 'Theory', "Hz", 4, 0.01, "A 256 Hz fork and a wire of 260 Hz sound together. Find the beat frequency.", "Difference of the two.", "260 − 256 = 4 beats per second."),
+
+    T('t1', 'Practical', 'In panel 1 make the wire vibrate in its second harmonic (two loops).', ld(), 'Choose 2 loops.',
+      function () { var s = S(); if (s.n1 !== 2) return no('The wire has ' + s.n1 + ' loop(s); choose 2.'); return yes('Two loops, a node in the middle: f = ' + fr(s, 1).toFixed(0) + ' × 2 = ' + (2 * fr(s, 1)).toFixed(0) + ' Hz.'); }),
+    T('t2', 'Practical', 'In panel 1 choose the thick wire, one loop and a 5 kg load.', ld(), 'Third wire, 5 kg.',
+      function () { var s = S(); if (s.w1 !== 2) return no('Choose the thick wire.'); if (s.n1 !== 1) return no('Choose one loop.'); if (s.M1 !== 5) return no('Choose the 5 kg load.'); return yes('T = 49 N and f1 = ' + fr(s, 1).toFixed(1) + ' Hz.'); }),
+    T('t3', 'Practical', 'In panel 1 set the vibrating length to 100 cm.', ld(), 'Slider to the right.',
+      function () { var s = S(); if (s.L1 !== 100) return no('L is ' + s.L1 + ' cm; set 100.'); return yes('A longer wire: f1 = ' + fr(s, 1).toFixed(1) + ' Hz, lower than at 60 cm.'); }),
+    T('t4', 'Practical', 'In panel 2 keep the thin wire and the 3 kg load, and set the length to the resonance of the 256 Hz fork (about 37 cm).', ld(), 'L = v ÷ 2f.',
+      function () { var s = S(); if (s.w2 !== 0 || s.M2 !== 3) return no('Choose the thin wire and the 3 kg load.'); var L = M.lenFor(256, 3 * M.G, M.W[0].mu) * 100; if (Math.abs(s.L2 - L) > 1) return no('L is ' + s.L2 + ' cm; the 256 Hz resonance is at ' + L.toFixed(1) + ' cm.'); return yes('The wire sounds at 256 Hz at ' + L.toFixed(1) + ' cm.'); }),
+    T('t5', 'Practical', 'In panel 2 choose the 5 kg load and set the length to the resonance of the 256 Hz fork (about 48 cm).', ld(), 'Tighter wire, longer length.',
+      function () { var s = S(); if (s.M2 !== 5) return no('Choose the 5 kg load.'); var L = M.lenFor(256, 5 * M.G, M.W[s.w2].mu) * 100; if (Math.abs(s.L2 - L) > 1) return no('L is ' + s.L2 + ' cm; the 256 Hz resonance is at ' + L.toFixed(1) + ' cm.'); return yes('A greater tension needs a longer wire for the same note: ' + L.toFixed(1) + ' cm.'); }),
+    T('t6', 'Practical', 'In panel 2 choose the thick wire.', ld(), 'Third wire.',
+      function () { var s = S(); if (s.w2 !== 2) return no('Choose the thick wire.'); return yes('μ = 3.2 g/m, so the 256 Hz resonance moves to ' + (M.lenFor(256, s.M2 * M.G, 3.2e-3) * 100).toFixed(1) + ' cm.'); }),
+    T('t7', 'Practical', 'In panel 3 choose the experiment with the load changed (L against √T).', ld(), 'Second button.',
+      function () { var s = S(); if (s.m3 !== 'ten') return no('Choose the experiment in which the load is changed.'); return yes('The graph of L against √T is a straight line through the origin.'); }),
+    T('t8', 'Practical', 'In panel 3 choose the medium wire.', ld(), 'Second wire.',
+      function () { var s = S(); if (s.w3 !== 1) return no('Choose the medium wire.'); var f = M.fitLen(1, 5); return yes('The fit gives v = ' + f.v.toFixed(0) + ' m/s and μ = ' + (f.mu * 1000).toFixed(2) + ' g/m.'); }),
+    T('t9', 'Practical', 'In panel 3 use only the first three forks.', ld(), 'Reduce the number of points.',
+      function () { var s = S(); if (s.n3 !== 3) return no('You are using ' + s.n3 + ' points; use 3.'); return yes('Three points still lie on a line, but fewer points give a less certain slope.'); }),
+    T('t10', 'Practical', 'In panel 3 choose the thick wire and the load experiment.', ld(), 'Third wire, second button.',
+      function () { var s = S(); if (s.w3 !== 2) return no('Choose the thick wire.'); if (s.m3 !== 'ten') return no('Choose the load experiment.'); var f = M.fitTen(2, s.n3); return yes('The slope gives μ = ' + (f.mu * 1000).toFixed(2) + ' g/m.'); }),
+    T('t11', 'Practical', 'In panel 4 make the tension four times as great.', ld(), 'Change the tension, × 4.',
+      function () { var s = S(); if (s.v4 !== 'T') return no('Choose to change the tension.'); if (s.x4 !== 4) return no('Choose × 4.'); return yes('f becomes √4 = 2 times as great.'); }),
+    T('t12', 'Practical', 'In panel 4 make the mass per metre four times as great.', ld(), 'Change the mass per metre, × 4.',
+      function () { var s = S(); if (s.v4 !== 'mu') return no('Choose to change the mass per metre.'); if (s.x4 !== 4) return no('Choose × 4.'); return yes('f becomes 1 ÷ √4 = half as great.'); }),
+    T('t13', 'Practical', 'In panel 4 halve the length.', ld(), 'Change the length, × 0.5.',
+      function () { var s = S(); if (s.v4 !== 'L') return no('Choose to change the length.'); if (s.x4 !== 0.5) return no('Choose × 0.5.'); return yes('f doubles: an octave higher.'); }),
+    T('t14', 'Practical', 'In panel 4 halve the mass per metre.', ld(), 'Change the mass per metre, × 0.5.',
+      function () { var s = S(); if (s.v4 !== 'mu') return no('Choose to change the mass per metre.'); if (s.x4 !== 0.5) return no('Choose × 0.5.'); return yes('f becomes √2 = 1.41 times as great.'); }),
+    T('t15', 'Practical', 'In panel 4 halve the tension.', ld(), 'Change the tension, × 0.5.',
+      function () { var s = S(); if (s.v4 !== 'T') return no('Choose to change the tension.'); if (s.x4 !== 0.5) return no('Choose × 0.5.'); return yes('f falls to 1 ÷ √2 = 0.71 of its value.'); })
+  ];
+  window.SONP = P;
+})();
+
+</script>
+<script>
+(function () {
+  var A = window.Atlas;
+  A.top('son1', [['simulate', 'Simulate'], ['theory', 'Theory'], ['formulae', 'Formulae'], ['practice', 'Practice']]);
+  A.quiz(document.getElementById('quiz'), { module: 'son1', problems: window.SONP });
+})();
+</script>
+</body></html>
