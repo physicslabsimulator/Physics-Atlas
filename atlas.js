@@ -110,10 +110,12 @@
     if (list.indexOf(id) < 0) list.push(id);
     memory[mod] = list;
     var p = load(); p[mod] = list; save(p);
+    syncUp();
   }
   function resetModule(mod) {
     delete memory[mod];
     var p = load(); delete p[mod]; save(p);
+    syncUp();
   }
 
   /* ---------- top bar for module pages ---------- */
@@ -425,6 +427,7 @@
   /* ---------- site settings, brand mark, visitor counter ---------- */
   var CONFIG = {
     site: 'physicslabsimulator.github.io/Physics-Atlas',            /* the public address, e.g. 'username.github.io/physics-atlas'; shown in the corner mark once set */
+    account: { url: 'https://vxzhtkpubcxbjujhukry.supabase.co', key: 'sb_publishable_UTFCsPEcmBa0NjsFZMjxsw_FVZObQGg' },   /* progress-key accounts (username + passphrase, no email); the key is the public publishable key, safe to publish */
     counter: { src: 'https://gc.zgo.at/count.js', attrs: { 'data-goatcounter': 'https://physicsatlas.goatcounter.com/count' } }        /* a visitor-counter script, e.g. { src: 'https://.../count.js', attrs: { 'data-site': '...' } }; none for now */
   };
   function brandMark() {
@@ -437,6 +440,154 @@
     var s = document.createElement('script'); s.async = true; s.src = CONFIG.counter.src;
     var a = CONFIG.counter.attrs || {}; Object.keys(a).forEach(function (k) { s.setAttribute(k, a[k]); });
     document.head.appendChild(s);
+  }
+
+  /* ---------- accounts: a username and passphrase, no email, no personal data ---------- */
+  var SES_KEY = 'atlas.session.v1', ACC_DOMAIN = '@atlas-users.org', syncTimer = null, syncState = '';
+  var W = 'able acorn agile amber anchor apple arrow aspen atlas aurora badge baker basil beach bear berry birch bison blaze bloom bolt brave bridge brook cabin camel candle canyon cedar chalk charm cherry cliff cloud clover cobalt comet coral cosmic crane crisp crystal daisy dawn delta denim desert dragon drift eagle ember falcon fern field flame flint forest fox frost galaxy garden gentle glacier glow golden grove harbor hazel heron honey hornet indigo iris island ivory jade jaguar jazz jolly jungle kettle kite lagoon lantern lemon lilac lily lotus lunar maple marble meadow mellow mint misty moon moss nebula noble north oasis ocean olive onyx orbit orchid otter panda pearl pebble pepper pine planet plum polar pond prism pulse quartz quiet rabbit rain raven reef ridge river robin rocket rose ruby saffron sage sand silver sky solar sparrow spring star stone storm summit sunny swift tiger timber topaz tulip valley velvet violet walnut wave willow winter wolf yellow zebra zenith zephyr'.split(' ');
+  var ADJ = 'swift brave calm bright clever cosmic gentle happy jolly keen lucky merry noble quick quiet rapid steady sunny vivid witty'.split(' ');
+  var NOUN = 'photon proton neutron electron quark muon pion boson lepton planet comet orbit galaxy nebula pulsar quasar meteor magnet prism lens'.split(' ');
+  function rnd(n) { var a = new Uint32Array(1); (window.crypto || window.msCrypto).getRandomValues(a); return a[0] % n; }
+  function genName() { return ADJ[rnd(ADJ.length)] + '-' + NOUN[rnd(NOUN.length)] + '-' + (1000 + rnd(9000)); }
+  function genPass() { var p = []; for (var i = 0; i < 5; i++) p.push(W[rnd(W.length)]); return p.join('-'); }
+  function normName(s) { return String(s || '').trim().toLowerCase().replace(/\s+/g, '-'); }
+  function normPass(s) { return String(s || '').trim().toLowerCase().replace(/\s+/g, '-'); }
+  function accCfg() { var c = CONFIG.account; return c && c.url && c.key ? c : null; }
+  function getSes() { try { return JSON.parse(localStorage.getItem(SES_KEY) || 'null'); } catch (e) { return null; } }
+  function setSes(s) { try { if (s) localStorage.setItem(SES_KEY, JSON.stringify(s)); else localStorage.removeItem(SES_KEY); } catch (e) { /* storage unavailable */ } }
+  function api(path, o, token) {
+    var c = accCfg(); o = o || {};
+    var h = { apikey: c.key, 'Content-Type': 'application/json' };
+    if (token) h.Authorization = 'Bearer ' + token;
+    if (o.prefer) h.Prefer = o.prefer;
+    return fetch(c.url + path, { method: o.method || 'GET', headers: h, body: o.body ? JSON.stringify(o.body) : undefined }).then(function (r) {
+      return r.text().then(function (t) { var j = null; try { j = t ? JSON.parse(t) : null; } catch (e) { j = null; } if (!r.ok) { var m = (j && (j.msg || j.message || j.error_description || j.error)) || ('HTTP ' + r.status); var er = new Error(m); er.status = r.status; er.code = j && (j.error_code || j.code); throw er; } return j; });
+    });
+  }
+  function sesFrom(j, name) {
+    var t = j.access_token; var uid = j.user && j.user.id;
+    return { access: t, refresh: j.refresh_token, exp: Date.now() + (j.expires_in || 3600) * 1000, uid: uid, name: name };
+  }
+  function freshSes() {
+    var s = getSes(); if (!s) return Promise.reject(new Error('signed out'));
+    if (s.exp - Date.now() > 60000) return Promise.resolve(s);
+    return api('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: s.refresh } }).then(function (j) { var n = sesFrom(j, s.name); n.uid = n.uid || s.uid; setSes(n); return n; });
+  }
+  function merged(a, b) {
+    var out = {}, k;
+    [a || {}, b || {}].forEach(function (p) { Object.keys(p).forEach(function (m) { var l = out[m] || []; (p[m] || []).forEach(function (id) { if (l.indexOf(id) < 0) l.push(id); }); out[m] = l; }); });
+    return out;
+  }
+  function pushNow() {
+    return freshSes().then(function (s) {
+      return api('/rest/v1/progress?on_conflict=user_id', { method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal', body: [{ user_id: s.uid, data: load(), updated_at: new Date().toISOString() }] }, s.access);
+    }).then(function () { syncState = 'ok'; accRefreshBtn(); }, function () { syncState = 'fail'; accRefreshBtn(); });
+  }
+  function syncUp() { if (!accCfg() || !getSes()) return; syncState = 'wait'; accRefreshBtn(); clearTimeout(syncTimer); syncTimer = setTimeout(pushNow, 1200); }
+  function pullMerge() {
+    return freshSes().then(function (s) {
+      return api('/rest/v1/progress?select=data&user_id=eq.' + encodeURIComponent(s.uid), {}, s.access);
+    }).then(function (rows) {
+      var remote = rows && rows[0] && rows[0].data || {};
+      var m = merged(load(), remote); Object.keys(m).forEach(function (k) { memory[k] = m[k]; }); save(m);
+      return pushNow();
+    });
+  }
+  function nSolved() { var p = load(), n = 0; Object.keys(p).forEach(function (k) { n += (p[k] || []).length; }); return n; }
+
+  var accEl = null;
+  function accClose() { if (accEl) { accEl.remove(); accEl = null; document.removeEventListener('keydown', accKey); } }
+  function accKey(e) { if (e.key === 'Escape') accClose(); }
+  function accOpen(view, arg) {
+    accClose();
+    var ov = el('div', 'at-acc-ov'); ov.addEventListener('click', function (e) { if (e.target === ov) accClose(); });
+    var d = el('div', 'at-acc'); d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', 'Physics Atlas account');
+    ov.appendChild(d); document.body.appendChild(ov); accEl = ov; document.addEventListener('keydown', accKey);
+    var ses = getSes();
+    function head(t) { var h = el('div', 'at-acc-h'); h.appendChild(el('h3', '', t)); var x = el('button', 'at-acc-x', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Close'); x.addEventListener('click', accClose); h.appendChild(x); d.appendChild(h); }
+    function btn(t, cls, fn) { var b = el('button', 'btn' + (cls ? ' ' + cls : ''), t); b.type = 'button'; b.addEventListener('click', fn); return b; }
+    function note(t, cls) { var p = el('p', 'at-acc-note' + (cls ? ' ' + cls : ''), t); return p; }
+    function field(label, type, ph) { var w = el('label', 'at-acc-f'); w.appendChild(el('span', '', label)); var i = el('input'); i.type = type; i.placeholder = ph || ''; i.autocomplete = 'off'; i.setAttribute('autocapitalize', 'off'); i.setAttribute('spellcheck', 'false'); w.appendChild(i); d.appendChild(w); return i; }
+    var msg = el('p', 'at-acc-msg'); msg.setAttribute('role', 'status');
+    if (ses && view !== 'created' && view !== 'done') {
+      head('Your account');
+      d.appendChild(note('Signed in as <b>' + ses.name + '</b>. ' + nSolved() + ' solved problems are saved to it.' + (syncState === 'fail' ? ' <b>The last save did not reach the server; it will retry.</b>' : '')));
+      var row = el('div', 'at-acc-b');
+      row.appendChild(btn('Download my progress file', '', function () {
+        var blob = new Blob([JSON.stringify({ site: 'Physics Atlas', username: ses.name, saved: new Date().toISOString(), progress: load() }, null, 2)], { type: 'application/json' });
+        var a = el('a'); a.href = URL.createObjectURL(blob); a.download = 'physics-atlas-progress.json'; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+      }));
+      row.appendChild(btn('Log out', '', function () {
+        msg.textContent = 'Saving first…';
+        pushNow().then(function () { if (syncState === 'ok') { try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ } memory = {}; setSes(null); accRefreshBtn(); accClose(); location.reload(); } else msg.textContent = 'Could not save to the server just now, so you were not logged out. Try again in a moment.'; });
+      }));
+      d.appendChild(row);
+      d.appendChild(note('Logging out removes the progress from this device (it stays in your account). Remember: there is no way to reset a lost passphrase.'));
+      var del = el('details', 'at-acc-del'); del.appendChild(el('summary', '', 'Delete my account and its data'));
+      del.appendChild(note('This permanently deletes the account and the progress stored on the server. It cannot be undone. Progress already on this device stays here.'));
+      del.appendChild(btn('Yes, delete my account now', 'danger', function () {
+        freshSes().then(function (s) { return api('/rest/v1/rpc/delete_my_account', { method: 'POST', body: {} }, s.access); }).then(function () { setSes(null); accRefreshBtn(); accClose(); }, function (e) { msg.textContent = 'Could not delete: ' + e.message; });
+      }));
+      d.appendChild(del); d.appendChild(msg); return;
+    }
+    if (view === 'created') {
+      head('Save these two now');
+      var box = el('div', 'at-acc-cred'); box.innerHTML = '<div><small>Username</small><b>' + arg.name + '</b></div><div><small>Passphrase</small><b>' + arg.pass + '</b></div>'; d.appendChild(box);
+      d.appendChild(note('<b>Write them down or take a screenshot.</b> We do not collect your email or any personal details, so there is <b>no way to reset or recover</b> them. If you lose them, your saved progress cannot be restored.', 'warn'));
+      var row2 = el('div', 'at-acc-b');
+      row2.appendChild(btn('Copy both', '', function () { var t = 'Physics Atlas\nUsername: ' + arg.name + '\nPassphrase: ' + arg.pass; if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { msg.textContent = 'Copied.'; }, function () { msg.textContent = 'Could not copy; please write them down.'; }); }));
+      row2.appendChild(btn('Download as a text file', '', function () { var blob = new Blob(['Physics Atlas\nUsername: ' + arg.name + '\nPassphrase: ' + arg.pass + '\n\nThere is no way to reset the passphrase. Keep this file safe.\n'], { type: 'text/plain' }); var a = el('a'); a.href = URL.createObjectURL(blob); a.download = 'physics-atlas-login.txt'; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500); }));
+      d.appendChild(row2);
+      var lab = el('label', 'at-acc-chk'); var cb = el('input'); cb.type = 'checkbox'; lab.appendChild(cb); lab.appendChild(document.createTextNode(' I have saved my username and passphrase')); d.appendChild(lab);
+      var go = btn('Create my account', 'primary', function () {
+        if (!cb.checked) { msg.textContent = 'Please tick the box once you have saved them.'; return; }
+        go.disabled = true; msg.textContent = 'Creating…';
+        api('/auth/v1/signup', { method: 'POST', body: { email: arg.name + ACC_DOMAIN, password: arg.pass } }).then(function (j) {
+          if (!j || !j.access_token) throw new Error('Account was created but cannot sign in yet (email confirmation is still switched on).');
+          setSes(sesFrom(j, arg.name)); return pullMerge();
+        }).then(function () { accRefreshBtn(); accOpen('done'); }, function (e) {
+          go.disabled = false;
+          if (/already|registered|exists/i.test(e.message)) { msg.textContent = 'That username was just taken. Making a new one…'; setTimeout(function () { accOpen('created', { name: genName(), pass: arg.pass }); }, 700); }
+          else msg.textContent = 'Could not create the account: ' + e.message;
+        });
+      });
+      go.disabled = false; d.appendChild(go); d.appendChild(msg); return;
+    }
+    if (view === 'done') {
+      head('You are in');
+      d.appendChild(note('Your progress is now saved to your account and will follow you to any device. Use the button at the top to see your account.'));
+      d.appendChild(btn('Close', 'primary', accClose)); return;
+    }
+    if (view === 'login') {
+      head('Log in');
+      var u = field('Username', 'text', 'swift-photon-4821'), p = field('Passphrase', 'password', 'five-words-joined-by-hyphens');
+      var li = btn('Log in', 'primary', function () {
+        li.disabled = true; msg.textContent = 'Logging in…'; var nm = normName(u.value);
+        api('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: nm + ACC_DOMAIN, password: normPass(p.value) } }).then(function (j) { setSes(sesFrom(j, nm)); return pullMerge(); }).then(function () { accRefreshBtn(); accClose(); }, function (e) { li.disabled = false; msg.textContent = /invalid|credentials|400/i.test(e.message) ? 'That username and passphrase do not match.' : 'Could not log in: ' + e.message; });
+      });
+      d.appendChild(li); d.appendChild(msg);
+      d.appendChild(note('No account yet? <a href="#" class="at-acc-link">Create one</a>.')); d.querySelector('.at-acc-link').addEventListener('click', function (e) { e.preventDefault(); accOpen('intro'); });
+      u.focus(); return;
+    }
+    head('Save my progress');
+    d.appendChild(note('You can use everything here without an account. If you want your progress saved and available from any device, create a free progress key: a random username and passphrase. No email, no name, nothing personal. We don’t spam you; this simply lets you reach your progress from anywhere and keep track of it.'));
+    var r3 = el('div', 'at-acc-b');
+    r3.appendChild(btn('Create my progress key', 'primary', function () { accOpen('created', { name: genName(), pass: genPass() }); }));
+    r3.appendChild(btn('I already have one', '', function () { accOpen('login'); }));
+    d.appendChild(r3);
+    d.appendChild(note('There is no password reset, so you will be asked to save your username and passphrase.'));
+  }
+  function accRefreshBtn() {
+    var b = document.querySelector('.at-acctbtn'); if (!b) return; var s = getSes();
+    b.textContent = s ? '● ' + s.name : '☁ Save progress';
+    b.title = s ? 'Your account' + (syncState === 'fail' ? ' (last save failed)' : syncState === 'wait' ? ' (saving…)' : '') : 'Save your progress to an account';
+  }
+  function accButton() {
+    if (!accCfg()) return;
+    var host = document.querySelector('.at-top-in') || document.querySelector('.bar');
+    if (!host || host.querySelector('.at-acctbtn')) return;
+    var b = el('button', 'at-acctbtn'); b.type = 'button'; b.addEventListener('click', function () { accOpen('intro'); }); host.appendChild(b); accRefreshBtn();
+    if (getSes()) pullMerge().then(function () { try { window.dispatchEvent(new Event('atlas-progress')); } catch (e) { /* ignore */ } });
   }
 
   /* ---------- first-visit tour ---------- */
@@ -531,7 +682,7 @@
   function siteInit() {
     brandMark(); loadCounter();
     var auto = /[?&]tour=1\b/.test(location.search);
-    setTimeout(function () { tourButton(); if (auto) startTour('module'); else setTimeout(tourPrompt, 900); }, 400);
+    setTimeout(function () { tourButton(); accButton(); if (auto) startTour('module'); else setTimeout(tourPrompt, 900); }, 400);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', siteInit); else siteInit();
 
