@@ -124,7 +124,7 @@
     var f = find(id);
     if (!f) return;
     document.body.style.setProperty('--disc', 'var(--d-' + f.disc.key + ')');
-    var crumb = '<b>' + f.disc.title + '</b>' + (f.parent ? ' › ' + f.parent : f.group ? ' › ' + f.group : '');
+    var crumb = '<b><a class="at-cat" href="./#' + f.disc.key + '" title="All ' + f.disc.title + ' topics">' + f.disc.title + '</a></b>' + (f.parent ? ' › ' + f.parent : f.group ? ' › ' + f.group : '');
     var h = el('header', 'at-top');
     h.innerHTML = '<div class="at-top-in"><a class="at-home" href="./">' + MARK + '<span>Physics Atlas</span></a>' +
       '<span class="at-crumbs">' + crumb + '</span><nav class="at-nav" aria-label="Sections"></nav></div>';
