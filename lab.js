@@ -242,7 +242,9 @@
       on('#l-file', 'change', function (e) { var f = e.target.files[0]; if (!f) return; var r = new FileReader(); r.onload = function () { try { var d = JSON.parse(r.result); if (d.module !== cfg.module) { msg('These readings are from a different experiment.'); return; } st.ind = d.ind; st.dep = d.dep; st.fixed = d.fixed; st.rows = d.rows; st.cols = d.cols || []; st.man.pts = []; render(); } catch (x) { msg('That file could not be read.'); } }; r.readAsText(f); });
     }
     render();
-    return { state: st, render: render, take: take };
+    var handle = { state: st, render: render, take: take, addRow: function (inp, out) { st.rows.push({ inp: inp, out: out, shown: out }); render(); } };
+    window.AtlasLabs = window.AtlasLabs || {}; window.AtlasLabs[cfg.module] = handle;
+    return handle;
   }
   A.lab = lab;
   A.labTools = { lsq: lsq, pdf: pdf, compile: compile };
