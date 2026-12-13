@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Drift velocity: the Hall-effect bench</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="atlas.css">
+<style>
+.top { margin: 22px 0 18px; }
+.kicker { margin: 0 0 4px; font: 600 12px/1.4 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--disc); }
+h1 { margin: 0; font-family: var(--font-display); font-stretch: 85%; font-weight: 700; font-size: clamp(30px, 4.6vw, 46px); line-height: 1.05; }
+.lede { margin: 8px 0 0; max-width: 70ch; color: var(--ink-2); }
+.row { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: flex-end; margin: 10px 0; }
+.row label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--ink-2); min-width: 0; }
+.row input[type=range] { width: min(240px, 100%); }
+.row output { font: 500 13px var(--font-mono); color: var(--ink); }
+select { font: 500 14px var(--font-body); padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); max-width: 100%; }
+canvas { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: manipulation; }
+.read { font: 13px/1.7 var(--font-mono); background: var(--panel-2); border-radius: 10px; padding: 10px 12px; margin: 10px 0; }
+.note { font-size: 13px; color: var(--ink-2); margin: 6px 0; max-width: 82ch; }
+.steps { margin: 8px 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.steps li { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 14px; display: flex; gap: 8px; }
+.steps li.done { background: var(--ok-soft); border-color: var(--ok); }
+.steps li::before { content: '○'; color: var(--ink-2); }
+.steps li.done::before { content: '✓'; color: var(--ok); font-weight: 700; }
+.sw[aria-pressed=true] { background: var(--ok); border-color: var(--ok); color: #fff; }
+table.dt { border-collapse: collapse; width: 100%; font: 13px var(--font-mono); }
+table.dt th, table.dt td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+table.dt th:first-child, table.dt td:first-child { text-align: left; }
+.tw { overflow-x: auto; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="simulate" class="at-sec" style="margin-top:0">
+  <header class="top">
+    <p class="kicker">Electrodynamics · Current electricity</p>
+    <h1>Drift velocity: the Hall-effect bench</h1>
+    <p class="lede">Nobody can watch an electron drift in a copper wire: it creeps along at a fraction of a millimetre per second. What a laboratory <em>can</em> do is measure how many free electrons there are, using a magnet and a very sensitive voltmeter, and then work the drift speed out. Build that experiment here, then step inside the metal to see what it means.</p>
+  </header>
+
+  <div class="panel">
+    <h2 class="eyebrow">1 · The apparatus</h2>
+    <canvas id="bench" width="920" height="400" aria-label="Hall-effect apparatus: current source, electromagnet with a thin metal strip in its gap, and voltmeter"></canvas>
+    <div class="row">
+      <label>Sample (a thin strip)<select id="mat"></select></label>
+      <label>Strip thickness<output id="o-t"></output><input id="t" type="range" min="20" max="500" step="10" value="100"></label>
+      <label>Strip cross-section area<output id="o-A"></output><input id="A" type="range" min="0.2" max="5" step="0.1" value="1"></label>
+    </div>
+    <div class="row">
+      <button class="btn sw" id="sw-i" type="button" aria-pressed="false">Current source: OFF</button>
+      <label>Current<output id="o-I"></output><input id="I" type="range" min="0.1" max="10" step="0.1" value="5"></label>
+      <button class="btn sw" id="sw-b" type="button" aria-pressed="false">Electromagnet: OFF</button>
+      <label>Field<output id="o-B"></output><input id="B" type="range" min="0.1" max="1.5" step="0.1" value="1"></label>
+      <button class="btn" id="rev" type="button">Reverse the magnet</button>
+    </div>
+    <div class="row">
+      <label>Voltmeter<select id="ins"><option value="dmm">General-purpose digital multimeter (reads to 0.1 mV)</option><option value="nv">Nanovoltmeter (reads to 1 nV)</option></select></label>
+    </div>
+    <ol class="steps" id="steps"></ol>
+    <div class="read" id="r1"></div>
+  </div>
+
+  <div class="panel" style="margin-top:16px">
+    <h2 class="eyebrow">2 · Inside the metal</h2>
+    <canvas id="inside" width="920" height="320" aria-label="Free electrons moving at random inside the strip, with a slow drift"></canvas>
+    <div class="row">
+      <label>Slow-motion magnifier for the drift<select id="mag"><option value="1">True scale (you will see no drift at all)</option><option value="1e6">Magnified 1 million times</option><option value="1e9" selected>Magnified 1000 million times</option></select></label>
+      <button class="btn" id="mark" type="button" aria-pressed="true">Follow the marked electron</button>
+    </div>
+    <div class="read" id="r2"></div>
+  </div>
+
+  <div class="panel" style="margin-top:16px">
+    <h2 class="eyebrow">3 · The numbers for every material</h2>
+    <div class="tw"><table class="dt" id="tm"></table></div>
+    <p class="note">Aluminium and silver have different free-electron densities from copper, so the same current makes them drift at different speeds. Zinc shows a Hall voltage of the opposite sign: its charge carriers behave as if they were positive, which classical free-electron theory cannot explain. Bismuth, a semimetal, has about ten thousand times fewer carriers than copper, so for the same current density its carriers must drift ten thousand times faster. The germanium strip is a doped semiconductor, shown for comparison; real samples carry far smaller current densities.</p>
+  </div>
+</section>
+
+<section id="theory" class="at-sec">
+  <div class="at-sec-h"><h2>How the experiment works</h2><span>From current to drift speed, step by step</span></div>
+  <div class="panel">
+    <p class="note"><b>1. Drift speed from the current.</b> In a strip of cross-section A carrying a current I, charge crosses any slice at a rate I = n e A v<sub>d</sub>, where n is the number of free electrons per cubic metre, e = 1.602&times;10<sup>-19</sup> C and v<sub>d</sub> the drift speed. So v<sub>d</sub> = I / (n e A). Nobody can count n directly, so it has to be measured.</p>
+    <p class="note"><b>2. The Hall voltage.</b> Put the strip across a magnetic field B, perpendicular to the current. The magnetic force on the moving charges pushes them to one face of the strip, which charges up until its electric field cancels the magnetic force: e E<sub>H</sub> = e v<sub>d</sub> B. The voltage across the width is V<sub>H</sub> = E<sub>H</sub> w = v<sub>d</sub> B w, and with v<sub>d</sub> = I/(n e w t) this becomes <b>V<sub>H</sub> = I B / (n e t)</b>, independent of the width w.</p>
+    <p class="note"><b>3. Reading the density.</b> So n = I B / (e t V<sub>H</sub>), and the drift speed follows. The sign of V<sub>H</sub> says whether the carriers act as negative or positive.</p>
+    <p class="note"><b>4. Why reverse the magnet?</b> The two Hall probes are never exactly opposite one another, so the voltmeter shows a small voltage even with no field: the misalignment offset. Reversing the field flips V<sub>H</sub> but not the offset, so half the difference between the two readings is the true Hall voltage.</p>
+    <p class="note"><b>5. Why a nanovoltmeter?</b> For copper with I = 5 A, B = 1 T and t = 0.1 mm, V<sub>H</sub> is only about 3.7 &micro;V. A general-purpose multimeter that reads to 0.1 mV shows zero. Metals need a precision instrument, which is why Hall sensors are made of semiconductors, where n is small and V<sub>H</sub> is large.</p>
+    <p class="note"><b>6. Mobility.</b> The drift speed per unit electric field is the mobility &mu; = v<sub>d</sub>/E = 1/(n e &rho;), where &rho; is the resistivity. Copper: &mu; = 4.4&times;10<sup>-3</sup> m&sup2;/(V s).</p>
+  </div>
+</section>
+
+</div>
+<script src="atlas.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (s) { return document.querySelector(s); }, E = 1.602176634e-19, ME = 9.109e-31;
+  /* n in m^-3, rho in ohm m (about 20 C), hall: +1 means a negative-carrier-like (usual) sign, -1 the opposite. Values: standard tables, rounded; bismuth and the doped germanium are order-of-magnitude. */
+  var MAT = [
+    { n: 'Copper', nd: 8.49e28, rho: 1.68e-8, h: 1 }, { n: 'Silver', nd: 5.86e28, rho: 1.59e-8, h: 1 }, { n: 'Gold', nd: 5.90e28, rho: 2.44e-8, h: 1 },
+    { n: 'Aluminium', nd: 18.1e28, rho: 2.82e-8, h: 1 }, { n: 'Zinc', nd: 13.2e28, rho: 5.9e-8, h: -1 },
+    { n: 'Bismuth (a semimetal)', nd: 5e24, rho: 1.29e-6, h: 1 }, { n: 'n-type germanium (semiconductor)', nd: 1e22, rho: 1.6e-3, h: 1 }
+  ];
+  MAT.forEach(function (m, i) { var o = document.createElement('option'); o.value = i; o.textContent = m.n; $('#mat').appendChild(o); });
+  var S = { iOn: false, bOn: false, dir: 1, done: {} };
+  function fmt(v, d) { if (!isFinite(v)) return '-'; var a = Math.abs(v); if (a !== 0 && (a >= 1e6 || a < 1e-3)) return v.toExponential(2); return v.toLocaleString('en', { maximumFractionDigits: d == null ? 2 : d }); }
+  function P() {
+    var m = MAT[+$('#mat').value], t = +$('#t').value * 1e-6, A = +$('#A').value * 1e-6, I = +$('#I').value, B = +$('#B').value, w = A / t;
+    var vd = I / (m.nd * E * A), VH = m.h * I * B / (m.nd * E * t), mu = 1 / (m.nd * E * m.rho), Ef = m.rho * I / A;
+    return { m: m, t: t, A: A, I: I, B: B, w: w, vd: vd, VH: VH, mu: mu, Ef: Ef, tau: ME * mu / E };
+  }
+  /* what the meter shows, with the misalignment offset of 2 microvolts */
+  var OFF = 2e-6;
+  function meter(p) { var lc = $('#ins').value === 'dmm' ? 1e-4 : 1e-9, raw = (S.iOn ? (S.bOn ? S.dir * p.VH : 0) + OFF * (p.I / 5) : 0); return { v: Math.round(raw / lc) * lc, lc: lc }; }
+  function fmtV(v, lc) { if (lc >= 1e-4) return (v * 1e3).toFixed(1) + ' mV'; return (v * 1e6).toFixed(3) + ' µV'; }
+
+  /* ---------- the bench ---------- */
+  function box(g, x, y, w, h, col) { var gr = g.createLinearGradient(x, y, x, y + h); gr.addColorStop(0, col[0]); gr.addColorStop(1, col[1]); g.fillStyle = gr; g.strokeStyle = '#111'; g.lineWidth = 1.5; g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, 8) : g.rect(x, y, w, h); g.fill(); g.stroke(); }
+  function lcd(g, x, y, w, h, txt, on) { g.fillStyle = on ? '#c7e8a5' : '#9bb083'; g.fillRect(x, y, w, h); g.strokeStyle = '#222'; g.strokeRect(x, y, w, h); g.fillStyle = '#1b2a10'; g.font = '600 ' + Math.floor(h * 0.62) + 'px "IBM Plex Mono",monospace'; g.textAlign = 'right'; g.fillText(txt, x + w - 8, y + h * 0.72); g.textAlign = 'left'; }
+  function terminal(g, x, y, col) { g.fillStyle = col; g.beginPath(); g.arc(x, y, 6, 0, 7); g.fill(); g.strokeStyle = '#111'; g.stroke(); }
+  function bench() {
+    var cv = $('#bench'), g = cv.getContext('2d'), W = cv.width, H = cv.height, p = P(), mt = meter(p);
+    var bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#d9d2c4'); bg.addColorStop(1, '#bdb4a2'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#8c8372'; g.fillRect(0, H - 60, W, 60); g.fillStyle = 'rgba(0,0,0,0.12)'; g.fillRect(0, H - 60, W, 4);
+    /* current source */
+    box(g, 30, 110, 190, 200, ['#4a5058', '#2c3036']);
+    g.fillStyle = '#e9eef2'; g.font = '600 13px sans-serif'; g.fillText('DC CURRENT SOURCE', 46, 134);
+    lcd(g, 46, 146, 158, 44, S.iOn ? p.I.toFixed(1) + ' A' : '--', S.iOn);
+    g.fillStyle = '#222'; g.beginPath(); g.arc(80, 238, 20, 0, 7); g.fill(); g.strokeStyle = '#ccc'; g.lineWidth = 3; g.beginPath(); g.moveTo(80, 238); var ang = -2.4 + (p.I / 10) * 4.8; g.lineTo(80 + 17 * Math.cos(ang), 238 + 17 * Math.sin(ang)); g.stroke();
+    g.fillStyle = '#e9eef2'; g.font = '11px sans-serif'; g.fillText('CURRENT', 58, 272);
+    g.fillStyle = S.iOn ? '#3ddc84' : '#7a2a2a'; g.beginPath(); g.arc(150, 238, 8, 0, 7); g.fill();
+    g.fillStyle = '#e9eef2'; g.fillText(S.iOn ? 'ON' : 'OFF', 140, 262);
+    terminal(g, 224, 150, '#c0392b'); terminal(g, 224, 290, '#1d1d1d');
+    /* electromagnet */
+    var mx = 320, my = 70;
+    g.fillStyle = S.bOn ? '#6d737c' : '#555b63'; g.fillRect(mx, my, 70, 200); g.fillRect(mx + 330, my, 70, 200);
+    g.fillRect(mx, my - 24, 400, 24); g.fillRect(mx, my + 200, 400, 24);
+    for (var s = 0; s < 2; s++) { var cx = mx + (s ? 330 : 0); for (var k = 0; k < 9; k++) { g.fillStyle = S.bOn ? '#e38b2c' : '#a56a2a'; g.fillRect(cx - 2, my + 14 + k * 20, 74, 12); g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(cx - 2, my + 24 + k * 20, 74, 2); } }
+    g.fillStyle = '#333'; g.fillRect(mx + 70, my + 60, 260, 6);  /* pole gap background */
+    g.fillStyle = '#c9c1b0'; g.fillRect(mx + 70, my, 260, 200);
+    /* field lines when on */
+    if (S.bOn) { g.strokeStyle = 'rgba(30,100,220,' + Math.min(0.9, 0.25 + p.B / 2) + ')'; g.lineWidth = 1.5; for (var j = 0; j < 7; j++) { var yy = my + 20 + j * 26; g.beginPath(); g.moveTo(S.dir > 0 ? mx + 74 : mx + 326, yy); g.lineTo(S.dir > 0 ? mx + 326 : mx + 74, yy); g.stroke(); var xa = S.dir > 0 ? mx + 326 : mx + 74; g.beginPath(); g.moveTo(xa, yy); g.lineTo(xa - 8 * S.dir, yy - 4); g.moveTo(xa, yy); g.lineTo(xa - 8 * S.dir, yy + 4); g.stroke(); } g.fillStyle = '#16407f'; g.font = '600 12px sans-serif'; g.fillText(S.dir > 0 ? 'N' : 'S', mx + 28, my + 100); g.fillText(S.dir > 0 ? 'S' : 'N', mx + 358, my + 100); }
+    else { g.fillStyle = '#fff'; g.font = '600 12px sans-serif'; g.fillText('N', mx + 28, my + 100); g.fillText('S', mx + 358, my + 100); }
+    /* the strip, standing in the gap, seen face on */
+    var sx = mx + 130, sy = my + 40, sw = 140, sh = 120; var mc = p.m.n.indexOf('Copper') === 0 ? ['#d98a5a', '#9b5230'] : p.m.n.indexOf('Gold') === 0 ? ['#f1d36b', '#a98a1d'] : p.m.n.indexOf('Zinc') === 0 ? ['#b8c2c9', '#7d8a93'] : p.m.n.indexOf('Bismuth') === 0 ? ['#d7b7c9', '#8c6a82'] : p.m.n.indexOf('germ') > 0 ? ['#6f7a86', '#3b444e'] : ['#e1e6ea', '#98a2aa'];
+    box(g, sx, sy, sw, sh, mc);
+    g.fillStyle = '#e9eef2'; g.font = '11px sans-serif'; g.fillText(p.m.n.split(' (')[0] + ' strip', sx + 22, sy + sh + 16);
+    /* current leads left/right on the strip, Hall probes top/bottom */
+    g.strokeStyle = '#222'; g.lineWidth = 3; g.beginPath(); g.moveTo(sx, sy + sh / 2); g.lineTo(sx - 70, sy + sh / 2); g.lineTo(sx - 70, 150 + 0); g.lineTo(224, 150); g.stroke();
+    g.beginPath(); g.moveTo(sx + sw, sy + sh / 2); g.lineTo(sx + sw + 45, sy + sh / 2); g.lineTo(sx + sw + 45, my + 214); g.lineTo(224, 290 + 0); g.stroke();
+    terminal(g, sx + sw / 2 - 6, sy, '#e8c13a'); terminal(g, sx + sw / 2 + 6, sy + sh, '#e8c13a');
+    g.strokeStyle = '#e8c13a'; g.lineWidth = 2; g.beginPath(); g.moveTo(sx + sw / 2 - 6, sy); g.lineTo(sx + sw / 2 - 6, my - 24); g.lineTo(780, my - 24); g.lineTo(780, 180); g.stroke();
+    g.beginPath(); g.moveTo(sx + sw / 2 + 6, sy + sh); g.lineTo(sx + sw / 2 + 6, H - 52); g.lineTo(800, H - 52); g.lineTo(800, 300); g.stroke();
+    if (S.iOn) { g.fillStyle = '#c0392b'; g.font = '600 12px sans-serif'; g.fillText('I →', sx - 60, sy + sh / 2 - 8); }
+    /* voltmeter */
+    var dm = $('#ins').value === 'dmm';
+    box(g, 700, 120, 190, 200, dm ? ['#d6a21d', '#9a7410'] : ['#3b5a7a', '#233a52']);
+    g.fillStyle = dm ? '#1b1b1b' : '#e9eef2'; g.font = '600 12px sans-serif'; g.fillText(dm ? 'DIGITAL MULTIMETER' : 'NANOVOLTMETER', 716, 144);
+    lcd(g, 716, 156, 158, 46, S.iOn ? fmtV(mt.v, mt.lc) : '--', S.iOn);
+    g.font = '11px sans-serif'; g.fillStyle = dm ? '#1b1b1b' : '#e9eef2'; g.fillText(dm ? 'range 200 mV, resolution 0.1 mV' : 'range 20 µV, resolution 1 nV', 716, 226);
+    g.fillText('HALL VOLTAGE input', 716, 246);
+    terminal(g, 780, 300, '#e8c13a'); terminal(g, 800, 300, '#e8c13a'); terminal(g, 780, 180, '#e8c13a');
+    /* gaussmeter label */
+    g.fillStyle = '#16407f'; g.font = '600 12px sans-serif'; g.fillText('B = ' + (S.bOn ? (S.dir * p.B).toFixed(1) : '0.0') + ' T', mx + 150, my + 190);
+    /* thickness callout */
+    g.fillStyle = '#222'; g.font = '11px sans-serif'; g.fillText('t = ' + (p.t * 1e6).toFixed(0) + ' µm thick, w = ' + (p.w * 1e3).toFixed(1) + ' mm wide', sx - 12, sy - 6);
+    /* readout and guidance */
+    $('#o-t').textContent = (p.t * 1e6).toFixed(0) + ' µm'; $('#o-A').textContent = (p.A * 1e6).toFixed(1) + ' mm²'; $('#o-I').textContent = p.I.toFixed(1) + ' A'; $('#o-B').textContent = p.B.toFixed(1) + ' T';
+    var inst = $('#ins').value; if (S.iOn && S.bOn) { S.done.read = true; if (Math.abs(mt.v) > 0 && inst === 'nv') S.done.nv = true; }
+    var st = [['Choose a sample and switch the current source on', S.iOn], ['Switch the electromagnet on', S.bOn], ['Reverse the magnet and note that the Hall voltage changes sign while the offset stays', S.done.rev], ['Compare the multimeter with the nanovoltmeter: which one can read the Hall voltage of a metal?', S.done.nv && S.done.dmm], ['Work out n = I B / (e t V_H), then the drift speed v_d = I / (n e A)', false]];
+    $('#steps').innerHTML = st.map(function (q) { return '<li class="' + (q[1] ? 'done' : '') + '">' + q[0] + '</li>'; }).join('');
+    if (S.iOn && S.bOn && inst === 'dmm') S.done.dmm = true;
+    var pol = (S.iOn && S.bOn) ? meterBoth(p) : null;
+    $('#r1').innerHTML = 'Reading now: <b>' + (S.iOn ? fmtV(mt.v, mt.lc) : 'source is off') + '</b>' + (pol ? '<br>With the field one way: <b>' + fmtV(Math.round((p.VH + OFF * (p.I / 5)) / mt.lc) * mt.lc, mt.lc) + '</b>, the other way: <b>' + fmtV(Math.round((-p.VH + OFF * (p.I / 5)) / mt.lc) * mt.lc, mt.lc) + '</b><br>Half the difference (the true Hall voltage): <b>' + fmtV(pol.half, mt.lc) + '</b><br>' + (pol.half === 0 ? 'This instrument cannot see it. Try the nanovoltmeter, or raise I, raise B, or use a thinner strip.' : 'n from this reading: <b>' + fmt(Math.abs(p.I * p.B / (E * p.t * pol.half)), 3) + ' per m&sup3;</b>  &rarr;  drift speed <b>' + fmt(p.I / (Math.abs(p.I * p.B / (E * p.t * pol.half)) * E * p.A) * 1000, 4) + ' mm/s</b>') : '<br>Switch on both the current and the magnet to read a Hall voltage.');
+  }
+  function meterBoth(p) { var lc = $('#ins').value === 'dmm' ? 1e-4 : 1e-9, a = Math.round((p.VH + OFF * (p.I / 5)) / lc) * lc, b = Math.round((-p.VH + OFF * (p.I / 5)) / lc) * lc; return { half: (a - b) / 2 }; }
+
+  /* ---------- inside the metal ---------- */
+  var el = [], ions = [], T0 = 0;
+  (function init() { var s = 7; function r() { s = (s * 16807) % 2147483647; return s / 2147483647; } for (var i = 0; i < 70; i++) el.push({ x: r() * 920, y: 20 + r() * 280, a: r() * 6.28, tc: r() * 2, ox: 0 }); for (var x = 40; x < 920; x += 60) for (var y = 40; y < 300; y += 60) ions.push([x, y]); })();
+  function inside(dt) {
+    var cv = $('#inside'), g = cv.getContext('2d'), W = cv.width, H = cv.height, p = P(), mag = +$('#mag').value, vth = 90;       /* px per second of thermal motion on screen */
+    var vF = 1.57e6, dpx = S.iOn ? p.vd / vF * vth * mag : 0; dpx = Math.min(dpx, 400);
+    var hall = S.iOn && S.bOn ? p.m.h * S.dir * Math.min(1, p.mu * p.B * 3) * Math.min(dpx, 60) * 0.5 : 0;
+    g.fillStyle = '#0b1117'; g.fillRect(0, 0, W, H);
+    ions.forEach(function (q) { g.fillStyle = '#5a6a7a'; g.beginPath(); g.arc(q[0] + Math.sin(T0 * 9 + q[1]) * 1.5, q[1] + Math.cos(T0 * 8 + q[0]) * 1.5, 11, 0, 7); g.fill(); g.fillStyle = '#9fb3c8'; g.font = '11px sans-serif'; g.fillText('+', q[0] - 3, q[1] + 4); });
+    var cm = 0;
+    el.forEach(function (e, i) {
+      e.tc -= dt; if (e.tc <= 0) { e.a = Math.random() * 6.28; e.tc = -Math.log(1 - Math.random()) * 0.6; }
+      e.x += (Math.cos(e.a) * vth - dpx) * dt; e.y += (Math.sin(e.a) * vth + hall) * dt;
+      if (e.x < 0) e.x += W; if (e.x > W) e.x -= W; if (e.y < 8) { e.y = 8; e.a = -e.a; } if (e.y > H - 8) { e.y = H - 8; e.a = -e.a; }
+      var marked = i === 0 && $('#mark').getAttribute('aria-pressed') === 'true';
+      g.fillStyle = marked ? '#ffd23f' : '#5ab4ff'; g.beginPath(); g.arc(e.x, e.y, marked ? 5 : 3.2, 0, 7); g.fill();
+      if (marked) { e.trail = e.trail || []; e.trail.push([e.x, e.y]); if (e.trail.length > 160) e.trail.shift(); g.strokeStyle = 'rgba(255,210,63,0.6)'; g.beginPath(); var pe = null; e.trail.forEach(function (q) { if (pe && Math.abs(q[0] - pe[0]) < 100) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); pe = q; }); g.stroke(); }
+    });
+    /* arrows */
+    function arrow(x1, y1, x2, y2, col, lab) { g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 3; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); var a = Math.atan2(y2 - y1, x2 - x1); g.beginPath(); g.moveTo(x2, y2); g.lineTo(x2 - 10 * Math.cos(a - 0.4), y2 - 10 * Math.sin(a - 0.4)); g.lineTo(x2 - 10 * Math.cos(a + 0.4), y2 - 10 * Math.sin(a + 0.4)); g.fill(); g.font = '12px sans-serif'; g.fillText(lab, x1, y1 - 8); }
+    if (S.iOn) { arrow(30, 22, 150, 22, '#ff6b5e', 'conventional current I'); arrow(150, 50, 30, 50, '#5ab4ff', 'electrons drift this way'); }
+    else { g.fillStyle = '#9fb3c8'; g.font = '12px sans-serif'; g.fillText('Current source is off: electrons move randomly, with no net drift', 14, 22); }
+    if (S.iOn && S.bOn) { var top = hall * 1 < 0; g.fillStyle = 'rgba(255,90,90,0.8)'; g.fillRect(0, 0, W, 4); g.fillStyle = 'rgba(90,150,255,0.8)'; g.fillRect(0, H - 4, W, 4); g.fillStyle = '#e9eef2'; g.fillText('charge piles up on one face: this is the Hall voltage', W - 330, H - 12); }
+    T0 += dt;
+    $('#r2').innerHTML = 'Free electrons per m&sup3;: <b>' + fmt(p.m.nd, 3) + '</b> &nbsp; Drift speed v<sub>d</sub> = I/(n e A): <b>' + (S.iOn ? fmt(p.vd * 1000, 4) + ' mm/s' : '0 (source off)') + '</b><br>Typical random speed of the electrons (Fermi): about <b>1,570 km/s</b> in copper, billions of times faster than the drift<br>Mean time between collisions &tau; = m&mu;/e: <b>' + fmt(p.tau * 1e15, 2) + ' fs</b> &nbsp; Mobility &mu;: <b>' + fmt(p.mu, 5) + ' m&sup2;/(V s)</b><br>Electric field along the strip: <b>' + fmt(p.Ef * 1000, 3) + ' mV/m</b>' + (mag > 1 ? '<br><span style="color:#c9871f">The drift on screen is magnified ' + (mag === 1e6 ? '1 million' : '1000 million') + ' times so that you can see it.</span>' : '');
+  }
+
+  /* ---------- table ---------- */
+  (function () {
+    var h = '<tr><th>Material</th><th>n, per m&sup3;</th><th>&rho;, &Omega; m</th><th>&mu;, m&sup2;/(V s)</th><th>v<sub>d</sub> at 1 A/mm&sup2;</th></tr>';
+    MAT.forEach(function (m) { h += '<tr><td>' + m.n + '</td><td>' + fmt(m.nd, 2) + '</td><td>' + fmt(m.rho, 3) + '</td><td>' + fmt(1 / (m.nd * E * m.rho), 5) + '</td><td>' + fmt(5 / (m.nd * E * 1e-6) * 1000, 4) + ' mm/s</td></tr>'; });
+    $('#tm').innerHTML = h;
+  })();
+
+  /* ---------- wiring ---------- */
+  function setSw(id, on, label) { var b = $(id); b.setAttribute('aria-pressed', String(on)); b.textContent = label + (on ? ': ON' : ': OFF'); }
+  $('#sw-i').addEventListener('click', function () { S.iOn = !S.iOn; setSw('#sw-i', S.iOn, 'Current source'); bench(); });
+  $('#sw-b').addEventListener('click', function () { S.bOn = !S.bOn; setSw('#sw-b', S.bOn, 'Electromagnet'); bench(); });
+  $('#rev').addEventListener('click', function () { S.dir = -S.dir; if (S.iOn && S.bOn) S.done.rev = true; bench(); });
+  $('#mark').addEventListener('click', function () { var on = this.getAttribute('aria-pressed') !== 'true'; this.setAttribute('aria-pressed', String(on)); el[0].trail = []; });
+  ['mat', 't', 'A', 'I', 'B', 'ins'].forEach(function (id) { $('#' + id).addEventListener('input', bench); });
+  var last = 0;
+  function frame(ts) { var dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts; inside(dt); requestAnimationFrame(frame); }
+  bench(); requestAnimationFrame(frame);
+  window.DVB = { P: P, S: S, MAT: MAT, meter: meter };
+})();
+</script>
+<script>
+(function () { Atlas.top('dv1', [['simulate', 'Simulate'], ['theory', 'How it works']]); })();
+</script>
+<script src="lab.js"></script>
+<script src="labs/dv1.js"></script>
+</body></html>
