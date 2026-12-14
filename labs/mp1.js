@@ -1,0 +1,2 @@
+/* Lab bench: mp1 */
+(function(){Atlas.lab({module:'mp1',title:'Moon phases: lab report',inputs:[{k:'age',label:'Age of the Moon',unit:'days',min:0,max:29.5,step:1,def:7,d:1}],outputs:[{k:'ph',label:'Phase angle from the Sun',unit:'deg',d:1},{k:'ill',label:'Fraction lit',unit:'%',d:1},{k:'el',label:'Elongation from the Sun',unit:'deg',d:1}],measure:function(v){var a=v.age/29.53*360,ill=(1-Math.cos(a*Math.PI/180))/2*100;return{ph:a,ill:ill,el:a>180?360-a:a};},note:'The Moon is half lit at first and last quarter, when it is 90 degrees from the Sun.'});})();

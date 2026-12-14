@@ -1,0 +1,2 @@
+/* Lab bench: stand */
+(function(){Atlas.lab({module:'stand',title:'Standing waves: lab report',inputs:[{k:'f',label:'Frequency',unit:'Hz',min:20,max:2000,step:20,def:340,d:0},{k:'v',label:'Wave speed',unit:'m/s',min:20,max:400,step:10,def:340,d:0}],outputs:[{k:'lam',label:'Wavelength',unit:'m',d:3},{k:'nn',label:'Distance between nodes',unit:'m',d:3},{k:'L2',label:'Length that fits 3 loops',unit:'m',d:3}],measure:function(v){var lam=v.v/v.f;return{lam:lam,nn:lam/2,L2:1.5*lam};},note:'Nodes are half a wavelength apart.'});})();

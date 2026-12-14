@@ -1,0 +1,2 @@
+/* Lab bench: schro */
+(function(){Atlas.lab({module:'schro',title:'Quantum levels in a well: lab report',inputs:[{k:'L',label:'Width of the well',unit:'nm',min:0.2,max:5,step:0.1,def:1,d:1},{k:'n',label:'Level',unit:'',min:1,max:6,step:1,def:2,d:0}],outputs:[{k:'E',label:'Energy',unit:'eV',d:4},{k:'nodes',label:'Nodes inside the well',unit:'',d:0}],measure:function(v){var h=6.62607e-34,m=9.109e-31,e=1.602177e-19,Ln=v.L*1e-9;return{E:v.n*v.n*h*h/(8*m*Ln*Ln)/e,nodes:v.n-1};},note:'The nth wave function has n - 1 nodes, and its energy rises as n squared.'});})();
