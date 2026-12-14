@@ -1,0 +1,2 @@
+/* Lab bench: lp1 */
+(function(){Atlas.lab({module:'lp1',title:'Lamps and heaters: lab report',inputs:[{k:'V',label:'Voltage',unit:'V',min:1,max:240,step:5,def:230,d:0},{k:'R',label:'Resistance of the element',unit:'ohm',min:5,max:1000,step:5,def:60,d:0}],outputs:[{k:'I',label:'Current',unit:'A',d:3},{k:'P',label:'Power',unit:'W',d:1},{k:'Q',label:'Heat in one minute',unit:'kJ',d:2}],measure:function(v){var I=v.V/v.R,P=v.V*I;return{I:I,P:P,Q:P*60/1000};},note:'P = V squared / R: doubling the voltage quadruples the power.'});})();

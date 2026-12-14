@@ -1,0 +1,2 @@
+/* Lab bench: wtypes */
+(function(){Atlas.lab({module:'wtypes',title:'Wave relations: lab report',inputs:[{k:'f',label:'Frequency',unit:'Hz',min:1,max:2000,step:10,def:100,d:0},{k:'lam',label:'Wavelength',unit:'m',min:0.1,max:20,step:0.1,def:3.4,d:1}],outputs:[{k:'v',label:'Wave speed',unit:'m/s',d:2},{k:'w',label:'Angular frequency',unit:'rad/s',d:2},{k:'k',label:'Wave number',unit:'rad/m',d:3},{k:'Tp',label:'Period',unit:'s',d:4}],measure:function(v){return{v:v.f*v.lam,w:2*Math.PI*v.f,k:2*Math.PI/v.lam,Tp:1/v.f};},note:'v = f lambda for every wave.'});})();
